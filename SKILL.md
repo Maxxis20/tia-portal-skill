@@ -62,6 +62,9 @@ scripts/tia.sh stop                       # both hosts (the simulated CPU powers
   block and line number), errors as `ERROR <type>: <message>`.
 - When something hangs, a dialog is waiting on the screen. `scripts/vm.sh shot` gives a screenshot path (Read it),
   `scripts/tia.sh dialog list` the windows, `dialog press "<title part>" "<button>"` answers one.
+- `build`, `sources`, `load`, `hmi` and `hmi-start` may take up to five minutes at worst (usually one): give
+  them that time in your own tool, or look with `tia.sh status` when your tool gave up waiting.
+- `tia.sh status` counts TIA Portal's processes: several for one open window is normal, 0 means it is gone.
 - **Zero errors is the condition for a load, not the proof of the program.** The proof is values read from the
   CPU in each test state.
 
@@ -201,6 +204,14 @@ command may run (some move a command to the background after two or three minute
 once (`tia.sh sim ". 'C:\path\test.ps1'"`: the host keeps them) and call them one per command, each under
 that limit.
 
+**Make the CPU's time run faster for tests of slow things.** `$sim.ScaleFactor = 10` makes the simulated CPU's
+clock, its timers and its cycle time measurement run ten times as fast as the wall clock (tested at 10 and 50; a
+loop that settles in 110 s settled in 11 s and in 3 s, with the same numbers). Program, set values and time
+constants stay as documented; only the waiting shrinks. Count the time of a test on the CPU's clock
+(`$sim.SystemTime`), not with `Get-Date`, and read in the loop without long sleeps. The operator page stays
+connected. Set `$sim.ScaleFactor = 1` again for pictures, for people watching and at the end. This is not there on
+a real CPU: there, shorten the time constants.
+
 ## Operator screen (WinCC Unified)
 
 `tia.sh hmi` adds a Unified Comfort Panel (MTP1000, 1280x800), puts it on one subnet with the CPU and makes the
@@ -228,6 +239,7 @@ TiaCompile $hdev; $proj.Save()
 
 - A text is centred in its box: `HorizontalTextAlignment='Left'` for labels. A rectangle with `ShowFillLevel`
   draws the filled part in its `BackColor` and the rest light: the colour of a valve or tank is its `BackColor`.
+  It fills from the bottom up: make a position bar tall and narrow, a flat wide one shows only a stripe.
 - Item names must be unique on the screen. A property that does not exist is named in the error with the list of
   those that do. Colours are `'#RRGGBB'`; in scripts `0xAARRGGBB`.
 - More item types: HmiPolyline, HmiEllipse, HmiBar, HmiSlider, HmiToggleSwitch, HmiGauge. A circle has `CenterX
@@ -237,6 +249,9 @@ TiaCompile $hdev; $proj.Save()
 - `tia.sh hmi-start` compiles the panel, loads the local runtime and opens `https://<computer name>/WebRH` in the
   browser. No login is asked in simulation. The page is the proof for people (`vm.sh shot`); for the test, press a
   button on the page (`vm.sh gui 'click x y'`, positions from the screenshot) and read the effect from the CPU.
+  The page shows the panel 1:1 but shifted by the browser's frame (a few pixels right, some 80 down): take
+  positions from the screenshot, not from the screen script. To type into an 'InputOutput' field: click it,
+  Ctrl+A, the text, Enter.
 - Each `hmi-start` opens one more browser tab; close the old ones by hand now and then. `hmi-start` takes about
   a minute; `sim-on` may sit for a minute at a licence notice it then answers itself.
 - A field that is hatched and shows 0 has no data from the CPU: `tia.sh hmi-state` must say "S7 driver running:
@@ -255,8 +270,9 @@ Things without an interface. Do them with `scripts/vm.sh shot` (look) and `scrip
   `tia.sh build` and `tia.sh hmi` get past "Necessary license ... is missing". PLCSIM Advanced asks at its first
   power-on (`tia.sh sim-on` reports state Off): `tia.sh dialog list`, the same kind of dialog, Activate, OK.
 - **"Encrypted transfer" of a new HMI device.** Its first compile fails with "Runtime settings: The entered
-  password does not comply ...": in the project view double-click that error line in the Info / Compile list; in
-  the page that opens untick "Activate encrypted transfer"; compile again (`tia.sh run 'TiaCompile $hdev'`).
+  password does not comply ...": TIA must show the project view with the compile list, so first
+  `tia.sh run '$hdev.ShowInEditor([Siemens.Engineering.HW.View]::Device)'`; then double-click that error line in
+  the Info / Compile list; in the page that opens untick "Activate encrypted transfer"; compile again (`tia.sh run 'TiaCompile $hdev'`).
 - **The browser's first-run pages** and "which app opens https" at the first `hmi-start`.
 - The runtime page shows "Licenses are missing ... demo mode" with a Close button at each start, sometimes
   minutes after the page came up. It lies over the page and takes the next click: before a click on the page

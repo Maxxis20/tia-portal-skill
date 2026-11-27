@@ -329,6 +329,20 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   **untested**: tuning (pretuning, fine tuning), the technology object's configuration screens.
 - **proven** PowerShell again: `$b` and `$B` are one variable.
 
+## From the second fresh-agent run, and virtual time
+
+- **proven** `$sim.ScaleFactor` (PLCSIM Advanced, 0.01...100 by its documentation; tried 10 and 50): the CPU's
+  clock ran 99 s in 10 s of wall time at 10. A tapping step on the hot water loop (documented tuning) came back to
+  its set value after 110 s at 1, after 11.0 s at 10, after 2.9 s at 50, lowest temperature 52.8 / 52.7 / 52.9:
+  the same behaviour, sampled more coarsely from outside. CPU stayed in Run, the runtime's S7 driver stayed up.
+  In the second run 38 of 67 minutes were waits for loops in real time; this is the cure.
+- **seen once** the first `load` after `sim-on` failed with "Connect to module PLC_1 failed" although the CPU
+  answered; the same again worked. `TiaLoad` now tries a second time by itself.
+- **seen** after `start` / `build` TIA is in the portal view: no compile list to double-click. `ShowInEditor` of
+  the device brings the project view.
+- **seen** `ShowFillLevel` fills from the bottom up. The runtime page sits at about x + 4, y + 82 in a 1600x1200
+  screenshot with the browser maximised. An 'InputOutput' field takes click, Ctrl+A, text, Enter.
+
 ## Not tested yet
 
 FBD/LAD instructions beyond contacts, coils, AND, OR (timers, calls, compare, move as ladder text); an SCL body in a

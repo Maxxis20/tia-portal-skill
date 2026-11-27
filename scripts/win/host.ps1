@@ -141,7 +141,11 @@ public static class TiaCb {
       if(-not $target){ 'no simulated CPU to load: power one on first (tia.sh sim-on). Interfaces offered: ' + (($dl.Configuration.Modes | % { $_.PcInterfaces | % Name }) -join ', '); return }
       $opt = [Siemens.Engineering.Download.DownloadOptions]::Hardware -bor [Siemens.Engineering.Download.DownloadOptions]::Software
       $sw = [Diagnostics.Stopwatch]::StartNew()
-      try { $r = $dl.Download($target, [TiaCb]::PreD(), [TiaCb]::PostD(), $opt); ('load over ' + $via + ' ({0:n0} s):' -f $sw.Elapsed.TotalSeconds); msgs $r } catch { err $_ }
+      # the first load after a power-on can fail with "Connect to module ... failed" although the CPU answers: once more
+      foreach($try in 1, 2){
+        $out = @(try { $r = $dl.Download($target, [TiaCb]::PreD(), [TiaCb]::PostD(), $opt); ('load over ' + $via + ' ({0:n0} s):' -f $sw.Elapsed.TotalSeconds); msgs $r } catch { err $_ })
+        if($try -eq 1 -and (($out -join ' ') -match 'Connect to module .* failed')){ 'no connection at the first try, loading once more'; Start-Sleep 5; [TiaCb]::Log.Clear(); $sw.Restart() } else { break } }
+      $out
       'questions answered: ' + (([TiaCb]::Log) -join ' ; ')
     }
     # TiaHmi [hmi address] [name] [type]: a WinCC Unified Comfort Panel (default MTP1000, 1280x800) on one subnet
