@@ -39,7 +39,8 @@ git clone https://github.com/Maxxis20/tia-portal-skill ~/.claude/skills/tia-port
 
 - Worked out on one installation: TIA Portal V21 on Windows 11 in a virtual machine, with trial licences.
   Everything ran against a simulated CPU 1511-1 PN. **No real controller and no real HMI panel was ever loaded.**
-- Programs are SCL from text. Ladder and function block diagram are not covered.
+- Programs are SCL from text; ladder and function block diagram as text documents are proven for contacts,
+  coils, AND and OR only.
 - A few steps have no interface and are done with screenshots and clicks: activating trial licences, one
   checkbox on a new HMI device, the browser's first run. `SKILL.md` lists them.
 - A simulated CPU is not a plant. Check what the agent built before it goes anywhere near a real one; the skill

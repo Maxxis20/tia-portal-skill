@@ -40,7 +40,7 @@ scripts/tia.sh start                      # TIA host: attaches to a running TIA 
 scripts/tia.sh sim-start                  # simulator host, a process of its own
 scripts/tia.sh status
 
-scripts/tia.sh build <folder> [name]      # new project from <folder>/src/*.scl: CPU 1511-1 PN, blocks, compile
+scripts/tia.sh build <folder> [name]      # new project from the sources in <folder>/src: CPU 1511-1 PN, blocks, compile
 scripts/tia.sh sim-on <name> 192.168.10.1 # a simulated CPU of that name, powered on, on the network
 scripts/tia.sh load                       # hardware + program into it, CPU to RUN (about 10 s)
 scripts/tia.sh sim '<powershell>'         # read and write its values: $sim
@@ -110,6 +110,71 @@ Local variables carry `#`, global blocks quotes. Real literals need the point (`
 (DATE_AND_TIME) and `n` were refused ("Syntax error: The specified value "Dt" is invalid"); use `dT_s`, `cnt`. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
 reads or writes in one instance data block: its members are then `Block.Member` for the simulator and
 `"Block".Member` for the HMI.
+
+## Ladder, FBD, tags, controller blocks
+
+SCL is the short road. When the task asks for ladder (LAD) or function block diagram (FBD), write the block as a
+**text document** `<name>.s7dcl` (one block per file, file name = block name) and put it in the source folder
+beside the `.scl` files: `build` and `sources` take `*.scl`, `*.s7dcl` and `*.xml` in name order.
+
+```
+{
+    S7_Optimized := "TRUE";
+    S7_PreferredLanguage := "LAD";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "FB_Motor"
+    VAR_INPUT
+        Start : Bool;
+        Stop : Bool;
+    END_VAR
+    VAR_OUTPUT
+        Motor : Bool;
+    END_VAR
+
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #Start )
+            wire#w1
+            I_Contact( #Stop )
+            Coil( #Motor )
+        END_RUNG
+        RUNG wire#powerrail
+            Contact( #Motor )
+        END_RUNG wire#w1
+    END_NETWORK
+
+    { S7_Language := "FBD" }
+    NETWORK
+        RUNG #Start
+            O( in2 := #Motor )
+            A( in2 := NOT #Stop )
+            Coil( #Motor )
+        END_RUNG
+    END_NETWORK
+END_FUNCTION_BLOCK
+```
+
+(The two networks do the same; a block normally has one of them.) A rung reads left to right; a second rung that
+ends in `END_RUNG wire#w1` joins the first at `wire#w1`: a parallel branch. `I_Contact` is the normally closed
+contact. In FBD the first input of each box is the signal coming from the left. An SCL block as a document has
+`S7_EditorMode := "SCL"` in the header and `{ S7_Language := "SCL" }` networks; without one of the two header
+lines the import says "Please use either 'S7_PreferredLanguage' or 'S7_EditorMode' pragma".
+
+- For an instruction you do not know the text of, let TIA show it: `tia.sh run "TiaExport '<block>' 'C:\<folder>'"`
+  writes any block as `.s7dcl` and `.xml` (`vm.sh get` fetches them). Only the instructions shown above are
+  proven as text.
+- `.xml` is TIA's own block format (SimaticML), one block per file; long, but it carries everything, such as an
+  organization block of another kind (`<SecondaryType>CyclicInterrupt</SecondaryType>`, number 30 and up).
+  Importing a `.s7dcl` over such a block turns it back into a program cycle block.
+- PLC tags with addresses: `tia.sh run 'TiaTag Start Bool %I0.0; TiaTag Level Int %IW64'` (table `IO`).
+- Siemens' controller block works as a member of your own block, no technology object needed:
+  `pid : PID_Compact;` then `#pid(Setpoint := #SP, Input := #PV, Output => #Out);`. It starts in manual (`State`
+  4, output 0): write `pid.Mode` = 3 and `pid.ModeActivate` = TRUE (from the test, or once in the program) for
+  automatic. Its parameters are the members `pid.Retain.CtrlParams.*`. Timers the same way: `t1 : TON_TIME;`
+  `#t1(IN := #x, PT := T#5S, Q => #y);`. Called from the program cycle here; Siemens asks for a cyclic interrupt
+  block for a steady sampling time.
 
 ## Values and tests (simulator host)
 
@@ -219,6 +284,6 @@ Things without an interface. Do them with `scripts/vm.sh shot` (look) and `scrip
 |---|---|
 | `scripts/tia.sh` | all verbs above |
 | `scripts/vm.sh` | the machine: `ps` (PowerShell as administrator, no desktop), `ui` (in the desktop session), `put`, `get`, `shot`, `gui` (mouse and keys: `click x y`, `dclick`, `keys`, `text`, `front <process>`) |
-| `scripts/win/host.ps1` | the two hosts and their helpers: `svc`, `msgs`, `TiaBuild`, `TiaSources`, `TiaCompile`, `TiaLoad`, `TiaHmi`, `TiaOpen`, `Hmi...`, `SimOn`, `SimUp`, `[TiaCb]` |
+| `scripts/win/host.ps1` | the two hosts and their helpers: `svc`, `msgs`, `TiaBuild`, `TiaSources`, `TiaExport`, `TiaTag`, `TiaCompile`, `TiaLoad`, `TiaHmi`, `TiaOpen`, `Hmi...`, `SimOn`, `SimUp`, `[TiaCb]` |
 | `scripts/win/dialog.ps1`, `rt.ps1`, `net.ps1` | dialogs by name; the HMI runtime (Runtime Manager command line); adapter and access point |
 | `reference/findings.md` | every proven fact, the traps with their symptoms, what is not tested |

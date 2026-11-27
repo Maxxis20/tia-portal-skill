@@ -302,7 +302,34 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   the filled part in `BackColor`.
 - **seen** The demo-mode notice of the runtime page can come minutes after the page and takes the next click.
 
+## Blocks as XML and as text documents, tags, PID_Compact (2026-11-27 night)
+
+- **proven** `block.Export(FileInfo, ExportOptions.WithDefaults)` writes SimaticML (`<Document><Engineering
+  version="V21" />...`); an SCL block of 20 lines is 37 kB. `Blocks.Import(FileInfo, ImportOptions.Override)` takes a
+  hand-written file: a ladder FB with one network (`FlgNet` namespace `.../NetworkSource/FlgNet/v5`, interface
+  namespace `.../SW/Interface/v5`; parts `Contact`, `Coil`, `O` with `Card` 2, `<Negated Name="operand" />`; wires
+  with `Powerrail`, `IdentCon`, `NameCon`) imported and compiled first time, the same as FBD (parts `O`, `A`,
+  `<Negated Name="in2" />`, `Coil`).
+- **proven** `Blocks.CreateFB(name, auto, number, language)` only makes ProDiag blocks ("The action "Create block"
+  only supports the programming language 'ProDiag'"): an empty ladder block comes from an import.
+- **proven** Text documents ("SIMATIC SD"): `block.ExportAsDocuments(DirectoryInfo, name)` writes `<name>.s7dcl`;
+  `Blocks.ImportFromDocuments(DirectoryInfo, name, ImportDocumentOptions.Override)` reads it; result has `State`
+  and `Messages`. Ladder and FBD networks as text (syntax in SKILL.md) written by hand imported and compiled with
+  0 errors. A document without `S7_PreferredLanguage` or `S7_EditorMode` in its header is refused.
+- **proven** An OB imported as XML with `<SecondaryType>CyclicInterrupt</SecondaryType>` and number 30 is a cyclic
+  interrupt block (EventClass "Cyclic interrupt", 100 ms). Importing a `.s7dcl` of the same name over it made it a
+  program cycle block with number 1: the document does not carry the kind. **untested**: an SCL body inside the
+  XML form; the cycle time by script.
+- **proven** Tag tables: `$plc.TagTableGroup.TagTables.Create('IO')`, `.Tags.Create('Start', 'Bool', '%I0.0')`;
+  `tagTable.Export(...)` gives XML. `TiaTag` does it.
+- **proven** `PID_Compact` and `TON_TIME` as members of an SCL block (multi-instances), no technology object in the
+  project: compiled, loaded, and on the simulated CPU the controller started with `State` 4 (manual), went to 3
+  (automatic) after `Mode` = 3 and `ModeActivate` = TRUE were written, and its output climbed (7.5 % after 3 s,
+  20.0 % after 8 s at set value 50, input 0, default parameters); the timer's output came after its time.
+  **untested**: tuning (pretuning, fine tuning), the technology object's configuration screens.
+- **proven** PowerShell again: `$b` and `$B` are one variable.
+
 ## Not tested yet
 
-Export/import of blocks as XML, FBD/LAD from text, TIA Portal without window, projects on a network
-share.
+FBD/LAD instructions beyond contacts, coils, AND, OR (timers, calls, compare, move as ladder text); an SCL body in a
+block's XML form; TIA Portal without window; projects on a network share; a real controller or panel.

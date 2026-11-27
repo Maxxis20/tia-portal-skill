@@ -107,11 +107,27 @@ public static class TiaCb {
       TiaSources $src; TiaCompile; $proj.Save(); 'saved'
     }
     # TiaSources <folder>: every *.scl there, in name order, becomes blocks (a block of the same name is replaced)
-    function TiaSources([string]$src){ foreach($f in Get-ChildItem (Join-Path $src '*.scl') | sort Name){
-        $old = $plc.ExternalSourceGroup.ExternalSources.Find($f.BaseName); if($old){ $old.Delete() }
-        try { [void]$plc.ExternalSourceGroup.ExternalSources.CreateFromFile($f.BaseName, $f.FullName).GenerateBlocksFromSource(); 'source ' + $f.Name + ': blocks generated' }
+    function TiaSources([string]$src){ foreach($f in Get-ChildItem $src | ? Extension -in '.scl','.xml','.s7dcl' | sort Name){
+        try {
+          if($f.Extension -eq '.scl'){          # SCL source: every block in the file
+            $old = $plc.ExternalSourceGroup.ExternalSources.Find($f.BaseName); if($old){ $old.Delete() }
+            [void]$plc.ExternalSourceGroup.ExternalSources.CreateFromFile($f.BaseName, $f.FullName).GenerateBlocksFromSource(); 'source ' + $f.Name + ': blocks generated' }
+          elseif($f.Extension -eq '.xml'){      # one block in TIA's XML form (ladder, FBD, an OB of another kind)
+            $r = $plc.BlockGroup.Blocks.Import((New-Object IO.FileInfo $f.FullName), [Siemens.Engineering.ImportOptions]::Override); 'xml ' + $f.Name + ': ' + (($r | % { $_.Name + ' (' + $_.ProgrammingLanguage + ')' }) -join ', ') }
+          else {                                # one block as a text document (.s7dcl): ladder and FBD as text
+            $r = $plc.BlockGroup.Blocks.ImportFromDocuments($f.Directory, $f.BaseName, [Siemens.Engineering.SW.ImportDocumentOptions]::Override)
+            'document ' + $f.Name + ': ' + $r.State; if("$($r.State)" -ne 'Success'){ $r.Messages | % { '  ' + $_.Message } } } }
         catch { $e = $_.Exception; while($e.InnerException){ $e = $e.InnerException }; 'source ' + $f.Name + ': ' + $e.Message } }
       'blocks: ' + (($plc.BlockGroup.Blocks | % { $_.Name + ' (' + $_.GetType().Name + ')' }) -join ', ') }
+    # TiaExport <block> <folder>: the block as <name>.xml and as text document <name>.s7dcl (to read, or as a pattern)
+    function TiaExport([string]$name, [string]$dir){ $bk = $plc.BlockGroup.Blocks.Find($name); if(-not $bk){ "no block $name"; return }
+      [void](New-Item -ItemType Directory -Force $dir); Remove-Item "$dir\$name.xml","$dir\$name.s7dcl" -ErrorAction SilentlyContinue
+      $bk.Export((New-Object IO.FileInfo "$dir\$name.xml"), [Siemens.Engineering.ExportOptions]::WithDefaults)
+      try { [void]$bk.ExportAsDocuments((New-Object IO.DirectoryInfo $dir), $name) } catch { 'no text document: ' + $_.Exception.InnerException.Message }
+      Get-ChildItem $dir -Filter "$name.*" | % { $_.FullName } }
+    # TiaTag <name> <type> <address> [table]: a PLC tag (%I0.0, %Q0.0, %IW64, %M10.0) in a tag table (made if missing)
+    function TiaTag([string]$name, [string]$type, [string]$addr, [string]$table = 'IO'){ $tt = $plc.TagTableGroup.TagTables.Find($table); if(-not $tt){ $tt = $plc.TagTableGroup.TagTables.Create($table) }
+      $o = $tt.Tags.Find($name); if($o){ $o.Delete() }; $t = $tt.Tags.Create($name, $type, $addr); $t.Name + ' ' + $t.DataTypeName + ' ' + $t.LogicalAddress }
     # TiaCompile [device]: hardware and software of the device (default: the CPU's), result as text
     function TiaCompile($device = $dev){ 'compile ' + $device.Name + ':'; msgs ((svc $device ([Siemens.Engineering.Compiler.ICompilable])).Compile()) }
     # TiaLoad: hardware and software into the simulated CPU that is powered on (network adapter of the simulator
