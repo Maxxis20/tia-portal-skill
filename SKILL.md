@@ -68,7 +68,9 @@ scripts/tia.sh stop                       # both hosts (the simulated CPU powers
 ## SCL sources
 
 One `.scl` file can hold several blocks; files are taken in name order (`10_blocks.scl`, `20_main.scl`): a block
-must come after the blocks it uses. A block of the same name is replaced.
+must come after the blocks it uses. A block of the same name is replaced. When a source has an error, `build`
+still leaves a project (with the blocks that did get through): correct the file and run `tia.sh sources`, not a
+second `build`.
 
 ```
 FUNCTION_BLOCK "FB_Count"
@@ -104,7 +106,8 @@ END_ORGANIZATION_BLOCK
 ```
 
 Local variables carry `#`, global blocks quotes. Real literals need the point (`0.0`). `LIMIT(MN:=, IN:=, MX:=)`,
-`ABS`, `SQRT` exist. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
+`ABS`, `SQRT` exist. Names of data types and keywords cannot be variable names, in any case of letters: `Dt`
+(DATE_AND_TIME) and `n` were refused ("Syntax error: The specified value "Dt" is invalid"); use `dT_s`, `cnt`. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
 reads or writes in one instance data block: its members are then `Block.Member` for the simulator and
 `"Block".Member` for the HMI.
 
@@ -122,9 +125,16 @@ A test is: write the inputs, wait for the state you expect by reading in a loop 
 the state several readings in a row: a value may only be passing through), read the outputs, compare, print
 PASS or FAIL with the numbers. Each test writes its own start state: values survive from the test before. A
 control loop with a dead band rests anywhere inside it: "at the set value" is within the dead band plus a little.
+Only what a command leaves on the pipeline comes back: `Write-Host` and `Out-Host` lines are lost, so end a loop
+line with a plain string. Numbers come with a decimal point. Do not give your own functions one- or two-letter
+names: PowerShell's aliases (`r`, `h`, `rm`, `ls`, `ps`, `sc` ...) win over them. In .NET calls say the type
+(`[math]::Max(18.0, $x)`).
 Put a longer test into a file and run it with `tia.sh sim ". 'C:\path\test.ps1'" 900`
 (`scripts/vm.sh put <local> <windows path>` copies a file there). Shorten long time constants for the test by
-writing the set values, and put the documented values back at the end.
+writing the set values, and put the documented values back at the end. If your own tool limits how long one
+command may run (some move a command to the background after two or three minutes), define the test functions
+once (`tia.sh sim ". 'C:\path\test.ps1'"`: the host keeps them) and call them one per command, each under
+that limit.
 
 ## Operator screen (WinCC Unified)
 
@@ -151,6 +161,8 @@ $hmi.RuntimeSettings.StartScreen = 'Main'
 TiaCompile $hdev; $proj.Save()
 ```
 
+- A text is centred in its box: `HorizontalTextAlignment='Left'` for labels. A rectangle with `ShowFillLevel`
+  draws the filled part in its `BackColor` and the rest light: the colour of a valve or tank is its `BackColor`.
 - Item names must be unique on the screen. A property that does not exist is named in the error with the list of
   those that do. Colours are `'#RRGGBB'`; in scripts `0xAARRGGBB`.
 - More item types: HmiPolyline, HmiEllipse, HmiBar, HmiSlider, HmiToggleSwitch, HmiGauge. A circle has `CenterX
@@ -181,7 +193,11 @@ Things without an interface. Do them with `scripts/vm.sh shot` (look) and `scrip
   password does not comply ...": in the project view double-click that error line in the Info / Compile list; in
   the page that opens untick "Activate encrypted transfer"; compile again (`tia.sh run 'TiaCompile $hdev'`).
 - **The browser's first-run pages** and "which app opens https" at the first `hmi-start`.
-- The runtime page shows "Licenses are missing ... demo mode" with a Close button at each start.
+- The runtime page shows "Licenses are missing ... demo mode" with a Close button at each start, sometimes
+  minutes after the page came up. It lies over the page and takes the next click: before a click on the page
+  take a screenshot, close the notice if it is there, then click, and check the effect on the CPU.
+- The compile of a new HMI device shows two error lines (password confirmation, password rules): either one opens
+  the page. The browser may offer "Restore pages": close it.
 
 ## Rules
 

@@ -174,7 +174,9 @@ public static class TiaCb {
     # SimUp [address] [seconds]: wait until the CPU has booted, give it its address (TCP/IP mode), report
     function SimUp([string]$ip = '', [int]$secs = 90){
       $end = (Get-Date).AddSeconds($secs); while($sim.OperatingState -in 'Off','Booting' -and (Get-Date) -lt $end){ Start-Sleep 1 }
-      if($ip -and $sim.OperatingState -notin 'Off','Booting'){ try { $sim.SetIPSuite(0, (New-Object Siemens.Simatic.Simulation.Runtime.SIPSuite4 $ip, '255.255.255.0', '0.0.0.0'), $true) } catch { 'address: ' + $_.Exception.InnerException.Message } }
+      # the address can be set in Stop only; an instance may come up in Run (seen with a new instance)
+      if($ip -and $sim.OperatingState -eq 'Run' -and (($sim.ControllerIP) -join ',') -ne $ip){ $sim.Stop(); $e2 = (Get-Date).AddSeconds(20); while($sim.OperatingState -ne 'Stop' -and (Get-Date) -lt $e2){ Start-Sleep -Milliseconds 300 } }
+      if($ip -and $sim.OperatingState -notin 'Off','Booting'){ try { $sim.SetIPSuite(0, (New-Object Siemens.Simatic.Simulation.Runtime.SIPSuite4 $ip, '255.255.255.0', '0.0.0.0'), $true) } catch { 'ERROR the address was not set: ' + $_.Exception.InnerException.Message } }
       try { $sim.UpdateTagList() } catch { }
       'state: ' + $sim.OperatingState + ' | mode ' + $sim.CommunicationInterface + $(if($ip){ ' | address ' + (($sim.ControllerIP) -join ',') }) }
     Log ('ready, api ' + $dll)
@@ -191,6 +193,8 @@ while($true){
   try { Rename-Item $f.FullName ($id + '.run.ps1x') } catch { continue }
   if(Test-Path "$cmd\$id.done"){ Remove-Item $job; continue }
   Log "run $id"
+  # numbers as text with a decimal point, whatever the machine's language
+  [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture
   Copy-Item $job "$h\last.ps1" -Force
   $out = . { try { . "$h\last.ps1" } catch { err $_ } } 2>&1 | Out-String -Width 250
   [IO.File]::WriteAllText("$cmd\$id.out", [string]$out, (New-Object Text.UTF8Encoding $false))

@@ -286,6 +286,22 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 - **proven** The verbs `build` (49 s for DH-ex2: project, CPU, 7 blocks, compile), `sim-on <name> <address>`,
   `load` (8 s), `hmi`, `hmi-start`, `hmi-stop`, `hmi-state`, `net` on a fresh project, in that order.
 
+## From the first fresh-agent run (2026-11-27 night)
+
+- **seen** SCL: `Dt` and `n` as variable names are refused ("Syntax error: The specified value "Dt" is invalid");
+  the source then generates no blocks and `build` leaves a project with only Main.
+- **seen** A simulated CPU can come up in Run at power-on (a new instance did, once, with the default address
+  192.168.0.1); `SetIPSuite` then fails with "Error Code: -39, InvalidOperatingState". **proven** `SimUp` stops
+  the CPU first when the address differs; an instance with a program ended at the asked address. An empty CPU
+  cannot go to Run ("-52, IsEmpty").
+- **proven** Host output: only pipeline output comes back (`Write-Host` is lost). Numbers used the machine's
+  language (decimal comma, a thousands separator that came out as `ÿ`); the hosts now set the invariant culture
+  before each command.
+- **seen** PowerShell aliases win over functions of the same name: `r` (Invoke-History), `rm`, `h`.
+- **seen** `HmiText` centres its text (`HorizontalTextAlignment='Left'`); a rectangle with `ShowFillLevel` draws
+  the filled part in `BackColor`.
+- **seen** The demo-mode notice of the runtime page can come minutes after the page and takes the next click.
+
 ## Not tested yet
 
 Export/import of blocks as XML, FBD/LAD from text, TIA Portal without window, projects on a network
