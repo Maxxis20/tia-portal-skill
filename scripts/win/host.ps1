@@ -1,0 +1,198 @@
+# host.ps1 - a PowerShell process that stays alive in the desktop session and runs the command files it is given.
+# Two kinds (tia.sh starts them):
+#   -Kind tia   attached to one TIA Portal through TIA Openness: $tia. It attaches to a TIA Portal that is already
+#               running, else starts one. Helpers: svc <object> <type> (= GetService<T>()), msgs <result> (message
+#               tree of a compile or download as text), [TiaCb] (answers to the questions of a download),
+#               HmiItem / HmiBind / HmiScript / HmiEvent / HmiTag for WinCC Unified screens.
+#   -Kind sim   the PLCSIM Advanced API: $SimMgr (SimulationRuntimeManager), $sim after SimOn <name>.
+# Commands: <work>\host-<kind>\cmd\<id>.ps1 -> <id>.out, then <id>.done. Variables a command sets with $global:
+# are there for the next command. A command that throws keeps the output it made before.
+param([string]$Kind = 'tia', [string]$Work = 'C:\agentwork\tia', [string]$Mode = 'WithUserInterface')
+$ErrorActionPreference = 'Stop'
+$h = "$Work\host-$Kind"; $cmd = "$h\cmd"; New-Item -ItemType Directory -Force $cmd | Out-Null
+Remove-Item "$cmd\*" -ErrorAction SilentlyContinue
+function Log($m){ Add-Content "$h\host.log" ((Get-Date -Format 'HH:mm:ss') + ' ' + $m) }
+function err($e){ $x = $e.Exception; while($x){ 'ERROR ' + $x.GetType().Name + ': ' + $x.Message; $x = $x.InnerException } }
+Set-Content "$h\host.log" ((Get-Date -Format 'HH:mm:ss') + " start $Kind pid $PID"); Set-Content "$h\host.pid" $PID
+Remove-Item "$h\host.ready","$h\host.failed" -ErrorAction SilentlyContinue
+try {
+  if($Kind -eq 'tia'){
+    $Api = (Get-ChildItem 'C:\Program Files\Siemens\Automation\Portal V*\PublicAPI\V*\net48' | sort FullName | select -Last 1).FullName
+    Get-ChildItem $Api -Filter 'Siemens.Engineering*.dll' | ? Name -notmatch 'AddIn' | % { try { [void][Reflection.Assembly]::LoadFrom($_.FullName) } catch { Log ("load failed " + $_.Exception.Message) } }
+    function svc($obj, [type]$t){ [Siemens.Engineering.IEngineeringServiceProvider].GetMethod('GetService').MakeGenericMethod($t).Invoke($obj, @()) }
+    function msgs($r, [switch]$All){
+      $r.State.ToString() + ': errors ' + $r.ErrorCount + ', warnings ' + $r.WarningCount
+      function walk($m, $i){ foreach($x in $m){
+        $t = if($x.PSObject.Properties['Description']){ (($x.Path + ' ' + $x.Description).Trim()) } else { $x.Message }
+        if($All -or ($x.State -notmatch 'Success|Information')){ ('  ' * $i) + $x.State + ' ' + $t }
+        walk $x.Messages ($i + 1) } }
+      walk $r.Messages 1 }
+    $refs = [AppDomain]::CurrentDomain.GetAssemblies() | ? { $_.GetName().Name -match '^Siemens\.Engineering\.(Base|Step7)$' } | % Location
+    Add-Type -ReferencedAssemblies $refs -TypeDefinition @'
+using System; using System.Collections.Generic; using System.Reflection;
+using Siemens.Engineering.Download; using Siemens.Engineering.Download.Configurations;
+using Siemens.Engineering.Online; using Siemens.Engineering.Online.Configurations;
+// Answers to what TIA Portal asks during a download. Compiled, because TIA calls these from its own thread and
+// a PowerShell script block is never called there.
+public static class TiaCb {
+  public static List<string> Log = new List<string>();
+  public static Dictionary<string,string> Pick = new Dictionary<string,string>{
+    {"StopModules","StopAll"},{"AlarmTextLibrariesDownload","ConsistentDownload"},{"ConsistentBlocksDownload","ConsistentDownload"},
+    {"OverwriteSystemData","Overwrite"},{"DifferentTargetConfiguration","AcceptAll"},{"InitializeMemory","AcceptAll"},
+    {"ResetModule","DeleteAll"},{"StartModules","StartModule"},{"UpgradeTargetDevice","Upgrade"},{"DowngradeTargetDevice","Downgrade"} };
+  static void Handle(string phase, object c){
+    Type t = c.GetType(); string line = phase + ": " + t.Name;
+    try { PropertyInfo m = t.GetProperty("Message"); if(m != null) line += " | " + m.GetValue(c, null); } catch {}
+    try {
+      PropertyInfo chk = t.GetProperty("Checked"), sel = t.GetProperty("CurrentSelection");
+      if(chk != null && chk.CanWrite){ chk.SetValue(c, true, null); line += " -> Checked"; }
+      else if(sel != null && sel.CanWrite){
+        string[] names = Enum.GetNames(sel.PropertyType); string want;
+        if(Pick.TryGetValue(t.Name, out want) && Array.IndexOf(names, want) >= 0){ sel.SetValue(c, Enum.Parse(sel.PropertyType, want), null); line += " -> " + want; }
+        else line += " (left at " + sel.GetValue(c, null) + "; options " + string.Join("/", names) + ")";
+      }
+    } catch(Exception e){ line += " SET FAILED: " + (e.InnerException != null ? e.InnerException.Message : e.Message); }
+    Log.Add(line);
+  }
+  public static void Pre(DownloadConfiguration c){ Handle("before", c); }
+  public static void Post(DownloadConfiguration c){ Handle("after", c); }
+  public static void Online(OnlineConfiguration c){
+    string line = "connect: " + c.GetType().Name;
+    try { TlsVerificationConfiguration t = c as TlsVerificationConfiguration;
+      if(t != null){ t.CurrentSelection = TlsVerificationConfigurationSelection.Trusted; line += " | " + t.PlcName + " -> Trusted"; } else line += " (not answered)";
+    } catch(Exception e){ line += " FAILED: " + (e.InnerException != null ? e.InnerException.Message : e.Message); }
+    Log.Add(line);
+  }
+  public static DownloadConfigurationDelegate PreD(){ return new DownloadConfigurationDelegate(Pre); }
+  public static DownloadConfigurationDelegate PostD(){ return new DownloadConfigurationDelegate(Post); }
+  public static OnlineConfigurationDelegate OnlineD(){ return new OnlineConfigurationDelegate(Online); }
+}
+'@
+    # ---- WinCC Unified helpers (screens are built through the object model: there is no import of a screen file) ----
+    function HmiType([string]$n){ [Siemens.Engineering.HmiUnified.HmiSoftware].Assembly.GetTypes() | ? Name -eq $n | select -First 1 }
+    function HmiGen($coll, [type]$t, [object[]]$a){ ($coll.GetType().GetMethods() | ? { $_.Name -eq 'Create' -and $_.IsGenericMethod -and $_.GetParameters().Count -eq $a.Count } | select -First 1).MakeGenericMethod($t).Invoke($coll, $a) }
+    function HmiSet($x, [hashtable]$p){ foreach($k in $p.Keys){ $v = $p[$k]; $pi = $x.GetType().GetProperty($k)
+        if(-not $pi){ throw "$($x.GetType().Name) has no property '$k'. It has: " + (($x.GetType().GetProperties() | ? CanWrite | % Name) -join ', ') }
+        if($pi.PropertyType.Name -eq 'MultilingualText'){ foreach($i in $pi.GetValue($x, $null).Items){ $i.Text = '<body><p>' + $v + '</p></body>' } }
+        elseif($pi.PropertyType -eq [Drawing.Color]){ $pi.SetValue($x, [Drawing.ColorTranslator]::FromHtml([string]$v), $null) }
+        elseif($pi.PropertyType.IsEnum){ $pi.SetValue($x, [Enum]::Parse($pi.PropertyType, [string]$v), $null) }
+        else { $pi.SetValue($x, [Convert]::ChangeType($v, $pi.PropertyType), $null) } } }
+    # HmiItem <screen> <type> <name> @{ Left=..; Top=..; Width=..; Height=..; Text='..'; BackColor='#RRGGBB' ... }
+    #   types: HmiText HmiRectangle HmiCircle (CenterX CenterY Radius) HmiLine (X1 Y1 X2 Y2) HmiIOField HmiButton HmiBar ...
+    function HmiItem($screen, [string]$type, [string]$name, [hashtable]$p = @{}){ $x = HmiGen $screen.ScreenItems (HmiType $type) @($name); HmiSet $x $p; $x }
+    # HmiBind <item> <property> <hmi tag>: the property shows the tag (an I/O field: property ProcessValue)
+    function HmiBind($x, [string]$prop, [string]$tag){ (HmiGen $x.Dynamizations (HmiType 'TagDynamization') @($prop)).Tag = $tag }
+    # HmiScript <item> <property> <javascript> <tags...>: the property is what the script returns; it runs when a tag changes
+    function HmiScript($x, [string]$prop, [string]$code, [string[]]$tags){ $d = HmiGen $x.Dynamizations (HmiType 'ScriptDynamization') @($prop); $d.ScriptCode = $code
+        if($tags){ $d.Trigger.Type = [Enum]::Parse((HmiType 'TriggerType'), 'Tags'); $d.Trigger.Tags = (New-Object 'Collections.Generic.List[string]' (,[string[]]$tags)) } }
+    # HmiEvent <item> <event> <javascript>: e.g. HmiEvent $button Tapped "Tags('X').Write(true);"
+    function HmiEvent($x, [string]$event, [string]$code){ $et = HmiType ($x.GetType().Name + 'EventType'); $x.EventHandlers.Create([Enum]::Parse($et, $event)).Script.ScriptCode = $code }
+    # HmiTag <hmi software> <name> <plc tag, e.g. '"DB".Member'> [connection]: an HMI tag on the integrated connection
+    function HmiTag($hmi, [string]$name, [string]$plcTag, [string]$conn){ if(-not $conn){ $conn = ($hmi.Connections | ? Partner | select -First 1).Name }; $t = $hmi.Tags.Find($name); if(-not $t){ $t = $hmi.Tags.Create($name) }; $t.Connection = $conn; $t.PlcTag = $plcTag; $t }
+    # ---- whole steps (tia.sh build / load / hmi call these) ----------------------------------------------------------
+    $global:TNet = [Siemens.Engineering.HW.Features.NetworkInterface]
+    function TiaNodes($items){ foreach($it in $items){ $f = svc $it $TNet; if($f){ foreach($n in $f.Nodes){ $n } }; TiaNodes $it.DeviceItems } }
+    # TiaBuild <name> <folder with *.scl> [cpu type identifier] [cpu address]: a new project with one CPU, its
+    # protection off (a simulated lab CPU), the sources as blocks, compiled and saved. Sets $proj $dev $cpu $plc.
+    function TiaBuild([string]$name, [string]$src, [string]$cpuType = 'OrderNumber:6ES7 511-1AK02-0AB0/V2.9', [string]$ip = '192.168.10.1', [string]$dir = "$env:USERPROFILE\Documents\Automation"){
+      $d = New-Object IO.DirectoryInfo $dir; if(-not $d.Exists){ $d.Create() }
+      foreach($p in @($tia.Projects)){ $p.Close() }
+      $global:proj = $tia.Projects.Create($d, $name); 'project ' + $proj.Path.FullName
+      (svc $proj ([Siemens.Engineering.SW.PlcSimulationSettingsProvider])).IsSimulationDuringBlockCompilationEnabled = $true
+      $global:dev = $proj.Devices.CreateWithItem($cpuType, 'PLC_1', 'PLC_1'); $global:cpu = $dev.DeviceItems | ? Name -eq 'PLC_1'
+      if($cpu.GetAttributeInfos() | ? Name -eq 'PlcAccessControlConfiguration'){ $v = $cpu.GetAttribute('PlcAccessControlConfiguration'); $cpu.SetAttribute('PlcAccessControlConfiguration', [Enum]::Parse($v.GetType(), 'Disabled')) }
+      else { (svc $cpu ([Siemens.Engineering.HW.Features.PlcMasterSecretConfigurator])).Unprotect(); (svc $cpu ([Siemens.Engineering.HW.Features.PlcAccessLevelProvider])).PlcProtectionAccessLevel = [Siemens.Engineering.HW.PlcProtectionAccessLevel]::FullAccess }
+      (TiaNodes $dev.DeviceItems | select -First 1).SetAttribute('Address', $ip)
+      $global:plc = (svc $cpu ([Siemens.Engineering.HW.Features.SoftwareContainer])).Software
+      TiaSources $src; TiaCompile; $proj.Save(); 'saved'
+    }
+    # TiaSources <folder>: every *.scl there, in name order, becomes blocks (a block of the same name is replaced)
+    function TiaSources([string]$src){ foreach($f in Get-ChildItem (Join-Path $src '*.scl') | sort Name){
+        $old = $plc.ExternalSourceGroup.ExternalSources.Find($f.BaseName); if($old){ $old.Delete() }
+        try { [void]$plc.ExternalSourceGroup.ExternalSources.CreateFromFile($f.BaseName, $f.FullName).GenerateBlocksFromSource(); 'source ' + $f.Name + ': blocks generated' }
+        catch { $e = $_.Exception; while($e.InnerException){ $e = $e.InnerException }; 'source ' + $f.Name + ': ' + $e.Message } }
+      'blocks: ' + (($plc.BlockGroup.Blocks | % { $_.Name + ' (' + $_.GetType().Name + ')' }) -join ', ') }
+    # TiaCompile [device]: hardware and software of the device (default: the CPU's), result as text
+    function TiaCompile($device = $dev){ 'compile ' + $device.Name + ':'; msgs ((svc $device ([Siemens.Engineering.Compiler.ICompilable])).Compile()) }
+    # TiaLoad: hardware and software into the simulated CPU that is powered on (network adapter of the simulator
+    # when the simulator is in TCP/IP mode, else its internal bus), CPU started afterwards
+    function TiaLoad {
+      [TiaCb]::Log.Clear(); $dl = svc $cpu ([Siemens.Engineering.Download.DownloadProvider])
+      if(-not $global:TrustD){ $global:TrustD = [TiaCb]::OnlineD() }
+      try { $dl.Configuration.add_OnlineLegitimation($TrustD) } catch { }
+      $target = $null; $via = ''
+      foreach($want in 'Siemens PLCSIM Virtual Ethernet Adapter', 'PLCSIM'){ foreach($m in $dl.Configuration.Modes){ foreach($p in $m.PcInterfaces){ if(-not $target -and $p.Name -eq $want){ foreach($t in $p.TargetInterfaces){ if(-not $target){ $target = $t; $via = $p.Name } } } } } }
+      if(-not $target){ 'no simulated CPU to load: power one on first (tia.sh sim-on). Interfaces offered: ' + (($dl.Configuration.Modes | % { $_.PcInterfaces | % Name }) -join ', '); return }
+      $opt = [Siemens.Engineering.Download.DownloadOptions]::Hardware -bor [Siemens.Engineering.Download.DownloadOptions]::Software
+      $sw = [Diagnostics.Stopwatch]::StartNew()
+      try { $r = $dl.Download($target, [TiaCb]::PreD(), [TiaCb]::PostD(), $opt); ('load over ' + $via + ' ({0:n0} s):' -f $sw.Elapsed.TotalSeconds); msgs $r } catch { err $_ }
+      'questions answered: ' + (([TiaCb]::Log) -join ' ; ')
+    }
+    # TiaHmi [hmi address] [name] [type]: a WinCC Unified Comfort Panel (default MTP1000, 1280x800) on one subnet
+    # with the CPU and an integrated connection to it. Sets $hdev and $hmi (the HMI program: Tags, Screens,
+    # RuntimeSettings). A panel, because a Unified PC station cannot be made through Openness (TIA Portal dies).
+    function TiaHmi([string]$ip = '192.168.10.2', [string]$name = 'HMI_1', [string]$type = ''){
+      $global:hdev = $proj.Devices | ? Name -eq $name | select -First 1
+      if(-not $hdev){ if(-not $type){ $type = @($tia.HardwareCatalog.Find('MTP1000 Unified Comfort')) | sort TypeIdentifier | select -Last 1 | % TypeIdentifier }
+        $global:hdev = $proj.Devices.CreateWithItem($type, $name, $name) }
+      $item = $hdev.DeviceItems | ? { try { [bool](svc $_ ([Siemens.Engineering.HW.Features.SoftwareContainer])) } catch { $false } } | select -First 1
+      $global:hmi = (svc $item ([Siemens.Engineering.HW.Features.SoftwareContainer])).Software
+      $pn = TiaNodes $dev.DeviceItems | select -First 1; $hn = TiaNodes $hdev.DeviceItems | select -First 1
+      $sn = $proj.Subnets | select -First 1; if(-not $sn){ $sn = $proj.Subnets.Create('System:Subnet.Ethernet', 'PN/IE_1') }
+      if(-not $pn.ConnectedSubnet){ $pn.ConnectToSubnet($sn) }; if(-not $hn.ConnectedSubnet){ $hn.ConnectToSubnet($sn) }
+      $hn.SetAttribute('Address', $ip)
+      if(-not ($hmi.Connections | ? Partner)){ $cm = svc $item ([Siemens.Engineering.HW.Features.CommunicationManagement])
+        [void]$cm.Connections.GetType().GetMethod('Create').MakeGenericMethod([Siemens.Engineering.HW.CommunicationConnections.HmiConnection]).Invoke($cm.Connections, [object[]]@($hn.PSObject.BaseObject, $cpu.PSObject.BaseObject, $pn.PSObject.BaseObject)) }
+      'HMI ' + $hdev.Name + ' / ' + $item.Name + ', address ' + $hn.GetAttribute('Address') + ', connection ' + (($hmi.Connections | ? Partner | % { $_.Name + ' -> ' + $_.Partner }) -join ', ')
+    }
+    # TiaVars: $dev $cpu $plc (the first CPU) and $hdev $hmi (the HMI device) of the open project
+    function TiaVars { $global:dev = $null; $global:hdev = $null
+      foreach($d in $proj.Devices){ foreach($it in $d.DeviceItems){ try { $sw = (svc $it ([Siemens.Engineering.HW.Features.SoftwareContainer])).Software } catch { $sw = $null }
+        if($sw -and $sw.GetType().Name -eq 'PlcSoftware' -and -not $dev){ $global:dev = $d; $global:cpu = $it; $global:plc = $sw }
+        if($sw -and $sw.GetType().Name -eq 'HmiSoftware'){ $global:hdev = $d; $global:hmi = $sw } } }
+      'project ' + $proj.Name + ': CPU ' + $(if($dev){ $cpu.Name } else { '-' }) + ', HMI ' + $(if($hdev){ $hdev.Name } else { '-' }) }
+    # TiaOpen <path of the .ap21 file>: open a project (others are closed) and set the variables
+    function TiaOpen([string]$path){ foreach($p in @($tia.Projects)){ $p.Close() }; $global:proj = $tia.Projects.Open((New-Object IO.FileInfo $path)); TiaVars }
+    $run = @([Siemens.Engineering.TiaPortal]::GetProcesses())
+    if($run.Count){ Log ('attaching to the running TIA Portal, pid ' + $run[0].Id); $global:tia = $run[0].Attach() }
+    else { Log 'starting TIA Portal (answer the Openness access question on the screen if it shows)'; $global:tia = New-Object Siemens.Engineering.TiaPortal ([Siemens.Engineering.TiaPortalMode]::$Mode) }
+    $global:proj = $tia.Projects | select -First 1
+    if($proj){ [void](TiaVars) }
+    Log ('ready, TIA pid ' + $tia.GetCurrentProcess().Id + $(if($proj){ ', project ' + $proj.Name }))
+  } else {
+    $dll = (Get-ChildItem 'C:\Program Files (x86)\Common Files\Siemens\PLCSIMADV\API\*\Siemens.Simatic.Simulation.Runtime.Api.x64.dll' | sort { [version]$_.Directory.Name } | select -Last 1).FullName
+    [void][Reflection.Assembly]::LoadFrom($dll)
+    $global:SimMgr = [Siemens.Simatic.Simulation.Runtime.SimulationRuntimeManager]
+    # SimOn <name>: the instance of that name (made if missing), powered on. The power-on call itself may end with an
+    # error while a licence notice waits on the screen (tia.sh sim-on answers it); the state tells the truth.
+    # With an address the simulator is switched to TCP/IP mode (needed for an HMI; the load is also much faster).
+    function SimOn([string]$name, [int]$ms = 60000, [string]$ip = ''){
+      if($ip -and $SimMgr::NetworkMode -ne 'TCPIPSingleAdapter'){ $SimMgr::NetworkMode = [Enum]::Parse($SimMgr::NetworkMode.GetType(), 'TCPIPSingleAdapter') }
+      if(-not $global:sim -or $global:sim.Name -ne $name){ $global:sim = if($SimMgr::RegisteredInstanceInfo | ? Name -eq $name){ $SimMgr::CreateInterface($name) } else { $SimMgr::RegisterInstance($name) } }
+      if($sim.OperatingState -eq 'Off'){ try { [void]$sim.PowerOn($ms) } catch { 'PowerOn: ' + $_.Exception.InnerException.Message } }
+      'state: ' + $sim.OperatingState }
+    # SimUp [address] [seconds]: wait until the CPU has booted, give it its address (TCP/IP mode), report
+    function SimUp([string]$ip = '', [int]$secs = 90){
+      $end = (Get-Date).AddSeconds($secs); while($sim.OperatingState -in 'Off','Booting' -and (Get-Date) -lt $end){ Start-Sleep 1 }
+      if($ip -and $sim.OperatingState -notin 'Off','Booting'){ try { $sim.SetIPSuite(0, (New-Object Siemens.Simatic.Simulation.Runtime.SIPSuite4 $ip, '255.255.255.0', '0.0.0.0'), $true) } catch { 'address: ' + $_.Exception.InnerException.Message } }
+      try { $sim.UpdateTagList() } catch { }
+      'state: ' + $sim.OperatingState + ' | mode ' + $sim.CommunicationInterface + $(if($ip){ ' | address ' + (($sim.ControllerIP) -join ',') }) }
+    Log ('ready, api ' + $dll)
+  }
+  Set-Content "$h\host.ready" 'ready'
+} catch { Log ((err $_) -join ' | '); Set-Content "$h\host.failed" ((err $_) -join "`r`n"); exit 1 }
+while($true){
+  $f = Get-ChildItem $cmd -Filter '*.ps1' | sort Name | select -First 1
+  if(-not $f){ Start-Sleep -Milliseconds 200; continue }
+  $id = $f.BaseName
+  if($id -eq 'stop'){ Remove-Item $f.FullName; if($Kind -eq 'sim' -and $global:sim){ try { $sim.PowerOff() } catch {} }; if($Kind -eq 'tia'){ try { $tia.Dispose() } catch {} }; Log 'stopped'; Remove-Item "$h\host.ready","$h\host.pid" -ErrorAction SilentlyContinue; break }
+  # claim the command by renaming it: a command file that shows up twice (a repeated delivery) runs once
+  $job = "$cmd\$id.run.ps1x"; Remove-Item $job -ErrorAction SilentlyContinue
+  try { Rename-Item $f.FullName ($id + '.run.ps1x') } catch { continue }
+  if(Test-Path "$cmd\$id.done"){ Remove-Item $job; continue }
+  Log "run $id"
+  Copy-Item $job "$h\last.ps1" -Force
+  $out = . { try { . "$h\last.ps1" } catch { err $_ } } 2>&1 | Out-String -Width 250
+  [IO.File]::WriteAllText("$cmd\$id.out", [string]$out, (New-Object Text.UTF8Encoding $false))
+  Remove-Item $job; Set-Content "$cmd\$id.done" 'done'
+}

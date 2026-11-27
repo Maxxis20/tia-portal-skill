@@ -1,0 +1,292 @@
+# Findings
+
+Marks: **proven** (done and checked), **seen** (observed once), **untested** (documented recipe, never run).
+Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. Dated 2026-11-27 unless said.
+
+## Silent installation
+
+- **proven** `Start.exe /qn REBOOT=Suppress INSTALLLANGUAGE=1033 INSTALLLEVEL=Typical ONERROR=Suppress` installs TIA
+  Portal as the SYSTEM account with no desktop. The manual is on the DVD: `Documents\Readme\English\PEAutoInstallenUS.pdf`.
+  The same switches install WinCC Unified PC RT and S7-PLCSIM (which brings PLCSIM Advanced); the WinCC Unified MQTT
+  add-in takes them without `INSTALLLEVEL`.
+- **proven** Exit codes: 13010 = reboot needed before anything is installed (pending file renames), run again after
+  the reboot; 3010 = installed, reboot needed. Every product ended with 3010.
+- **proven** Result log: newest `SIA_*_summary.log` in `C:\ProgramData\Siemens\Automation\Logfiles\Setup`.
+- **proven** "0 errors" is not proof after an interrupted run. A setup that was cut off and started again skips the
+  after-steps of units it finds installed ("Skip executing step ... parent step was not or not successfully
+  executed") and still ends with 3010 and 0 errors. One skipped step is `InstallRootCertificate.exe`; without the
+  Siemens root certificates in the Windows store TIA Portal stops at start with "Signature for the following
+  assemblies is not correct: Siemens.Automation.Basics.dll". Check: `Select-String 'Skip executing step'` over the
+  `SIA_*.log`. Cure: `Start.exe /qn REINSTALL=ALL REBOOT=Suppress` (about 50 minutes).
+- **seen** PLC simulation is not on the two TIA DVDs: S7-PLCSIM is its own download.
+
+## Starting TIA Portal
+
+- **proven** First start asks "Improve TIA Portal" (usage data): two buttons, then the portal view.
+- **proven** TIA Portal runs as the logged-on user without elevation. A TIA Portal started elevated leaves
+  `Siemens.Automation.ObjectFrame.FileStorage.Server.exe` behind; the next TIA Portal started without elevation
+  then dies at `Projects.Create` (Openness: NonRecoverableException; TIA's error report: "Access is denied" in
+  OpenProcess). Remove a left-over file storage server before a start (`tia.sh start` does).
+- **proven** Error reports of TIA Portal: `C:\ProgramData\Siemens\Automation\Portal V21\Diagnostics\<version>\<id>\<id>.dr`
+  is a zip with `ErrorReport.xml` (stack and message). The Windows event log had nothing.
+
+## Licence
+
+- **proven** Without a licence key TIA Portal starts and creates a project. The first licensed action in the window
+  (Add new device) opens "Automation License Management: No valid License Key was found" with the trial keys
+  (STEP 7 Professional, STEP 7 Professional combo): select one, Activate. 21 days.
+- **proven** Openness does not offer the trial: `Devices.CreateWithItem` throws `LicenseNotFoundException`
+  ("Necessary license 'STEP 7 Professional' is missing") until the trial was activated in the window and one device
+  was added there. After that the same call works.
+
+## Openness (the .NET interface)
+
+- **proven** DLLs: `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48\Siemens.Engineering.*.dll`
+  (Base, Step7, WinCC, WinCCUnified, Safety, ...). .NET Framework 4.8, so Windows PowerShell 5.1 can load them.
+- **proven** `Add-Type -Path ...Base.dll` fails (ReflectionTypeLoadException: it lists all types and
+  `Siemens.Engineering.Contract` is not there). `[Reflection.Assembly]::LoadFrom(...)` works.
+- **proven** The Windows user must be in the local group `Siemens TIA Openness` (new logon after adding).
+- **proven** `New-Object Siemens.Engineering.TiaPortal(WithUserInterface)` starts a TIA Portal (about 95 s on the
+  lab machine). TIA then asks on its screen "Openness access: The application 'powershell.exe' ... Yes / Yes to all /
+  No". Unanswered it times out and the constructor throws `EngineeringSecurityException` ("The operation has timed
+  out"). "Yes" holds for that TIA Portal process. "Yes to all" has a shield: it needs elevation. **untested**
+- **proven** A TIA Portal started through Openness ends when the calling process ends. So the driver keeps one
+  PowerShell process alive (`win/host.ps1`) and feeds it command files.
+- **proven** That TIA Portal inherits the caller's open file handles (a redirected output file stays locked as long
+  as TIA runs).
+- **proven** A modal dialog in the TIA window (the PLC security wizard) blocks Openness calls until it is closed.
+- **proven** `GetService<T>()` from PowerShell:
+  `[Siemens.Engineering.IEngineeringServiceProvider].GetMethod('GetService').MakeGenericMethod($t).Invoke($obj,@())`.
+- **proven** The chain, all by Openness, 17 s for the last three steps:
+  `$tia.Projects.Create(dir, name)` -> `.ap21`;
+  `$tia.HardwareCatalog.Find('CPU 1511-1 PN')` -> type identifiers like `OrderNumber:6ES7 511-1AL03-0AB0/V4.1`;
+  `$proj.Devices.CreateWithItem(typeId, 'PLC_1', 'PLC_1')`;
+  `SoftwareContainer` service of the device item -> `PlcSoftware`;
+  `$plc.ExternalSourceGroup.ExternalSources.CreateFromFile(name, 'x.scl')` then `.GenerateBlocksFromSource()` ->
+  block `FB_Hello (FB, SCL)`;
+  `ICompilable` service of the PlcSoftware, `.Compile()` -> `State`, `ErrorCount`, `WarningCount` and a tree of
+  `Messages` (`State`, `Path`, `Description`) = the error list as text;
+  `$proj.Save()`.
+- **seen** A type identifier that is not in the catalog: "No hardware object found with the TypeIdentifer ...".
+
+## Simulation: S7-PLCSIM Advanced V8.0
+
+- **proven** API: `C:\Program Files (x86)\Common Files\Siemens\PLCSIMADV\API\8.0\Siemens.Simatic.Simulation.Runtime.Api.x64.dll`,
+  loads into the same PowerShell as Openness. `SimulationRuntimeManager.RegisterInstance('name')` gives an instance
+  (CPU type CPU1500_Unspecified, communication Softbus, state Off); `PowerOn(ms)` starts it (state Stop).
+  The instance has `ReadBool/ReadInt16/...` and `WriteBool/...` by tag name, `Run`, `Stop`, `PowerOff`,
+  `MemoryReset`, `UpdateTagList`. **untested**: reading and writing values.
+- **proven** The first `PowerOn` without a licence times out ("Error Code: -11, Timeout") while a dialog waits behind
+  the TIA window: "Automation License Management - PLCSIM Advanced: No valid License Key was found", trial key
+  "PLCSIM Advanced", Activate; then a notice "You are currently working with a trial license ... 21 days", OK.
+- **proven** With an instance powered on, TIA's download offers the PC interface `PLCSIM` (target `1 X1`) and only
+  that one; without an instance it offers the network adapters.
+- **proven** Load: a running instance takes more than one CPU core all the time (priority AboveNormal). On a
+  4-core virtual machine the guest agent then stops answering for up to two minutes. Power the instance off when
+  it is not needed; give the machine more cores.
+
+## Download (TIA window, done by hand once)
+
+- **proven** Ctrl+L on the selected PLC: "Extended download to device" finds "CPU-1500 Simulation" at 192.168.0.1
+  over PLCSIM; Load; then "Establish connection to device: PLC_1 might not be a trustworthy device" (self-signed
+  certificate): Connect; then "Load preview".
+- **proven** A CPU with firmware V4.1 added with the security wizard ended early does not compile its hardware:
+  "Users and roles: At least one user must have the following runtime right: Full access". Compiling the software
+  alone (`ICompilable` of the PlcSoftware) does not show it. Compile the device too before a download.
+
+## Download by Openness
+
+- **proven** (2026-11-27, CPU 1511-1 PN V4.1 and V2.9, into PLCSIM Advanced) Hardware and software load by script:
+  `DownloadProvider.Download(targetInterface, pre, post, Hardware|Software)`. Result as a message tree: "Hardware
+  configuration was loaded successfully", "'Main' was loaded successfully", ... 100 to 110 s.
+- **proven** TIA calls back from its own thread. PowerShell script blocks given as delegates are never called and
+  the download ends with "Connect to module PLC_1 failed". The delegates must be compiled code (`Add-Type`, C#):
+  `[TiaCb]` in `win/host.ps1`.
+- **proven** The certificate question ("might not be a trustworthy device") does not come through the download
+  delegates. It is the event `OnlineLegitimation` of `DownloadProvider.Configuration`, handler type
+  `Siemens.Engineering.Online.OnlineConfigurationDelegate`; the object is a `TlsVerificationConfiguration`; set
+  `CurrentSelection = Trusted`. Subscribing a second handler throws ("Error when calling method 'Subscribe'").
+- **proven** Questions seen before the load: `ConsistentBlocksDownload`, `AlarmTextLibrariesDownload`,
+  `UserManagementDownload` (V4.1); after it: `StartModules` (answer `StartModule`).
+- **proven** The target interface: walk `Configuration.Modes` -> `PcInterfaces` -> `TargetInterfaces` with
+  `foreach` and take the PC interface named `PLCSIM`. `Modes.Find('PN/IE')` gives an object whose `PcInterfaces`
+  is empty in PowerShell.
+- **proven** Blocks "cannot be simulated" until the project option "Support simulation during block compilation"
+  is on: service `Siemens.Engineering.SW.PlcSimulationSettingsProvider` of the **project**,
+  `IsSimulationDuringBlockCompilationEnabled = $true`, then compile again.
+
+## CPU security settings by Openness
+
+- **proven** Firmware V4.1: attribute `PlcAccessControlConfiguration` of the CPU device item, default
+  `EnabledWithAccessControl` (hardware compile error "At least one user must have ... Full access"); set to
+  `Disabled` and the hardware compiles.
+- **proven** Firmware V2.9: no such attribute. Compile errors about the password for confidential PLC data and the
+  access level go away with the services of the CPU device item `PlcMasterSecretConfigurator.Unprotect()` and
+  `PlcAccessLevelProvider.PlcProtectionAccessLevel = FullAccess`.
+- **proven** Compile the device (`ICompilable` of the Device), not only the PlcSoftware: only that shows hardware
+  errors.
+
+## Openness access without the question
+
+- **proven** "Yes to all" in the access question starts "TIA Portal Openness Firewall" elevated (a UAC prompt) and
+  writes `HKLM\SOFTWARE\Siemens\Automation\Openness\AllowList\<exe name>\Entry` with `Path`, `DateModified`
+  (`yyyy/MM/dd HH:mm:ss.fff`, UTC of the file's last write time) and `FileHash` (SHA-256 of the exe, base64).
+- **proven** With that entry present the question does not come: TIA Portal started and a host attached with
+  nobody at the screen.
+- **untested** Writing that key yourself as administrator instead of pressing "Yes to all" (same values; the key
+  name is `AllowList`, not versioned; an entry under `...\Openness\21.0\Whitelist` is ignored).
+- **proven** A host process that attaches to a running TIA Portal (`TiaPortal.GetProcesses()[0].Attach()`) is asked
+  again, and gets the open project back: `$tia.Projects`.
+
+## PLCSIM Advanced: values, licence notice, virtual machines
+
+- **proven** After a download: `UpdateTagList()`, then `TagInfos` lists `DB_Hello.Count:DInt` etc.;
+  `ReadInt32('DB_Hello.Count')`, `WriteBool('DB_Hello.Enable', $false)` work in RUN (the counter climbed 521 ->
+  1862 in one second and stood still after the write). Without `UpdateTagList`: "Error Code: -47, NotUpToDate".
+- **proven** Every power-on shows a notice "You are currently working with a trial license" in a window of its own
+  behind TIA; the instance stays Off (the `PowerOn` call ends with -11 Timeout or -10 ConnectionError) until OK is
+  pressed, then it boots to Stop by itself. The window shows no buttons to UI Automation and does not come to the
+  front: press its button with the BM_CLICK window message (`win/dialog.ps1`).
+- **proven** Instance names need more than two characters ("h2": "Error Code: -8, WrongArgument").
+- **proven** A fault in the PLCSIM API can end the process that called it. Keep it in a process of its own
+  (`tia.sh sim-start`), apart from the Openness host.
+- **proven** In a virtual machine the simulated CPU needs a sound time base. On the lab machine (a KVM guest) it
+  ended itself with an internal fault whenever it went to RUN, at once or within 30 s, with firmware V4.1 and V2.9
+  and with a trivial program (6 of 6). There is no Windows error event: the instance is simply Off and TIA says
+  "The online connection ... could not be established after loading". Evidence:
+  `Documents\Siemens\Simatic\Simulation\Runtime\Persistence\<instance>\CrashDump\V_<fw>-<date>.dmp` plus a
+  `-full.dmp` of 2 to 8 GB **per fault** (delete them: they fill the disk, and writing one stalls the machine for a
+  minute). After the hypervisor was told to give the guest an invariant TSC (`+invtsc`, `hv_frequencies`) and to
+  keep the virtual CPUs on fixed cores, the same CPU ran and the control loops settled. Memory ballooning made no
+  difference. Siemens lists only VMware and Hyper-V for virtual machines.
+- **proven** Windows 11 had switched memory integrity (VBS / HVCI) on by itself in that guest during the day
+  (`Win32_DeviceGuard.VirtualizationBasedSecurityStatus` = 2, registry `WasEnabledBy` = 1). Windows then runs its
+  own hypervisor inside the virtual machine; the whole guest froze under load. Check it before blaming the
+  simulator: `(Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard).VirtualizationBasedSecurityStatus`
+  must be 0. **untested**: whether the simulator's fault was this alone (the time-base settings came first).
+
+## WinCC Unified by Openness (2026-11-27)
+
+- **proven** Licence: `Devices.CreateWithItem` of a Unified device throws `LicenseNotFoundException` ("Necessary
+  license 'WinCC Unified' is missing") until the trial "WinCC Unified PC (1k) ES Trial" was activated in the TIA
+  window (Add new device > PC systems > SIMATIC HMI application: the dialog comes when the folder is opened) and one
+  Unified device was added there by hand.
+- **proven** Catalog: `OrderNumber:6AV2 155-xxxxx-xxxx/21.0.0.0` = WinCC Unified PC RT (a PC station `System:Device.PC`
+  with the rack `System:Rack.PC` and the item `HMI_RT_1`); panels e.g. `OrderNumber:6AV2 128-3KB06-0AXx/21.0.0.0`
+  (MTP1000 Unified Comfort). `$tia.HardwareCatalog.Find('Unified')` lists them.
+- **proven** The HMI program: `SoftwareContainer` service of the item `HMI_RT_1` -> `Siemens.Engineering.HmiUnified.HmiSoftware`
+  with `Connections`, `Tags`, `TagTables`, `Screens`, `RuntimeSettings` (`StartScreen`, `ScreenResolution`), alarms, logs.
+- **proven** An integrated connection (tags by name, no addresses) is made on the hardware side, not in
+  `HmiSoftware.Connections` (there `Partner`, `Station`, `Node` are read-only and a created connection is not
+  integrated; its driver is set with `CommunicationDriver = 'SIMATIC S7 1200/1500'`):
+  1. a network card in the PC station: `$rack.PlugNew('OrderNumber:IE_CP/SW V8.2 ...', 'IE general_1', 2)` (the
+     three dots belong to the identifier);
+  2. a subnet: `$proj.Subnets.Create('System:Subnet.Ethernet', 'PN/IE_1')`; the `Nodes` of the `NetworkInterface`
+     service of the CPU's and the card's interface items: `.ConnectToSubnet($subnet)`; give the PC node its own
+     address (`SetAttribute('Address', '192.168.0.2')`: both default to 192.168.0.1);
+  3. `CommunicationManagement` service of the item `HMI_RT_1`: `Connections.Create<HmiConnection>(pcNode, cpuItem,
+     plcNode)` (type `Siemens.Engineering.HW.CommunicationConnections.HmiConnection`). It then shows in
+     `HmiSoftware.Connections` as `HMI_Connection_<n>` with partner `PLC_1`.
+  From PowerShell the three arguments must be unwrapped (`$x.PSObject.BaseObject`) or the call fails with "Object of
+  type PSObject cannot be converted".
+- **proven** HMI tags: `$t = $hmi.Tags.Create('TE1'); $t.Connection = 'HMI_Connection_2'; $t.PlcTag = '"DH".TE1'`
+  -> data type Real taken from the PLC, access mode SymbolicAccess. Without an integrated connection: "The
+  controller tag ... was not found". On a connection that is not integrated only `Address` works (`%DB100.DBD0`,
+  absolute, needs a data block without optimized access) and the type must be set (`DataType = 'Real'`).
+- **proven** Screens: `$scr = $hmi.Screens.Create('Main'); $scr.Width = 1280; $scr.Height = 800`. Items:
+  `ScreenItems.Create<T>(name)` with T from `Siemens.Engineering.HmiUnified.UI.Shapes` (HmiText, HmiRectangle,
+  HmiCircle, HmiLine, HmiPolyline, ...) or `.Widgets` (HmiIOField, HmiButton, HmiBar, HmiSlider, HmiToggleSwitch,
+  ...). A circle has `CenterX`, `CenterY`, `Radius` and no `Left`/`Top`; a line `X1 Y1 X2 Y2`. Text is a
+  MultilingualText: set `Items[n].Text = '<body><p>...</p></body>'`. Colours are `System.Drawing.Color`.
+- **proven** A property follows a tag: `item.Dynamizations.Create<TagDynamization>('ProcessValue').Tag = 'TE1'`
+  (`Siemens.Engineering.HmiUnified.UI.Dynamization.TagDynamization`). By script:
+  `Create<ScriptDynamization>('BackColor')`, `.ScriptCode = "return Tags('P2_ON').Read() ? 0xFF00C000 : 0xFFE00000;"`,
+  `.Trigger.Type = Tags`, `.Trigger.Tags = <list of tag names>`. A button:
+  `button.EventHandlers.Create([HmiButtonEventType]::Tapped).Script.ScriptCode = "Tags('X').Write(true);"` (the event
+  enums are in `...UI.Enum`). `$scr.Validate()` returned no findings. **untested**: all of it in a running runtime.
+- **proven** The helpers `HmiItem`, `HmiBind`, `HmiScript`, `HmiEvent`, `HmiTag` (`win/host.ps1`) do the above.
+- **proven** Compile: `ICompilable` of the **device** (the PC station); the item `HMI_RT_1` has none and
+  `GetService` on `HmiSoftware` throws "Object does not match target type". A new Unified PC does not compile:
+  "Runtime settings: The entered password does not comply ..." = "Activate encrypted transfer" is ticked with no
+  password (Runtime settings > General). Openness has no property for it: untick it in the window once (double-click
+  the error line to get there). After that: 0 errors.
+- **proven** Windows PowerShell names are not case sensitive: `$ni = svc $it $NI` overwrites `$NI`.
+- **proven** HMI simulation: select `HMI_RT_1` in the project tree of the TIA window, Ctrl+Shift+X (Online >
+  Simulation > Start). TIA compiles and loads the local runtime ("Loading completed (errors: 0; warnings: 0)") and
+  opens `https://<computer name>/WebRH` in the browser. First time Windows asks which browser, and Edge shows its
+  first-run pages. The page says "Runtime not active. Automatic reconnect" for about a minute, then shows the start
+  screen. **No login was asked.** A notice "Licenses are missing. The software will run in demo mode": Close.
+  There is no Openness call for starting the simulation (searched: no type with "Simulat" for HMI).
+- **proven** In the running page the script-built screen shows: the text, the I/O field, the circle with its
+  script colour, the button. An I/O field without data from the CPU is hatched and shows 0.00.
+- **proven** The simulated CPU for an HMI: the simulator's network mode is a setting of the whole simulator,
+  `[SimulationRuntimeManager]::NetworkMode = TCPIPSingleAdapter` (while no instance runs; an instance's
+  `CommunicationInterface` is read-only and then reads TCPIP). After power-on:
+  `$sim.SetIPSuite(0, (New-Object ...Runtime.SIPSuite4 '192.168.10.1','255.255.255.0','0.0.0.0'), $true)`. Give the
+  Windows adapter "Siemens PLCSIM Virtual Ethernet Adapter" an address in the same subnet
+  (`New-NetIPAddress -InterfaceAlias 'Ethernet 2' -IPAddress 192.168.10.2 -PrefixLength 24`, as administrator); use a
+  subnet that is not the office LAN (the CPU's default 192.168.0.1 is often the router). The CPU then answers ping
+  and port 102.
+- **proven** Download in that mode: PC interface `Siemens PLCSIM Virtual Ethernet Adapter` instead of `PLCSIM`:
+  **10 s, "Success: errors 0"**, CPU in RUN. (Over Softbus the same load took 100 s and ended with "The online
+  connection ... could not be established after loading".) Prefer TCP/IP mode.
+- **proven** (18:29) The HMI gets its values from the simulated CPU and writes to it: the I/O field showed 58.50
+  (TE1), the circle went green (P2_ON), the button's script set `"DH".SIM_P2_TRIP` and the controller reacted (read
+  back through the simulator API: P2 off, TV2 0 %, alarm). Three things had to be right first, each found in a log:
+  1. **Windows groups.** The runtime starts its S7 driver through the scheduled task `\Siemens\RTIL\WCCILrun@PlcSimUsers`,
+     which runs as "a member of the group `PlcSimUsers`" in the desktop session. Setup puts the installing user into
+     `PlcSimUsers` and `SIMATIC HMI`; after a silent setup as SYSTEM the desktop user is in neither. Symptom: the
+     screen shows, every field is hatched; `C:\ProgramData\Siemens\Automation\Logfiles\WinCC_Unified_PC\WCCILpmon*.Core.csv`
+     says "could not start Windows Task Siemens\RTIL\WCCILrun@PlcSimUsers for WCCILS7pComDrv" and no process
+     `WCCILS7pComDrv` runs. Cure: `Add-LocalGroupMember PlcSimUsers <user>`, same for `SIMATIC HMI`, log on again.
+  2. **Access point.** The connection uses the access point S7ONLINE, and that pointed at `PLCSIM.TCPIP.1` (the
+     simulator's internal bus; it had been saved as default interface by a download dialog). For a CPU in TCP/IP
+     mode it must be the adapter: in `C:\ProgramData\Siemens\Automation\Simatic OAM\data\LogNames\S7ONLINE.xml`
+     the parameter `LogDevice` = `Siemens PLCSIM Virtual Ethernet Adapter.TCPIP.1` (the device names are the files
+     in `...\data\LogDevices`). Edited as administrator, then the runtime restarted. Proof of a working link:
+     `Get-NetTCPConnection -RemoteAddress <cpu>` shows port 102 Established.
+  3. **Addresses.** CPU node, PC station node and the Windows adapter in one subnet (192.168.10.1 / .2 / the
+     adapter .2).
+- **proven** Loading changes into a running simulation ("delta download") failed with "An internal error occurs
+  ... changes are rolled back" while the driver was not running. Online > "Stop runtime/simulation", then start
+  again, loads everything.
+- **proven** Every start of the runtime shows the demo-mode notice in the page; it is a page element (Close button),
+  not a Windows dialog.
+
+## HMI device and runtime, by script (2026-11-27 evening)
+
+- **proven** A Unified **Comfort Panel** is created by Openness:
+  `$proj.Devices.CreateWithItem('OrderNumber:6AV2 128-3KB06-0AXx/21.0.0.0', 'HMI_1', 'HMI_1')` (MTP1000 Unified
+  Comfort, 1280x800). It has the item `HMI_RT_1` with the `HmiSoftware` and its own PROFINET interface (node X1), so
+  no network card has to be plugged: subnet, address and `Connections.Create<HmiConnection>` as for the PC station.
+  It runs in the local simulation runtime like the PC station. `TiaHmi` does all of it.
+- **proven** A Unified **PC station** cannot be created by Openness in V21: `CreateWithItem(<PC RT type>, 'HMI_RT_1',
+  'PC-System_1')` answers "Invalid 'Name' parameter" for any item name; an empty item name, and
+  `rack.PlugNew(<PC RT type>, ...)` into a station made with `Devices.Create('System:Device.PC', ...)`, end TIA
+  Portal (NonRecoverableException; afterwards every call fails on a null object). Made by hand in the window it can
+  then be used through Openness.
+- **proven** The local runtime has a command line: `SIMATICRuntimeManager.exe -s -quiet -o <file> [-sim] -c <command>
+  <value>` (in `C:\Program Files\Siemens\Automation\WinCCUnified\bin`; commands start, stop, projectlist ALL|RUNNING,
+  projectstate, remove, fulldownload, deltadownload, setautostart; the usage text is inside the exe, `-?` prints
+  nothing). `projectlist` gives name, device, type and project ID; `-sim -c stop <ID>` stopped the simulation
+  ("processing result: stopped"). `win/rt.ps1` wraps it. In PowerShell do not call a function `RM`: `rm` is an alias
+  of Remove-Item and names are not case sensitive.
+- **proven** Loading the runtime cannot be done through Openness: `DownloadProvider.Download(<folder>, pre)` of the
+  HMI item ends with "Download has been aborted due to an unsupported configuration ... 'Download project data to
+  external storage medium'". `RHDownloadProvider` is not offered by the item. So the load is TIA's "Start
+  simulation".
+- **proven** "Start simulation" (Ctrl+Shift+X, or Online > Simulation > Start) acts on the device that is selected
+  **in the project tree**; with only the device's editor open, or the device selected in the device view, the key
+  does nothing. The tree shows nothing to UI Automation (TIA's window is 123 panes). Without item positions:
+  `$hdev.ShowInEditor(View.Device)` (puts TIA into the project view), click anywhere into the tree, type the
+  device's name (the tree jumps to it), then the key. `tia.sh hmi-start` does that after stopping the running
+  simulation by command line; proven twice.
+- **proven** Bringing a window to the front from a background process: Alt down, SetForegroundWindow, Alt up; the
+  Alt leaves TIA's menu bar active and the next key combination goes to the menu: send Esc after it (`gui front`).
+- **proven** The verbs `build` (49 s for DH-ex2: project, CPU, 7 blocks, compile), `sim-on <name> <address>`,
+  `load` (8 s), `hmi`, `hmi-start`, `hmi-stop`, `hmi-state`, `net` on a fresh project, in that order.
+
+## Not tested yet
+
+Export/import of blocks as XML, FBD/LAD from text, TIA Portal without window, projects on a network
+share.

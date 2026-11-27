@@ -1,0 +1,208 @@
+---
+name: tia-portal
+description: Drive Siemens TIA Portal (V21, STEP 7 Professional, WinCC Unified) and a simulated S7-1500 (S7-PLCSIM Advanced) without hand clicking - create a project from SCL text files, add a CPU, compile and read the error list as text, load the simulated CPU, bring it to RUN, read and write its values, and build a WinCC Unified operator screen by script and run it in the browser. Use when the task is to build, change, inspect or test a TIA Portal project, an S7-1500 / S7-1200 program or a WinCC Unified screen, or when the user mentions TIA Portal, STEP 7, SCL, TIA Openness, PLCSIM, WinCC Unified, SIMATIC S7 or .ap21 files.
+---
+
+# TIA Portal, scripted
+
+TIA Portal has an official programming interface, **TIA Openness** (.NET), and the simulated CPU of S7-PLCSIM
+Advanced has one too. This skill keeps one PowerShell process attached to each ("hosts") and feeds them commands
+as text. The project is made from files you write (SCL sources, a screen script); the tool compiles and loads;
+the simulated CPU answers with values. The TIA window is on the screen all the time and shows what happens, but
+nothing is clicked except the few things that have no interface (listed under "By hand").
+
+`reference/findings.md` is what was found out on one installation (TIA Portal V21, Windows 11), each fact marked
+**proven**, **seen** or **untested**. Read it when something does not behave as written here: the traps are there
+with their symptoms. On another version, prove each step again.
+
+## Setup
+
+The scripts run on the Windows machine that has TIA Portal (Git Bash; nothing to set), or on another machine that
+reaches it over ssh or through the guest agent of a Proxmox VM (`scripts/config.sh`).
+
+On the TIA machine, once (how, and what goes wrong: `reference/findings.md`):
+
+1. TIA Portal V21 with STEP 7 Professional and WinCC Unified, S7-PLCSIM V21 (brings PLCSIM Advanced), and for an
+   operator screen WinCC Unified PC Runtime.
+2. The Windows user at the screen is a member of the local groups `Siemens TIA Openness`, `PlcSimUsers` and
+   `SIMATIC HMI`, and has logged on after that. (Setup adds the installing user; after a silent setup under
+   another account nobody is in them.)
+3. Licences, or the 21-day trials: see "By hand".
+4. That user stays logged on at the console. TIA Portal needs a desktop; a remote desktop session takes the console
+   away from the scripts. In a virtual machine: `reference/findings.md`, "virtual machines", before the first RUN.
+5. `scripts/tia.sh net 192.168.10.2` (as administrator): the simulator's network adapter and the access point of
+   the HMI runtime. Any private subnet that is not the office network; the CPU then gets 192.168.10.1.
+
+## The loop
+
+```
+scripts/tia.sh start                      # TIA host: attaches to a running TIA Portal, else starts one (1-2 min)
+scripts/tia.sh sim-start                  # simulator host, a process of its own
+scripts/tia.sh status
+
+scripts/tia.sh build <folder> [name]      # new project from <folder>/src/*.scl: CPU 1511-1 PN, blocks, compile
+scripts/tia.sh sim-on <name> 192.168.10.1 # a simulated CPU of that name, powered on, on the network
+scripts/tia.sh load                       # hardware + program into it, CPU to RUN (about 10 s)
+scripts/tia.sh sim '<powershell>'         # read and write its values: $sim
+scripts/tia.sh sources <folder>           # after a change of the sources: blocks again, compile; then load
+
+scripts/tia.sh hmi                        # add an operator panel (WinCC Unified) connected to the CPU
+scripts/tia.sh run - < screen.ps1         # build tags and screen: $hmi, HmiTag, HmiItem, HmiBind, HmiScript, HmiEvent
+scripts/tia.sh hmi-start                  # compile, load the local runtime, open the page; hmi-stop, hmi-state
+
+scripts/tia.sh run '<powershell>' | -     # anything else through Openness: $tia $proj $dev $cpu $plc $hdev $hmi
+scripts/tia.sh stop                       # both hosts (the simulated CPU powers off); TIA Portal stays open
+```
+
+- A host keeps its variables. `$global:x` set in one command is there in the next; so are `$proj`, `$cpu` ...
+  after `build` (and after `start` when a project is open).
+- One command at a time per host. When the wait ends before the command does, it goes on in the host:
+  `tia.sh status`, look, ask again. Never send the same thing twice blindly (a second `build` is a second project).
+- Output is text: compile and load results as a tree (state, counts, then every line that is not a success, with
+  block and line number), errors as `ERROR <type>: <message>`.
+- When something hangs, a dialog is waiting on the screen. `scripts/vm.sh shot` gives a screenshot path (Read it),
+  `scripts/tia.sh dialog list` the windows, `dialog press "<title part>" "<button>"` answers one.
+- **Zero errors is the condition for a load, not the proof of the program.** The proof is values read from the
+  CPU in each test state.
+
+## SCL sources
+
+One `.scl` file can hold several blocks; files are taken in name order (`10_blocks.scl`, `20_main.scl`): a block
+must come after the blocks it uses. A block of the same name is replaced.
+
+```
+FUNCTION_BLOCK "FB_Count"
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      Enable : Bool := TRUE;       // inputs with defaults are set values: writable from outside
+   END_VAR
+   VAR_OUTPUT
+      Count : DInt;
+   END_VAR
+   VAR
+      fbOther : "FB_Other";        // an instance of another block: declare it here, call it #fbOther(...)
+      TS : Real; mem : LReal;
+   END_VAR
+BEGIN
+   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);   // seconds since the last call
+   IF #Enable THEN
+      #Count := #Count + 1;
+   END_IF;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Counter"               // instance data block: the values are Counter.Count, Counter.Enable
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Count"
+BEGIN
+END_DATA_BLOCK
+
+ORGANIZATION_BLOCK "Main"          // replaces the empty Main (OB1) of a new CPU
+{ S7_Optimized_Access := 'TRUE' }
+BEGIN
+   "Counter"();
+END_ORGANIZATION_BLOCK
+```
+
+Local variables carry `#`, global blocks quotes. Real literals need the point (`0.0`). `LIMIT(MN:=, IN:=, MX:=)`,
+`ABS`, `SQRT` exist. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
+reads or writes in one instance data block: its members are then `Block.Member` for the simulator and
+`"Block".Member` for the HMI.
+
+## Values and tests (simulator host)
+
+```powershell
+$sim.UpdateTagList()                             # after every load, else "NotUpToDate"
+$sim.TagInfos | % { $_.Name + ' : ' + $_.DataType }
+$sim.ReadFloat('DH.TE1'); $sim.ReadBool('DH.P1_RUN'); $sim.ReadInt32('Counter.Count')
+$sim.WriteFloat('DH.SIM_TOUT', [single]-20); $sim.WriteBool('DH.SIM_P2_TRIP', $true)
+$sim.OperatingState                              # Off / Booting / Stop / Run
+```
+
+A test is: write the inputs, wait for the state you expect by reading in a loop with a time limit (and ask for
+the state several readings in a row: a value may only be passing through), read the outputs, compare, print
+PASS or FAIL with the numbers. Each test writes its own start state: values survive from the test before. A
+control loop with a dead band rests anywhere inside it: "at the set value" is within the dead band plus a little.
+Put a longer test into a file and run it with `tia.sh sim ". 'C:\path\test.ps1'" 900`
+(`scripts/vm.sh put <local> <windows path>` copies a file there). Shorten long time constants for the test by
+writing the set values, and put the documented values back at the end.
+
+## Operator screen (WinCC Unified)
+
+`tia.sh hmi` adds a Unified Comfort Panel (MTP1000, 1280x800), puts it on one subnet with the CPU and makes the
+integrated connection. Then a script builds tags and screen through `$hmi`:
+
+```powershell
+HmiTag $hmi 'TE1' '"DH".TE1' | Out-Null                    # HMI tag on a member of a data block (type comes along)
+HmiTag $hmi 'P2_ON' '"DH".P2_ON' | Out-Null
+$old = $hmi.Screens.Find('Main'); if($old){ $old.Delete() }
+$s = $hmi.Screens.Create('Main'); $s.Width = 1280; $s.Height = 800
+HmiItem $s HmiText 't1' @{ Left=40; Top=20; Width=400; Height=26; Text='Hot water'; ForeColor='#202020' } | Out-Null
+$io = HmiItem $s HmiIOField 'v1' @{ Left=40; Top=60; Width=90; Height=30; IOFieldType='Output' }   # 'InputOutput': operator can type
+HmiBind $io ProcessValue 'TE1'
+$p = HmiItem $s HmiCircle 'p2' @{ CenterX=300; CenterY=75; Radius=20; BackColor='#808080' }
+HmiScript $p BackColor "return Tags('P2_ON').Read() ? 0xFF00B000 : 0xFFD02020;" @('P2_ON')        # colour by a tag
+$b = HmiItem $s HmiButton 'b1' @{ Left=400; Top=56; Width=140; Height=36; Text='P2 trip' }
+HmiEvent $b Tapped "Tags('SIM_P2_TRIP').Write(true);"
+$r = HmiItem $s HmiRectangle 'f1' @{ Left=600; Top=50; Width=44; Height=44; BackColor='#F0F0F0'; ShowFillLevel=$true }
+HmiBind $r FillLevel 'TV1'                                   # filled 0...100 %: a valve position, a level
+HmiItem $s HmiLine 'l1' @{ X1=40; Y1=120; X2=640; Y2=120; LineColor='#C03030'; LineWidth=5 } | Out-Null
+$hmi.RuntimeSettings.StartScreen = 'Main'
+"items " + $s.ScreenItems.Count + ", findings " + @($s.Validate()).Count
+TiaCompile $hdev; $proj.Save()
+```
+
+- Item names must be unique on the screen. A property that does not exist is named in the error with the list of
+  those that do. Colours are `'#RRGGBB'`; in scripts `0xAARRGGBB`.
+- More item types: HmiPolyline, HmiEllipse, HmiBar, HmiSlider, HmiToggleSwitch, HmiGauge. A circle has `CenterX
+  CenterY Radius`, a line `X1 Y1 X2 Y2`, everything else `Left Top Width Height`.
+- A screen cannot be imported from a file: it is built item by item, about 0.2 s each. Write the script so that
+  it deletes and rebuilds its screen: then it can run again after every change.
+- `tia.sh hmi-start` compiles the panel, loads the local runtime and opens `https://<computer name>/WebRH` in the
+  browser. No login is asked in simulation. The page is the proof for people (`vm.sh shot`); for the test, press a
+  button on the page (`vm.sh gui 'click x y'`, positions from the screenshot) and read the effect from the CPU.
+- Each `hmi-start` opens one more browser tab; close the old ones by hand now and then. `hmi-start` takes about
+  a minute; `sim-on` may sit for a minute at a licence notice it then answers itself.
+- A field that is hatched and shows 0 has no data from the CPU: `tia.sh hmi-state` must say "S7 driver running:
+  True"; else the three causes in `reference/findings.md`, "WinCC Unified".
+
+## By hand
+
+Things without an interface. Do them with `scripts/vm.sh shot` (look) and `scripts/vm.sh gui 'click x y' ...`
+(positions from the screenshot you just took; say what you click), once per machine or per device:
+
+- **Trial licences** (once per machine and product; skip with real licences). TIA offers them in a dialog
+  "Automation License Management ... No valid License Key was found" with a list: click the entry, then Activate.
+  It comes at the first licensed action in the window: portal view > Devices & networks > Add new device > open
+  Controllers > SIMATIC S7-1500 (STEP 7), open HMI or PC systems > SIMATIC HMI application (WinCC Unified). After
+  activating, add one such device in the window once (Add) and close the wizard it may open; only then do
+  `tia.sh build` and `tia.sh hmi` get past "Necessary license ... is missing". PLCSIM Advanced asks at its first
+  power-on (`tia.sh sim-on` reports state Off): `tia.sh dialog list`, the same kind of dialog, Activate, OK.
+- **"Encrypted transfer" of a new HMI device.** Its first compile fails with "Runtime settings: The entered
+  password does not comply ...": in the project view double-click that error line in the Info / Compile list; in
+  the page that opens untick "Activate encrypted transfer"; compile again (`tia.sh run 'TiaCompile $hdev'`).
+- **The browser's first-run pages** and "which app opens https" at the first `hmi-start`.
+- The runtime page shows "Licenses are missing ... demo mode" with a Close button at each start.
+
+## Rules
+
+- Change the sources and the scripts and run them again; do not edit blocks or screens in the TIA window. The
+  text is the program.
+- After a change: compile, read the tree, load, test by values. Then the screen.
+- Say what was tested on what. A simulated CPU is not a real one: say so in the report and list what was not
+  tested.
+- Power the simulated CPU off when it is not needed (`tia.sh stop sim`): it takes a processor core all the time.
+- A wrong argument to Openness can end TIA Portal ("NonRecoverableException", then every call fails on a null
+  object): `tia.sh status` shows "TIA Portal processes: 0"; `tia.sh stop tia`, `tia.sh start`, open the project
+  again (`tia.sh run "TiaOpen 'C:\Users\<user>\Documents\Automation\<name>\<name>.ap21'"`). Save (`$proj.Save()`)
+  before experiments; `build` saves at its end.
+- Never write to a real controller with this skill unless the user named that controller and asked for it.
+
+## Where things are
+
+| | |
+|---|---|
+| `scripts/tia.sh` | all verbs above |
+| `scripts/vm.sh` | the machine: `ps` (PowerShell as administrator, no desktop), `ui` (in the desktop session), `put`, `get`, `shot`, `gui` (mouse and keys: `click x y`, `dclick`, `keys`, `text`, `front <process>`) |
+| `scripts/win/host.ps1` | the two hosts and their helpers: `svc`, `msgs`, `TiaBuild`, `TiaSources`, `TiaCompile`, `TiaLoad`, `TiaHmi`, `TiaOpen`, `Hmi...`, `SimOn`, `SimUp`, `[TiaCb]` |
+| `scripts/win/dialog.ps1`, `rt.ps1`, `net.ps1` | dialogs by name; the HMI runtime (Runtime Manager command line); adapter and access point |
+| `reference/findings.md` | every proven fact, the traps with their symptoms, what is not tested |

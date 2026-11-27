@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+# projects, screenshots and archives: never commit
+*.ap21
+*.zap21
+*.png
+*.zip
