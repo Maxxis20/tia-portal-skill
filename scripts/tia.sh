@@ -6,6 +6,7 @@
 #   tia.sh run '<powershell>' | - [s] run PowerShell in the TIA host: $tia, $proj, svc, msgs, [TiaCb]; wait up to s (300)
 #   tia.sh sim-start                  start the simulator host (its own process)
 #   tia.sh sim '<powershell>' | - [s] run PowerShell in the simulator host: $SimMgr, SimOn <name>, then $sim
+#   tia.sh sim-speed [factor]        the simulated CPU's time against the wall clock (1 real time, 20 for tests)
 #   tia.sh sim-on <name> [address]    power on the simulated CPU <name> and answer its licence notice; with an
 #                                     address (e.g. 192.168.10.1) the simulator runs in TCP/IP mode (see net)
 #   tia.sh net <pc address>           once per machine, for TCP/IP mode: address of the simulator's Windows adapter
@@ -64,6 +65,7 @@ case "${1:-}" in
      for f in "$sd"/*.scl "$sd"/*.xml "$sd"/*.s7dcl; do if [ -f "$f" ]; then "$S/vm.sh" put "$f" "$W\\src\\_cur\\$(basename "$f")"; fi; done
      hrun tia "TiaSources '$W\\src\\_cur'; TiaCompile; \$proj.Save(); 'saved'" 400 ;;
   load) hrun tia "TiaLoad" 400 ;;
+  sim-speed) hrun sim "SimSpeed ${2:-0}" 30 ;;
   hmi) hrun tia "TiaHmi $([ -n "${2:-}" ] && echo "'$2'")" 300 ;;
   hmi-state) "$S/vm.sh" put "$S/win/rt.ps1" "$W\\run\\rt.ps1"; "$S/vm.sh" ui "& '$W\\run\\rt.ps1' state ${2:-RUNNING}" 90 ;;
   hmi-stop) "$S/vm.sh" put "$S/win/rt.ps1" "$W\\run\\rt.ps1"; "$S/vm.sh" ui "& '$W\\run\\rt.ps1' stop" 200 ;;

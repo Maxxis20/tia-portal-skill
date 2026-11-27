@@ -336,6 +336,8 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   its set value after 110 s at 1, after 11.0 s at 10, after 2.9 s at 50, lowest temperature 52.8 / 52.7 / 52.9:
   the same behaviour, sampled more coarsely from outside. CPU stayed in Run, the runtime's S7 driver stayed up.
   In the second run 38 of 67 minutes were waits for loops in real time; this is the cure.
+- **proven** helpers on the CPU's clock: `SimSpeed`, `SimWait {cond} seconds hold`, `SimSleep` (simulator host),
+  `tia.sh sim-speed`. At scale 20 a tapping step and its return (106 s of CPU time) took 6 s.
 - **seen once** the first `load` after `sim-on` failed with "Connect to module PLC_1 failed" although the CPU
   answered; the same again worked. `TiaLoad` now tries a second time by itself.
 - **seen** after `start` / `build` TIA is in the portal view: no compile list to double-click. `ShowInEditor` of

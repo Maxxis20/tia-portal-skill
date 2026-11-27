@@ -65,6 +65,10 @@ scripts/tia.sh stop                       # both hosts (the simulated CPU powers
 - `build`, `sources`, `load`, `hmi` and `hmi-start` may take up to five minutes at worst (usually one): give
   them that time in your own tool, or look with `tia.sh status` when your tool gave up waiting.
 - `tia.sh status` counts TIA Portal's processes: several for one open window is normal, 0 means it is gone.
+- **Order that costs the least time**: write all sources first, then `start`, `sim-start`, `build`, `sim-on`,
+  `load`; then `hmi`, the screen script, the hand step for a new panel, `hmi-start` once; then all tests in one
+  file on fast time (`sim-speed 20`); last the clicks on the page and the pictures at real time. Look at the page
+  once before the tests so that a second `hmi-start` is rare: each costs a minute.
 - **Zero errors is the condition for a load, not the proof of the program.** The proof is values read from the
   CPU in each test state.
 
@@ -197,20 +201,29 @@ Only what a command leaves on the pipeline comes back: `Write-Host` and `Out-Hos
 line with a plain string. Numbers come with a decimal point. Do not give your own functions one- or two-letter
 names: PowerShell's aliases (`r`, `h`, `rm`, `ls`, `ps`, `sc` ...) win over them. In .NET calls say the type
 (`[math]::Max(18.0, $x)`).
-Put a longer test into a file and run it with `tia.sh sim ". 'C:\path\test.ps1'" 900`
-(`scripts/vm.sh put <local> <windows path>` copies a file there). Shorten long time constants for the test by
-writing the set values, and put the documented values back at the end. If your own tool limits how long one
+Put the tests into a file and run it with `tia.sh sim ". 'C:\path\test.ps1'" 900`
+(`scripts/vm.sh put <local> <windows path>` copies a file there). If your own tool limits how long one
 command may run (some move a command to the background after two or three minutes), define the test functions
 once (`tia.sh sim ". 'C:\path\test.ps1'"`: the host keeps them) and call them one per command, each under
 that limit.
 
-**Make the CPU's time run faster for tests of slow things.** `$sim.ScaleFactor = 10` makes the simulated CPU's
-clock, its timers and its cycle time measurement run ten times as fast as the wall clock (tested at 10 and 50; a
-loop that settles in 110 s settled in 11 s and in 3 s, with the same numbers). Program, set values and time
-constants stay as documented; only the waiting shrinks. Count the time of a test on the CPU's clock
-(`$sim.SystemTime`), not with `Get-Date`, and read in the loop without long sleeps. The operator page stays
-connected. Set `$sim.ScaleFactor = 1` again for pictures, for people watching and at the end. This is not there on
-a real CPU: there, shorten the time constants.
+**Run tests on fast time.** `tia.sh sim-speed 20` makes the simulated CPU's clock, timers and control loops run
+twenty times as fast as the wall clock (proven at 10, 20 and 50: a loop that settles in 110 s settles in 6 s of
+waiting, with the same numbers). Program, set values and time constants stay as documented, so nothing has to be
+shortened and put back. Wait on the CPU's clock, never with `Start-Sleep` or `Get-Date`:
+
+```powershell
+$sim.WriteFloat('DH.SIM_TAP', [single]11)                                         # the step
+$dip  = SimWait { $sim.ReadFloat('DH.TE1') -lt 56 } 120 0                         # CPU seconds until true; -1 = never
+$back = SimWait { [Math]::Abs($sim.ReadFloat('DH.TE1') - 58) -lt 0.65 } 600 8     # true for 8 s without a break
+$(if($back -ge 0){ 'PASS' } else { 'FAIL' }) + " tapping step: dip after $dip s, back after $back s, TV1 " + $sim.ReadFloat('DH.TV1')
+SimSleep 30                                                                       # 30 s of the CPU's time
+```
+
+`SimWait {condition} [seconds] [hold]` gives the limit generously (600 s of CPU time is 30 s of waiting): a slow
+loop then passes with its real settling time instead of failing a guessed one. At scale 20 a whole test set runs
+in one command of a minute or two. `tia.sh sim-speed 1` before pictures of the page and at the end. A real CPU
+has no such switch.
 
 ## Operator screen (WinCC Unified)
 

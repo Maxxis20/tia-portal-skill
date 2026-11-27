@@ -196,9 +196,21 @@ public static class TiaCb {
       $end = (Get-Date).AddSeconds($secs); while($sim.OperatingState -in 'Off','Booting' -and (Get-Date) -lt $end){ Start-Sleep 1 }
       # the address can be set in Stop only; an instance may come up in Run (seen with a new instance)
       if($ip -and $sim.OperatingState -eq 'Run' -and (($sim.ControllerIP) -join ',') -ne $ip){ $sim.Stop(); $e2 = (Get-Date).AddSeconds(20); while($sim.OperatingState -ne 'Stop' -and (Get-Date) -lt $e2){ Start-Sleep -Milliseconds 300 } }
-      if($ip -and $sim.OperatingState -notin 'Off','Booting'){ try { $sim.SetIPSuite(0, (New-Object Siemens.Simatic.Simulation.Runtime.SIPSuite4 $ip, '255.255.255.0', '0.0.0.0'), $true) } catch { 'ERROR the address was not set: ' + $_.Exception.InnerException.Message } }
+      if($ip -and $sim.OperatingState -notin 'Off','Booting' -and (($sim.ControllerIP) -join ',') -ne $ip){ try { $sim.SetIPSuite(0, (New-Object Siemens.Simatic.Simulation.Runtime.SIPSuite4 $ip, '255.255.255.0', '0.0.0.0'), $true) } catch { 'ERROR the address was not set: ' + $_.Exception.InnerException.Message } }
       try { $sim.UpdateTagList() } catch { }
       'state: ' + $sim.OperatingState + ' | mode ' + $sim.CommunicationInterface + $(if($ip){ ' | address ' + (($sim.ControllerIP) -join ',') }) }
+    # SimSpeed [factor]: the CPU's time against the wall clock (1 = real time; 20 is good for tests of slow loops)
+    function SimSpeed([double]$f = 0){ if($f -gt 0){ $sim.ScaleFactor = $f }; 'time scale ' + $sim.ScaleFactor }
+    # SimWait {condition} [seconds = 300] [hold = 5]: waits, on the CPU's clock, until the condition has been true
+    # for <hold> seconds without a break. Returns the CPU seconds until it became true, or -1 after <seconds>.
+    function SimWait([scriptblock]$cond, [double]$secs = 300, [double]$hold = 5){
+      $t0 = $sim.SystemTime; $since = $null
+      while($true){ $el = ($sim.SystemTime - $t0).TotalSeconds
+        if(& $cond){ if($null -eq $since){ $since = $el }; if($el - $since -ge $hold){ return [Math]::Round($since, 1) } } else { $since = $null }
+        if($el -gt $secs){ return -1 }
+        Start-Sleep -Milliseconds 40 } }
+    # SimSleep <seconds>: that many seconds of the CPU's time
+    function SimSleep([double]$secs){ $t0 = $sim.SystemTime; while(($sim.SystemTime - $t0).TotalSeconds -lt $secs){ Start-Sleep -Milliseconds 40 } }
     Log ('ready, api ' + $dll)
   }
   Set-Content "$h\host.ready" 'ready'
