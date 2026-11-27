@@ -202,7 +202,8 @@ line with a plain string. Numbers come with a decimal point. Do not give your ow
 names: PowerShell's aliases (`r`, `h`, `rm`, `ls`, `ps`, `sc` ...) win over them. In .NET calls say the type
 (`[math]::Max(18.0, $x)`).
 Put the tests into a file and run it with `tia.sh sim ". 'C:\path\test.ps1'" 900`
-(`scripts/vm.sh put <local> <windows path>` copies a file there). If your own tool limits how long one
+(`scripts/vm.sh put <local> <windows path>` copies a file there). Any folder on the machine will do, for
+instance the one `build` printed for the sources. Functions defined in a dot-sourced file stay in the host. If your own tool limits how long one
 command may run (some move a command to the background after two or three minutes), define the test functions
 once (`tia.sh sim ". 'C:\path\test.ps1'"`: the host keeps them) and call them one per command, each under
 that limit.
@@ -221,7 +222,10 @@ SimSleep 30                                                                     
 ```
 
 `SimWait {condition} [seconds] [hold]` gives the limit generously (600 s of CPU time is 30 s of waiting): a slow
-loop then passes with its real settling time instead of failing a guessed one. At scale 20 a whole test set runs
+loop then passes with its real settling time instead of failing a guessed one. For something really slow (a
+900 s filter needs about an hour of CPU time) use scale 50 or 100 for that test. `RUNTIME()` and the timers in the
+program follow the fast clock. Keep slow filter and integrator states in `LReal`: with a cycle of a millisecond a
+`Real` loses the small increments. At scale 20 a whole test set runs
 in one command of a minute or two. `tia.sh sim-speed 1` before pictures of the page and at the end. A real CPU
 has no such switch.
 
