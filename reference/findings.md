@@ -366,7 +366,29 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   buttons, gauge, bar. A data log needs a storage setting first ("Database of the log must be on the same medium").
   `LinearMovement` of an item is null through Openness.
 
+## STL, GRAPH, CEM
+
+- **proven** STL: an `.awl` file through `ExternalSources.CreateFromFile` + `GenerateBlocksFromSource`, like SCL
+  (load/transfer, real arithmetic, compare, call of a TON member). The source's name must carry the extension.
+- **proven** `CreateFB(..., GRAPH)` and `(..., CEM)` are refused ("only supports the programming language
+  'ProDiag'"), a `.s7dcl` with GRAPH says "Invalid/missing S7_Language pragma". An empty GRAPH block made once by
+  hand (Add new block, language GRAPH; then a jump from the open end back to step 1, else it is inconsistent and
+  cannot be exported) gave the XML pattern `scripts/graph_pattern.xml` (Graph/v6, GraphVersion 6.0).
+- **proven** what a generated GRAPH XML needs: one `G7_StepPlus_V6` member per step and one
+  `G7_TransitionPlus_V6` member per transition in the Static section (copies of the pattern's, with the number as
+  start value of SNO / TNO); steps, transitions, connections (`Direct`, `Jump`); an alternative branch is
+  `<Branch Number Type="AltBegin" Cardinality>` with `BranchRef In="0"` / `Out="n"`; an action is
+  `<Action Qualifier="N"><Token Text="#Motor" /></Action>`, and every action line of a step but the last must end
+  with a line break inside the token text (`&#10;`). Wrong forms and their messages: `<Token Text="N" />` plus an
+  Access compiles to "Action identifier missing"; `<NewLine />` and `<Blank />` are "not supported".
+- **proven on the simulated CPU** a four-step sequence from `graph.py`: start, 3 s timed step (measured 3 s),
+  feedback, trip branch and abort branch back to the first step; `S_NO` and `<Step>.X` read through the simulator
+  (the pattern's system members were made accessible from outside; in a block made by hand they are not).
+- **proven** CEM: a block can be made by hand, but "The export of block ... is not permitted": no road.
+- The action table of the GRAPH editor closes when another program takes the focus: type into it within one
+  `vm.sh gui` call.
+
 ## Not tested yet
 
-Counters and other instructions as ladder text; STL, GRAPH, CEM; an SCL body in a
+Counters and other instructions as ladder text; GRAPH simultaneous branches, interlocks, supervisions; an SCL body in a
 block's XML form; TIA Portal without window; projects on a network share; a real controller or panel.

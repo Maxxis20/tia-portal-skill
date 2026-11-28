@@ -106,12 +106,12 @@ public static class TiaCb {
       $global:plc = (svc $cpu ([Siemens.Engineering.HW.Features.SoftwareContainer])).Software
       TiaSources $src; TiaCompile; $proj.Save(); 'saved'
     }
-    # TiaSources <folder>: every *.scl there, in name order, becomes blocks (a block of the same name is replaced)
-    function TiaSources([string]$src){ foreach($f in Get-ChildItem $src | ? Extension -in '.scl','.xml','.s7dcl' | sort Name){
+    # TiaSources <folder>: every *.scl, *.awl, *.xml, *.s7dcl there, in name order, becomes blocks (a block of the same name is replaced)
+    function TiaSources([string]$src){ foreach($f in Get-ChildItem $src | ? Extension -in '.scl','.awl','.xml','.s7dcl' | sort Name){
         try {
-          if($f.Extension -eq '.scl'){          # SCL source: every block in the file
-            $old = $plc.ExternalSourceGroup.ExternalSources.Find($f.BaseName); if($old){ $old.Delete() }
-            [void]$plc.ExternalSourceGroup.ExternalSources.CreateFromFile($f.BaseName, $f.FullName).GenerateBlocksFromSource(); 'source ' + $f.Name + ': blocks generated' }
+          if($f.Extension -in '.scl','.awl'){   # SCL or STL source: every block in the file
+            $old = $plc.ExternalSourceGroup.ExternalSources.Find($f.Name); if($old){ $old.Delete() }
+            [void]$plc.ExternalSourceGroup.ExternalSources.CreateFromFile($f.Name, $f.FullName).GenerateBlocksFromSource(); 'source ' + $f.Name + ': blocks generated' }
           elseif($f.Extension -eq '.xml'){      # one block in TIA's XML form (ladder, FBD, an OB of another kind)
             $r = $plc.BlockGroup.Blocks.Import((New-Object IO.FileInfo $f.FullName), [Siemens.Engineering.ImportOptions]::Override); 'xml ' + $f.Name + ': ' + (($r | % { $_.Name + ' (' + $_.ProgrammingLanguage + ')' }) -join ', ') }
           else {                                # one block as a text document (.s7dcl): ladder and FBD as text

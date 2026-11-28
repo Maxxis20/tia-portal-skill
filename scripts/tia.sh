@@ -11,7 +11,7 @@
 #                                     address (e.g. 192.168.10.1) the simulator runs in TCP/IP mode (see net)
 #   tia.sh net <pc address>           once per machine, for TCP/IP mode: address of the simulator's Windows adapter
 #                                     (e.g. 192.168.10.2) and the access point S7ONLINE on that adapter
-#   tia.sh build <folder> [name]      new project <name> from <folder>/src (or <folder>): *.scl, *.xml, *.s7dcl in name order; CPU, blocks, compile
+#   tia.sh build <folder> [name]      new project <name> from <folder>/src (or <folder>): *.scl, *.awl, *.xml, *.s7dcl, *.graph in name order; CPU, blocks, compile
 #   tia.sh sources <folder>           the sources again into the open project, compile (after a change)
 #   tia.sh load                       hardware and program into the simulated CPU, CPU to RUN
 #   tia.sh hmi [hmi address]          add a WinCC Unified panel connected to the CPU: then $hmi in tia.sh run
@@ -57,12 +57,14 @@ case "${1:-}" in
   build) d=${2:?folder with the sources}; n=${3:-$(basename "$(cd "$d" && pwd)" | tr -c 'A-Za-z0-9_\n' '_')_$(date +%H%M%S)}
      sd=$d; [ -d "$d/src" ] && sd=$d/src
      "$S/vm.sh" ps "Remove-Item '$W\\src\\$n' -Recurse -Force -ErrorAction SilentlyContinue; 'sources -> $W\\src\\$n'"
-     for f in "$sd"/*.scl "$sd"/*.xml "$sd"/*.s7dcl; do if [ -f "$f" ]; then "$S/vm.sh" put "$f" "$W\\src\\$n\\$(basename "$f")"; fi; done
+     for f in "$sd"/*.scl "$sd"/*.awl "$sd"/*.xml "$sd"/*.s7dcl; do if [ -f "$f" ]; then "$S/vm.sh" put "$f" "$W\\src\\$n\\$(basename "$f")"; fi; done
+     for f in "$sd"/*.graph; do if [ -f "$f" ]; then g="${TMPDIR:-/tmp}/$(basename "${f%.graph}").xml"; python3 "$S/graph.py" "$f" "$g"; "$S/vm.sh" put "$g" "$W\\src\\$n\\$(basename "$g")"; fi; done
      hrun tia "\$global:SrcDir = '$W\\src\\$n'; TiaBuild '$n' \$SrcDir" 400 ;;
   sources) d=${2:?folder with the sources}; sd=$d; [ -d "$d/src" ] && sd=$d/src
      hrun tia "if(-not \$global:SrcDir){ \$global:SrcDir = '$W\\src\\' + \$proj.Name }; \$SrcDir" 30 >/dev/null
      "$S/vm.sh" ps "Remove-Item '$W\\src\\_cur' -Recurse -Force -ErrorAction SilentlyContinue; 'ok'" >/dev/null
-     for f in "$sd"/*.scl "$sd"/*.xml "$sd"/*.s7dcl; do if [ -f "$f" ]; then "$S/vm.sh" put "$f" "$W\\src\\_cur\\$(basename "$f")"; fi; done
+     for f in "$sd"/*.scl "$sd"/*.awl "$sd"/*.xml "$sd"/*.s7dcl; do if [ -f "$f" ]; then "$S/vm.sh" put "$f" "$W\\src\\_cur\\$(basename "$f")"; fi; done
+     for f in "$sd"/*.graph; do if [ -f "$f" ]; then g="${TMPDIR:-/tmp}/$(basename "${f%.graph}").xml"; python3 "$S/graph.py" "$f" "$g"; "$S/vm.sh" put "$g" "$W\\src\\_cur\\$(basename "$g")"; fi; done
      hrun tia "TiaSources '$W\\src\\_cur'; TiaCompile; \$proj.Save(); 'saved'" 400 ;;
   load) hrun tia "TiaLoad" 400 ;;
   sim-speed) hrun sim "SimSpeed ${2:-0}" 30 ;;

@@ -123,7 +123,8 @@ reads or writes in one instance data block: its members are then `Block.Member` 
 
 SCL is the short road. When the task asks for ladder (LAD) or function block diagram (FBD), write the block as a
 **text document** `<name>.s7dcl` (one block per file, file name = block name) and put it in the source folder
-beside the `.scl` files: `build` and `sources` take `*.scl`, `*.s7dcl` and `*.xml` in name order.
+beside the `.scl` files: `build` and `sources` take `*.scl`, `*.awl`, `*.s7dcl`, `*.xml` and `*.graph` in name
+order.
 
 ```
 {
@@ -215,6 +216,70 @@ More instructions, the same in both languages unless said (all compiled on the C
 - One block per file, every `NETWORK` closed by `END_NETWORK`, a ladder rung starts `RUNG wire#powerrail`, an FBD
   rung never has `wire#powerrail` ("Creation of part ... failed with RUNG 'Wire#powerrail'").
 - The analog parts (PI, curve, filter) are easiest as SCL blocks called from the ladder or FBD sheet.
+**Statement list (STL)**: a source file `<name>.awl`, taken like `.scl`:
+
+```
+FUNCTION_BLOCK "FB_Scale"
+VERSION : 0.1
+VAR_INPUT  X : Real; Start : Bool;  END_VAR
+VAR_OUTPUT Y : Real; Over : Bool; Motor : Bool;  END_VAR
+VAR  tmr : TON_TIME;  END_VAR
+BEGIN
+NETWORK
+TITLE = scale and compare
+      L #X;
+      L 2.0;
+      *R;
+      T #Y;
+      L #Y;
+      L 100.0;
+      >R;
+      = #Over;
+NETWORK
+TITLE = start delay
+      CALL #tmr
+      (  IN := #Start, PT := T#5S, Q := #Motor );
+END_FUNCTION_BLOCK
+```
+
+**Step sequences (GRAPH)**: TIA has no text form for GRAPH, the skill has one. Write `<name>.graph` beside the
+other sources; `build` and `sources` turn it into the block (`scripts/graph.py`, its head has the full form):
+
+```
+GRAPH "Seq_Pump" 100                               // block name, block number
+IN  Start : Bool
+IN  Fb : Bool
+IN  Trip : Bool
+OUT Motor : Bool
+OUT Valve : Bool
+STEP Idle                                          // the first step is the initial step
+STEP Opening
+  N #Valve                                         // action: N while the step is active, S set, R reset
+STEP Starting
+  N #Valve
+  N #Motor
+STEP Running
+  N #Valve
+  N #Motor
+T Idle -> Opening : #Start AND NOT #Trip           // transition: contacts in series, NOT = normally closed
+T Opening -> Starting : #Opening.T > T#3s          // time in the step; compares > < >= <= = <>
+T Starting -> Running : #Fb
+T Starting -> Idle : NOT #Start                    // a second transition from a step: alternative branch
+T Running -> Idle : NOT #Start
+T Running -> Idle : #Trip                          // OR = two transitions
+```
+
+- Give it a data block and call it like any function block (in an `.scl` file that sorts after it):
+  `DATA_BLOCK "Seq_Pump_DB" { S7_Optimized_Access := 'TRUE' } "Seq_Pump" BEGIN END_DATA_BLOCK`, then
+  `"Seq_Pump_DB"();` in `Main`. It starts in automatic mode with the first step active.
+- Read from the data block: `Seq_Pump_DB.S_NO` (number of the active step, in the order written),
+  `Seq_Pump_DB.Running.X` (step active), `.Running.T` (time in the step), `Seq_Pump_DB.ERR_FLT`; write its inputs
+  (`Seq_Pump_DB.Start`) or wire them in the call.
+- Names the block keeps for itself cannot be your IN / OUT names, in any case of letters: `Fault`, `Error`,
+  `Init`, `Auto`, `Man`, `Halt`, `Ack`, `Off` ... ("reserved for internal purposes"): use `Trip`, `Reset`.
+- Not in the text form yet: simultaneous branches, interlock and supervision conditions per step. Cause-effect
+  matrix (CEM) blocks cannot be imported or exported at all.
+
 - For an instruction you do not know the text of, let TIA show it: `tia.sh run "TiaExport '<block>' 'C:\<folder>'"`
   writes any block as `.s7dcl` and `.xml` (`vm.sh get` fetches them). Only the instructions shown above are
   proven as text. An instruction that no text guess gets right can be imported as `.xml` once and exported as
