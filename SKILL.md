@@ -258,6 +258,7 @@ STEP Opening
 STEP Starting
   N #Valve
   N #Motor
+  SUP #Starting.T > T#10s OR #Trip                 // supervision: when true the block reports a fault and holds the step
 STEP Running
   N #Valve
   N #Motor
@@ -265,8 +266,7 @@ T Idle -> Opening : #Start AND NOT #Trip           // transition: contacts in se
 T Opening -> Starting : #Opening.T > T#3s          // time in the step; compares > < >= <= = <>
 T Starting -> Running : #Fb
 T Starting -> Idle : NOT #Start                    // a second transition from a step: alternative branch
-T Running -> Idle : NOT #Start
-T Running -> Idle : #Trip                          // OR = two transitions
+T Running -> Idle : NOT #Start OR #Trip             // alternatives with OR
 ```
 
 - Give it a data block and call it like any function block (in an `.scl` file that sorts after it):
@@ -277,8 +277,12 @@ T Running -> Idle : #Trip                          // OR = two transitions
   (`Seq_Pump_DB.Start`) or wire them in the call.
 - Names the block keeps for itself cannot be your IN / OUT names, in any case of letters: `Fault`, `Error`,
   `Init`, `Auto`, `Man`, `Halt`, `Ack`, `Off` ... ("reserved for internal purposes"): use `Trip`, `Reset`.
-- Not in the text form yet: simultaneous branches, interlock and supervision conditions per step. Cause-effect
-  matrix (CEM) blocks cannot be imported or exported at all.
+- A supervision fault: `<DB>.ERR_FLT` is true, the sequence stays in the step (its `N` actions stay on: take the
+  command away in your own code with `AND NOT ERR_FLT`) until a pulse on the input `ACK_EF`; `INIT_SQ` puts it back
+  to the first step. `LOCK <condition>` in a step is its interlock.
+- A worked example with tests and screen: `examples/pump-sequence`.
+- Not in the text form yet: simultaneous branches. Cause-effect matrix (CEM) blocks cannot be imported or
+  exported at all.
 
 - For an instruction you do not know the text of, let TIA show it: `tia.sh run "TiaExport '<block>' 'C:\<folder>'"`
   writes any block as `.s7dcl` and `.xml` (`vm.sh get` fetches them). Only the instructions shown above are

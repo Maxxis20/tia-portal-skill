@@ -1,0 +1,77 @@
+{
+    S7_Optimized := "TRUE";
+    S7_PreferredLanguage := "LAD";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "FB_Interlocks"
+    VAR_INPUT
+        SisOk : Bool;
+        DrvFault : Bool;
+        Ready : Bool;
+        Local : Bool;
+        TempOk : Bool;
+    END_VAR
+    VAR_OUTPUT
+        IL_SIS : Bool;
+        IL_DRVF : Bool;
+        IL_RDY : Bool;
+        IL_REM : Bool;
+        IL_TEMP : Bool;
+        FS_OK : Bool;
+        PERM_OK : Bool;
+    END_VAR
+
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #SisOk )
+            Coil( #IL_SIS )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            I_Contact( #DrvFault )
+            Coil( #IL_DRVF )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #Ready )
+            Coil( #IL_RDY )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            I_Contact( #Local )
+            Coil( #IL_REM )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #TempOk )
+            Coil( #IL_TEMP )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #IL_SIS )
+            Contact( #IL_DRVF )
+            Coil( #FS_OK )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #FS_OK )
+            Contact( #IL_RDY )
+            Contact( #IL_REM )
+            Contact( #IL_TEMP )
+            Coil( #PERM_OK )
+        END_RUNG
+    END_NETWORK
+END_FUNCTION_BLOCK

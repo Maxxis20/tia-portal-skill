@@ -1,0 +1,90 @@
+DATA_BLOCK "Seq_Pump_DB"
+{ S7_Optimized_Access := 'TRUE' }
+"Seq_Pump"
+BEGIN
+END_DATA_BLOCK
+
+// The pump: commands, interlocks, the sequence, the drive. Everything an operator or a test reads or writes
+// is a member of this block's data block "Pump".
+FUNCTION_BLOCK "FB_Pump"
+{ S7_Optimized_Access := 'TRUE' }
+VAR
+  CMD : Int;                 // from the screen, done and cleared in the same cycle: 1 start, 2 stop, 6 reset
+  SPEED_SP : Real := 600.0;  // per mille of nominal speed
+  ROOM_TEMP : Real := 21.0;  // stands in for the room sensor
+  TEMP_MAX : Real := 30.0;
+  SIM_TRIP : Bool;
+  SIM_ESTOP : Bool;
+  SIM_NO_FB : Bool;
+  SIM_LOCAL : Bool;
+  SQ_STEP : Int;             // 1 idle, 2 precheck, 3 start drive, 4 running, 5 stopping
+  SQ_ALARM : Bool;
+  AL_STEP : Int;             // the step the alarm came in
+  RUN_REQ : Bool;
+  RUN_CMD : Bool;
+  SPEED : Real;
+  RPM : Real;
+  DRV_READY : Bool;
+  DRV_RUNNING : Bool;
+  DRV_FAULT : Bool;
+  IL_SIS : Bool;
+  IL_DRVF : Bool;
+  IL_RDY : Bool;
+  IL_REM : Bool;
+  IL_TEMP : Bool;
+  FS_OK : Bool;
+  PERM_OK : Bool;
+  START_CNT : Int;
+  drv : "FB_DriveSim";
+  il : "FB_Interlocks";
+  rstPulse : TP_TIME;
+  permHold : TON_TIME;      // the start permissives must hold for 3 s without a break
+  doReset : Bool;
+  alarmOld : Bool;
+END_VAR
+BEGIN
+  // commands
+  #doReset := #CMD = 6;
+  IF #CMD = 1 AND NOT #SQ_ALARM AND #SQ_STEP = 1 THEN #RUN_REQ := TRUE; #START_CNT := #START_CNT + 1; END_IF;
+  IF #CMD = 2 THEN #RUN_REQ := FALSE; END_IF;
+  #CMD := 0;
+
+  // interlocks (ladder), from the drive's state of the cycle before
+  #il(SisOk := #drv.SisOk, DrvFault := #drv.DrvFault, Ready := #drv.Ready, Local := #drv.Local,
+      TempOk := #ROOM_TEMP < #TEMP_MAX);
+  #IL_SIS := #il.IL_SIS; #IL_DRVF := #il.IL_DRVF; #IL_RDY := #il.IL_RDY; #IL_REM := #il.IL_REM;
+  #IL_TEMP := #il.IL_TEMP; #FS_OK := #il.FS_OK; #PERM_OK := #il.PERM_OK;
+
+  #permHold(IN := #PERM_OK, PT := T#3s);
+
+  // the sequence (GRAPH). Reset acknowledges the fault and puts the sequence back to its first step.
+  "Seq_Pump_DB"(RunReq := #RUN_REQ, PermOk := #permHold.Q, FsOk := #FS_OK, Fb := #drv.Running,
+                Stopped := NOT #drv.Running AND #drv.Speed < 1.0, ACK_EF := #doReset, INIT_SQ := #doReset);
+  #SQ_STEP := "Seq_Pump_DB".S_NO;
+  #SQ_ALARM := "Seq_Pump_DB".ERR_FLT;
+  IF #SQ_ALARM AND NOT #alarmOld THEN #AL_STEP := #SQ_STEP; END_IF;
+  IF #SQ_ALARM THEN #RUN_REQ := FALSE; END_IF;       // an alarm takes the run request away; the step is held
+  IF #doReset THEN #AL_STEP := 0; END_IF;
+  #alarmOld := #SQ_ALARM;
+
+  // the drive: run only without alarm and with the forced stop interlocks; a 1 s reset pulse
+  #RUN_CMD := "Seq_Pump_DB".Run AND NOT #SQ_ALARM AND #FS_OK;
+  #rstPulse(IN := #doReset, PT := T#1s);
+  #drv(Run := #RUN_CMD, Reset := #rstPulse.Q, SpeedSp := #SPEED_SP, SimTrip := #SIM_TRIP, SimEstop := #SIM_ESTOP,
+       SimNoFb := #SIM_NO_FB, SimLocal := #SIM_LOCAL);
+  #SPEED := #drv.Speed;
+  #RPM := #drv.Speed * 1.45;
+  #DRV_READY := #drv.Ready; #DRV_RUNNING := #drv.Running; #DRV_FAULT := #drv.DrvFault;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Pump"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Pump"
+BEGIN
+END_DATA_BLOCK
+
+ORGANIZATION_BLOCK "Main"
+{ S7_Optimized_Access := 'TRUE' }
+BEGIN
+  "Pump"();
+END_ORGANIZATION_BLOCK

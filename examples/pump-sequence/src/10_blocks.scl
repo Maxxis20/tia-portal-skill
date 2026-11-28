@@ -1,0 +1,48 @@
+// Drive and safety chain simulator: there is no drive, so this block plays it.
+// Speed in per mille of nominal speed. Ramp 200 per mille a second. "Running" at 90 % of the set speed.
+FUNCTION_BLOCK "FB_DriveSim"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  Run : Bool;
+  Reset : Bool;
+  SpeedSp : Real;
+  SimTrip : Bool;      // test switch: drive fault
+  SimEstop : Bool;     // test switch: safety chain open
+  SimNoFb : Bool;      // test switch: never "running"
+  SimLocal : Bool;     // test switch: local switch on the drive
+END_VAR
+VAR_OUTPUT
+  Ready : Bool;
+  Running : Bool;
+  DrvFault : Bool;
+  SisOk : Bool;
+  Local : Bool;
+  Speed : Real;
+END_VAR
+VAR
+  tMem : LReal;
+  dT_s : LReal;
+  spd : LReal;
+END_VAR
+VAR_TEMP
+  target : LReal;
+  stepMax : LReal;
+END_VAR
+BEGIN
+  #dT_s := RUNTIME(#tMem);
+  IF #dT_s < 0.0 OR #dT_s > 0.5 THEN #dT_s := 0.0; END_IF;
+
+  IF #SimTrip THEN #DrvFault := TRUE; END_IF;
+  IF #Reset AND NOT #SimTrip THEN #DrvFault := FALSE; END_IF;
+  #SisOk := NOT #SimEstop;
+  #Local := #SimLocal;
+  #Ready := NOT #DrvFault AND #SisOk;
+
+  IF #Run AND #Ready AND NOT #Local THEN #target := #SpeedSp; ELSE #target := 0.0; END_IF;
+  #stepMax := 200.0 * #dT_s;
+  IF #spd < #target THEN #spd := MIN(IN1 := #spd + #stepMax, IN2 := #target);
+  ELSIF #spd > #target THEN #spd := MAX(IN1 := #spd - #stepMax, IN2 := #target);
+  END_IF;
+  #Speed := LREAL_TO_REAL(#spd);
+  #Running := #Run AND #Ready AND #SpeedSp > 0.0 AND #spd >= 0.9 * #SpeedSp AND NOT #SimNoFb;
+END_FUNCTION_BLOCK

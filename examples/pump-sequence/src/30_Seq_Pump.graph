@@ -1,0 +1,25 @@
+GRAPH "Seq_Pump" 100
+IN  RunReq : Bool
+IN  PermOk : Bool                   // start permissives, held for 3 s
+IN  FsOk : Bool
+IN  Fb : Bool
+IN  Stopped : Bool
+OUT Run : Bool
+STEP Idle
+STEP Precheck                       // waits for the start permissives; alarm after 15 s
+  SUP #Precheck.T > T#15s
+STEP StartDrive                     // run command on; feedback within 10 s; forced stop at once
+  N #Run
+  SUP #StartDrive.T > T#10s OR NOT #FsOk
+STEP RunStep                        // stays until stop; forced stop at once
+  N #Run
+  SUP NOT #FsOk
+STEP Stopping                       // run command off; standstill within 15 s
+  SUP #Stopping.T > T#15s
+T Idle -> Precheck : #RunReq
+T Precheck -> StartDrive : #PermOk AND #Precheck.T > T#3s
+T Precheck -> Idle : NOT #RunReq
+T StartDrive -> RunStep : #Fb AND #StartDrive.T > T#1s
+T StartDrive -> Stopping : NOT #RunReq
+T RunStep -> Stopping : NOT #RunReq
+T Stopping -> Idle : #Stopped AND #Stopping.T > T#1s

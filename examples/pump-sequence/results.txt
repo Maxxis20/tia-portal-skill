@@ -1,0 +1,31 @@
+PASS 0 idle: step 1, no alarm, permissives ok | step 1 alarm False (step 0) run False rpm 0 | FS_OK True PERM_OK True
+TEST 1 normal start
+PASS 1a PRECHECK after 0 s | step 2 alarm False (step 0) run False rpm 0 | FS_OK True PERM_OK True
+PASS 1b START DRIVE 3.2 s later (permissives 3 s) | step 3 alarm False (step 0) run True rpm 79 | FS_OK True PERM_OK True
+PASS 1c RUNNING 2.5 s later (ramp to 90 % of 600 per mille at 200 a second: 2.7 s) | step 4 alarm False (step 0) run True rpm 838 | FS_OK True PERM_OK True
+PASS 1d at speed: 870 rpm | step 4 alarm False (step 0) run True rpm 870 | FS_OK True PERM_OK True
+TEST 2 orderly stop
+PASS 2a STOPPING after 0 s, run off | step 5 alarm False (step 0) run False rpm 856 | FS_OK True PERM_OK True
+PASS 2b IDLE 3 s later, standstill | step 1 alarm False (step 0) run False rpm 0 | FS_OK True PERM_OK True
+TEST 3 no running feedback: alarm after the 10 s supervision time of START DRIVE
+PASS 3a alarm 10 s into START DRIVE (asked: 10), step held, run off | step 3 alarm True (step 3) run False rpm 842 | FS_OK True PERM_OK True
+PASS 3b still held 5 s later, drive stopped | step 3 alarm True (step 3) run False rpm 0 | FS_OK True PERM_OK True
+PASS 3c reset: idle after 0 s, alarm off | step 1 alarm False (step 0) run False rpm 0 | FS_OK True PERM_OK True
+TEST 4 safety chain opens while running: alarm at once, run off
+PASS 4a alarm after 0 s, run off, FS_OK false | step 4 alarm True (step 4) run False rpm 851 | FS_OK False PERM_OK False
+PASS 4b drive at standstill 3.1 s later | step 4 alarm True (step 4) run False rpm 0 | FS_OK False PERM_OK False
+PASS 4c reset with the chain still open: idle, no start permissive | step 1 alarm False (step 0) run False rpm 0 | FS_OK False PERM_OK False
+PASS 4d start with the chain open: waits in PRECHECK, run off | step 2 alarm False (step 0) run False rpm 0 | FS_OK False PERM_OK False
+PASS 4e alarm of PRECHECK after its 15 s (here 9.7 s after the last check) | step 2 alarm True (step 2) run False rpm 0 | FS_OK False PERM_OK False
+TEST 5 drive fault while running: alarm, the fault stays until reset
+PASS 5a alarm after 0 s, run off, drive fault | step 4 alarm True (step 4) run False rpm 853 | FS_OK False PERM_OK False
+PASS 5b fault latched in the drive after the cause is gone | step 4 alarm True (step 4) run False rpm 211 | FS_OK False PERM_OK False
+PASS 5c reset: drive fault gone, idle, permissives ok | step 1 alarm False (step 0) run False rpm 0 | FS_OK True PERM_OK True
+TEST 6 room too warm: no start permissive
+PASS 6a IL_TEMP false, PERM_OK false | step 1 alarm False (step 0) run False rpm 0 | FS_OK True PERM_OK False
+PASS 6b held in PRECHECK | step 2 alarm False (step 0) run False rpm 0 | FS_OK True PERM_OK False
+PASS 6c room cooler: START DRIVE 3.1 s later (3 s of permissives) | step 3 alarm False (step 0) run True rpm 41 | FS_OK True PERM_OK True
+TEST 7 stop during the start, local switch
+PASS 7a stop in START DRIVE: STOPPING after 0 s, IDLE 1 s later | step 1 alarm False (step 0) run False rpm 0 | FS_OK True PERM_OK True
+PASS 7b drive in Local: IL_REM false, no start permissive | step 1 alarm False (step 0) run False rpm 0 | FS_OK True PERM_OK False
+RESULT: 23 of 23 checks passed

@@ -14,6 +14,8 @@ and `tia.sh sources` run this and import the result. Text form, one item per lin
       N #Motor                     action: qualifier and operand (N while active, S set, R reset, ...)
     STEP Running
       N #Motor
+      SUP NOT #Fb OR #Trip         supervision of the step: when true, the block reports a fault (ERR_FLT) and
+                                   the sequence stays in this step until the fault is acknowledged (ACK_EF)
     T Idle -> Starting : #Start AND NOT #Fault        transition: contacts in series; NOT = normally closed
     T Starting -> Running : #Fb
     T Starting -> Idle : NOT #Start                   a second transition from one step: alternative branch
@@ -21,8 +23,8 @@ and `tia.sh sources` run this and import the result. Text form, one item per lin
     T Opening -> Starting : #Opening.T > T#3s          a compare: > < >= <= = <> (time in the step, a value)
 
 Operands: #name = the block's own IN / OUT / VAR, "Block".member = global. A condition is an AND of operands
-and compares.
-For OR write two transitions. Names the block keeps for itself cannot be used for IN / OUT / VAR (FAULT, ERROR,
+and compares; alternatives are joined with OR (#A AND #B OR #C).
+Names the block keeps for itself cannot be used for IN / OUT / VAR (FAULT, ERROR,
 INIT, AUTO, MAN, HALT, ACK, REG, OFF, LOCK, SUP ... in any case of letters: the import says "reserved for internal
 purposes"). The block's own state is in its data block: <DB>.S_NO (number of the active step),
 <DB>.<Step>.X (step active), <DB>.<Step>.T (time in the step), <DB>.ERR_FLT (supervision fault).
@@ -48,6 +50,8 @@ def parse(text):
             m = re.match(r'\s*T\s+(\w+)\s*->\s*(\w+)\s*:\s*(.*)$', line)
             if not m: sys.exit('graph.py: cannot read transition: ' + line)
             q['trans'].append({'from': m.group(1), 'to': m.group(2), 'cond': m.group(3).strip()})
+        elif raw[:1] in ' \t' and q['steps'] and k in ('SUP', 'LOCK'):
+            q['steps'][-1][k.lower()] = line.split(None, 1)[1].strip()
         elif raw[:1] in ' \t' and q['steps']:
             q['steps'][-1]['actions'].append((w[0], line.split(None, 1)[1].strip()))
         else: sys.exit('graph.py: cannot read line: ' + line)
@@ -63,9 +67,29 @@ def access(op, uid):
     return '<Access Scope="GlobalVariable" UId="%d"><Symbol>%s</Symbol></Access>' % (uid, comps)
 
 def flgnet(cond, coil):
-    """contacts in series, then the coil of the transition / supervision / interlock"""
-    terms = [t.strip() for t in re.split(r'\s+AND\s+', cond, flags=re.I) if t.strip()] if cond and cond.upper() != 'TRUE' else []
-    parts, wires, uid = [], [], 21
+    """alternatives joined by OR, each a series of contacts and compares, then the coil of the transition / supervision / interlock"""
+    alts = [a.strip() for a in re.split(r'\s+OR\s+', cond, flags=re.I) if a.strip()] if cond and cond.upper() != 'TRUE' else []
+    parts, wires, st = [], [], {'uid': 21}
+    ends = [series(a, parts, wires, st) for a in alts]
+    ends = [e for e in ends if e is not None]
+    k = st['uid']; st['uid'] += 1
+    parts.append('<Part Name="%s" UId="%d" />' % (coil, k))
+    if len(ends) > 1:
+        o = st['uid']; st['uid'] += 1
+        parts.append('<Part Name="O" UId="%d"><TemplateValue Name="Card" Type="Cardinality">%d</TemplateValue></Part>' % (o, len(ends)))
+        for n, e in enumerate(ends): wires.append(('<NameCon UId="%d" Name="out" />' % e, '<NameCon UId="%d" Name="in%d" />' % (o, n + 1)))
+        wires.append(('<NameCon UId="%d" Name="out" />' % o, '<NameCon UId="%d" Name="in" />' % k))
+    else:
+        wires.append(('<Powerrail />' if not ends else '<NameCon UId="%d" Name="out" />' % ends[0], '<NameCon UId="%d" Name="in" />' % k))
+    # one wire from the power rail feeds every element that starts at it
+    rail = [b for a, b in wires if a == '<Powerrail />']; rest = [(a, b) for a, b in wires if a != '<Powerrail />']
+    u = st['uid']
+    w = ('<Wire UId="%d"><Powerrail />%s</Wire>' % (u, ''.join(rail)) if rail else '') + ''.join('<Wire UId="%d">%s%s</Wire>' % (u + 1 + n, a, b) for n, (a, b) in enumerate(rest))
+    return '<FlgNet><Parts>%s</Parts><Wires>%s</Wires></FlgNet>' % (''.join(parts), w)
+
+def series(cond, parts, wires, st):
+    """contacts and compares in series from the power rail; returns the UId of the last element"""
+    terms = [t.strip() for t in re.split(r'\s+AND\s+', cond, flags=re.I) if t.strip()]
     prev = None
     CMP = {'>=': 'Ge', '<=': 'Le', '<>': 'Ne', '>': 'Gt', '<': 'Lt', '=': 'Eq'}
     def operand(op, u):
@@ -78,24 +102,20 @@ def flgnet(cond, coil):
         src = '<Powerrail />' if prev is None else '<NameCon UId="%d" Name="out" />' % prev
         m = re.match(r'(.+?)\s*(>=|<=|<>|>|<|=)\s*(.+)$', t)
         if m:                                   # compare box: the type comes from the literal (T#.. Time, 1.0 Real, 1 Int)
-            a, b, c = uid, uid + 1, uid + 2; uid += 3
+            a, b, c = st['uid'], st['uid'] + 1, st['uid'] + 2; st['uid'] += 3
             x1, t1 = operand(m.group(1), a); x2, t2 = operand(m.group(3), b)
             parts += [x1, x2, '<Part Name="%s" UId="%d"><TemplateValue Name="SrcType" Type="Type">%s</TemplateValue></Part>' % (CMP[m.group(2)], c, t2 or t1 or 'Int')]
             wires += [(src, '<NameCon UId="%d" Name="pre" />' % c), ('<IdentCon UId="%d" />' % a, '<NameCon UId="%d" Name="in1" />' % c),
                       ('<IdentCon UId="%d" />' % b, '<NameCon UId="%d" Name="in2" />' % c)]
             prev = c; continue
         neg = bool(re.match(r'NOT\s+', t, flags=re.I)); op = re.sub(r'^NOT\s+', '', t, flags=re.I)
-        a, c = uid, uid + 1; uid += 2
+        a, c = st['uid'], st['uid'] + 1; st['uid'] += 2
         parts.append(access(op, a))
         parts.append('<Part Name="Contact" UId="%d">%s</Part>' % (c, '<Negated Name="operand" />' if neg else ''))
         wires.append((src, '<NameCon UId="%d" Name="in" />' % c))
         wires.append(('<IdentCon UId="%d" />' % a, '<NameCon UId="%d" Name="operand" />' % c))
         prev = c
-    k = uid; uid += 1
-    parts.append('<Part Name="%s" UId="%d" />' % (coil, k))
-    wires.append(('<Powerrail />' if prev is None else '<NameCon UId="%d" Name="out" />' % prev, '<NameCon UId="%d" Name="in" />' % k))
-    w = ''.join('<Wire UId="%d">%s%s</Wire>' % (uid + i, a, b) for i, (a, b) in enumerate(wires))
-    return '<FlgNet><Parts>%s</Parts><Wires>%s</Wires></FlgNet>' % (''.join(parts), w)
+    return prev
 
 def tia_time(t):
     return t.upper() if t.upper().startswith('T#') else 'T#' + t.upper()
@@ -128,11 +148,11 @@ def build(q, pattern):
         mx = tia_time(x['max']) if x['max'] else 'T#10S'
         m = re.match(r'T#(\d+)(MS|S|M|H)$', mx)
         warn = 'T#%d%s' % (max(1, int(m.group(1)) * 7 // 10), m.group(2)) if m else 'T#7S'
-        sv = flgnet('', 'SvCoil')
+        sv = flgnet(x.get('sup', ''), 'SvCoil')
         st += ('<Step Number="%d"%s Name="%s" MaximumStepTime="%s" WarningTime="%s"><Actions>%s</Actions>'
                '<Supervisions><Supervision ProgrammingLanguage="LAD">%s</Supervision></Supervisions>'
                '<Interlocks><Interlock ProgrammingLanguage="LAD">%s</Interlock></Interlocks></Step>') % (
-               k + 1, ' Init="true"' if k == 0 else '', x['name'], mx, warn, acts, sv, flgnet('', 'IlCoil'))
+               k + 1, ' Init="true"' if k == 0 else '', x['name'], mx, warn, acts, sv, flgnet(x.get('lock', ''), 'IlCoil'))
     tr = ''.join('<Transition IsMissing="false" Name="%s" Number="%d" ProgrammingLanguage="LAD">%s</Transition>' % (
         tn[k], k + 1, flgnet(t['cond'], 'TrCoil')) for k, t in enumerate(q['trans']))
     # connections: a step with several transitions gets an alternative branch; a transition leads to its
