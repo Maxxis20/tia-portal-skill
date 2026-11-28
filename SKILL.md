@@ -308,6 +308,18 @@ T Running -> Idle : NOT #Start OR #Trip             // alternatives with OR
   `#t1(IN := #x, PT := T#5S, Q => #y);`. Called from the program cycle here; Siemens asks for a cyclic interrupt
   block for a steady sampling time.
 
+## MQTT
+
+An S7-1500 has no MQTT client built in. Two roads:
+
+- `examples/mqtt-publish`: `FB_Mqtt`, an MQTT 3.1.1 client in SCL over `TCON` / `TSEND` / `TRCV`. Publishes an
+  `Array[*] of "MqttItem"` (topic, Real value) as `<Base>/<Topic>` every second, subscribes to `<Base>/set/#` and
+  hands a received number out as `RxName` / `RxValue` / `RxNew`. No TLS, no login, QoS 0. Tested against Mosquitto
+  on the simulator's network (22 of 22): the simulated CPU in TCP/IP mode reaches a broker on the PC's simulator
+  adapter address directly.
+- The Siemens library block `LMQTT_Client` (TLS, login, QoS): a download from Siemens Industry Online Support that
+  needs a login; not tested here.
+
 ## Values and tests (simulator host)
 
 ```powershell

@@ -425,7 +425,18 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 - **untested** The project's own graphics collection (`HmiGraphicView.Graphic` takes a name; no way found to add a
   picture file by script).
 
+## MQTT from the simulated CPU (`examples/mqtt-publish`)
+
+- Open TCP communication works from PLCSIM Advanced in TCP/IP mode: `TCON` with a `TCON_IP_v4` (`InterfaceId` 64,
+  `ConnectionType` 16#0B, `ActiveEstablished`) reached a broker on the PC's simulator adapter at the first load.
+- `TRCV` with `ADHOC := TRUE`, `LEN := 0` returns whatever arrived; several MQTT packets can sit in one receive.
+- A stopped broker shows as an error status of `TSEND` or `TCON`; `TDISCON`, a wait of some seconds, `TCON` again
+  brings the connection back. The subscription is gone after that: subscribe again after every CONNACK.
+- The simulator API cannot read a `String` of a data block ("NotSupported").
+- Mosquitto 2.1 on Windows installs silently with `/S` and runs as a service that listens on the local machine only
+  until `mosquitto.conf` names a listener.
+
 ## Not tested yet
 
 Counters and other instructions as ladder text; GRAPH simultaneous branches; an SCL body in a
-block's XML form; TIA Portal without window; projects on a network share; a real controller or panel.
+block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without window; projects on a network share; a real controller or panel.

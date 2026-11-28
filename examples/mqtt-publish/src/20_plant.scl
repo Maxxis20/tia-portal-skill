@@ -1,0 +1,68 @@
+// A small plant to have something to publish: a tank that fills and drains, a temperature that follows a set value.
+DATA_BLOCK "Plant"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+   VAR
+      Level : Real := 40.0;
+      Temp : Real := 18.0;
+      TempSet : Real := 21.0;
+      PumpOn : Bool;
+      MqttOn : Bool := TRUE;
+      Connected : Bool;
+      Sent : UDInt;
+      Fails : UInt;
+      MqttState : Int;
+      RxCount : UDInt;
+      Items : Array[0..3] of "MqttItem";
+   END_VAR
+BEGIN
+   Items[0].Topic := 'Level';
+   Items[1].Topic := 'Temp';
+   Items[2].Topic := 'TempSet';
+   Items[3].Topic := 'PumpOn';
+END_DATA_BLOCK
+
+DATA_BLOCK "Mqtt_DB"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+"FB_Mqtt"
+BEGIN
+END_DATA_BLOCK
+
+ORGANIZATION_BLOCK "Main"
+TITLE = "Main Program Sweep (Cycle)"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+BEGIN
+   // plant: pump on below 30 %, off above 70 %; about 10 ms per cycle assumed
+   IF "Plant".Level < 30.0 THEN
+      "Plant".PumpOn := TRUE;
+   ELSIF "Plant".Level > 70.0 THEN
+      "Plant".PumpOn := FALSE;
+   END_IF;
+   IF "Plant".PumpOn THEN
+      "Plant".Level := "Plant".Level + 0.02;
+   ELSE
+      "Plant".Level := "Plant".Level - 0.01;
+   END_IF;
+   "Plant".Temp := "Plant".Temp + ("Plant".TempSet - "Plant".Temp) * 0.001;
+
+   "Plant".Items[0].Value := "Plant".Level;
+   "Plant".Items[1].Value := "Plant".Temp;
+   "Plant".Items[2].Value := "Plant".TempSet;
+   "Plant".Items[3].Value := BOOL_TO_INT("Plant".PumpOn);
+
+   "Mqtt_DB"(Enable := "Plant".MqttOn, Ip1 := 192, Ip2 := 168, Ip3 := 10, Ip4 := 2, ClientId := 'tank1', Base := 'tank1',
+             Items := "Plant".Items);
+   "Plant".Connected := "Mqtt_DB".Connected;
+   "Plant".Sent := "Mqtt_DB".Sent;
+   "Plant".Fails := "Mqtt_DB".Fails;
+   "Plant".MqttState := "Mqtt_DB".State;
+   "Plant".RxCount := "Mqtt_DB".RxCount;
+   // a set value from outside: tank1/set/TempSet
+   IF "Mqtt_DB".RxNew AND "Mqtt_DB".RxName = 'TempSet' THEN
+      "Plant".TempSet := LIMIT(MN := 5.0, IN := "Mqtt_DB".RxValue, MX := 40.0);
+   END_IF;
+END_ORGANIZATION_BLOCK
