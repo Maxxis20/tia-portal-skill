@@ -169,9 +169,51 @@ contact. In FBD the first input of each box is the signal coming from the left. 
 `S7_EditorMode := "SCL"` in the header and `{ S7_Language := "SCL" }` networks; without one of the two header
 lines the import says "Please use either 'S7_PreferredLanguage' or 'S7_EditorMode' pragma".
 
+More instructions, the same in both languages unless said (all compiled on the CPU):
+
+```
+    VAR
+        pi1 : "FB_PI";                 // your own block as a member: a multi-instance
+        tmr : TON_TIME;
+    END_VAR
+    ...
+        RUNG wire#powerrail            // ladder
+            Contact( #Enable )
+            #pi1( SP := #Sp, PV := #Pv, OUT => #Valve )                 // call of a function block; EN is the rung
+            "FC_Curve"( x := #Tout, Ret_Val => #Sp )                    // call of a function, result in Ret_Val
+            MOVE( in := #Pv, out1 => #Shown )
+            { S7_Templates := "SrcType := Real" }
+            GT_Contact( in1 := #Pv, in2 := 60.0 )                       // compare as a contact: GT_ GE_ LT_ LE_ EQ_ NE_
+            { S7_Templates := "time_type := Time" }
+            #tmr.TON( pt := T#5s, et => #Elapsed )                      // timer: the et pin must be written
+            S_Coil( #Alarm )                                            // set; R_Coil resets; Coil assigns
+        END_RUNG
+
+        RUNG #Enable                   // FBD: starts with an operand, or with a box
+            { S7_Templates := "time_type := Time" }
+            #tmr.TON( pt := T#5s, et => #Elapsed )
+            Coil( #Alarm )
+        END_RUNG
+        RUNG
+            { S7_Templates := "SrcType := Real" }
+            GT( in1 := #Pv, in2 := 60.0 )                               // FBD compare: GT GE LT LE EQ NE
+            A( in2 := #Enable )
+            Coil( #Alarm )
+        END_RUNG
+        RUNG
+            ADD( in1 := #A, in2 := 1.0, out => #B )                     // SUB MUL DIV the same
+        END_RUNG
+```
+
+- A box that works on a data type needs it named in the line before: `{ S7_Templates := "SrcType := Real" }` for
+  a compare, `"time_type := Time"` for TON / TOF / TP. Without it the compile says "Please select a data type".
+- One block per file, every `NETWORK` closed by `END_NETWORK`, a ladder rung starts `RUNG wire#powerrail`, an FBD
+  rung never has `wire#powerrail` ("Creation of part ... failed with RUNG 'Wire#powerrail'").
+- The analog parts (PI, curve, filter) are easiest as SCL blocks called from the ladder or FBD sheet.
 - For an instruction you do not know the text of, let TIA show it: `tia.sh run "TiaExport '<block>' 'C:\<folder>'"`
   writes any block as `.s7dcl` and `.xml` (`vm.sh get` fetches them). Only the instructions shown above are
-  proven as text.
+  proven as text. An instruction that no text guess gets right can be imported as `.xml` once and exported as
+  text to read its form.
 - `.xml` is TIA's own block format (SimaticML), one block per file; long, but it carries everything, such as an
   organization block of another kind (`<SecondaryType>CyclicInterrupt</SecondaryType>`, number 30 and up).
   Importing a `.s7dcl` over such a block turns it back into a program cycle block.
@@ -188,8 +230,8 @@ lines the import says "Please use either 'S7_PreferredLanguage' or 'S7_EditorMod
 ```powershell
 $sim.UpdateTagList()                             # after every load, else "NotUpToDate"
 $sim.TagInfos | % { $_.Name + ' : ' + $_.DataType }
-$sim.ReadFloat('DH.TE1'); $sim.ReadBool('DH.P1_RUN'); $sim.ReadInt32('Counter.Count')
-$sim.WriteFloat('DH.SIM_TOUT', [single]-20); $sim.WriteBool('DH.SIM_P2_TRIP', $true)
+$sim.ReadFloat('Tank.Level'); $sim.ReadBool('Tank.PumpOn'); $sim.ReadInt32('Counter.Count')
+$sim.WriteFloat('Tank.TestOutflow', [single]7.5); $sim.WriteBool('Tank.TestTrip', $true)
 $sim.OperatingState                              # Off / Booting / Stop / Run
 ```
 
@@ -214,10 +256,10 @@ waiting, with the same numbers). Program, set values and time constants stay as 
 shortened and put back. Wait on the CPU's clock, never with `Start-Sleep` or `Get-Date`:
 
 ```powershell
-$sim.WriteFloat('DH.SIM_TAP', [single]11)                                         # the step
-$dip  = SimWait { $sim.ReadFloat('DH.TE1') -lt 56 } 120 0                         # CPU seconds until true; -1 = never
-$back = SimWait { [Math]::Abs($sim.ReadFloat('DH.TE1') - 58) -lt 0.65 } 600 8     # true for 8 s without a break
-$(if($back -ge 0){ 'PASS' } else { 'FAIL' }) + " tapping step: dip after $dip s, back after $back s, TV1 " + $sim.ReadFloat('DH.TV1')
+$sim.WriteFloat('Tank.TestOutflow', [single]11)                                         # the step
+$dip  = SimWait { $sim.ReadFloat('Tank.Level') -lt 48 } 120 0                         # CPU seconds until true; -1 = never
+$back = SimWait { [Math]::Abs($sim.ReadFloat('Tank.Level') - 50) -lt 0.5 } 600 8     # true for 8 s without a break
+$(if($back -ge 0){ 'PASS' } else { 'FAIL' }) + " outflow step: dip after $dip s, back after $back s, Valve " + $sim.ReadFloat('Tank.Valve')
 SimSleep 30                                                                       # 30 s of the CPU's time
 ```
 
@@ -235,25 +277,53 @@ has no such switch.
 integrated connection. Then a script builds tags and screen through `$hmi`:
 
 ```powershell
-HmiTag $hmi 'TE1' '"DH".TE1' | Out-Null                    # HMI tag on a member of a data block (type comes along)
-HmiTag $hmi 'P2_ON' '"DH".P2_ON' | Out-Null
+HmiTag $hmi 'Level' '"Tank".Level' | Out-Null                    # HMI tag on a member of a data block (type comes along)
+HmiTag $hmi 'PumpOn' '"Tank".PumpOn' | Out-Null
 $old = $hmi.Screens.Find('Main'); if($old){ $old.Delete() }
 $s = $hmi.Screens.Create('Main'); $s.Width = 1280; $s.Height = 800
-HmiItem $s HmiText 't1' @{ Left=40; Top=20; Width=400; Height=26; Text='Hot water'; ForeColor='#202020' } | Out-Null
+HmiItem $s HmiText 't1' @{ Left=40; Top=20; Width=400; Height=26; Text='Tank 1'; ForeColor='#202020' } | Out-Null
 $io = HmiItem $s HmiIOField 'v1' @{ Left=40; Top=60; Width=90; Height=30; IOFieldType='Output' }   # 'InputOutput': operator can type
-HmiBind $io ProcessValue 'TE1'
-$p = HmiItem $s HmiCircle 'p2' @{ CenterX=300; CenterY=75; Radius=20; BackColor='#808080' }
-HmiScript $p BackColor "return Tags('P2_ON').Read() ? 0xFF00B000 : 0xFFD02020;" @('P2_ON')        # colour by a tag
-$b = HmiItem $s HmiButton 'b1' @{ Left=400; Top=56; Width=140; Height=36; Text='P2 trip' }
-HmiEvent $b Tapped "Tags('SIM_P2_TRIP').Write(true);"
+HmiBind $io ProcessValue 'Level'
+$p = HmiItem $s HmiCircle 'pump' @{ CenterX=300; CenterY=75; Radius=20; BackColor='#808080' }
+HmiScript $p BackColor "return Tags('PumpOn').Read() ? 0xFF00B000 : 0xFFD02020;" @('PumpOn')        # colour by a tag
+$b = HmiItem $s HmiButton 'b1' @{ Left=400; Top=56; Width=140; Height=36; Text='Pump trip' }
+HmiEvent $b Tapped "Tags('TestTrip').Write(true);"
 $r = HmiItem $s HmiRectangle 'f1' @{ Left=600; Top=50; Width=44; Height=44; BackColor='#F0F0F0'; ShowFillLevel=$true }
-HmiBind $r FillLevel 'TV1'                                   # filled 0...100 %: a valve position, a level
+HmiBind $r FillLevel 'Valve'                                   # filled 0...100 %: a valve position, a level
 HmiItem $s HmiLine 'l1' @{ X1=40; Y1=120; X2=640; Y2=120; LineColor='#C03030'; LineWidth=5 } | Out-Null
 $hmi.RuntimeSettings.StartScreen = 'Main'
 "items " + $s.ScreenItems.Count + ", findings " + @($s.Validate()).Count
 TiaCompile $hdev; $proj.Save()
 ```
 
+More parts, all seen working on the runtime page:
+
+```powershell
+$tc = HmiItem $s HmiTrendControl 'trend1' @{ Left=20; Top=20; Width=700; Height=360 }      # curves over time
+$a = $tc.TrendAreas[0]; $a.Trends[0].DataSourceY.Source = 'Level'                           # first pen exists already
+$t2 = $a.Trends.Create(); $t2.DataSourceY.Source = 'Valve'; $t2.LineColor = [Drawing.ColorTranslator]::FromHtml('#285AC8')
+$a.BottomTimeAxes[0].TimeRangeFactor = 5                                                    # 5 minutes wide
+$y = $a.LeftValueAxes[0]; $y.AutoScaling = $false; $y.BeginValue = 0; $y.EndValue = 100
+HmiItem $s HmiAlarmControl 'alarms1' @{ Left=20; Top=400; Width=700; Height=300 } | Out-Null # list of active alarms
+$al = $hmi.DiscreteAlarms.Create('Pump_trip'); $al.RaisedStateTag = 'PumpFault'; $al.AlarmClass = 'Alarm'
+$al.EventText.Items[0].Text = '<body><p>Pump motor protection tripped</p></body>'
+$an = $hmi.AnalogAlarms.Create('Level_high'); $an.RaisedStateTag = 'Level'; $an.Condition = 'UpperLimit'; $an.ConditionValue = 90
+$c = HmiItem $s HmiCircle 'lamp' @{ CenterX=800; CenterY=60; Radius=22; BackColor='#D02020' }
+$f = HmiGen $c.Dynamizations (HmiType 'FlashingDynamization') @('BackColor')                # flashing
+$f.AlternateColor = [Drawing.ColorTranslator]::FromHtml('#5A5A5A'); $f.FlashingRate = 'Medium'; $f.FlashingCondition = 'Always'
+HmiBind $c Visible 'PumpFault'                                                              # shown only while the tag is true
+HmiScript $r RotationAngle "return Tags('Valve').Read() * 0.9;" @('Valve')                  # turns with a value
+HmiScript $m Left "return 780 + Tags('Level').Read() * 4;" @('Level')                       # moves with a value
+$s.EventHandlers.Create([Enum]::Parse((HmiType 'HmiScreenEventType'), 'Loaded')).Script.ScriptCode =
+  "let a = 0; HMIRuntime.Timers.SetInterval(function(){ if(Tags('PumpOn').Read()){ a = (a + 15) % 360; Screen.Items('fan').RotationAngle = a; } }, 100);"   # spins while the pump runs
+HmiEvent $b Tapped "HMIRuntime.UI.SysFct.OpenScreenInPopup('pop1', 'Detail', true, 'Pump', 300, 300, false, undefined);"   # pop-up of screen 'Detail'
+HmiEvent $b2 Tapped "HMIRuntime.UI.SysFct.ChangeScreen('Main', '~');"                       # other screen
+HmiEvent $b3 Tapped "let t = Tags('TestTrip'); t.Write(!t.Read());"                         # toggle
+$g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; HmiBind $g ProcessValue 'Level'
+```
+
+- Several panels of the same kind: write one PowerShell function that draws a panel at an offset with a tag
+  prefix, and call it once per panel.
 - A text is centred in its box: `HorizontalTextAlignment='Left'` for labels. A rectangle with `ShowFillLevel`
   draws the filled part in its `BackColor` and the rest light: the colour of a valve or tank is its `BackColor`.
   It fills from the bottom up: make a position bar tall and narrow, a flat wide one shows only a stripe.

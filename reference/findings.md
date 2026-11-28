@@ -189,7 +189,7 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
      `HmiSoftware.Connections` as `HMI_Connection_<n>` with partner `PLC_1`.
   From PowerShell the three arguments must be unwrapped (`$x.PSObject.BaseObject`) or the call fails with "Object of
   type PSObject cannot be converted".
-- **proven** HMI tags: `$t = $hmi.Tags.Create('TE1'); $t.Connection = 'HMI_Connection_2'; $t.PlcTag = '"DH".TE1'`
+- **proven** HMI tags: `$t = $hmi.Tags.Create('Level'); $t.Connection = 'HMI_Connection_2'; $t.PlcTag = '"Tank".Level'`
   -> data type Real taken from the PLC, access mode SymbolicAccess. Without an integrated connection: "The
   controller tag ... was not found". On a connection that is not integrated only `Address` works (`%DB100.DBD0`,
   absolute, needs a data block without optimized access) and the type must be set (`DataType = 'Real'`).
@@ -198,9 +198,9 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   HmiCircle, HmiLine, HmiPolyline, ...) or `.Widgets` (HmiIOField, HmiButton, HmiBar, HmiSlider, HmiToggleSwitch,
   ...). A circle has `CenterX`, `CenterY`, `Radius` and no `Left`/`Top`; a line `X1 Y1 X2 Y2`. Text is a
   MultilingualText: set `Items[n].Text = '<body><p>...</p></body>'`. Colours are `System.Drawing.Color`.
-- **proven** A property follows a tag: `item.Dynamizations.Create<TagDynamization>('ProcessValue').Tag = 'TE1'`
+- **proven** A property follows a tag: `item.Dynamizations.Create<TagDynamization>('ProcessValue').Tag = 'Level'`
   (`Siemens.Engineering.HmiUnified.UI.Dynamization.TagDynamization`). By script:
-  `Create<ScriptDynamization>('BackColor')`, `.ScriptCode = "return Tags('P2_ON').Read() ? 0xFF00C000 : 0xFFE00000;"`,
+  `Create<ScriptDynamization>('BackColor')`, `.ScriptCode = "return Tags('PumpOn').Read() ? 0xFF00C000 : 0xFFE00000;"`,
   `.Trigger.Type = Tags`, `.Trigger.Tags = <list of tag names>`. A button:
   `button.EventHandlers.Create([HmiButtonEventType]::Tapped).Script.ScriptCode = "Tags('X').Write(true);"` (the event
   enums are in `...UI.Enum`). `$scr.Validate()` returned no findings. **untested**: all of it in a running runtime.
@@ -231,8 +231,8 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   **10 s, "Success: errors 0"**, CPU in RUN. (Over Softbus the same load took 100 s and ended with "The online
   connection ... could not be established after loading".) Prefer TCP/IP mode.
 - **proven** (18:29) The HMI gets its values from the simulated CPU and writes to it: the I/O field showed 58.50
-  (TE1), the circle went green (P2_ON), the button's script set `"DH".SIM_P2_TRIP` and the controller reacted (read
-  back through the simulator API: P2 off, TV2 0 %, alarm). Three things had to be right first, each found in a log:
+  (a temperature), the circle went green (a pump's state), the button's script set a trip bit in a data block and the controller reacted (read
+  back through the simulator API: pump off, valve 0 %, alarm). Three things had to be right first, each found in a log:
   1. **Windows groups.** The runtime starts its S7 driver through the scheduled task `\Siemens\RTIL\WCCILrun@PlcSimUsers`,
      which runs as "a member of the group `PlcSimUsers`" in the desktop session. Setup puts the installing user into
      `PlcSimUsers` and `SIMATIC HMI`; after a silent setup as SYSTEM the desktop user is in neither. Symptom: the
@@ -283,7 +283,7 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   simulation by command line; proven twice.
 - **proven** Bringing a window to the front from a background process: Alt down, SetForegroundWindow, Alt up; the
   Alt leaves TIA's menu bar active and the next key combination goes to the menu: send Esc after it (`gui front`).
-- **proven** The verbs `build` (49 s for DH-ex2: project, CPU, 7 blocks, compile), `sim-on <name> <address>`,
+- **proven** The verbs `build` (49 s for a two-loop example: project, CPU, 7 blocks, compile), `sim-on <name> <address>`,
   `load` (8 s), `hmi`, `hmi-start`, `hmi-stop`, `hmi-state`, `net` on a fresh project, in that order.
 
 ## From the first fresh-agent run (2026-11-27 night)
@@ -332,12 +332,12 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 ## From the second fresh-agent run, and virtual time
 
 - **proven** `$sim.ScaleFactor` (PLCSIM Advanced, 0.01...100 by its documentation; tried 10 and 50): the CPU's
-  clock ran 99 s in 10 s of wall time at 10. A tapping step on the hot water loop (documented tuning) came back to
+  clock ran 99 s in 10 s of wall time at 10. A load step on a temperature loop came back to
   its set value after 110 s at 1, after 11.0 s at 10, after 2.9 s at 50, lowest temperature 52.8 / 52.7 / 52.9:
   the same behaviour, sampled more coarsely from outside. CPU stayed in Run, the runtime's S7 driver stayed up.
   In the second run 38 of 67 minutes were waits for loops in real time; this is the cure.
 - **proven** helpers on the CPU's clock: `SimSpeed`, `SimWait {cond} seconds hold`, `SimSleep` (simulator host),
-  `tia.sh sim-speed`. At scale 20 a tapping step and its return (106 s of CPU time) took 6 s.
+  `tia.sh sim-speed`. At scale 20 a load step and its return (106 s of CPU time) took 6 s.
 - **seen once** the first `load` after `sim-on` failed with "Connect to module PLC_1 failed" although the CPU
   answered; the same again worked. `TiaLoad` now tries a second time by itself.
 - **seen** after `start` / `build` TIA is in the portal view: no compile list to double-click. `ShowInEditor` of
@@ -345,7 +345,28 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 - **seen** `ShowFillLevel` fills from the bottom up. The runtime page sits at about x + 4, y + 82 in a 1600x1200
   screenshot with the browser maximised. An 'InputOutput' field takes click, Ctrl+A, text, Enter.
 
+## Ladder and FBD text: calls, compare, timers (found by trying, then by XML round trip)
+
+- **proven (compile)** in `.s7dcl`: FB call `#inst( In := .., Out => .. )`, FC call `"FC"( a := .., Ret_Val => .. )`,
+  `MOVE( in :=, out1 => )`, `S_Coil` / `R_Coil`, `ADD( in1, in2, out => )`, all as guessed.
+- **proven** compare and timer need a template line: `{ S7_Templates := "SrcType := Real" }` then `GT_Contact(...)`
+  (ladder) or `GT(...)` (FBD); `{ S7_Templates := "time_type := Time" }` then `#tmr.TON( pt := T#5s, et => #x )`.
+  Wrong guesses and their messages: `GT( ... )` in ladder and `#tmr( PT := .. )` compile to "Please select a data
+  type" / "The referenced block TON_TIME no longer exists"; `GT_Real(...)` imports as a call of a block that is not
+  there; `GT<Real>` and `Contact( #X > 5.0 )` are syntax errors; a timer without `et` says "Pin 'ET' connection is
+  missing".
+- **how the form was found**: a ladder network written as XML (`Part Name="Gt"` with `TemplateValue SrcType`,
+  `Part Name="TON" Version="1.0"` with an `Instance` and `TemplateValue time_type`, the open ET pin as `OpenCon`),
+  imported, exported with `TiaExport`.
+- **proven on the runtime page** WinCC Unified by script: trend control (`HmiTrendControl`, its first area has one
+  trend, one time axis, one value axis; `Trends.Create()`, `DataSourceY.Source = '<HMI tag>'`), alarm control with
+  discrete and analog alarms (`$hmi.DiscreteAlarms.Create`, `RaisedStateTag`, `EventText.Items[0].Text =
+  '<body><p>text</p></body>'`), flashing (`FlashingDynamization` on `BackColor`), `Visible` by tag, `RotationAngle`
+  and `Left` by script, a spinning part from a timer in the screen's `Loaded` script, pop-up and screen change
+  buttons, gauge, bar. A data log needs a storage setting first ("Database of the log must be on the same medium").
+  `LinearMovement` of an item is null through Openness.
+
 ## Not tested yet
 
-FBD/LAD instructions beyond contacts, coils, AND, OR (timers, calls, compare, move as ladder text); an SCL body in a
+Counters and other instructions as ladder text; STL, GRAPH, CEM; an SCL body in a
 block's XML form; TIA Portal without window; projects on a network share; a real controller or panel.
