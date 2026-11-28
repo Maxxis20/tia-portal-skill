@@ -188,6 +188,8 @@ public static class TiaCb {
     # With an address the simulator is switched to TCP/IP mode (needed for an HMI; the load is also much faster).
     function SimOn([string]$name, [int]$ms = 60000, [string]$ip = ''){
       if($ip -and $SimMgr::NetworkMode -ne 'TCPIPSingleAdapter'){ $SimMgr::NetworkMode = [Enum]::Parse($SimMgr::NetworkMode.GetType(), 'TCPIPSingleAdapter') }
+      # one simulated CPU at a time: another instance left in Run would keep the same address
+      if($global:sim -and $global:sim.Name -ne $name -and $global:sim.OperatingState -ne 'Off'){ try { $global:sim.PowerOff(); 'powered off: ' + $global:sim.Name } catch { } }
       if(-not $global:sim -or $global:sim.Name -ne $name){ $global:sim = if($SimMgr::RegisteredInstanceInfo | ? Name -eq $name){ $SimMgr::CreateInterface($name) } else { $SimMgr::RegisterInstance($name) } }
       if($sim.OperatingState -eq 'Off'){ try { [void]$sim.PowerOn($ms) } catch { 'PowerOn: ' + $_.Exception.InnerException.Message } }
       'state: ' + $sim.OperatingState }

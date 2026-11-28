@@ -388,7 +388,30 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 - The action table of the GRAPH editor closes when another program takes the focus: type into it within one
   `vm.sh gui` call.
 
+## From the air handling unit port (five languages, 1,860 source lines, 13 screens)
+
+- **proven** One project with SCL, STL, FBD, ladder (27 networks) and a GRAPH sequence of 9 steps and 22
+  transitions with a supervision in every step: 76 of 76 checks on the simulated CPU at time scale 20.
+- **proven** GRAPH: three- and four-way alternative branches, Real compares, OR in transitions; a held supervision
+  fault left by an `Abort` input in the supervision and a pulse on `ACK_EF` (SKILL.md).
+- **proven** Ladder: a function block call directly at the power rail, eight branches joined on one wire. FBD: a
+  compare wired directly to a coil, `LE` / `GE`. Source files may carry a number before the block name
+  (`16_FB_Protect.s7dcl`). STL: `TITLE`, `+R`, `A` after a compare.
+- **seen** SCL name `rEf` refused like `Dt`; `"$n: none"` is a PowerShell parse error (`"${n}: none"`).
+- **seen** `build` 3 min 36 s; screen items 0.9 s each; `tia.sh last` fetches the output of a command that
+  outlived the caller's patience.
+- **seen** Times measured from outside at scale 20 are coarse (a poll every 0.8 CPU seconds; printing 15 values
+  costs 2 to 3 CPU seconds): measure a duration in the program (a member that holds the step time) and read that.
+  A check that sleeps a fixed second and then reads fails now and then under load: wait for the state instead.
+- **seen** The CPU clock runs with the time scale: after tests at scale 20 it is hours ahead. A time program is
+  tested by moving its window around the CPU's hour.
+- **proven** `sim-on <other name>` powers the earlier simulated CPU off first; an instance keeps its program
+  over power off and on.
+- **seen** Device pop-ups opened from the page and operated (valve to Manual, +10, back to Auto; read back from
+  the CPU). Not seen on the page: the flashing of an alarm step.
+- **seen** The demo-mode notice swallowed a click twice: press its Close before a click that matters.
+
 ## Not tested yet
 
-Counters and other instructions as ladder text; GRAPH simultaneous branches, interlocks, supervisions; an SCL body in a
+Counters and other instructions as ladder text; GRAPH simultaneous branches; an SCL body in a
 block's XML form; TIA Portal without window; projects on a network share; a real controller or panel.

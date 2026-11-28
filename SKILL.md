@@ -62,12 +62,13 @@ scripts/tia.sh stop                       # both hosts (the simulated CPU powers
   block and line number), errors as `ERROR <type>: <message>`.
 - When something hangs, a dialog is waiting on the screen. `scripts/vm.sh shot` gives a screenshot path (Read it),
   `scripts/tia.sh dialog list` the windows, `dialog press "<title part>" "<button>"` answers one.
-- `build`, `sources`, `load`, `hmi` and `hmi-start` may take up to five minutes at worst (usually one): give
-  them that time in your own tool, or look with `tia.sh status` when your tool gave up waiting.
+- `build`, `sources`, `load`, `hmi` and `hmi-start` may take up to five minutes at worst (usually one; a
+  `build` of 1,800 source lines took 3.5 minutes): give them that time in your own tool. When your tool gave up
+  waiting, the command still runs: `tia.sh last` (or `last sim`) says "still running" or prints its output.
 - `tia.sh status` counts TIA Portal's processes: several for one open window is normal, 0 means it is gone.
 - **Order that costs the least time**: write all sources first, then `start`, `sim-start`, `build`, `sim-on`,
   `load`; then `hmi`, the screen script, the hand step for a new panel, `hmi-start` once; then all tests in one
-  file on fast time (`sim-speed 20`); last the clicks on the page and the pictures at real time. Look at the page
+  file on fast time (`sim-speed 20`; keep TIA idle meanwhile, screen building on the same machine makes timed checks miss); last the clicks on the page and the pictures at real time. Look at the page
   once before the tests so that a second `hmi-start` is rare: each costs a minute.
 - **Zero errors is the condition for a load, not the proof of the program.** The proof is values read from the
   CPU in each test state.
@@ -115,7 +116,7 @@ END_ORGANIZATION_BLOCK
 Local variables carry `#`, global blocks quotes. A function returns through its own name with `#`:
 `FUNCTION "FC_Curve" : Real` ... `#FC_Curve := ...;` (`"FC_Curve" := ...` is "Invalid assignment"). Real literals need the point (`0.0`). `LIMIT(MN:=, IN:=, MX:=)`,
 `ABS`, `SQRT` exist. Names of data types and keywords cannot be variable names, in any case of letters: `Dt`
-(DATE_AND_TIME) and `n` were refused ("Syntax error: The specified value "Dt" is invalid"); use `dT_s`, `cnt`. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
+(DATE_AND_TIME), `n` and `rEf` (REF) were refused ("The specified value "Dt" is invalid", and the whole source then makes no block); use `dT_s`, `cnt`, `effRot`. Warnings "might not be initialized" for outputs that keep their value are harmless. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
 reads or writes in one instance data block: its members are then `Block.Member` for the simulator and
 `"Block".Member` for the HMI.
 
@@ -280,6 +281,14 @@ T Running -> Idle : NOT #Start OR #Trip             // alternatives with OR
 - A supervision fault: `<DB>.ERR_FLT` is true, the sequence stays in the step (its `N` actions stay on: take the
   command away in your own code with `AND NOT ERR_FLT`) until a pulse on the input `ACK_EF`; `INIT_SQ` puts it back
   to the first step. `LOCK <condition>` in a step is its interlock.
+- To leave a faulted step by an orderly stop instead of staying there: latch the alarm in your own code, pass it
+  in as an input (`Abort`), end every alternative of the supervision with it (`SUP #Step.T > T#20s AND NOT #Abort`),
+  give the step a transition `T Step -> Stopping : #Abort`, and pulse `ACK_EF`: the fault clears and the sequence
+  goes down its stop branch.
+- A condition is contacts and compares of one variable with a literal, joined by AND, alternatives by OR; any
+  number of transitions may leave a step (four seen). No brackets, no compare of two variables, no `ABS`, no time
+  from a variable, no action at step entry: compute such a condition in SCL and pass it in as a Bool.
+- A comment starts with `//` (`#` is the mark of a local variable).
 - A worked example with tests and screen: `examples/pump-sequence`.
 - Not in the text form yet: simultaneous branches. Cause-effect matrix (CEM) blocks cannot be imported or
   exported at all.
@@ -405,9 +414,17 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
   It fills from the bottom up: make a position bar tall and narrow, a flat wide one shows only a stripe.
 - Item names must be unique on the screen. A property that does not exist is named in the error with the list of
   those that do. Colours are `'#RRGGBB'`; in scripts `0xAARRGGBB`.
+- Text: `Font.Size`, `Font.Weight`; a text has no `BackColor` (put a rectangle behind it), the screen has one.
+  A number field's `OutputFormat` takes `{F1}`, `{F2}`, `{F3}`, `{I}` (`{F0}` is ignored: use `{I}`). A screen
+  script may set an item's `Text`, `Top`, `Left`, `Visible`.
+- A pop-up per device: one small screen per device (draw them with one function per kind of device: motor,
+  valve, damper), opened from a button beside the symbol with `OpenScreenInPopup` (seen working on the page:
+  mode buttons, +/- steps, state, counters). One pop-up screen for many devices would need a faceplate type,
+  which cannot be made by script.
 - More item types: HmiPolyline, HmiEllipse, HmiBar, HmiSlider, HmiToggleSwitch, HmiGauge. A circle has `CenterX
   CenterY Radius`, a line `X1 Y1 X2 Y2`, everything else `Left Top Width Height`.
-- A screen cannot be imported from a file: it is built item by item, 0.2 to 0.4 s each (200 items: over a minute). Write the script so that
+- A screen cannot be imported from a file: it is built item by item, 0.2 to 0.4 s each, up to 0.9 s in a big
+  project (200 items: one to three minutes; build one screen per command). Write the script so that
   it deletes and rebuilds its screen: then it can run again after every change.
 - `tia.sh hmi-start` compiles the panel, loads the local runtime and opens `https://<computer name>/WebRH` in the
   browser. No login is asked in simulation. The page is the proof for people (`vm.sh shot`); for the test, press a
@@ -415,7 +432,8 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
   The page shows the panel 1:1 but shifted by the browser's frame (a few pixels right, some 80 down): take
   positions from the screenshot, not from the screen script. To type into an 'InputOutput' field: click it,
   Ctrl+A, the text, Enter.
-- Each `hmi-start` opens one more browser tab; close the old ones by hand now and then. `hmi-start` takes about
+- Each `hmi-start` opens one more browser tab; close an old one with `vm.sh gui 'keys ^1' 'keys ^w'`. When
+  `gui 'front Siemens.Automation.Portal'` leaves the browser on top, `gui 'minimize msedge'` first. `hmi-start` takes about
   a minute; `sim-on` may sit for a minute at a licence notice it then answers itself.
 - A field that is hatched and shows 0 has no data from the CPU: `tia.sh hmi-state` must say "S7 driver running:
   True"; else the three causes in `reference/findings.md`, "WinCC Unified".

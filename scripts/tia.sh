@@ -19,6 +19,7 @@
 #                                     stop it / list the runtime's projects
 #   tia.sh dialog list | press "<title part>" "<button>" [wait s]   dialogs on the screen, by name
 #   tia.sh status                     both hosts, TIA Portal, last log lines
+#   tia.sh last [tia|sim]             the output of a command your tool gave up waiting for (or "still running")
 #   tia.sh stop [tia|sim]             stop a host (sim: powers the simulated CPU off; tia: leaves TIA Portal open)
 #
 # One command at a time per host. A host keeps its variables between commands.
@@ -83,5 +84,7 @@ case "${1:-}" in
      "$S/vm.sh" ui "& '$W\\run\\dialog.ps1' $a" 90 ;;
   status) "$S/vm.sh" ps "foreach(\$k in 'tia','sim'){ \$H='$W\\host-' + \$k; \$a=\$false; if(Test-Path \"\$H\\host.pid\"){ \$a=[bool](Get-Process -Id (Get-Content \"\$H\\host.pid\") -ErrorAction SilentlyContinue) }; \$k + ' host: ' + \$(if(\$a){'running'}else{'not running'}) + \$(if(Test-Path \"\$H\\host.log\"){ ' | ' + (Get-Content \"\$H\\host.log\" -Tail 1) }) }; 'TIA Portal processes: ' + @(Get-Process Siemens.Automation.Portal -ErrorAction SilentlyContinue).Count + ' | simulated CPUs running: ' + @(Get-Process Siemens.Simatic.Simulation.Runtime.Instance* -ErrorAction SilentlyContinue).Count" ;;
   stop) for k in ${2:-tia sim}; do "$S/vm.sh" ps "\$H='$W\\host-$k'; if(Test-Path \"\$H\\host.pid\"){ Set-Content \"\$H\\cmd\\stop.ps1\" ''; Start-Sleep 6; if(Get-Process -Id (Get-Content \"\$H\\host.pid\" -ErrorAction SilentlyContinue) -ErrorAction SilentlyContinue){ Stop-Process -Id (Get-Content \"\$H\\host.pid\") -Force }; Remove-Item \"\$H\\host.pid\",\"\$H\\host.ready\" -ErrorAction SilentlyContinue }; '$k host stopped'"; done ;;
-  *) sed -n 2,26p "$0"; exit 2 ;;
+  last) k=${2:-tia}
+     "$S/vm.sh" ps "\$c='$W\\host-$k\\cmd'; if(Test-Path \"\$c\\*.run.ps1x\"){ 'still running in the $k host' } else { \$f = Get-ChildItem \"\$c\\*.out\" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1; if(\$f){ Get-Content \$f.FullName -Encoding UTF8; Remove-Item \$f.FullName, (\$f.FullName -replace '\\.out\$','.done') -ErrorAction SilentlyContinue } else { 'no output is waiting in the $k host' } }" ;;
+  *) sed -n 2,27p "$0"; exit 2 ;;
 esac

@@ -3,7 +3,7 @@
 
 TIA Portal has no text form for GRAPH; this writes the block's XML from the pattern of an empty GRAPH block
 (graph_pattern.xml, exported from TIA Portal V21). Put the .graph file beside the other sources: `tia.sh build`
-and `tia.sh sources` run this and import the result. Text form, one item per line, '#' starts a comment:
+and `tia.sh sources` run this and import the result. Text form, one item per line, '//' starts a comment ('#' is the mark of a local variable):
 
     GRAPH "Seq_Pump" 100           block name, optional block number (default 100: give each sequence its own)
     IN  Start : Bool
