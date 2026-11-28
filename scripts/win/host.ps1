@@ -81,12 +81,33 @@ public static class TiaCb {
     #   types: HmiText HmiRectangle HmiCircle (CenterX CenterY Radius) HmiLine (X1 Y1 X2 Y2) HmiIOField HmiButton HmiBar ...
     function HmiItem($screen, [string]$type, [string]$name, [hashtable]$p = @{}){ $x = HmiGen $screen.ScreenItems (HmiType $type) @($name); HmiSet $x $p; $x }
     # HmiBind <item> <property> <hmi tag>: the property shows the tag (an I/O field: property ProcessValue)
-    function HmiBind($x, [string]$prop, [string]$tag){ (HmiGen $x.Dynamizations (HmiType 'TagDynamization') @($prop)).Tag = $tag }
+    # a property of the item itself, or (library widget) one of its parameters: where its dynamization goes
+    function HmiDyn($x, [string]$prop){ if($x.GetType().GetProperty($prop)){ return ,$x.Dynamizations }
+        $q = $null; if($x.GetType().GetProperty('Interface')){ $q = $x.Interface | ? PropertyName -eq $prop }
+        if(-not $q){ throw "$($x.Name) has no property or parameter '$prop'" }; return ,$q.Dynamizations }
+    function HmiBind($x, [string]$prop, [string]$tag){ (HmiGen (HmiDyn $x $prop) (HmiType 'TagDynamization') @($prop)).Tag = $tag }
     # HmiScript <item> <property> <javascript> <tags...>: the property is what the script returns; it runs when a tag changes
-    function HmiScript($x, [string]$prop, [string]$code, [string[]]$tags){ $d = HmiGen $x.Dynamizations (HmiType 'ScriptDynamization') @($prop); $d.ScriptCode = $code
+    function HmiScript($x, [string]$prop, [string]$code, [string[]]$tags){ $d = HmiGen (HmiDyn $x $prop) (HmiType 'ScriptDynamization') @($prop); $d.ScriptCode = $code
         if($tags){ $d.Trigger.Type = [Enum]::Parse((HmiType 'TriggerType'), 'Tags'); $d.Trigger.Tags = (New-Object 'Collections.Generic.List[string]' (,[string[]]$tags)) } }
+    # HmiWidget <screen> <widget> <name> @{ Left=..; Top=..; Width=..; Height=..; <parameter>=.. }: a ready symbol of
+    #   the Industry Graphic Library (pump, valve, motor, tank, pipe ...). <widget> is the file name without
+    #   extension under Data\Hmi\SvgControls of the TIA Portal folder (HmiWidgets lists them, HmiWidgets Pump the
+    #   parameters of those that match). Colours '#RRGGBB', enum parameters by number.
+    function HmiWidget($screen, [string]$widget, [string]$name, [hashtable]$p = @{}){ if($widget -notlike '*.*'){ $widget = 'extended.' + $widget }
+        $x = HmiGen $screen.ScreenItems (HmiType 'HmiCustomWidgetContainer') @($name, $widget); $own = @{}
+        foreach($k in $p.Keys){ if($x.GetType().GetProperty($k)){ $own[$k] = $p[$k]; continue }
+            $q = $x.Interface | ? PropertyName -eq $k; if(-not $q){ throw "$widget has no parameter '$k'. It has: " + (($x.Interface | % PropertyName) -join ', ') }
+            $v = $p[$k]; if($q.Value -is [Drawing.Color]){ $q.Value = [Drawing.ColorTranslator]::FromHtml([string]$v) } elseif($q.Value -is [bool]){ $q.Value = [bool]$v } elseif($q.Value -is [string]){ $q.Value = [string]$v } else { $q.Value = $v } }
+        HmiSet $x $own; $x }
+    function HmiWidgets([string]$like = ''){ $r = (Split-Path (Split-Path ([Diagnostics.Process]::GetProcessesByName('Siemens.Automation.Portal') | select -First 1).Path)) + '\Data\Hmi\SvgControls'
+        $f = Get-ChildItem $r -Recurse -Filter *.svghmi
+        if(-not $like){ return ($f | Group-Object { $_.Directory.Name } | % { $_.Name + ': ' + (($_.Group | % BaseName) -join ' ') }) }
+        foreach($x in ($f | ? BaseName -like "*$like*")){ $t = Get-Content $x.FullName -Raw
+            $x.Directory.Name + '\' + $x.BaseName + ': ' + (([regex]::Matches($t, '<hmi:paramDef\s+name="(\w+)"\s+type="(\w+)"\s+default="([^"]*)"') | % { $_.Groups[1].Value + '(' + $_.Groups[2].Value + ')=' + $_.Groups[3].Value }) -join ', ')
+            $e = [regex]::Matches($t, '(?s)<hmi:paramDef name="(\w+)" type="enum".*?</hmi:paramDef>') | % { $_.Groups[1].Value + ': ' + (([regex]::Matches($_.Value, 'enum-member name="([^"]+)" value="(\d+)"') | % { $_.Groups[2].Value + ' ' + $_.Groups[1].Value }) -join ', ') }; if($e){ '  ' + ($e -join ' | ') } } }
     # HmiEvent <item> <event> <javascript>: e.g. HmiEvent $button Tapped "Tags('X').Write(true);"
-    function HmiEvent($x, [string]$event, [string]$code){ $et = HmiType ($x.GetType().Name + 'EventType'); $x.EventHandlers.Create([Enum]::Parse($et, $event)).Script.ScriptCode = $code }
+    function HmiEvent($x, [string]$event, [string]$code){ $et = $null; try { $et = HmiType ($x.GetType().Name + 'EventType') } catch { }
+        $h = if($et){ $x.EventHandlers.Create([Enum]::Parse($et, $event)) } else { $x.EventHandlers.Create($event) }; $h.Script.ScriptCode = $code }   # a library widget names its events by text
     # HmiTag <hmi software> <name> <plc tag, e.g. '"DB".Member'> [connection]: an HMI tag on the integrated connection
     function HmiTag($hmi, [string]$name, [string]$plcTag, [string]$conn){ if(-not $conn){ $conn = ($hmi.Connections | ? Partner | select -First 1).Name }; $t = $hmi.Tags.Find($name); if(-not $t){ $t = $hmi.Tags.Create($name) }; $t.Connection = $conn; $t.PlcTag = $plcTag; $t }
     # ---- whole steps (tia.sh build / load / hmi call these) ----------------------------------------------------------

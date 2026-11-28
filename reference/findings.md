@@ -411,6 +411,20 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   the CPU). Not seen on the page: the flashing of an alarm step.
 - **seen** The demo-mode notice swallowed a click twice: press its Close before a click that matters.
 
+## Library symbols on a Unified screen
+
+- **proven** `ScreenItems.Create[HmiCustomWidgetContainer](<name>, 'extended.<Symbol>')` makes a symbol of the
+  Industry Graphic Library; the symbols are the `.svghmi` files under `Data\Hmi\SvgControls` of the TIA Portal
+  folder, their parameters the `hmi:paramDef` lines in them. Helpers `HmiWidget`, `HmiWidgets`.
+- **proven** A parameter is an entry of the item's `Interface` (`PropertyName`, `Value`); its dynamization is made
+  in that entry's own `Dynamizations` under the parameter's name (tag, script, flashing). On the item itself:
+  "Dynamization type not supported".
+- **proven** Events of a symbol are created by name (`EventHandlers.Create('Tapped')`), not by an enum.
+- **seen** On the runtime page: 36 symbols drawn, colour and icons following CPU values, a click opening a pop-up,
+  rotation from a screen timer. An air handling unit overview went from 206 to 191 items.
+- **untested** The project's own graphics collection (`HmiGraphicView.Graphic` takes a name; no way found to add a
+  picture file by script).
+
 ## Not tested yet
 
 Counters and other instructions as ladder text; GRAPH simultaneous branches; an SCL body in a

@@ -418,9 +418,28 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
   A number field's `OutputFormat` takes `{F1}`, `{F2}`, `{F3}`, `{I}` (`{F0}` is ignored: use `{I}`). A screen
   script may set an item's `Text`, `Top`, `Left`, `Visible`.
 - A pop-up per device: one small screen per device (draw them with one function per kind of device: motor,
-  valve, damper), opened from a button beside the symbol with `OpenScreenInPopup` (seen working on the page:
+  valve, damper), opened by a click on the symbol (`Tapped`) with `OpenScreenInPopup` (seen working on the page:
   mode buttons, +/- steps, state, counters). One pop-up screen for many devices would need a faceplate type,
   which cannot be made by script.
+- **Ready symbols** (Siemens' Industry Graphic Library, some 500: pumps, valves, motors, fans, blowers, heat
+  exchangers, tanks, pipes, sensors, lamps, plus ISA-style symbols with state icons). Use them for devices instead
+  of drawing with circles and rectangles: one item per device.
+  ```powershell
+  HmiWidgets                    # every symbol by group;   HmiWidgets Valve   # parameters of those that match
+  $w = HmiWidget $s 'PumpSymbol' 'p1' @{ Left=440; Top=460; Width=66; Height=60; PumpType='1'; ShowBackground=$false;
+         ShowSmallIndicator=$false; ShowIconLock=$false; ShowIconMaintenance=$false; ShowIconAlarm='3' }
+  HmiScript $w ColorSymbol "let s = Tags('P1_ST').Read(); return s == 2 ? 0xFFD63B2F : (s == 1 ? 0xFF2E9E5B : 0xFF6B7783);" @('P1_ST')
+  HmiScript $w ShowIconManual "return Tags('P1_MODE').Read() != 2;" @('P1_MODE')      # hand icon under the symbol
+  HmiEvent  $w Tapped "HMIRuntime.UI.SysFct.OpenScreenInPopup('pop_P1', 'Pop_P1', true, 'P1', 860, 150, false, undefined);"
+  $f = HmiWidget $s 'MotorVentilator' 'fan1' @{ Left=150; Top=170; Width=62; Height=62 }   # picture-style symbol: BasicColor
+  HmiScript $f BasicColor "return Tags('Fan_Run').Read() ? 0xFF2E9E5B : 0xFFEEEEEE;" @('Fan_Run')
+  ```
+  A symbol's parameters (colours `'#RRGGBB'`, enums by number as text, booleans) take `HmiBind` and `HmiScript`
+  like properties; `Tapped` on a symbol works (a click on the device opens its pop-up); a screen timer may turn
+  it (`Screen.Items('fan1').RotationAngle = a`: a spinning fan). ISA symbols (`PumpSymbol ValveSymbol
+  ThreeWayValveSymbol FlapValveSymbol MotorSymbol FilterSymbol CompressorSymbol ...`) keep a row for state icons
+  under the symbol: the symbol fills about 0.7 of the width and height, so make the item wider than tall.
+  `SymbolOrientation` '1' turns a valve by 90 degrees, `ActuatorType` '6' draws a motor actuator.
 - More item types: HmiPolyline, HmiEllipse, HmiBar, HmiSlider, HmiToggleSwitch, HmiGauge. A circle has `CenterX
   CenterY Radius`, a line `X1 Y1 X2 Y2`, everything else `Left Top Width Height`.
 - A screen cannot be imported from a file: it is built item by item, 0.2 to 0.4 s each, up to 0.9 s in a big
