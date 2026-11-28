@@ -112,7 +112,8 @@ BEGIN
 END_ORGANIZATION_BLOCK
 ```
 
-Local variables carry `#`, global blocks quotes. Real literals need the point (`0.0`). `LIMIT(MN:=, IN:=, MX:=)`,
+Local variables carry `#`, global blocks quotes. A function returns through its own name with `#`:
+`FUNCTION "FC_Curve" : Real` ... `#FC_Curve := ...;` (`"FC_Curve" := ...` is "Invalid assignment"). Real literals need the point (`0.0`). `LIMIT(MN:=, IN:=, MX:=)`,
 `ABS`, `SQRT` exist. Names of data types and keywords cannot be variable names, in any case of letters: `Dt`
 (DATE_AND_TIME) and `n` were refused ("Syntax error: The specified value "Dt" is invalid"); use `dT_s`, `cnt`. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
 reads or writes in one instance data block: its members are then `Block.Member` for the simulator and
@@ -207,6 +208,10 @@ More instructions, the same in both languages unless said (all compiled on the C
 
 - A box that works on a data type needs it named in the line before: `{ S7_Templates := "SrcType := Real" }` for
   a compare, `"time_type := Time"` for TON / TOF / TP. Without it the compile says "Please select a data type".
+- Also compiled: `RUNG #x` before `MOVE(...)` in FBD (drives EN), `S_Coil` / `R_Coil` after an operand or a compare
+  box, several branches joined on one `wire#w1`, negative literals (`-45.0`), defaults in declarations
+  (`X : Real := 58.0;`). A long ladder or FBD block is quickest written by a small script of your own that
+  prints the rungs.
 - One block per file, every `NETWORK` closed by `END_NETWORK`, a ladder rung starts `RUNG wire#powerrail`, an FBD
   rung never has `wire#powerrail` ("Creation of part ... failed with RUNG 'Wire#powerrail'").
 - The analog parts (PI, curve, filter) are easiest as SCL blocks called from the ladder or FBD sheet.
@@ -241,7 +246,9 @@ PASS or FAIL with the numbers. Each test writes its own start state: values surv
 control loop with a dead band rests anywhere inside it: "at the set value" is within the dead band plus a little.
 Only what a command leaves on the pipeline comes back: `Write-Host` and `Out-Host` lines are lost, so end a loop
 line with a plain string. Numbers come with a decimal point. Do not give your own functions one- or two-letter
-names: PowerShell's aliases (`r`, `h`, `rm`, `ls`, `ps`, `sc` ...) win over them. In .NET calls say the type
+names, nor a name that is a PowerShell alias (`compare`, `diff`, `sleep`, `sort`, `select`, `where`, `measure`,
+`kill`, `type`, `write`, `echo`, `set`, `start`, `r`, `h`, `rm`, `ls`, `ps`, `sc` ...): the alias wins over the
+function and the call does something else. Give them a prefix of your own (`DhCompare`). In .NET calls say the type
 (`[math]::Max(18.0, $x)`).
 Put the tests into a file and run it with `tia.sh sim ". 'C:\path\test.ps1'" 900`
 (`scripts/vm.sh put <local> <windows path>` copies a file there). Any folder on the machine will do, for
@@ -263,7 +270,7 @@ $(if($back -ge 0){ 'PASS' } else { 'FAIL' }) + " outflow step: dip after $dip s,
 SimSleep 30                                                                       # 30 s of the CPU's time
 ```
 
-`SimWait {condition} [seconds] [hold]` gives the limit generously (600 s of CPU time is 30 s of waiting): a slow
+`SimWait` returns 0 when the condition holds from the first reading. `SimWait {condition} [seconds] [hold]` gives the limit generously (600 s of CPU time is 30 s of waiting): a slow
 loop then passes with its real settling time instead of failing a guessed one. For something really slow (a
 900 s filter needs about an hour of CPU time) use scale 50 or 100 for that test. `RUNTIME()` and the timers in the
 program follow the fast clock. Keep slow filter and integrator states in `LReal`: with a cycle of a millisecond a
@@ -331,7 +338,7 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
   those that do. Colours are `'#RRGGBB'`; in scripts `0xAARRGGBB`.
 - More item types: HmiPolyline, HmiEllipse, HmiBar, HmiSlider, HmiToggleSwitch, HmiGauge. A circle has `CenterX
   CenterY Radius`, a line `X1 Y1 X2 Y2`, everything else `Left Top Width Height`.
-- A screen cannot be imported from a file: it is built item by item, about 0.2 s each. Write the script so that
+- A screen cannot be imported from a file: it is built item by item, 0.2 to 0.4 s each (200 items: over a minute). Write the script so that
   it deletes and rebuilds its screen: then it can run again after every change.
 - `tia.sh hmi-start` compiles the panel, loads the local runtime and opens `https://<computer name>/WebRH` in the
   browser. No login is asked in simulation. The page is the proof for people (`vm.sh shot`); for the test, press a

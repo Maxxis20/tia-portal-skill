@@ -29,7 +29,7 @@ hstart() { # hstart <kind> <mode>
   local H="$W\\host-$1"
   "$S/vm.sh" put "$S/win/host.ps1" "$W\\run\\host.ps1"
   "$S/vm.sh" ps "if(Test-Path '$H\\host.pid'){ \$p = Get-Process -Id (Get-Content '$H\\host.pid') -ErrorAction SilentlyContinue; if(\$p -and \$p.Name -eq 'powershell'){ '$1 host already running, pid ' + \$p.Id; exit 3 } }; Remove-Item '$H\\host.ready','$H\\host.failed' -ErrorAction SilentlyContinue; if('$1' -eq 'tia' -and -not (Get-Process Siemens.Automation.Portal -ErrorAction SilentlyContinue)){ Get-Process Siemens.Automation.ObjectFrame.FileStorage.Server -ErrorAction SilentlyContinue | % { 'removing a file storage server left by an earlier TIA Portal (pid ' + \$_.Id + ')'; Stop-Process -Id \$_.Id -Force } }"
-  "$S/vm.sh" ui "Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','$W\\run\\host.ps1','-Kind','$1','-Work','$W','-Mode','$2'; '$1 host starting'" 30
+  "$S/vm.sh" ui "Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File','$W\\run\\host.ps1','-Kind','$1','-Work','$W','-Mode','$2'; '$1 host starting'" 30
 }
 hwait() { # hwait <kind> <seconds>: until ready or failed
   local H="$W\\host-$1"
