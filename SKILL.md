@@ -407,7 +407,10 @@ $al.EventText.Items[0].Text = '<body><p>Pump motor protection tripped</p></body>
 $an = $hmi.AnalogAlarms.Create('Level_high'); $an.RaisedStateTag = 'Level'; $an.Condition = 'UpperLimit'; $an.ConditionValue = 90
 $c = HmiItem $s HmiCircle 'lamp' @{ CenterX=800; CenterY=60; Radius=22; BackColor='#D02020' }
 $f = HmiGen $c.Dynamizations (HmiType 'FlashingDynamization') @('BackColor')                # flashing
+$f.Color = [Drawing.ColorTranslator]::FromHtml('#E02020')    # its own colour, black by default: set both
 $f.AlternateColor = [Drawing.ColorTranslator]::FromHtml('#5A5A5A'); $f.FlashingRate = 'Medium'; $f.FlashingCondition = 'Always'
+# 'Always' flashes all the time. A lamp that flashes only on an alarm: a second item over a static one, flashing
+# 'Always', with `Visible` bound to the alarm tag. A screenshot shows one phase of a flashing item: take several.
 HmiBind $c Visible 'PumpFault'                                                              # shown only while the tag is true
 HmiScript $r RotationAngle "return Tags('Valve').Read() * 0.9;" @('Valve')                  # turns with a value
 HmiScript $m Left "return 780 + Tags('Level').Read() * 4;" @('Level')                       # moves with a value
