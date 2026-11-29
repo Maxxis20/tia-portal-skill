@@ -1,0 +1,302 @@
+{
+    S7_Optimized := "TRUE";
+    S7_PreferredLanguage := "LAD";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "DH_LD"
+    VAR_INPUT
+       TOUT_FALLBACK : Real := 0.0;
+       TOUT_FILT_T : Real := 900.0;
+       DHW_ENABLE : Bool := TRUE;
+       DHW_SP : Real := 58.0;
+       DHW_PID_P : Real := 60.0;
+       DHW_PID_I : Real := 15.0;
+       DHW_HI_LIM : Real := 65.0;
+       DHW_LO_LIM : Real := 50.0;
+       DHW_ALM_DLY : Real := 300.0;
+       SUM_START : Real := 16.0;
+       SUM_STOP : Real := 18.0;
+       SUM_DLY : Real := 3600.0;
+       HEAT_ENABLE : Bool := TRUE;
+       CRV_N20 : Real := 58.0;
+       CRV_0 : Real := 41.0;
+       CRV_P20 : Real := 20.0;
+       TS_MIN : Real := 18.0;
+       TS_MAX : Real := 70.0;
+       HEAT_PID_P : Real := 40.0;
+       HEAT_PID_I : Real := 60.0;
+       HEAT_HI_LIM : Real := 80.0;
+       HEAT_LO_LIM : Real := 8.0;
+       HEAT_ALM_DLY : Real := 600.0;
+       P1_TRIP : Bool := FALSE;
+       P2_TRIP : Bool := FALSE;
+       SIM_TOUT : Real := -5.0;
+       SIM_TAP : Real := 0.1;
+    END_VAR
+    VAR_OUTPUT
+       TE2B : Real;
+       TE2B_F : Real;
+       TE1 : Real;
+       TE2A : Real;
+       HEAT_SP : Real;
+       TV1 : Real;
+       TV2 : Real;
+       P1_RUN : Bool;
+       P2_RUN : Bool;
+       SUMMER : Bool;
+       TE2B_FAULT : Bool;
+       TE1_FAULT : Bool;
+       TE2A_FAULT : Bool;
+       DHW_TEMP_ALM : Bool;
+       HEAT_TEMP_ALM : Bool;
+       P1_FAULT : Bool;
+       P2_FAULT : Bool;
+       ALARM_SUM : Bool;
+    END_VAR
+    VAR
+       plant : "FB_Plant";
+       filt : "FB_Filter";
+       pi1 : "FB_PI";
+       pi2 : "FB_PI";
+       dlyDhw : "FB_Delay";
+       dlyHeat : "FB_Delay";
+       dlySum : "FB_Delay";
+       toutUse : Real;
+       en1 : Bool;
+       en2 : Bool;
+       dhwDev : Bool;
+       heatDev : Bool;
+       sumHi : Bool;
+       sumHold : Bool;
+       sumSet : Bool;
+    END_VAR
+
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            #plant( TV1 := #TV1, TV2 := #TV2, P1 := #P1_RUN, P2 := #P2_RUN, Tout := #SIM_TOUT, Tap := #SIM_TAP, TE1 => #TE1, TE2A => #TE2A, TE2B => #TE2B )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            LT_Contact( in1 := #TE2B, in2 := -45.0 )
+            wire#w1
+            Coil( #TE2B_FAULT )
+        END_RUNG
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            GT_Contact( in1 := #TE2B, in2 := 50.0 )
+        END_RUNG wire#w1
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            MOVE( in := #TE2B, out1 => #toutUse )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #TE2B_FAULT )
+            MOVE( in := #TOUT_FALLBACK, out1 => #toutUse )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            #filt( Xin := #toutUse, Tc := #TOUT_FILT_T, Yout => #TE2B_F )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            LT_Contact( in1 := #TE1, in2 := -20.0 )
+            wire#w2
+            Coil( #TE1_FAULT )
+        END_RUNG
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            GT_Contact( in1 := #TE1, in2 := 120.0 )
+        END_RUNG wire#w2
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #P1_TRIP )
+            Coil( #P1_FAULT )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #DHW_ENABLE )
+            I_Contact( #P1_FAULT )
+            Coil( #P1_RUN )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #DHW_ENABLE )
+            I_Contact( #TE1_FAULT )
+            Coil( #en1 )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            #pi1( Enable := #en1, SP := #DHW_SP, PV := #TE1, Pband := #DHW_PID_P, Tint := #DHW_PID_I, OUT => #TV1 )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            GT_Contact( in1 := #TE1, in2 := #DHW_HI_LIM )
+            wire#w3
+            Contact( #en1 )
+            Coil( #dhwDev )
+        END_RUNG
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            LT_Contact( in1 := #TE1, in2 := #DHW_LO_LIM )
+        END_RUNG wire#w3
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            #dlyDhw( Sig := #dhwDev, Secs := #DHW_ALM_DLY, Outp => #DHW_TEMP_ALM )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            GT_Contact( in1 := #TE2B_F, in2 := #SUM_STOP )
+            Coil( #sumHi )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            #dlySum( Sig := #sumHi, Secs := #SUM_DLY, Outp => #sumSet )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            GE_Contact( in1 := #TE2B_F, in2 := #SUM_START )
+            Coil( #sumHold )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #sumSet )
+            wire#w4
+            Contact( #sumHold )
+            Coil( #SUMMER )
+        END_RUNG
+        RUNG wire#powerrail
+            Contact( #SUMMER )
+        END_RUNG wire#w4
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #P2_TRIP )
+            Coil( #P2_FAULT )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #HEAT_ENABLE )
+            I_Contact( #SUMMER )
+            I_Contact( #P2_FAULT )
+            Coil( #P2_RUN )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            LT_Contact( in1 := #TE2A, in2 := -20.0 )
+            wire#w5
+            Coil( #TE2A_FAULT )
+        END_RUNG
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            GT_Contact( in1 := #TE2A, in2 := 120.0 )
+        END_RUNG wire#w5
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            "FC_Curve"( Xin := #TE2B_F, Yn20 := #CRV_N20, Y0 := #CRV_0, Yp20 := #CRV_P20, Ymin := #TS_MIN, Ymax := #TS_MAX, Ret_Val => #HEAT_SP )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #P2_RUN )
+            I_Contact( #TE2A_FAULT )
+            Coil( #en2 )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            #pi2( Enable := #en2, SP := #HEAT_SP, PV := #TE2A, Pband := #HEAT_PID_P, Tint := #HEAT_PID_I, OUT => #TV2 )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            GT_Contact( in1 := #TE2A, in2 := #HEAT_HI_LIM )
+            wire#w6
+            Coil( #heatDev )
+        END_RUNG
+        RUNG wire#powerrail
+            { S7_Templates := "SrcType := Real" }
+            LT_Contact( in1 := #TE2A, in2 := #HEAT_LO_LIM )
+        END_RUNG wire#w6
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            #dlyHeat( Sig := #heatDev, Secs := #HEAT_ALM_DLY, Outp => #HEAT_TEMP_ALM )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #TE2B_FAULT )
+            wire#w7
+            Coil( #ALARM_SUM )
+        END_RUNG
+        RUNG wire#powerrail
+            Contact( #TE1_FAULT )
+        END_RUNG wire#w7
+        RUNG wire#powerrail
+            Contact( #DHW_TEMP_ALM )
+        END_RUNG wire#w7
+        RUNG wire#powerrail
+            Contact( #TE2A_FAULT )
+        END_RUNG wire#w7
+        RUNG wire#powerrail
+            Contact( #HEAT_TEMP_ALM )
+        END_RUNG wire#w7
+        RUNG wire#powerrail
+            Contact( #P1_FAULT )
+        END_RUNG wire#w7
+        RUNG wire#powerrail
+            Contact( #P2_FAULT )
+        END_RUNG wire#w7
+    END_NETWORK
+END_FUNCTION_BLOCK

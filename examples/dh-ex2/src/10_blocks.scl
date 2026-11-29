@@ -1,0 +1,149 @@
+// Blocks used by all three controllers (DH_ST, DH_FBD, DH_LD). Each measures its own call interval.
+FUNCTION_BLOCK "FB_Filter"                    // first-order low-pass; starts at its input
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      Xin : Real;
+      Tc : Real;                              // time constant, s
+   END_VAR
+   VAR_OUTPUT
+      Yout : Real;
+   END_VAR
+   VAR
+      state : LReal; mem : LReal; TS : Real; started : Bool;
+   END_VAR
+BEGIN
+   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
+   IF NOT #started THEN
+      #state := #Xin; #started := TRUE;
+   END_IF;
+   #state := #state + (#Xin - #state) * LIMIT(MN := 0.0, IN := #TS / MAX(IN1 := #Tc, IN2 := 0.1), MX := 1.0);
+   #Yout := LREAL_TO_REAL(#state);
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "FB_PI"                        // PI controller, heating direction, output 0...100 %
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      Enable : Bool;                          // FALSE: output 0 %, integral cleared
+      SP : Real;
+      PV : Real;
+      Pband : Real;                           // proportional band, degC for 100 %
+      Tint : Real;                            // integral time, s
+      Dband : Real := 0.5;                    // dead band, whole width: no action within SP +/- Dband/2
+   END_VAR
+   VAR_OUTPUT
+      OUT : Real;
+   END_VAR
+   VAR
+      integ : LReal; mem : LReal; TS : Real; dev : Real; gain : Real;
+   END_VAR
+BEGIN
+   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
+   IF NOT #Enable THEN
+      #integ := 0.0; #OUT := 0.0;
+   ELSE
+      #dev := #SP - #PV;
+      IF #dev > #Dband / 2.0 THEN
+         #dev := #dev - #Dband / 2.0;
+      ELSIF #dev < -#Dband / 2.0 THEN
+         #dev := #dev + #Dband / 2.0;
+      ELSE
+         #dev := 0.0;
+      END_IF;
+      #gain := 100.0 / MAX(IN1 := #Pband, IN2 := 0.1);
+      #integ := LIMIT(MN := 0.0, IN := #integ + #gain * #dev * #TS / MAX(IN1 := #Tint, IN2 := 0.1), MX := 100.0);
+      #OUT := LIMIT(MN := 0.0, IN := #gain * #dev + LREAL_TO_REAL(#integ), MX := 100.0);
+   END_IF;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "FB_Delay"                     // on-delay with the time in seconds as a value
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      Sig : Bool;
+      Secs : Real;
+   END_VAR
+   VAR_OUTPUT
+      Outp : Bool;
+   END_VAR
+   VAR
+      acc : LReal; mem : LReal; TS : Real;
+   END_VAR
+BEGIN
+   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
+   IF #Sig THEN
+      #acc := #acc + #TS;
+   ELSE
+      #acc := 0.0;
+   END_IF;
+   #Outp := #Sig AND #acc >= #Secs;
+END_FUNCTION_BLOCK
+
+FUNCTION "FC_Curve" : Real                    // three-point heating curve at -20 / 0 / +20 degC, flat outside, cut by Ymin / Ymax
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      Xin : Real;
+      Yn20 : Real;
+      Y0 : Real;
+      Yp20 : Real;
+      Ymin : Real;
+      Ymax : Real;
+   END_VAR
+   VAR_TEMP
+      yv : Real;
+   END_VAR
+BEGIN
+   IF #Xin <= -20.0 THEN
+      #yv := #Yn20;
+   ELSIF #Xin < 0.0 THEN
+      #yv := #Yn20 + (#Y0 - #Yn20) * (#Xin + 20.0) / 20.0;
+   ELSIF #Xin < 20.0 THEN
+      #yv := #Y0 + (#Yp20 - #Y0) * #Xin / 20.0;
+   ELSE
+      #yv := #Yp20;
+   END_IF;
+   #FC_Curve := LIMIT(MN := #Ymin, IN := #yv, MX := #Ymax);
+END_FUNCTION
+
+FUNCTION_BLOCK "FB_Plant"                     // plant model of the substation: there is no I/O
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      TV1 : Real;                             // hot water valve, %
+      TV2 : Real;                             // heating valve, %
+      P1 : Bool;                              // hot water pump (no effect: tapping drives the flow through the exchanger)
+      P2 : Bool;                              // heating network pump
+      Tout : Real;                            // outdoor temperature, degC
+      Tap : Real;                             // hot water tapping, l/s (0...0.3)
+      Tdh : Real := 90.0;                     // district heating supply, degC
+   END_VAR
+   VAR_OUTPUT
+      TE1 : Real;
+      TE2A : Real;
+      TE2B : Real;
+   END_VAR
+   VAR
+      s1 : LReal; s2 : LReal; mem : LReal; TS : Real; started : Bool;
+      vPos : Real; tgt : Real; oat : Real; tRet : Real; tapL : Real;
+   END_VAR
+BEGIN
+   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
+   IF NOT #started THEN
+      #s1 := 50.0; #s2 := 35.0; #started := TRUE;
+   END_IF;
+   // hot water: mix of primary heat (valve), cold water 10 degC (tapping) and a small loss to the room; lag 8 s
+   #vPos := LIMIT(MN := 0.0, IN := #TV1 / 100.0, MX := 1.0);
+   #tapL := LIMIT(MN := 0.0, IN := #Tap, MX := 1.0);
+   #tgt := (#Tdh * #vPos + 10.0 * 2.0 * #tapL + 20.0 * 0.02) / (#vPos + 2.0 * #tapL + 0.02);
+   #s1 := #s1 + (#tgt - #s1) * #TS / 8.0;
+   // heating: return temperature falls with a warmer outdoor; the exchanger lifts it towards the primary; lag 20 s
+   #oat := LIMIT(MN := -40.0, IN := #Tout, MX := 40.0);
+   #tRet := 25.0 - 0.5 * #oat;
+   IF #P2 THEN
+      #vPos := LIMIT(MN := 0.0, IN := #TV2 / 100.0, MX := 1.0);
+      #tgt := #tRet + (#Tdh - #tRet) * #vPos / (#vPos + 0.6);
+   ELSE
+      #tgt := 20.0;                           // no circulation: the sensor cools to room temperature
+   END_IF;
+   #s2 := #s2 + (#tgt - #s2) * #TS / 20.0;
+   #TE1 := LREAL_TO_REAL(#s1);
+   #TE2A := LREAL_TO_REAL(#s2);
+   #TE2B := #Tout;                            // the sensor reads what is given, also out of range
+END_FUNCTION_BLOCK

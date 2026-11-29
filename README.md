@@ -9,15 +9,35 @@ It uses the official interfaces: TIA Openness (.NET) for the engineering side an
 simulated CPU. One PowerShell process stays attached to each; the scripts feed them commands as text and return
 text. The TIA Portal window stays on the screen and shows what happens.
 
+What it has been used for, all on a simulated S7-1500:
+
+- programs in SCL, ladder, function block diagram, statement list and GRAPH step sequences, all from text files;
+- WinCC Unified operator screens by script: values, buttons, input fields, trend, alarm list, pop-ups, and the
+  ready symbols of the library (pumps, valves, pipes, heat exchangers, lamps) with their colours bound to tags;
+- tests that write and read values on the simulated CPU, on fast time when the plant is slow;
+- MQTT from the CPU, with a client block in SCL.
+
 What is in the skill:
 
-- `SKILL.md`: what the agent reads first: setup, the loop of verbs, SCL sources, tests by values, the operator
-  screen, the few things that still need a click, the rules.
+- `SKILL.md`: what the agent reads first: setup, the loop of verbs, sources in each language, tests by values, the
+  operator screen, the few things that still need a click, the rules.
 - `reference/findings.md`: every fact found out, marked proven, seen or untested, and the traps with their
   symptoms.
 - `scripts/tia.sh`: the verbs (`build`, `sim-on`, `load`, `sim`, `hmi`, `hmi-start`, `run`, ...).
   `scripts/vm.sh`: the machine (PowerShell, files, screenshot, mouse and keys). `scripts/win/`: the PowerShell
-  side.
+  side. `scripts/graph.py`: a GRAPH sequence from a short text file.
+
+## Examples
+
+| Folder | What |
+|---|---|
+| `examples/dh-ex2` | a district heating substation (domestic hot water and heating) three times, in SCL, function block diagram and ladder, each with its own plant model, one operator screen with three panels, tests. Written by a fresh agent with this skill in 33 min 41 s; 83 of 83 checks |
+| `examples/pump-sequence` | a pump start sequence in GRAPH with ladder interlocks, supervision alarms, a screen with trend and alarm list; 23 of 23 checks |
+| `examples/mqtt-publish` | an MQTT client block in SCL over open TCP communication: publishes a table of values, takes set values; 22 of 22 checks against Mosquitto |
+
+The district heating example is the same plant as in the sister skills for
+[Schneider EcoStruxure Building Operation](https://github.com/Maxxis20/ebo-workstation-skill) and
+[Phoenix Contact PLCnext](https://github.com/Maxxis20/plcnext-engineer-skill).
 
 ## What you need
 
@@ -39,8 +59,9 @@ git clone https://github.com/Maxxis20/tia-portal-skill ~/.claude/skills/tia-port
 
 - Worked out on one installation: TIA Portal V21 on Windows 11 in a virtual machine, with trial licences.
   Everything ran against a simulated CPU 1511-1 PN. **No real controller and no real HMI panel was ever loaded.**
-- Programs are SCL from text; ladder and function block diagram as text documents are proven for contacts,
-  coils, AND and OR only.
+- Ladder and function block diagram are written as text documents: contacts, coils, compares, timers, set/reset,
+  moves, math and calls are proven; simultaneous branches in GRAPH and cause-effect matrix blocks are not.
+- MQTT is plain: no TLS, no login, QoS 0.
 - A few steps have no interface and are done with screenshots and clicks: activating trial licences, one
   checkbox on a new HMI device, the browser's first run. `SKILL.md` lists them.
 - A simulated CPU is not a plant. Check what the agent built before it goes anywhere near a real one; the skill

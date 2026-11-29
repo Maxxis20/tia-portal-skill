@@ -1,0 +1,103 @@
+// DH-ex2 district heating substation, controller in SCL
+FUNCTION_BLOCK "DH_ST"
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      TOUT_FALLBACK : Real := 0.0;   // outdoor value used while TE2B is faulty
+      TOUT_FILT_T : Real := 900.0;   // outdoor filter time constant, s
+      DHW_ENABLE : Bool := TRUE;   // domestic hot water in use
+      DHW_SP : Real := 58.0;   // hot water set value
+      DHW_PID_P : Real := 60.0;   // TC1 proportional band, degC
+      DHW_PID_I : Real := 15.0;   // TC1 integral time, s
+      DHW_HI_LIM : Real := 65.0;
+      DHW_LO_LIM : Real := 50.0;
+      DHW_ALM_DLY : Real := 300.0;   // s
+      SUM_START : Real := 16.0;   // heating resumes below
+      SUM_STOP : Real := 18.0;   // summer stop above
+      SUM_DLY : Real := 3600.0;   // s
+      HEAT_ENABLE : Bool := TRUE;   // heating in use
+      CRV_N20 : Real := 58.0;
+      CRV_0 : Real := 41.0;
+      CRV_P20 : Real := 20.0;
+      TS_MIN : Real := 18.0;
+      TS_MAX : Real := 70.0;
+      HEAT_PID_P : Real := 40.0;   // TC2 proportional band, degC
+      HEAT_PID_I : Real := 60.0;   // TC2 integral time, s
+      HEAT_HI_LIM : Real := 80.0;
+      HEAT_LO_LIM : Real := 8.0;
+      HEAT_ALM_DLY : Real := 600.0;   // s
+      P1_TRIP : Bool := FALSE;   // motor protection of P1 tripped
+      P2_TRIP : Bool := FALSE;   // motor protection of P2 tripped
+      SIM_TOUT : Real := -5.0;   // plant model: outdoor temperature
+      SIM_TAP : Real := 0.1;   // plant model: hot water tapping, l/s
+   END_VAR
+   VAR_OUTPUT
+      TE2B : Real;
+      TE2B_F : Real;
+      TE1 : Real;
+      TE2A : Real;
+      HEAT_SP : Real;
+      TV1 : Real;
+      TV2 : Real;
+      P1_RUN : Bool;
+      P2_RUN : Bool;
+      SUMMER : Bool;
+      TE2B_FAULT : Bool;
+      TE1_FAULT : Bool;
+      TE2A_FAULT : Bool;
+      DHW_TEMP_ALM : Bool;
+      HEAT_TEMP_ALM : Bool;
+      P1_FAULT : Bool;
+      P2_FAULT : Bool;
+      ALARM_SUM : Bool;
+   END_VAR
+   VAR
+      plant : "FB_Plant";
+      filt : "FB_Filter";
+      pi1 : "FB_PI";
+      pi2 : "FB_PI";
+      dlyDhw : "FB_Delay";
+      dlyHeat : "FB_Delay";
+      dlySum : "FB_Delay";
+      toutUse : Real;
+      en1 : Bool;
+      en2 : Bool;
+      dhwDev : Bool;
+      heatDev : Bool;
+      sumHi : Bool;
+      sumHold : Bool;
+      sumSet : Bool;
+   END_VAR
+BEGIN
+   // plant model (this controller's own plant)
+   #plant( TV1 := #TV1, TV2 := #TV2, P1 := #P1_RUN, P2 := #P2_RUN, Tout := #SIM_TOUT, Tap := #SIM_TAP, TE1 => #TE1, TE2A => #TE2A, TE2B => #TE2B );
+   // OUTDOOR: range check, fallback, filter
+   #TE2B_FAULT := #TE2B < -45.0 OR #TE2B > 50.0;
+   #toutUse := #TE2B;
+   IF #TE2B_FAULT THEN
+      #toutUse := #TOUT_FALLBACK;
+   END_IF;
+   #filt( Xin := #toutUse, Tc := #TOUT_FILT_T, Yout => #TE2B_F );
+   // TC1 domestic hot water
+   #TE1_FAULT := #TE1 < -20.0 OR #TE1 > 120.0;
+   #P1_FAULT := #P1_TRIP;
+   #P1_RUN := #DHW_ENABLE AND NOT #P1_FAULT;
+   #en1 := #DHW_ENABLE AND NOT #TE1_FAULT;                 // a P1 fault does not stop the controller
+   #pi1( Enable := #en1, SP := #DHW_SP, PV := #TE1, Pband := #DHW_PID_P, Tint := #DHW_PID_I, OUT => #TV1 );
+   #dhwDev := (#TE1 > #DHW_HI_LIM OR #TE1 < #DHW_LO_LIM) AND #en1;
+   #dlyDhw( Sig := #dhwDev, Secs := #DHW_ALM_DLY, Outp => #DHW_TEMP_ALM );
+   // TC2 heating: summer stop (reset dominant), pump, curve, controller
+   #sumHi := #TE2B_F > #SUM_STOP;
+   #dlySum( Sig := #sumHi, Secs := #SUM_DLY, Outp => #sumSet );
+   #sumHold := #TE2B_F >= #SUM_START;
+   #SUMMER := (#sumSet OR #SUMMER) AND #sumHold;
+   #P2_FAULT := #P2_TRIP;
+   #P2_RUN := #HEAT_ENABLE AND NOT #SUMMER AND NOT #P2_FAULT;
+   #TE2A_FAULT := #TE2A < -20.0 OR #TE2A > 120.0;
+   #HEAT_SP := "FC_Curve"(Xin := #TE2B_F, Yn20 := #CRV_N20, Y0 := #CRV_0, Yp20 := #CRV_P20, Ymin := #TS_MIN, Ymax := #TS_MAX);
+   #en2 := #P2_RUN AND NOT #TE2A_FAULT;                    // P2 stopped or tripped: TV2 closes
+   #pi2( Enable := #en2, SP := #HEAT_SP, PV := #TE2A, Pband := #HEAT_PID_P, Tint := #HEAT_PID_I, OUT => #TV2 );
+   #heatDev := #TE2A > #HEAT_HI_LIM OR #TE2A < #HEAT_LO_LIM;
+   #dlyHeat( Sig := #heatDev, Secs := #HEAT_ALM_DLY, Outp => #HEAT_TEMP_ALM );
+   // common alarm
+   #ALARM_SUM := #TE2B_FAULT OR #TE1_FAULT OR #DHW_TEMP_ALM OR #TE2A_FAULT OR #HEAT_TEMP_ALM OR #P1_FAULT OR #P2_FAULT;
+END_FUNCTION_BLOCK

@@ -1,0 +1,26 @@
+// One instance data block per controller; all three run in every cycle
+DATA_BLOCK "DH_ST_DB"
+{ S7_Optimized_Access := 'TRUE' }
+"DH_ST"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "DH_FBD_DB"
+{ S7_Optimized_Access := 'TRUE' }
+"DH_FBD"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "DH_LD_DB"
+{ S7_Optimized_Access := 'TRUE' }
+"DH_LD"
+BEGIN
+END_DATA_BLOCK
+
+ORGANIZATION_BLOCK "Main"
+{ S7_Optimized_Access := 'TRUE' }
+BEGIN
+   "DH_ST_DB"();
+   "DH_FBD_DB"();
+   "DH_LD_DB"();
+END_ORGANIZATION_BLOCK
