@@ -1,0 +1,94 @@
+{
+    "test":  "V5",
+    "stimulus":  "FailPos 1 (fail open): closed in Auto, Ilk1 0, healed; TravTime 0.5 limited",
+    "started":  "2026-12-10T19:40:56",
+    "samples":  [
+                    {
+                        "t":  3.39,
+                        "label":  "V5a fail open, Auto closed: solenoid energised (Out True), Closed",
+                        "TstValve.Out":  true,
+                        "TstValve.Opened":  false,
+                        "TstValve.Closed":  true,
+                        "TstValve.Fault":  false,
+                        "TstValve.FaultCode":  0,
+                        "TstValve.FirstOut":  0,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  0,
+                        "TstValveRig.ZSO":  false,
+                        "TstValveRig.ZSC":  true,
+                        "TstValve.ParLim":  false,
+                        "TstValve.Status":  0
+                    },
+                    {
+                        "t":  11.84,
+                        "label":  "V5b Ilk1 0: de-energised (False) and opens to its fail position after 6.5 s, FirstOut 1 (1)",
+                        "TstValve.Out":  false,
+                        "TstValve.Opened":  true,
+                        "TstValve.Closed":  false,
+                        "TstValve.Fault":  false,
+                        "TstValve.FaultCode":  0,
+                        "TstValve.FirstOut":  1,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  100,
+                        "TstValveRig.ZSO":  true,
+                        "TstValveRig.ZSC":  false,
+                        "TstValve.ParLim":  false,
+                        "TstValve.Status":  5
+                    },
+                    {
+                        "t":  20.52,
+                        "label":  "V5c healed: Auto closes again after 7.5 s, energised, FirstOut 0",
+                        "TstValve.Out":  true,
+                        "TstValve.Opened":  false,
+                        "TstValve.Closed":  true,
+                        "TstValve.Fault":  false,
+                        "TstValve.FaultCode":  0,
+                        "TstValve.FirstOut":  0,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  0,
+                        "TstValveRig.ZSO":  false,
+                        "TstValveRig.ZSC":  true,
+                        "TstValve.ParLim":  false,
+                        "TstValve.Status":  0
+                    },
+                    {
+                        "t":  22.43,
+                        "label":  "V5d TravTime 0.05 (below one cycle): taken as 0.1 s and shown: ParLim, Status 1024 bit 10",
+                        "TstValve.Out":  true,
+                        "TstValve.Opened":  false,
+                        "TstValve.Closed":  true,
+                        "TstValve.Fault":  false,
+                        "TstValve.FaultCode":  0,
+                        "TstValve.FirstOut":  0,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  0,
+                        "TstValveRig.ZSO":  false,
+                        "TstValveRig.ZSC":  true,
+                        "TstValve.ParLim":  true,
+                        "TstValve.Status":  1024
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  4.1,
+                       "check":  "V5a fail open, Auto closed: solenoid energised (Out True), Closed",
+                       "pass":  true
+                   },
+                   {
+                       "t":  12.78,
+                       "check":  "V5b Ilk1 0: de-energised (False) and opens to its fail position after 6.5 s, FirstOut 1 (1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  21.33,
+                       "check":  "V5c healed: Auto closes again after 7.5 s, energised, FirstOut 0",
+                       "pass":  true
+                   },
+                   {
+                       "t":  23.23,
+                       "check":  "V5d TravTime 0.05 (below one cycle): taken as 0.1 s and shown: ParLim, Status 1024 bit 10",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

@@ -1,0 +1,102 @@
+{
+    "test":  "A2",
+    "stimulus":  "FiltT 0; 81 % for 4 s, 79.5, 81 for 6 s, 79.5, 78.9",
+    "started":  "2026-12-10T19:41:16",
+    "samples":  [
+                    {
+                        "t":  7.77,
+                        "label":  "A2a 81 % for 4 s: no H",
+                        "TstAnalog.Raw":  16.96,
+                        "TstAnalog.Pv":  81,
+                        "TstAnalog.Bad":  false,
+                        "TstAnalog.HH":  false,
+                        "TstAnalog.H":  false,
+                        "TstAnalog.L":  false,
+                        "TstAnalog.LL":  false,
+                        "TstAnalog.AlmHH":  false,
+                        "TstAnalog.AlmH":  true,
+                        "TstAnalog.AlmBad":  false,
+                        "TstAnalogRig.dThr":  0,
+                        "TstAnalogRig.dBad":  -1,
+                        "TstAnalogRig.dH":  4.999,
+                        "TstAnalogRig.dHH":  5.169
+                    },
+                    {
+                        "t":  11.84,
+                        "label":  "A2b dip to 79.5 restarted the delay: H 4.999 s after the second 81 % (5 +-0.2, + 1 cycle)",
+                        "TstAnalog.Raw":  16.96,
+                        "TstAnalog.Pv":  81,
+                        "TstAnalog.Bad":  false,
+                        "TstAnalog.HH":  false,
+                        "TstAnalog.H":  true,
+                        "TstAnalog.L":  false,
+                        "TstAnalog.LL":  false,
+                        "TstAnalog.AlmHH":  false,
+                        "TstAnalog.AlmH":  true,
+                        "TstAnalog.AlmBad":  false,
+                        "TstAnalogRig.dThr":  0,
+                        "TstAnalogRig.dBad":  -1,
+                        "TstAnalogRig.dH":  4.999,
+                        "TstAnalogRig.dHH":  5.169
+                    },
+                    {
+                        "t":  14.67,
+                        "label":  "A2c 79.5 % (within the hysteresis): H held",
+                        "TstAnalog.Raw":  16.72,
+                        "TstAnalog.Pv":  79.5,
+                        "TstAnalog.Bad":  false,
+                        "TstAnalog.HH":  false,
+                        "TstAnalog.H":  true,
+                        "TstAnalog.L":  false,
+                        "TstAnalog.LL":  false,
+                        "TstAnalog.AlmHH":  false,
+                        "TstAnalog.AlmH":  true,
+                        "TstAnalog.AlmBad":  false,
+                        "TstAnalogRig.dThr":  -1,
+                        "TstAnalogRig.dBad":  -1,
+                        "TstAnalogRig.dH":  4.999,
+                        "TstAnalogRig.dHH":  5.169
+                    },
+                    {
+                        "t":  16.52,
+                        "label":  "A2d 78.9 %: H cleared",
+                        "TstAnalog.Raw":  16.624,
+                        "TstAnalog.Pv":  78.9,
+                        "TstAnalog.Bad":  false,
+                        "TstAnalog.HH":  false,
+                        "TstAnalog.H":  false,
+                        "TstAnalog.L":  false,
+                        "TstAnalog.LL":  false,
+                        "TstAnalog.AlmHH":  false,
+                        "TstAnalog.AlmH":  false,
+                        "TstAnalog.AlmBad":  false,
+                        "TstAnalogRig.dThr":  -1,
+                        "TstAnalogRig.dBad":  -1,
+                        "TstAnalogRig.dH":  4.999,
+                        "TstAnalogRig.dHH":  5.169
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  8.4,
+                       "check":  "A2a 81 % for 4 s: no H",
+                       "pass":  true
+                   },
+                   {
+                       "t":  12.5,
+                       "check":  "A2b dip to 79.5 restarted the delay: H 4.999 s after the second 81 % (5 +-0.2, + 1 cycle)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  15.34,
+                       "check":  "A2c 79.5 % (within the hysteresis): H held",
+                       "pass":  true
+                   },
+                   {
+                       "t":  17.05,
+                       "check":  "A2d 78.9 %: H cleared",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

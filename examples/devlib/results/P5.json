@@ -1,0 +1,32 @@
+{
+    "test":  "P5",
+    "stimulus":  "reverse action (Dir 0): Auto at Pv = Sp 50, then Pv 60",
+    "started":  "2026-12-10T19:42:27",
+    "samples":  [
+                    {
+                        "t":  135.15,
+                        "label":  "P5a reverse: e -10 (-10), Out 50 -\u003e 29.695 (P step -20) -\u003e 27.934 after 10 s (I lowers it further)",
+                        "TstPid.Pv":  60,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  27.881,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  -10,
+                        "TstPid.Integ":  47.846,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  50,
+                        "TstPidRig.dLeave":  -1
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  135.95,
+                       "check":  "P5a reverse: e -10 (-10), Out 50 -\u003e 29.695 (P step -20) -\u003e 27.934 after 10 s (I lowers it further)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

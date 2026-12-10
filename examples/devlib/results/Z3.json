@@ -1,0 +1,67 @@
+{
+    "test":  "Z3",
+    "stimulus":  "FlowBad holds: 2 units/s for 20 s with FlowBad, then 20 s good; Sim with FlowBad",
+    "started":  "2026-12-10T19:46:05",
+    "samples":  [
+                    {
+                        "t":  24.47,
+                        "label":  "Z3a FlowBad, 2 units/s for 20 s: TotalDay 0 (0, held), Status 70 (bits 1, 2, 6)",
+                        "TstTot.Total":  180.294,
+                        "TstTot.TotalDay":  0,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  153,
+                        "TstTot.Status":  70,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  20.016,
+                        "TstTotRig.Volume":  40.032,
+                        "TstTotRig.PulsesSeen":  153
+                    },
+                    {
+                        "t":  48.83,
+                        "label":  "Z3b good again, 2 units/s for 20 s: TotalDay 40.101 (40 within 0.5 %)",
+                        "TstTot.Total":  220.395,
+                        "TstTot.TotalDay":  40.101,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  157,
+                        "TstTot.Status":  320,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  20.05,
+                        "TstTotRig.Volume":  40.101,
+                        "TstTotRig.PulsesSeen":  157
+                    },
+                    {
+                        "t":  60.09,
+                        "label":  "Z3c Sim for 10 s at SimFlow 3 with FlowBad: TotalDay grew by 31.72 (30, +-3 outside timing), Status 97 (bit 5, not bit 1)",
+                        "TstTot.Total":  252.116,
+                        "TstTot.TotalDay":  71.822,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  160,
+                        "TstTot.Status":  70,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  20.05,
+                        "TstTotRig.Volume":  40.101,
+                        "TstTotRig.PulsesSeen":  160
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  25.2,
+                       "check":  "Z3a FlowBad, 2 units/s for 20 s: TotalDay 0 (0, held), Status 70 (bits 1, 2, 6)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  49.56,
+                       "check":  "Z3b good again, 2 units/s for 20 s: TotalDay 40.101 (40 within 0.5 %)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  60.78,
+                       "check":  "Z3c Sim for 10 s at SimFlow 3 with FlowBad: TotalDay grew by 31.72 (30, +-3 outside timing), Status 97 (bit 5, not bit 1)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

@@ -1,0 +1,100 @@
+{
+    "test":  "X6",
+    "stimulus":  "VSD over CPU STOP -\u003e RUN: trip, first-out, start history, Man, OpSpd, a parameter kept",
+    "started":  "2026-12-10T19:47:12",
+    "samples":  [
+                    {
+                        "t":  118.46,
+                        "label":  "X6a after the restart: Tripped True (kept, still needs its reset), OpMode 1 (1), OpSpd 70 (70), RampUp 25 (25), MaxStarts 2 (2)",
+                        "TstVsd.Out":  false,
+                        "TstVsd.Running":  false,
+                        "TstVsd.Fault":  false,
+                        "TstVsd.FaultCode":  0,
+                        "TstVsd.Mode":  1,
+                        "TstVsd.OpSpd":  70,
+                        "TstVsd.SpdSp":  70,
+                        "TstVsd.SpdRef":  0,
+                        "TstVsd.Spd":  0,
+                        "TstVsd.Starts":  8,
+                        "TstVsd.Status":  334,
+                        "TstVsdRig.SpdFb":  0,
+                        "TstVsdRig.dRamp":  -1,
+                        "TstVsdRig.RefMax":  0,
+                        "TstVsdRig.dFltHook":  -1,
+                        "TstVsdRig.Clock":  61.891,
+                        "TstVsd.StartWait":  523.264,
+                        "TstVsd.Tripped":  true,
+                        "TstVsd.FirstOut":  2,
+                        "TstVsd.OpMode":  1,
+                        "TstVsd.RampUp":  25
+                    },
+                    {
+                        "t":  119.95,
+                        "label":  "X6b start history kept: StartInh True, wait 522.75 s (before the stop 585.259 s; CPU run time, the stop does not count)",
+                        "TstVsd.Out":  false,
+                        "TstVsd.Running":  false,
+                        "TstVsd.Fault":  false,
+                        "TstVsd.FaultCode":  0,
+                        "TstVsd.Mode":  1,
+                        "TstVsd.OpSpd":  70,
+                        "TstVsd.SpdSp":  70,
+                        "TstVsd.SpdRef":  0,
+                        "TstVsd.Spd":  0,
+                        "TstVsd.Starts":  8,
+                        "TstVsd.Status":  334,
+                        "TstVsdRig.SpdFb":  0,
+                        "TstVsdRig.dRamp":  -1,
+                        "TstVsdRig.RefMax":  0,
+                        "TstVsdRig.dFltHook":  -1,
+                        "TstVsdRig.Clock":  63.428,
+                        "TstVsd.StartWait":  521.619,
+                        "TstVsd.Tripped":  true,
+                        "TstVsd.FirstOut":  2,
+                        "TstVsd.OpMode":  1,
+                        "TstVsd.RampUp":  25
+                    },
+                    {
+                        "t":  122.46,
+                        "label":  "X6c reset: trip cleared, Man: no start",
+                        "TstVsd.Out":  false,
+                        "TstVsd.Running":  false,
+                        "TstVsd.Fault":  false,
+                        "TstVsd.FaultCode":  0,
+                        "TstVsd.Mode":  1,
+                        "TstVsd.OpSpd":  70,
+                        "TstVsd.SpdSp":  70,
+                        "TstVsd.SpdRef":  0,
+                        "TstVsd.Spd":  0,
+                        "TstVsd.Starts":  8,
+                        "TstVsd.Status":  264,
+                        "TstVsdRig.SpdFb":  0,
+                        "TstVsdRig.dRamp":  -1,
+                        "TstVsdRig.RefMax":  0,
+                        "TstVsdRig.dFltHook":  -1,
+                        "TstVsdRig.Clock":  65.996,
+                        "TstVsd.StartWait":  519.159,
+                        "TstVsd.Tripped":  false,
+                        "TstVsd.FirstOut":  0,
+                        "TstVsd.OpMode":  1,
+                        "TstVsd.RampUp":  25
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  119.72,
+                       "check":  "X6a after the restart: Tripped True (kept, still needs its reset), OpMode 1 (1), OpSpd 70 (70), RampUp 25 (25), MaxStarts 2 (2)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  121.15,
+                       "check":  "X6b start history kept: StartInh True, wait 522.75 s (before the stop 585.259 s; CPU run time, the stop does not count)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  123.55,
+                       "check":  "X6c reset: trip cleared, Man: no start",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

@@ -1,0 +1,7 @@
+device library tests loaded
+counters cleared
+TEST Z4 CPU STOP -> RUN: Total, TotalDay, Pulses, Cutoff, PulseQty kept
+PASS Z4 Total 272.871 -> 272.871, TotalDay 10.049 -> 10.049 (= the rig volume 10.049, 1 unit/s for 10 s, the gate +-1 cycle), Pulses 164 -> 164, Cutoff 0.2 (0.2), PulseQty 5 (5) kept
+verdict Z4: PASS -> C:\devlib\results\Z4.json
+END shortened values restored
+RESULT: 1 of 1 checks passed

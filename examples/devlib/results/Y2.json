@@ -1,0 +1,88 @@
+{
+    "test":  "Y2",
+    "stimulus":  "Auto 40 %, positioner stuck, AutoPos 80: deviation fault after DevTime 15 s",
+    "started":  "2026-12-10T19:45:33",
+    "samples":  [
+                    {
+                        "t":  24.07,
+                        "label":  "Y2a FaultCode 1 (1) 15.095 s after the deviation began (15 +-0.1, + 1 cycle), PosRef to FailPos 0, Status bits 1 and 6",
+                        "TstVpos.AutoPos":  80,
+                        "TstVpos.OpPos":  0,
+                        "TstVpos.PosRef":  0,
+                        "TstVpos.Out":  0,
+                        "TstVpos.Pos":  40,
+                        "TstVpos.Mode":  2,
+                        "TstVpos.Fault":  true,
+                        "TstVpos.FaultCode":  1,
+                        "TstVpos.FirstOut":  0,
+                        "TstVpos.Track":  true,
+                        "TstVpos.Status":  323,
+                        "TstVposRig.PosFb":  40,
+                        "TstVposRig.dReach":  -1,
+                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dRefIlk":  -1,
+                        "TstVposRig.dThr":  0,
+                        "TstVposRig.MaxStep":  80
+                    },
+                    {
+                        "t":  27.06,
+                        "label":  "Y2b reset with the stem stuck at 40 % (not at FailPos): fault stays",
+                        "TstVpos.AutoPos":  80,
+                        "TstVpos.OpPos":  0,
+                        "TstVpos.PosRef":  0,
+                        "TstVpos.Out":  0,
+                        "TstVpos.Pos":  40,
+                        "TstVpos.Mode":  2,
+                        "TstVpos.Fault":  true,
+                        "TstVpos.FaultCode":  1,
+                        "TstVpos.FirstOut":  0,
+                        "TstVpos.Track":  true,
+                        "TstVpos.Status":  259,
+                        "TstVposRig.PosFb":  40,
+                        "TstVposRig.dReach":  -1,
+                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dRefIlk":  -1,
+                        "TstVposRig.dThr":  0,
+                        "TstVposRig.MaxStep":  80
+                    },
+                    {
+                        "t":  34.53,
+                        "label":  "Y2c stem free, at FailPos, reset: cleared, Auto follows 80 again (3 s)",
+                        "TstVpos.AutoPos":  80,
+                        "TstVpos.OpPos":  0,
+                        "TstVpos.PosRef":  80,
+                        "TstVpos.Out":  80,
+                        "TstVpos.Pos":  80,
+                        "TstVpos.Mode":  2,
+                        "TstVpos.Fault":  false,
+                        "TstVpos.FaultCode":  0,
+                        "TstVpos.FirstOut":  0,
+                        "TstVpos.Track":  false,
+                        "TstVpos.Status":  1,
+                        "TstVposRig.PosFb":  80,
+                        "TstVposRig.dReach":  3.898,
+                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dRefIlk":  -1,
+                        "TstVposRig.dThr":  3.165,
+                        "TstVposRig.MaxStep":  80
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  24.89,
+                       "check":  "Y2a FaultCode 1 (1) 15.095 s after the deviation began (15 +-0.1, + 1 cycle), PosRef to FailPos 0, Status bits 1 and 6",
+                       "pass":  true
+                   },
+                   {
+                       "t":  27.72,
+                       "check":  "Y2b reset with the stem stuck at 40 % (not at FailPos): fault stays",
+                       "pass":  true
+                   },
+                   {
+                       "t":  35.41,
+                       "check":  "Y2c stem free, at FailPos, reset: cleared, Auto follows 80 again (3 s)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

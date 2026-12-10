@@ -1,0 +1,7 @@
+// Main: the test bench (stages 1 and 2) and the demo plant (stage 3). Each runs every 100 ms of the CPU clock.
+ORGANIZATION_BLOCK "Main"
+{ S7_Optimized_Access := 'TRUE' }
+BEGIN
+  "Bench"();
+  "Demo"();
+END_ORGANIZATION_BLOCK

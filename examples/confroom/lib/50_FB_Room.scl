@@ -19,10 +19,15 @@ VAR_INPUT
   CO2_BadIn : Bool;
   PIR : Bool;                  // presence detector
   Flow : Real;                 // measured airflow of the VAV box, l/s
+  Flow_BadIn : Bool;           // status of each linked input (driver error, stale, source's own sensor fault);
   Damper : Real;               // damper position of the VAV box, %
+  Damper_BadIn : Bool;         // a dead link must read bad, never as a plausible number: with a status
   T_Sup : Real;                // supply air temperature (AHU01 TE2), degC
+  T_Sup_BadIn : Bool;          // bound here when the source has one, and a range / not-a-number check below
   P_Duct : Real;               // duct pressure (AHU01 PE1), Pa
+  P_Duct_BadIn : Bool;
   AHU_Run : Bool;              // the AHU runs
+  AHU_BadIn : Bool;            // the run state is not known (bad = treated as stopped)
   Sched : Bool;                // building schedule: in use
   HV_Fault : Bool;             // valve fault inputs (placeholders, no source yet)
   CV_Fault : Bool;
@@ -43,8 +48,11 @@ VAR_OUTPUT
   CV : Real;
   Man : Bool;                  // a valve is in manual
   Ilk_Act : Bool;              // the interlock holds a valve shut that was asked to open
-  Cond_On : Bool;              // condensation guard on (cooling valve shut)
-  Cond_Act : Bool;             // ... and it holds a cooling request back
+  Cond_On : Bool;              // condensation guard on (cooling valve shut): real dew point risk, or T / RH
+                               // faulted or not known yet (safe side)
+  Cond_Risk : Bool;            // the real dew point risk alone (from good T and RH)
+  Cool_Want : Bool;            // cooling is wanted: manual cooling, or the cooling loop's request / T above SP_C
+  Cond_Act : Bool;             // the guard holds a wanted cooling back
   DewPoint : Real;             // degC; 0.0 while DewPoint_Valid is FALSE
   DewPoint_Valid : Bool;       // FALSE: T or RH faulted, no dew point (the page shows 'no value')
   Both_Open : Bool;            // latched: both valves above 0.5 % in one cycle (must never happen)
@@ -60,6 +68,12 @@ VAR_OUTPUT
   T_Flat : Bool;
   CO2_Flat : Bool;
   RH_Flat : Bool;
+  Flow_Bad : Bool;             // linked inputs bad: status, range, not-a-number
+  Damper_Bad : Bool;
+  T_Sup_Bad : Bool;
+  P_Duct_Bad : Bool;
+  AHU_Bad : Bool;
+  Link_Bad : Bool;             // any of them (sensor alarm after Sens_AlmDelay)
   T_Fault : Bool;              // T_Bad for T_FaultDelay: safe positions
   RH_Fault : Bool;             // RH_Bad for T_FaultDelay: condensation guard on (safe side)
   Warn_Flat : Bool;            // maintenance warning: a value has not moved for Flat_Time of occupied time
@@ -72,7 +86,8 @@ VAR_OUTPUT
   Alm_VAV : Bool;
   Alm_HV : Bool;
   Alm_CV : Bool;
-  Alm_Cond : Bool;             // condensation risk (or guard on because T / RH is bad)
+  Alm_Cond : Bool;             // condensation: the real risk holds a WANTED cooling back (not on a T / RH fault:
+                               // that is the sensor alarm; no cooling wanted: Cond_On is the indication)
   Any_Alarm : Bool;
   Alm_Count : Int;
 END_VAR
@@ -132,7 +147,9 @@ VAR
   flT : "FB_Flat";
   flC : "FB_Flat";
   flH : "FB_Flat";
-  dCond : "FB_Delay";
+  dCond : "FB_Delay";          // real dew point risk, on / off delay (frozen while T or RH is not good)
+  dFlt : "FB_Delay";           // T / RH faulted or not known: guard on at once, off Cond_Delay after
+  coolWant : Bool;
   pirT : LReal;
   held : Bool;
   modeLast : Int;
@@ -144,9 +161,11 @@ VAR
   tSens : LReal;
   tVAV : LReal;
   tRogue : LReal;
-  tGood : Real := 20.0;        // last good temperature
+  tGood : Real;                // last good temperature
+  tOk : Bool;                  // a good temperature has been read since the start (no made-up start value)
   rhBadT : LReal;
-  rhGood : Real := 40.0;       // last good RH
+  rhGood : Real;               // last good RH
+  rhOk : Bool;
   cvLast : Real;
   hvLast : Real;
 END_VAR
@@ -168,6 +187,7 @@ VAR_TEMP
   vavOk : Bool;
   inUse : Bool;
   fallback : Real;
+  dewOk : Bool;
 END_VAR
 BEGIN
   // ---- occupancy, override, mode ----
@@ -233,6 +253,7 @@ BEGIN
   ELSE
     #tBadT := 0.0;
     #tGood := #T;
+    #tOk := TRUE;
   END_IF;
   #T_Fault := #tBadT >= #T_FaultDelay;
   IF #RH_Bad THEN
@@ -240,9 +261,18 @@ BEGIN
   ELSE
     #rhBadT := 0.0;
     #rhGood := #RH;
+    #rhOk := TRUE;
   END_IF;
   #RH_Fault := #rhBadT >= #T_FaultDelay;
-  #T_Used := #tGood;                           // the loops never see a bad value, also during the debounce
+  #T_Used := #tGood;                           // the loops never see a bad value, also during the debounce;
+                                               // before the first good value (after a restart) they do not run
+  // ---- linked inputs: a dead link reads bad (status, range, not-a-number), never as a plausible number ----
+  #Flow_Bad := #Flow_BadIn OR NOT (#Flow = #Flow) OR #Flow < -1.0 OR #Flow > 5000.0;
+  #Damper_Bad := #Damper_BadIn OR NOT (#Damper = #Damper) OR #Damper < -1.0 OR #Damper > 101.0;
+  #T_Sup_Bad := #T_Sup_BadIn OR NOT (#T_Sup = #T_Sup) OR #T_Sup < -40.0 OR #T_Sup > 80.0;
+  #P_Duct_Bad := #P_Duct_BadIn OR NOT (#P_Duct = #P_Duct) OR #P_Duct < -50.0 OR #P_Duct > 2000.0;
+  #AHU_Bad := #AHU_BadIn;
+  #Link_Bad := #Flow_Bad OR #Damper_Bad OR #T_Sup_Bad OR #P_Duct_Bad OR #AHU_Bad;
 
   // ---- temperature set values in force ----
   CASE #Mode OF
@@ -257,9 +287,11 @@ BEGIN
   #SP_C := MAX(IN1 := #c + #off, IN2 := #SP_H + 1.0);   // at least 1 K dead band
 
   // ---- dew point (Magnus) and condensation guard: 0.5 K hysteresis, Cond_Delay on and off, safe side ----
-  // from the last good T and RH: a spike shorter than T_FaultDelay changes nothing; a FAULT (debounced)
-  // turns the guard on at once
-  IF NOT #T_Fault AND NOT #RH_Fault THEN
+  // from the last good T and RH: a spike shorter than T_FaultDelay changes nothing; a FAULT (debounced) or no good
+  // value since the start turns the guard on at once (dFlt), without touching the real risk (dCond, frozen)
+  #dewOk := #tOk AND #rhOk AND NOT #T_Fault AND NOT #RH_Fault;
+  #dFlt(IN := NOT #dewOk, T_ON := 0.0, T_OFF := #Cond_Delay, TS := #TS);
+  IF #dewOk THEN
     #rhC := LIMIT(MN := 1.0, IN := #rhGood, MX := 100.0);
     #gam := LN(#rhC / 100.0) + 17.62 * #tGood / (243.12 + #tGood);
     #DewPoint := 243.12 * #gam / (17.62 - #gam);
@@ -275,19 +307,19 @@ BEGIN
   ELSE
     #DewPoint := 0.0;
     #DewPoint_Valid := FALSE;
-    #dCond(IN := TRUE, T_ON := 0.0, T_OFF := #Cond_Delay, TS := #TS);   // T or RH unknown: no cooling, at once
   END_IF;
-  #Cond_On := #dCond.Q;                        // after a sensor fault the off-delay runs as usual
+  #Cond_Risk := #dCond.Q;
+  #Cond_On := #dCond.Q OR #dFlt.Q;             // after a sensor fault the off-delay runs as usual
 
   // ---- automatic loops: released only while the other valve is shut (> 0.5 % = open), else tracking ----
   #hvMan := #HV_Man >= 0.0;
   #cvMan := #CV_Man >= 0.0;
   #Man := #hvMan OR #cvMan;
-  #heatOn := NOT #T_Fault AND NOT #hvMan AND #cvLast <= 0.5;
+  #heatOn := #tOk AND NOT #T_Fault AND NOT #hvMan AND #cvLast <= 0.5;
   #piH(PV := #T_Used, SP := #SP_H, KP := #KP, TI := #TI, REV := FALSE, ACT := #heatOn, TRK := #hvLast,
        LO := 0.0, HI := 100.0, TS := #TS);
   #HV_Auto := #piH.OUTV;
-  #coolOn := NOT #T_Fault AND NOT #cvMan AND NOT #Cond_On AND #hvLast <= 0.5 AND #HV_Auto <= 0.5;
+  #coolOn := #tOk AND NOT #T_Fault AND NOT #cvMan AND NOT #Cond_On AND #hvLast <= 0.5 AND #HV_Auto <= 0.5;
   #piC(PV := #T_Used, SP := #SP_C, KP := #KP, TI := #TI, REV := TRUE, ACT := #coolOn, TRK := #cvLast,
        LO := 0.0, HI := 100.0, TS := #TS);
   #CV_Auto := #piC.OUTV;
@@ -301,7 +333,19 @@ BEGIN
   END_IF;
   #HV := #hvReq;
   #CV := #cvReq;
-  #Cond_Act := #Cond_On AND (#CV > 0.5 OR #T_Used > #SP_C);   // the guard holds back a cooling need
+  // cooling wanted: manual cooling open, or (automatic) the loop's request or T above SP_C; held until T is
+  // 0.5 K under SP_C (the loop tracks 0 while the guard is on, so its request alone would drop at once)
+  IF #cvMan THEN
+    #coolWant := #CV > 0.5;
+  ELSIF NOT #tOk OR #T_Fault THEN
+    #coolWant := FALSE;
+  ELSIF #CV > 0.5 OR #T_Used > #SP_C THEN
+    #coolWant := TRUE;
+  ELSIF #T_Used < #SP_C - 0.5 THEN
+    #coolWant := FALSE;
+  END_IF;
+  #Cool_Want := #coolWant;
+  #Cond_Act := #Cond_On AND #coolWant;         // the guard holds back a cooling need
   IF #Cond_On THEN
     #CV := 0.0;
   END_IF;
@@ -383,7 +427,7 @@ BEGIN
     #tTemp := 0.0;
   END_IF;
   #Alm_Temp := #tTemp >= #T_AlmDelay;
-  IF #Sens_Bad THEN #tSens := #tSens + #TS; ELSE #tSens := 0.0; END_IF;
+  IF #Sens_Bad OR #Link_Bad THEN #tSens := #tSens + #TS; ELSE #tSens := 0.0; END_IF;
   #Alm_Sensor := #tSens >= #Sens_AlmDelay;
   // airflow off its set value: only while the AHU runs, has run VAV_AhuHold and the duct has pressure
   IF #AHU_Run THEN
@@ -391,23 +435,26 @@ BEGIN
   ELSE
     #ahuT := 0.0;
   END_IF;
-  #vavOk := #AHU_Run AND #ahuT >= #VAV_AhuHold AND #P_Duct >= #VAV_PMin;
+  // a bad duct pressure, airflow or run state holds the judgement off (no number to judge by)
+  #vavOk := #AHU_Run AND NOT #AHU_Bad AND #ahuT >= #VAV_AhuHold AND NOT #P_Duct_Bad AND #P_Duct >= #VAV_PMin
+            AND NOT #Flow_Bad;
   IF #vavOk AND ABS(#Flow - #VAV_SP) > MAX(IN1 := 0.2 * #VAV_SP, IN2 := 10.0) THEN
     #tVAV := #tVAV + #TS;
   ELSE
     #tVAV := 0.0;
   END_IF;
   #Alm_VAV := #tVAV >= #VAV_AlmDelay;
-  // rogue zone: a damper wide open for a long time while its airflow is in alarm, or a room in sensor fault
-  IF #Damper > #Rogue_Damper AND #Alm_VAV THEN
+  // rogue zone: a damper wide open for a long time while its airflow is in alarm, or a room in sensor fault, or
+  // its damper or airflow not known (left out of the reset: a dead damper link must not trim the pressure)
+  IF NOT #Damper_Bad AND #Damper > #Rogue_Damper AND #Alm_VAV THEN
     #tRogue := #tRogue + #TS;
   ELSE
     #tRogue := 0.0;
   END_IF;
-  #Rogue := #tRogue >= #Rogue_Time OR #Sens_Bad;
+  #Rogue := #tRogue >= #Rogue_Time OR #Sens_Bad OR #Damper_Bad OR #Flow_Bad;
   #Alm_HV := #HV_Fault;
   #Alm_CV := #CV_Fault;
-  #Alm_Cond := #Cond_On;
+  #Alm_Cond := #Cond_Risk AND #dewOk AND #coolWant;
   #Alm_Count := BOOL_TO_INT(#Alm_CO2) + BOOL_TO_INT(#Alm_Temp) + BOOL_TO_INT(#Alm_Sensor) + BOOL_TO_INT(#Alm_VAV)
                 + BOOL_TO_INT(#Alm_HV) + BOOL_TO_INT(#Alm_CV) + BOOL_TO_INT(#Alm_Cond);
   #Any_Alarm := #Alm_Count > 0;

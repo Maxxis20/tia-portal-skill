@@ -1,0 +1,36 @@
+{
+    "test":  "Y5",
+    "stimulus":  "position valve Sim: AutoPos 0 -\u003e 100 with the positioner stuck at 0",
+    "started":  "2026-12-10T19:45:47",
+    "samples":  [
+                    {
+                        "t":  19.6,
+                        "label":  "Y5a simulated Pos at 63.2 % 2.035 s after the step (SimLag 2 +-0.2, + 1 cycle), Pos 99.93 after 12 s, Out held at FailPos 0, field stem 0, no fault, Status bit 5",
+                        "TstVpos.AutoPos":  100,
+                        "TstVpos.OpPos":  70,
+                        "TstVpos.PosRef":  100,
+                        "TstVpos.Out":  0,
+                        "TstVpos.Pos":  99.946,
+                        "TstVpos.Mode":  2,
+                        "TstVpos.Fault":  false,
+                        "TstVpos.FaultCode":  0,
+                        "TstVpos.FirstOut":  0,
+                        "TstVpos.Track":  false,
+                        "TstVpos.Status":  33,
+                        "TstVposRig.PosFb":  0,
+                        "TstVposRig.dReach":  -1,
+                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dRefIlk":  0,
+                        "TstVposRig.dThr":  2.035,
+                        "TstVposRig.MaxStep":  100
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  20.44,
+                       "check":  "Y5a simulated Pos at 63.2 % 2.035 s after the step (SimLag 2 +-0.2, + 1 cycle), Pos 99.93 after 12 s, Out held at FailPos 0, field stem 0, no fault, Status bit 5",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

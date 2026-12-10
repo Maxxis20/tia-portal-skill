@@ -1,0 +1,130 @@
+{
+    "test":  "P8",
+    "stimulus":  "deviation alarm: |e| 11 % in Auto (DevLim 10, DevDly 60 s); 9 %; restarted delay; Man",
+    "started":  "2026-12-10T19:43:06",
+    "samples":  [
+                    {
+                        "t":  64.69,
+                        "label":  "P8a e 11 %: AlmDev 59.967 s after the PV change (60 +-0.1, + 1 cycle), Status bit 6",
+                        "TstPid.Pv":  61,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  83.349,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  11,
+                        "TstPid.Integ":  61.387,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  80.017,
+                        "TstPidRig.dLeave":  -1,
+                        "TstPid.AlmDev":  true,
+                        "TstPidRig.dDev":  59.967
+                    },
+                    {
+                        "t":  66.56,
+                        "label":  "P8b e 9 %: AlmDev cleared at once (no deadband, as the brief)",
+                        "TstPid.Pv":  59,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  79.661,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  9,
+                        "TstPid.Integ":  61.691,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  80.017,
+                        "TstPidRig.dLeave":  -1,
+                        "TstPid.AlmDev":  false,
+                        "TstPidRig.dDev":  -1
+                    },
+                    {
+                        "t":  68.76,
+                        "label":  "P8c OpReset: unacknowledged bit cleared (Status 0)",
+                        "TstPid.Pv":  59,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  79.998,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  9,
+                        "TstPid.Integ":  62.013,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  80.017,
+                        "TstPidRig.dLeave":  -1,
+                        "TstPid.AlmDev":  false,
+                        "TstPidRig.dDev":  -1
+                    },
+                    {
+                        "t":  162.05,
+                        "label":  "P8d a dip below DevLim restarts the delay: AlmDev 59.96 s after the last change (60)",
+                        "TstPid.Pv":  61,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  100,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  11,
+                        "TstPid.Integ":  78.013,
+                        "TstPid.AtLim":  true,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  80.017,
+                        "TstPidRig.dLeave":  -1,
+                        "TstPid.AlmDev":  true,
+                        "TstPidRig.dDev":  59.96
+                    },
+                    {
+                        "t":  232.87,
+                        "label":  "P8e Man with e 11 % for 70 s: no AlmDev",
+                        "TstPid.Pv":  61,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  100,
+                        "TstPid.Mode":  1,
+                        "TstPid.Err":  11,
+                        "TstPid.Integ":  78.013,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  100,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  80.017,
+                        "TstPidRig.dLeave":  -1,
+                        "TstPid.AlmDev":  false,
+                        "TstPidRig.dDev":  59.96
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  65.3,
+                       "check":  "P8a e 11 %: AlmDev 59.967 s after the PV change (60 +-0.1, + 1 cycle), Status bit 6",
+                       "pass":  true
+                   },
+                   {
+                       "t":  67.29,
+                       "check":  "P8b e 9 %: AlmDev cleared at once (no deadband, as the brief)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  69.32,
+                       "check":  "P8c OpReset: unacknowledged bit cleared (Status 0)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  162.63,
+                       "check":  "P8d a dip below DevLim restarts the delay: AlmDev 59.96 s after the last change (60)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  233.79,
+                       "check":  "P8e Man with e 11 % for 70 s: no AlmDev",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

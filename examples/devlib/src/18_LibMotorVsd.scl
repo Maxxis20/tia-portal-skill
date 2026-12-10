@@ -1,0 +1,416 @@
+// Device library 1.0, stage 5: VSD motor (variable speed drive), one direction.
+// Same contract as LibMotor (every LibMotor pin, same name, same meaning, same logic: modes, interlocks with
+// first-out, faults 1..4, start limit with a ring of 32, retentive counters, restart, Sim, Status, OpAck, ParLim),
+// so one can be swapped for the other; plus the speed: request AutoSpd (Auto) or OpSpd (Man, Local), clamped
+// SpdMin..SpdMax (SpdSp), ramped with RampUp / RampDn while the run command is on (SpdRef, to the drive); stop: Out 0
+// and SpdRef 0 at once (the drive's own stop ramp or coast). DrvOk 0 (drive not ready / tripped): fault 5 at once.
+// Defaults make a swapped-in VSD behave like the DOL motor: AutoSpd 100 %, DrvOk 1 when unwired.
+// Speeds in % of the rated speed. Out = run command to the drive, RunFb = drive running.
+// Op... inputs are pulses, cleared here after one execution; LocStart and ResetIn act on their rising edge.
+// Not a safety function: SafIlk1..4 are the image of a hardwired or safety-controller trip (STO).
+FUNCTION_BLOCK "LibMotorVsd"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  AutoCmd : Bool := FALSE;     // program's run request
+  RunFb : Bool;                // run feedback (contactor auxiliary contact)
+  OvlOk : Bool;                // overload relay OK (NC contact)
+  LocRem : Bool := TRUE;       // 1 = remote, 0 = local (buttons at the motor)
+  LocStart : Bool := FALSE;    // local start button
+  LocStop : Bool := TRUE;      // local stop button, NC: 0 = pressed or wire broken
+  ResetIn : Bool := FALSE;     // reset from a field button or the program, rising edge
+  SafIlk1 : Bool := TRUE;      // safety interlocks: stop and latch Tripped (first-out 1..4)
+  SafIlk2 : Bool := TRUE;
+  SafIlk3 : Bool := TRUE;
+  SafIlk4 : Bool := TRUE;
+  PrcIlk1 : Bool := TRUE;      // process interlocks: stop in Man and Auto, no latch (first-out 5..8)
+  PrcIlk2 : Bool := TRUE;
+  PrcIlk3 : Bool := TRUE;
+  PrcIlk4 : Bool := TRUE;
+  Perm1 : Bool := TRUE;        // start permissives: block a start in Man and Auto, never stop
+  Perm2 : Bool := TRUE;
+  Perm3 : Bool := TRUE;
+  Perm4 : Bool := TRUE;
+  OpMode : Int := 0;           // operator mode: 0 Off, 1 Man, 2 Auto
+  OpStart : Bool := FALSE;     // operator start (Man), pulse
+  OpStop : Bool := FALSE;      // operator stop (Man), pulse
+  OpSvcDone : Bool := FALSE;   // service done: since-service counters to 0, pulse
+  OpReset : Bool := FALSE;     // reset, pulse
+  OpAck : Bool := FALSE;       // acknowledge (Status bit 6), pulse; a reset acknowledges too
+  AckIn : Word := 16#0;        // HMI alarm state tag (bit k = alarm k): an acknowledge in the alarm list; any bit acknowledges, cleared here
+  Sim : Bool := FALSE;         // simulation: Out held 0, RunFb = command after 1 s, OvlOk and DrvOk taken as 1,
+                               // Spd = SpdRef
+  FbTime : Real := 5.0;        // s, feedback must come after a start / go after a stop (DOL run-up < 3 s)
+  FbLoss : Real := 1.0;        // s, feedback lost while running
+  MaxStarts : Int := 6;        // starts per sliding window (rule of thumb, motor heating); 0 = no limit, above 32: 32 and ParLim
+  StartWin : Real := 3600.0;   // s, the window
+  MaintHrs : Real := 4000.0;   // h, service interval by running hours (rule of thumb)
+  MaintStarts : DInt := 10000; // service interval by starts, whichever comes first
+  AutoSpd : Real := 100.0;     // %, program's speed request (Auto)
+  OpSpd : Real := 100.0;       // %, operator speed (Man and Local); entering Man / Local while running takes SpdSp
+  SpdMin : Real := 20.0;       // %, lowest speed while running (pump / fan cooling, rule of thumb)
+  SpdMax : Real := 100.0;      // %, highest speed; below SpdMin: SpdMin and ParLim
+  RampUp : Real := 10.0;       // %/s, reference ramp up (0..100 % in 10 s); 0 = no ramp; below 0: 0 and ParLim
+  RampDn : Real := 10.0;       // %/s, reference ramp down while running; 0 = no ramp; below 0: 0 and ParLim
+  SpdFb : Real;                // %, drive speed feedback
+  DrvOk : Bool := TRUE;        // drive ready, no drive fault (1 = healthy); 0 = fault 5
+END_VAR
+VAR_OUTPUT
+  Out : Bool;                  // run command to the drive
+  Running : Bool;              // = RunFb (the simulated one while Sim)
+  Fault : Bool;                // latched
+  FaultCode : Int;             // 1 no feedback after start, 2 feedback after stop, 3 lost while on, 4 overload,
+                               // 5 drive fault (DrvOk 0)
+  Tripped : Bool;              // safety trip latched
+  FirstOut : Int;              // first cause that stopped the motor (or tripped it while stopped): 1..4 SafIlk, 5..8 PrcIlk, 0 none
+  StartInh : Bool;             // start limit reached
+  StartWait : Real;            // s until the next start is allowed (0 = allowed)
+  Mode : Int;                  // 0 Off, 1 Man, 2 Auto, 3 Local
+  RunHrs : Real;               // total running hours (shown with 0.01 h)
+  Starts : DInt;               // total starts (rising RunFb)
+  RunHrsSvc : Real;            // running hours since the last service
+  StartsSvc : DInt;            // starts since the last service
+  MaintDue : Bool;             // RunHrsSvc >= MaintHrs or StartsSvc >= MaintStarts
+  Status : Word;               // bits: 0 on, 1 fault, 2 interlocked, 3 manual, 4 local, 5 simulated,
+                               // 6 unacknowledged, 7 maintenance, 8 start inhibited, 10 parameter limited
+  AckCtl : Word;               // 16#FFFF while acknowledged, 0 while not: HMI alarm control tag (bit k = alarm k of the device)
+  ParLim : Bool;               // a parameter was limited: MaxStarts above 32, SpdMax below SpdMin, a ramp below 0
+  SpdSp : Real;                // %, speed set value in effect: the request of the mode, clamped SpdMin..SpdMax
+  SpdRef : Real;               // %, ramped speed reference to the drive (0 while the command is off)
+  Spd : Real;                  // %, actual speed: SpdFb; while Sim SpdRef when (simulated) running, else 0
+END_VAR
+VAR RETAIN
+  runSec : LReal;              // total running seconds (never reset)
+  svcSec : LReal;              // running seconds since service
+  startTot : DInt;
+  startSvc : DInt;
+  // restart (brief section 1): latches, first-out, start history, operator mode and operator-set values survive
+  // a CPU stop / start; copies, restored in the first cycle once rInit says they were written by this block
+  rInit : Bool;
+  rTrip : Bool;
+  rFault : Bool;
+  rFCode : Int;
+  rFirst : Int;
+  rUnack : Bool;
+  rMode : Int;
+  rMaxSt : Int;
+  rWin : Real;
+  rMntH : Real;
+  rMntS : DInt;
+  rFbT : Real;
+  rFbL : Real;
+  rOpSpd : Real;
+  rSpdMin : Real;
+  rSpdMax : Real;
+  rRampUp : Real;
+  rRampDn : Real;
+  clk : LReal;                 // seconds of CPU run time since the first call (start limit time base)
+  nSt : Int;                   // start times stored (up to 32)
+  stT : Array[1..32] of LReal; // start times, newest first
+END_VAR
+VAR
+  mem : LReal;                 // RUNTIME memory
+  started : Bool;              // FALSE in the first cycle after a CPU start or a download
+  locOld : Bool;               // LocStart of the last cycle (start on its rising edge)
+  cmd : Bool;                  // commanded run state (Out without the Sim hold)
+  manCmd : Bool;               // Man run latch
+  locCmd : Bool;               // Local run latch
+  modeOld : Int := -1;
+  rstOld : Bool;
+  fbOld : Bool;
+  fbOk : Bool;                 // feedback seen since the last start
+  tStart : Real;               // s without feedback after the start
+  tLoss : Real;                // s feedback lost while on
+  tStop : Real;                // s feedback still there after the stop
+  simFb : Bool;
+  simT : Real;
+  unack : Bool;
+  maintOld : Bool;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  dtR : Real;
+  fbx : Bool;
+  ovlx : Bool;
+  drvx : Bool;
+  spdHi : Real;
+  spdReq : Real;
+  rUp : Real;
+  rDn : Real;
+  stp : Real;
+  rst : Bool;
+  safOk : Bool;
+  prcOk : Bool;
+  permOk : Bool;
+  mNew : Int;
+  want : Bool;
+  cause : Int;
+  maxSt : Int;
+  tFb : Real;                  // FbTime, FbLoss, StartWin in effect: below one cycle (0.1 s) taken as 0.1 s, ParLim
+  tLs : Real;
+  win : Real;
+  i : Int;
+  sw : Int;
+END_VAR
+BEGIN
+  // ---- cycle time ----
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;   // first call: nonsense from RUNTIME
+  #dtR := LREAL_TO_REAL(#dtS);
+  #clk := #clk + #dtS;
+
+  // ---- first cycle after a CPU start: restore what an operator and the latches had (not after a download) ----
+  IF NOT #started THEN
+    IF #rInit THEN
+      #Tripped := #rTrip;  #Fault := #rFault;  #FaultCode := #rFCode;  #FirstOut := #rFirst;  #unack := #rUnack;
+      #OpMode := #rMode;  #MaxStarts := #rMaxSt;  #StartWin := #rWin;  #MaintHrs := #rMntH;  #MaintStarts := #rMntS;
+      #FbTime := #rFbT;  #FbLoss := #rFbL;
+      #OpSpd := #rOpSpd;  #SpdMin := #rSpdMin;  #SpdMax := #rSpdMax;  #RampUp := #rRampUp;  #RampDn := #rRampDn;
+    END_IF;
+    #rInit := TRUE;
+    #fbOld := #RunFb;                                          // a feedback already there is not a start
+    #locOld := #LocStart;                                      // a held start button does not start
+    #started := TRUE;
+  END_IF;
+
+  #tFb := MAX(IN1 := #FbTime, IN2 := 0.1);  #tLs := MAX(IN1 := #FbLoss, IN2 := 0.1);  #win := MAX(IN1 := #StartWin, IN2 := 0.1);
+  #ParLim := #FbTime < 0.1 OR #FbLoss < 0.1 OR #StartWin < 0.1 OR #MaxStarts > 32 OR #MaxStarts < 0 OR #SpdMax < #SpdMin OR #RampUp < 0.0 OR #RampDn < 0.0;
+  #maxSt := LIMIT(MN := 0, IN := #MaxStarts, MX := 32);
+  IF #SpdMax >= #SpdMin THEN #spdHi := #SpdMax; ELSE #spdHi := #SpdMin; END_IF;
+  IF #RampUp > 0.0 THEN #rUp := #RampUp; ELSE #rUp := 0.0; END_IF;
+  IF #RampDn > 0.0 THEN #rDn := #RampDn; ELSE #rDn := 0.0; END_IF;
+
+  // ---- field side: real or simulated ----
+  IF #Sim THEN
+    IF #cmd <> #simFb THEN
+      #simT := #simT + #dtR;
+      IF #simT >= 1.0 THEN #simFb := #cmd; #simT := 0.0; END_IF;
+    ELSE
+      #simT := 0.0;
+    END_IF;
+    #fbx := #simFb;
+    #ovlx := TRUE;
+    #drvx := TRUE;
+  ELSE
+    #simFb := #RunFb;  #simT := 0.0;                          // Sim switched on later starts from the real state
+    #fbx := #RunFb;
+    #ovlx := #OvlOk;
+    #drvx := #DrvOk;
+  END_IF;
+
+  #safOk := #SafIlk1 AND #SafIlk2 AND #SafIlk3 AND #SafIlk4;
+  #prcOk := #PrcIlk1 AND #PrcIlk2 AND #PrcIlk3 AND #PrcIlk4;
+  #permOk := #Perm1 AND #Perm2 AND #Perm3 AND #Perm4;
+
+  // ---- mode; Auto or Local -> Man keeps the run state, -> Local too ----
+  IF NOT #LocRem THEN
+    #mNew := 3;
+  ELSIF #OpMode >= 0 AND #OpMode <= 2 THEN
+    #mNew := #OpMode;
+  ELSE
+    #mNew := 0;
+  END_IF;
+  IF #mNew <> #modeOld THEN
+    IF #mNew = 1 THEN #manCmd := #cmd; ELSE #manCmd := FALSE; END_IF;
+    IF #mNew = 3 THEN #locCmd := #cmd; ELSE #locCmd := FALSE; END_IF;
+    IF (#mNew = 1 OR #mNew = 3) AND #cmd THEN #OpSpd := #SpdSp; END_IF;   // keeps the speed (bumpless)
+    #modeOld := #mNew;
+  END_IF;
+  #Mode := #mNew;
+
+  // ---- reset: clears only what has no cause left; never starts (the Man / Local latches are already off) ----
+  #rst := #OpReset OR (#ResetIn AND NOT #rstOld);
+  #rstOld := #ResetIn;
+  #OpReset := FALSE;
+  IF #rst THEN
+    IF #Fault AND #ovlx AND #drvx AND NOT #fbx THEN
+      #Fault := FALSE;  #FaultCode := 0;
+      #tStart := 0.0;  #tLoss := 0.0;  #tStop := 0.0;
+    END_IF;
+    IF #Tripped AND #safOk THEN #Tripped := FALSE; END_IF;
+    IF #safOk AND #prcOk THEN #FirstOut := 0; END_IF;
+    #unack := FALSE;
+  END_IF;
+  IF #OpAck THEN #unack := FALSE; END_IF;
+  #OpAck := FALSE;
+
+  // ---- supervision of the feedback against the command of the last cycle ----
+  IF NOT #ovlx AND NOT #Fault THEN
+    #Fault := TRUE;  #FaultCode := 4;  #unack := TRUE;
+  END_IF;
+  IF NOT #drvx AND NOT #Fault THEN
+    #Fault := TRUE;  #FaultCode := 5;  #unack := TRUE;
+  END_IF;
+  IF #cmd THEN
+    #tStop := 0.0;
+    IF #fbx THEN
+      #fbOk := TRUE;  #tLoss := 0.0;
+    ELSIF NOT #fbOk THEN
+      #tStart := #tStart + #dtR;
+      IF #tStart >= #tFb AND NOT #Fault THEN
+        #Fault := TRUE;  #FaultCode := 1;  #unack := TRUE;
+      END_IF;
+    ELSE
+      #tLoss := #tLoss + #dtR;
+      IF #tLoss >= #tLs AND NOT #Fault THEN
+        #Fault := TRUE;  #FaultCode := 3;  #unack := TRUE;
+      END_IF;
+    END_IF;
+  ELSE
+    #fbOk := FALSE;  #tStart := 0.0;  #tLoss := 0.0;
+    IF #fbx THEN
+      #tStop := #tStop + #dtR;
+      IF #tStop >= #tFb AND NOT #Fault THEN
+        #Fault := TRUE;  #FaultCode := 2;  #unack := TRUE;
+      END_IF;
+    ELSE
+      #tStop := 0.0;
+    END_IF;
+  END_IF;
+
+  // ---- safety trip latches ----
+  // a trip of a stopped motor records its first-out here (the operator asks which one); a running motor's
+  // is recorded at the stop below, together with the process interlocks
+  IF NOT #safOk AND NOT #Tripped AND NOT #cmd AND #FirstOut = 0 THEN
+    IF NOT #SafIlk1 THEN #FirstOut := 1; ELSIF NOT #SafIlk2 THEN #FirstOut := 2;
+    ELSIF NOT #SafIlk3 THEN #FirstOut := 3; ELSE #FirstOut := 4; END_IF;
+  END_IF;
+  IF NOT #safOk AND NOT #Tripped THEN
+    #Tripped := TRUE;  #unack := TRUE;
+  END_IF;
+
+  // ---- start limit: the last MaxStarts start times all within StartWin ----
+  IF #maxSt > 0 AND #nSt >= #maxSt THEN
+    #StartWait := LREAL_TO_REAL(#stT[#maxSt] + REAL_TO_LREAL(#win) - #clk);
+  ELSE
+    #StartWait := 0.0;
+  END_IF;
+  IF #StartWait < 0.0 THEN #StartWait := 0.0; END_IF;
+  #StartInh := #StartWait > 0.0;
+
+  // ---- what stops the motor now: lowest number first (process interlocks count in Man and Auto only) ----
+  #cause := 0;
+  IF NOT #SafIlk1 THEN #cause := 1;
+  ELSIF NOT #SafIlk2 THEN #cause := 2;
+  ELSIF NOT #SafIlk3 THEN #cause := 3;
+  ELSIF NOT #SafIlk4 THEN #cause := 4;
+  ELSIF #Mode = 1 OR #Mode = 2 THEN
+    IF NOT #PrcIlk1 THEN #cause := 5;
+    ELSIF NOT #PrcIlk2 THEN #cause := 6;
+    ELSIF NOT #PrcIlk3 THEN #cause := 7;
+    ELSIF NOT #PrcIlk4 THEN #cause := 8;
+    END_IF;
+  END_IF;
+
+  // ---- priority: (1) safety, Tripped, Fault; (2) Local; (3) Man; (4) Auto; (5) Off ----
+  IF #Tripped OR #Fault THEN
+    #want := FALSE;  #manCmd := FALSE;  #locCmd := FALSE;
+  ELSIF #Mode = 3 THEN
+    IF NOT #LocStop THEN
+      #locCmd := FALSE;
+    ELSIF #LocStart AND NOT #locOld AND NOT #locCmd AND NOT #StartInh THEN   // rising edge: a held button never restarts
+      #locCmd := TRUE;
+    END_IF;
+    #want := #locCmd;
+  ELSIF #Mode = 1 THEN
+    IF #OpStop OR NOT #prcOk THEN
+      #manCmd := FALSE;
+    ELSIF #OpStart AND NOT #manCmd AND #permOk AND NOT #StartInh THEN
+      #manCmd := TRUE;
+    END_IF;
+    #want := #manCmd;
+  ELSIF #Mode = 2 THEN
+    #want := #AutoCmd AND #prcOk AND (#cmd OR (#permOk AND NOT #StartInh));
+  ELSE
+    #want := FALSE;
+  END_IF;
+  #OpStart := FALSE;
+  #OpStop := FALSE;
+  #locOld := #LocStart;
+
+  // ---- first-out: latched at the stop, cleared by the next start ----
+  IF #cmd AND NOT #want AND #cause > 0 AND #FirstOut = 0 THEN
+    #FirstOut := #cause;
+  END_IF;
+  IF #want AND NOT #cmd THEN                                // a start
+    #FirstOut := 0;
+    FOR #i := 32 TO 2 BY -1 DO
+      #stT[#i] := #stT[#i - 1];
+    END_FOR;
+    #stT[1] := #clk;
+    IF #nSt < 32 THEN #nSt := #nSt + 1; END_IF;
+    #fbOk := FALSE;  #tStart := 0.0;
+  END_IF;
+  #cmd := #want;
+  #Out := #cmd AND NOT #Sim;
+  #Running := #fbx;
+
+  // ---- speed: request of the mode, clamped; reference ramped while the command is on, 0 at once when off ----
+  IF #Mode = 2 THEN #spdReq := #AutoSpd; ELSE #spdReq := #OpSpd; END_IF;
+  #SpdSp := LIMIT(MN := #SpdMin, IN := #spdReq, MX := #spdHi);
+  IF #cmd THEN
+    IF #SpdRef < #SpdSp THEN
+      #stp := #rUp * #dtR;
+      IF #rUp <= 0.0 OR #SpdRef + #stp >= #SpdSp THEN #SpdRef := #SpdSp; ELSE #SpdRef := #SpdRef + #stp; END_IF;
+    ELSIF #SpdRef > #SpdSp THEN
+      #stp := #rDn * #dtR;
+      IF #rDn <= 0.0 OR #SpdRef - #stp <= #SpdSp THEN #SpdRef := #SpdSp; ELSE #SpdRef := #SpdRef - #stp; END_IF;
+    END_IF;
+  ELSE
+    #SpdRef := 0.0;
+  END_IF;
+  IF NOT #Sim THEN
+    #Spd := #SpdFb;
+  ELSIF #fbx THEN
+    #Spd := #SpdRef;                                        // simulated drive: follows the reference while running
+  ELSE
+    #Spd := 0.0;
+  END_IF;
+
+  // ---- counters (retentive), frozen while Sim ----
+  IF NOT #Sim THEN
+    IF #fbx THEN
+      #runSec := #runSec + #dtS;
+      #svcSec := #svcSec + #dtS;
+      IF NOT #fbOld THEN
+        #startTot := #startTot + 1;
+        #startSvc := #startSvc + 1;
+      END_IF;
+    END_IF;
+    #fbOld := #fbx;
+  END_IF;
+  IF #OpSvcDone THEN
+    #svcSec := 0.0;  #startSvc := 0;
+  END_IF;
+  #OpSvcDone := FALSE;
+  #RunHrs := LREAL_TO_REAL(#runSec / 3600.0);
+  #RunHrsSvc := LREAL_TO_REAL(#svcSec / 3600.0);
+  #Starts := #startTot;
+  #StartsSvc := #startSvc;
+  #MaintDue := #RunHrsSvc >= #MaintHrs OR #StartsSvc >= #MaintStarts;
+  IF #MaintDue AND NOT #maintOld THEN #unack := TRUE; END_IF;
+  #maintOld := #MaintDue;
+
+  // ---- status word ----
+  // one acknowledgement: the HMI alarm list writes AckIn; AckCtl rising acknowledges the device's alarms in the list
+  IF #AckIn <> 16#0 THEN #unack := FALSE;  #AckIn := 16#0; END_IF;
+  IF #unack THEN #AckCtl := 16#0; ELSE #AckCtl := 16#FFFF; END_IF;
+  #sw := 0;
+  IF #Running THEN #sw := #sw + 1; END_IF;
+  IF #Fault OR #Tripped THEN #sw := #sw + 2; END_IF;
+  IF #Tripped OR NOT #safOk OR ((#Mode = 1 OR #Mode = 2) AND NOT #prcOk) THEN #sw := #sw + 4; END_IF;
+  IF #Mode = 1 THEN #sw := #sw + 8; END_IF;
+  IF #Mode = 3 THEN #sw := #sw + 16; END_IF;
+  IF #Sim THEN #sw := #sw + 32; END_IF;
+  IF #unack THEN #sw := #sw + 64; END_IF;
+  IF #MaintDue THEN #sw := #sw + 128; END_IF;
+  IF #StartInh THEN #sw := #sw + 256; END_IF;
+  IF #ParLim THEN #sw := #sw + 1024; END_IF;
+  #Status := INT_TO_WORD(#sw);
+
+  // ---- retentive copies ----
+  #rTrip := #Tripped;  #rFault := #Fault;  #rFCode := #FaultCode;  #rFirst := #FirstOut;  #rUnack := #unack;
+  #rMode := #OpMode;  #rMaxSt := #MaxStarts;  #rWin := #StartWin;  #rMntH := #MaintHrs;  #rMntS := #MaintStarts;
+  #rFbT := #FbTime;  #rFbL := #FbLoss;
+  #rOpSpd := #OpSpd;  #rSpdMin := #SpdMin;  #rSpdMax := #SpdMax;  #rRampUp := #RampUp;  #rRampDn := #RampDn;
+END_FUNCTION_BLOCK

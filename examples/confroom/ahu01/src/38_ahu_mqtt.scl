@@ -1,4 +1,4 @@
-// MQTT: the same 24 values as the PLCnext AHU01 example publishes, one topic each: ahu01/AHU_<NAME>.
+// MQTT: 24 values of the unit, one topic each: ahu01/AHU_<NAME>.
 // FB_Mqtt is the block of the skill example mqtt-publish (35_mqtt.scl, unchanged).
 DATA_BLOCK "AhuMqtt"
 { S7_Optimized_Access := 'TRUE' }

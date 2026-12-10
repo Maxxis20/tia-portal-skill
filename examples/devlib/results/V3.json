@@ -1,0 +1,90 @@
+{
+    "test":  "V3",
+    "stimulus":  "both limit switches made; then a reached end position lost (code 4)",
+    "started":  "2026-12-10T19:40:45",
+    "samples":  [
+                    {
+                        "t":  5.3,
+                        "label":  "V3a both limits: FaultCode 3 (3) 1.015 s after both made (1 s, + 1 cycle)",
+                        "TstValve.Out":  false,
+                        "TstValve.Opened":  false,
+                        "TstValve.Closed":  false,
+                        "TstValve.Fault":  true,
+                        "TstValve.FaultCode":  3,
+                        "TstValve.FirstOut":  0,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  0,
+                        "TstValveRig.ZSO":  true,
+                        "TstValveRig.ZSC":  true,
+                        "TstValveRig.dFltHook":  1.015
+                    },
+                    {
+                        "t":  6.09,
+                        "label":  "V3b reset with both still made: stays",
+                        "TstValve.Out":  false,
+                        "TstValve.Opened":  false,
+                        "TstValve.Closed":  false,
+                        "TstValve.Fault":  true,
+                        "TstValve.FaultCode":  3,
+                        "TstValve.FirstOut":  0,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  0,
+                        "TstValveRig.ZSO":  true,
+                        "TstValveRig.ZSC":  true,
+                        "TstValveRig.dFltHook":  1.015
+                    },
+                    {
+                        "t":  10.3,
+                        "label":  "V3c cause gone (closed limit back), reset: cleared",
+                        "TstValve.Out":  false,
+                        "TstValve.Opened":  false,
+                        "TstValve.Closed":  true,
+                        "TstValve.Fault":  false,
+                        "TstValve.FaultCode":  0,
+                        "TstValve.FirstOut":  0,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  0,
+                        "TstValveRig.ZSO":  false,
+                        "TstValveRig.ZSC":  true,
+                        "TstValveRig.dFltHook":  1.015
+                    },
+                    {
+                        "t":  24.38,
+                        "label":  "V3d open limit lost uncommanded: FaultCode 4 (4) 2.033 s after it was lost (2 s, + 1 cycle)",
+                        "TstValve.Out":  false,
+                        "TstValve.Opened":  false,
+                        "TstValve.Closed":  false,
+                        "TstValve.Fault":  true,
+                        "TstValve.FaultCode":  4,
+                        "TstValve.FirstOut":  0,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  69.338,
+                        "TstValveRig.ZSO":  false,
+                        "TstValveRig.ZSC":  false,
+                        "TstValveRig.dFltHook":  2.033
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  5.93,
+                       "check":  "V3a both limits: FaultCode 3 (3) 1.015 s after both made (1 s, + 1 cycle)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  6.69,
+                       "check":  "V3b reset with both still made: stays",
+                       "pass":  true
+                   },
+                   {
+                       "t":  10.89,
+                       "check":  "V3c cause gone (closed limit back), reset: cleared",
+                       "pass":  true
+                   },
+                   {
+                       "t":  25.19,
+                       "check":  "V3d open limit lost uncommanded: FaultCode 4 (4) 2.033 s after it was lost (2 s, + 1 cycle)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

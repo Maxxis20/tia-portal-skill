@@ -19,13 +19,13 @@
 # follow each other directly; a "...On" / "...b" call that prints "again" is called once more):
 #   CrZero
 #   one room:               CrT1Unocc CrT2Occ CrT3CO2 CrT4aSeq CrT4bSeq CrT4cSeq CrT5Standby
-#                           CrT6aCO2Alm CrT6bSensAlm CrT6cTempAlm CrT6dVavAlm CrT6eSpikeCool
+#                           CrT6aCO2Alm CrT6bSensAlm CrT6cTempAlm CrT6dVavAlm CrT6eSpikeCool CrT6fFaultBack
 #   room functions:         CrT7Ilk CrT8aNightForced CrT8bNightPir CrT9Freeze CrT10Rate CrT11Rogue CrT13Ovr
-#                           CrT14OvrTime CrT15aCond CrT15bCond CrT16Offset CrT17Assist CrT18RH CrT19Holiday
+#                           CrT14OvrTime CrT15aCond CrT15bCond CrT15cCondNoReq CrT16Offset CrT17Assist CrT18RH CrT19Holiday
 #                           CrT20aCrowd CrT20bCrowd CrT20bCrowd CrT20bCrowd
-#   sensor checks, AHU:     CrT21aFlat CrT21bFlat CrT21bFlatOn CrT21bFlatOn CrT21cStatus
+#   sensor checks, AHU:     CrT21aFlat CrT21bFlat CrT21bFlatOn CrT21bFlatOn CrT21cStatus CrT27Link
 #                           CrT25aAhuOff CrT25bAhuOff
-#   guards, clock, restart: CrT23Guards CrT24Clock CrT22cRestart
+#   guards, clock, restart: CrT23Guards CrT24Clock CrT22cRestart CrT26Restart
 #                           (after hours of fast time the simulator's clock drifts: power the simulated CPU off and on,
 #                           tia.sh sim-on, before CrT24Clock; see CrClkWrite and SKILL_NOTES 4b)
 #   floor:                  CrF1Two CrF2Sched CrF3Agg CrF4aSupply CrF4bSupply CrF4cSupply
@@ -90,7 +90,7 @@ function CrLoadRooms {
   if($j.defaults.bindings){ foreach($p in $j.defaults.bindings.PSObject.Properties){ $dfl[$p.Name] = [string]$p.Value } }
   $names = @(); $seats = @{}; $bind = @{}
   foreach($r in $j.rooms){ $n = [string]$r.name; $names += $n; $seats[$n] = [int]$r.people
-    $b = @{}; foreach($k in 'T','RH','CO2'){ $b[$k] = $dfl[$k] }
+    $b = @{}; foreach($k in $dfl.Keys){ $b[$k] = $dfl[$k] }
     if($r.bindings){ foreach($p in $r.bindings.PSObject.Properties){ $b[$p.Name] = [string]$p.Value } }
     $bind[$n] = $b }
   $global:CrRoomsFileUsed = $f; $global:CrRoomsAll = $names; $global:CrRooms = $names; $global:CrSeats = $seats; $global:CrBind = $bind
@@ -114,13 +114,44 @@ function CrPick([string[]]$want, [int]$n){
   $all = @(CrSimRooms); $out = @($want | Where-Object { $_ -in $all })
   foreach($x in $all){ if($out.Count -ge $n){ break }; if($x -notin $out){ $out += $x } }
   @($out | Select-Object -First $n) }
-# status inputs a test may write: quantities bound to the model ('sim' has no status binding)
-function CrFreeBad([string]$r){ @('T','RH','CO2' | Where-Object { $global:CrBind[$r][$_] -eq 'sim' }) }
+# status inputs (<q>_BadIn) a test may write: those with no status binding (make_src.py binds one only where the
+# source has a status: a live sensor's Bad, AHU01's BAD_<name> of TE00 / TE1 / TE2 / TE7); AHU_BadIn is never bound
+function CrFreeBad([string]$r){
+  $out = @('T','RH','CO2','Flow','Damper','T_Sup','P_Duct' | Where-Object { $b = $global:CrBind[$r][$_]
+    $b -eq 'sim' -or ($b -like 'ahu:*' -and $b.Substring(4) -notin @('TE00','TE1','TE2','TE7')) })
+  @($out) + @('AHU') }
 function CrNear([double]$a, [double]$b, [double]$tol){ [Math]::Abs($a - $b) -le $tol }
 # a delay of d seconds: not before 95 % of it, there by 105 % + 2.5 s (readings every ~1 CPU s). d = 0 fails.
-function CrDelayOk([double]$t, [double]$d){ $t -ge 0.95 * $d - 0.5 -and $t -le 1.05 * $d + 2.5 }
-function CrNow { $sim.SystemTime }
-function CrSince($t){ [Math]::Round(($sim.SystemTime - $t).TotalSeconds, 1) }
+# a delay timed from outside (SimWait / CrSince on the CPU's clock): a time from a write is only made later by the
+# poll, but one that starts at a polled event (an alarm SEEN) can be short by one poll (0.8 .. 1.5 CPU s at scale 20):
+# early by at most 1.5 s, late by 5 % + 2.5 s. The tight bound is the rig's (CrRigOk)
+function CrDelayOk([double]$t, [double]$d){ $t -ge $d - 1.5 -and $t -le 1.05 * $d + 2.5 }
+# a delay timed in the CPU by the room's stopwatch rig ("<room>_W", FB_RoomWatch) from its condition's OWN edge to
+# the effect: within one cycle (TS_Max, the longest floor cycle since the rig's reset) on both sides
+function CrRigOk([string]$r, [string]$k, [double]$d){ $v = CrF "${r}_W.$k"; $c = [Math]::Max(0.1, (CrF "${r}_W.TS_Max"))
+  $v -ge $d - $c - 0.001 -and $v -le $d + $c + 0.001 }
+function CrRigTxt([string]$r, [string]$k, [double]$d){ 'rig {0} {1:N2} s from the condition''s own edge (delay {2}, one cycle {3:N2} s)' -f $k, (CrF "${r}_W.$k"), $d, (CrF "${r}_W.TS_Max") }
+function CrRigReset([string]$r){ CrSetB "${r}_W.Reset" $true }
+# The tests' clock is the CPU's own time base (RUNTIME, the time every delay of the program counts), read from the
+# first room's rig ("<room>_W".Clock, s since its start). The simulator's SystemTime is NOT used for durations: at
+# scale 20 it ran about 2 % slower than the CPU's RUNTIME (seen in a run: a 900 s delay read 881.7 s by SystemTime,
+# 899.9 s by the rig; 60.4 CPU s = 59.1 s of SystemTime). CrClk counts on across a restart (the rig's clock starts again at 0 then).
+function CrClk { $c = [double]$sim.ReadFloat("$($global:CrRooms[0])_W.Clock")
+  if($null -eq $global:CrClkBase){ $global:CrClkBase = 0.0; $global:CrClkPrev = $c }
+  if($c -lt $global:CrClkPrev){ $global:CrClkBase += $global:CrClkPrev }
+  $global:CrClkPrev = $c; $global:CrClkBase + $c }
+function CrNow { CrClk }
+function CrSince($t){ [Math]::Round((CrClk) - $t, 1) }
+# SimWait / SimSleep of the skill's host, on that clock (same arguments); a CPU that does not run ends them after
+# the wait's length in real seconds + 600
+function SimWait([scriptblock]$cond, [double]$secs = 300, [double]$hold = 5){
+  $t0 = CrClk; $since = $null; $sw = [Diagnostics.Stopwatch]::StartNew()
+  while($true){ $el = (CrClk) - $t0
+    if(& $cond){ if($null -eq $since){ $since = $el }; if($el - $since -ge $hold){ return [Math]::Round($since, 1) } } else { $since = $null }
+    if($el -gt $secs -or $sw.Elapsed.TotalSeconds -gt $secs + 600){ return -1 }
+    Start-Sleep -Milliseconds 40 } }
+function SimSleep([double]$secs){ $t0 = CrClk; $sw = [Diagnostics.Stopwatch]::StartNew()
+  while((CrClk) - $t0 -lt $secs -and $sw.Elapsed.TotalSeconds -lt $secs + 600){ Start-Sleep -Milliseconds 40 } }
 function CrCheck([string]$name, [bool]$ok, [string]$nums){ $global:CrN++; if(-not $ok){ $global:CrBad++ }; $(if($ok){ 'PASS ' } else { 'FAIL ' }) + $name + ': ' + $nums }
 function CrTrack([string]$t){ $v = CrF $t; if($v -gt $global:CrHi){ $global:CrHi = $v }; if($v -lt $global:CrLo){ $global:CrLo = $v } }
 function CrTrackReset { $global:CrHi = -1.0E9; $global:CrLo = 1.0E9 }
@@ -189,7 +220,7 @@ function CrHome([int]$sched = 1){
   foreach($k in $global:CrAhuDef.Keys){ CrSetF "AHU.$k" $global:CrAhuDef[$k] }
   foreach($s in $global:CrSensorsIn){ CrSetB "$s.On" $true }; CrSetB 'Sched.UseLocal' $true; CrSetI 'Sched.Ovr' $sched
   SimSleep 2                            # the PIR off-delay of 1 s ends every hold a test before left
-  foreach($r in $global:CrRooms){ CrSetF "$r.PIR_Delay" 900; CrSetB "$r.Both_Reset" $true }
+  foreach($r in $global:CrRooms){ CrSetF "$r.PIR_Delay" 900; CrSetB "$r.Both_Reset" $true; CrRigReset $r }
   CrAhuUp }
 function CrBegin([string]$title, [int]$sched = 1){
   $global:CrName = ($title -split ' ')[0]
@@ -283,7 +314,7 @@ function CrT5Standby { $r = 'CR103'
   CrSetF "$r.PIR_Delay" 120; SimSleep 2
   CrSetI "${r}_Sim.People" 0
   $a = SimWait { (CrI "$r.Mode") -eq 2 } 300 0
-  CrCheck "T5a room left: standby $a s later (off-delay 120 s), not before" ((CrDelayOk $a 120) -and -not (CrB "$r.Occ")) (CrLine $r)
+  CrCheck "T5a room left: standby $a s later (off-delay 120 s), not before; $(CrRigTxt $r 'dPIR' 120)" ((CrDelayOk $a 120) -and (CrRigOk $r 'dPIR' 120) -and -not (CrB "$r.Occ")) (CrLine $r)
   $b = SimWait { (CrNear (CrF "$r.VAV_SP") (CrF "$r.Q_Stby") 0.5) -and [Math]::Abs((CrF "$r.Flow") - (CrF "$r.Q_Stby")) -le 2 } 300 20
   CrCheck "T5b set values 19 / 26, airflow to the standby minimum after $b s" ($b -ge 0 -and (CrNear (CrF "$r.SP_H") 19 0.01) -and (CrNear (CrF "$r.SP_C") 26 0.01)) (CrLine $r)
   CrDone }
@@ -295,7 +326,7 @@ function CrT6aCO2Alm { $r = 'CR103'
   $a = SimWait { (CrF "$r.CO2") -gt 1200 } 1500 0
   CrTrackReset
   $b = SimWait { CrTrack "$r.CO2"; CrB "$r.Alm_CO2" } 900 0
-  CrCheck "T6a1 CO2 above 1200 ppm after $a s, alarm $b s later (delay 600), CO2 never under 1150 meanwhile (lowest $global:CrLo)" ($a -ge 0 -and (CrDelayOk $b 600) -and $global:CrLo -gt 1150 -and -not (CrB "$r.CO2_Bad")) (CrLine $r)
+  CrCheck "T6a1 CO2 above 1200 ppm after $a s, alarm $b s later (delay 600), CO2 never under 1150 meanwhile (lowest $global:CrLo); $(CrRigTxt $r 'dCO2Alm' 600)" ($a -ge 0 -and (CrDelayOk $b 600) -and (CrRigOk $r 'dCO2Alm' 600) -and $global:CrLo -gt 1150 -and -not (CrB "$r.CO2_Bad")) (CrLine $r)
   CrSetI "${r}_Sim.People" 0
   $c = SimWait { (CrF "$r.CO2") -lt 1190 } 600 0
   CrCheck 'T6a2 CO2 back under 1200, alarm held (inside the 50 ppm hysteresis)' ($c -ge 0 -and (CrB "$r.Alm_CO2") -and (CrF "$r.CO2") -gt 1150) (CrLine $r)
@@ -318,9 +349,10 @@ function CrT6bSensAlm { $r = 'CR103'
   SimSleep 5; $tA = CrNow
   CrSetB "${r}_Sim.T_Broken" $true
   $b = SimWait { CrB "$r.T_Fault" } 20 0
-  CrCheck "T6b3 fault held: safe positions $b s after the fault (5 s), heating at its fault position 30 %, cooling shut, condensation guard on (safe side)" ((CrDelayOk $b 5) -and (CrNear (CrF "$r.HV") (CrF "$r.HV_FaultPos") 0.01) -and (CrF "$r.CV") -le 0.5 -and (CrB "$r.Cond_On")) (CrLine $r)
+  # CHANGED: the guard is on (safe side) but there is NO condensation alarm on top of the fault
+  CrCheck "T6b3 fault held: safe positions $b s after the fault (5 s), $(CrRigTxt $r 'dTFault' 5); heating at its fault position 30 %, cooling shut, condensation guard on (safe side), no condensation alarm (the sensor alarm covers it)" ((CrDelayOk $b 5) -and (CrRigOk $r 'dTFault' 5) -and (CrNear (CrF "$r.HV") (CrF "$r.HV_FaultPos") 0.01) -and (CrF "$r.CV") -le 0.5 -and (CrB "$r.Cond_On") -and -not (CrB "$r.Alm_Cond")) (CrLine $r)
   $c = SimWait { CrB "$r.Alm_Sensor" } 60 0; $c2 = CrSince $tA
-  CrCheck "T6b4 sensor alarm $c2 s after the fault started (30 s), not before" ($c -ge 0 -and (CrDelayOk $c2 30)) (CrLine $r)
+  CrCheck "T6b4 sensor alarm $c2 s after the fault started (30 s), not before; $(CrRigTxt $r 'dSensAlm' 30); still no condensation alarm" ($c -ge 0 -and (CrDelayOk $c2 30) -and (CrRigOk $r 'dSensAlm' 30) -and -not (CrB "$r.Alm_Cond")) (CrLine $r)
   CrSetF "$r.HV_Man" 80; CrSetF "$r.CV_Man" 50; SimSleep 2
   CrCheck 'T6b5 safe positions win over manual (HV_Man 80, CV_Man 50 written)' ((CrNear (CrF "$r.HV") 30 0.01) -and (CrF "$r.CV") -le 0.5) (CrLine $r)
   CrSetF "$r.HV_Man" -1; CrSetF "$r.CV_Man" -1; SimSleep 2
@@ -342,7 +374,7 @@ function CrT6cTempAlm { $r = 'CR103'
   CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1
   CrTrackReset
   $b = SimWait { CrTrack "$r.T"; CrB "$r.Alm_Temp" } 1300 0
-  CrCheck "T6c2 forced occupied (heating set value 21, T stays under 19 - highest $global:CrHi): alarm $b s after the mode change (600 + 300), not before" ((CrDelayOk $b 900) -and $global:CrHi -lt 19) (CrLine $r)
+  CrCheck "T6c2 forced occupied (heating set value 21, T stays under 19 - highest $global:CrHi): alarm $b s after the mode change (600 + 300), not before; $(CrRigTxt $r 'dTempAlm' 300) (deviation after the hold), $(CrRigTxt $r 'dTempMode' 900) (mode change)" ((CrDelayOk $b 900) -and (CrRigOk $r 'dTempAlm' 300) -and (CrRigOk $r 'dTempMode' 900) -and $global:CrHi -lt 19) (CrLine $r)
   CrDone }
 
 function CrT6dVavAlm { $r = 'CR103'
@@ -352,7 +384,7 @@ function CrT6dVavAlm { $r = 'CR103'
   CrCheck "T6d1 floor released for 305 s (waited $a s), airflow at its set value, no alarm" ($a -ge 0 -and -not (CrB "$r.Alm_VAV")) ((CrLine $r) + ' | ' + (CrAhuLine))
   CrSetB "${r}_Sim.VAV_Fail" $true
   $b = SimWait { CrB "$r.Alm_VAV" } 450 0
-  CrCheck "T6d2 VAV box fails: airflow alarm $b s later (alarm delay 300 s from the deviation; bound 285 ... 330 s: the flow needs a few s to leave its band)" ($b -ge 285 -and $b -le 330) (CrLine $r)
+  CrCheck "T6d2 VAV box fails: airflow alarm $b s later (the flow needs a few s to leave its band); $(CrRigTxt $r 'dVAV' 300)" ($b -ge 299.5 -and $b -le 330 -and (CrRigOk $r 'dVAV' 300)) (CrLine $r)
   CrSetI 'AHU.AOM' 0
   $c = SimWait { -not (CrB "$r.Alm_VAV") } 60 0
   [void](SimWait { (CrI 'AHU.SQ_STEP') -eq 0 } 200 0)
@@ -363,7 +395,7 @@ function CrT6dVavAlm { $r = 'CR103'
   [void](SimWait { $k = '{0} {1}' -f (CrI 'AHU.SQ_STEP'), (CrB 'AHU.SQ_ALARM'); if($k -ne $global:CrAhuLast -or (CrI 'AHU.SQ_STEP') -eq 3){ $global:CrAhuTrace += ($k + (' PE1 {0:N1} nsf {1:N1} spd {2:N1} K {3:N2} sf {4}' -f (CrF 'AHU.PE1'), (CrF 'AHU.fbPlant.NSF'), (CrF 'AHU.fbPlant.SF_SPD'), (CrF 'Floor.Duct_K'), ('{0} st {1} flt {2} ilk {3} mode {4} ac {5} av {6:N1}' -f (CrB 'AHU.fbSF.CMD'), (CrI 'AHU.fbSF.STATE'), (CrB 'AHU.fbSF.FAULT'), (CrB 'AHU.fbSF.ILK_ON'), (CrI 'AHU.SF_MODE'), (CrB 'AHU.SF_AC'), (CrF 'AHU.SF_AV')))); $global:CrAhuLast = $k }; (CrI 'AHU.SQ_STEP') -eq 6 } 600 0)
   'AHU restart trace (step alarm): ' + ($global:CrAhuTrace -join ', ')
   $e = SimWait { CrB "$r.Alm_VAV" } 1200 0
-  CrCheck "T6d4 AHU in its run step again: alarm $e s later (floor hold 300 + room hold VAV_AhuHold 0 + delay 300 = 600)" (CrDelayOk $e 600) ((CrLine $r) + ' | ' + (CrAhuLine))
+  CrCheck "T6d4 AHU in its run step again: alarm $e s later (floor hold 300 + room hold VAV_AhuHold 0 + delay 300 = 600); $(CrRigTxt $r 'dVAV' 300) (from the release)" ((CrDelayOk $e 600) -and (CrRigOk $r 'dVAV' 300)) ((CrLine $r) + ' | ' + (CrAhuLine))
   CrSetB "${r}_Sim.VAV_Fail" $false
   $f = SimWait { -not (CrB "$r.Alm_VAV") } 120 0
   CrCheck "T6d5 box repaired: alarm gone after $f s" ($f -ge 0) (CrLine $r)
@@ -388,6 +420,28 @@ function CrT6eSpikeCool { $r = 'CR103'
 
 # ---------------------------------------------------------------- room functions
 
+# the release rule also on the way back from the sensor-fault position. A room above its heating
+# set value whose temperature fault clears: the heating valve leaves its fault position and is shut at once
+# (no demand), not blended down from 30 %
+function CrT6fFaultBack { $r = 'CR103'
+  CrBegin 'T6f fault clears with the room above its heating set value: heating 0 within 5 s' 1
+  if((CrFreeBad $r) -notcontains 'T'){ (CrCheck 'T6f' $false "$r T is bound with a status: its T_BadIn is not free"); CrDone; return }
+  CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1; CrSetF "$r.HV_Man" -1; CrSetF "$r.CV_Man" -1
+  $g = CrGainFor $r 22.3; CrSetF "${r}_Sim.Gain_W" $g
+  $a = SimWait { (CrF "$r.T") -gt (CrF "$r.SP_H") + 0.8 -and (CrF "$r.HV") -le 0.5 -and (CrF "$r.CV") -le 0.5 } 1800 30
+  CrCheck "T6f1 room above its heating set value (extra heat $g W), heating and cooling shut for 30 s, after $a s" ($a -ge 0) (CrLine $r)
+  $fd = CrF "$r.T_FaultDelay"
+  CrSetB "$r.T_BadIn" $true
+  $b = SimWait { CrB "$r.T_Fault" } 20 0; SimSleep 5
+  CrCheck "T6f2 temperature status bad (value good): fault after $b s, heating at its fault position $(CrF "$r.HV_FaultPos") %" ($b -ge 0 -and (CrNear (CrF "$r.HV") (CrF "$r.HV_FaultPos") 0.01)) (CrLine $r)
+  $tt = CrF "$r.T"; $sp = CrF "$r.SP_H"
+  CrStepReset; CrStepTrack "$r.HV"
+  CrSetB "$r.T_BadIn" $false
+  $c = SimWait { CrStepTrack "$r.HV"; (CrF "$r.HV") -le 0.5 } 5 0
+  [void](SimWait { CrStepTrack "$r.HV"; $false } 20 0)
+  CrCheck ("T6f3 status good with T {0:N2} above SP_H {1:N1}: heating 0 after $c s (within 5 s), never above its fault position on the way (largest rise {2:N2} %), shut 20 s later (HV {3:N1})" -f $tt, $sp, $global:CrStepUp, (CrF "$r.HV")) ($tt -gt $sp -and $c -ge 0 -and $c -le 5 -and $global:CrStepUp -le 0.01 -and (CrF "$r.HV") -le 0.5 -and -not (CrB "$r.T_Fault")) (CrLine $r)
+  CrDone }
+
 function CrT7Ilk { $r = 'CR103'
   CrBegin 'T7 manual valve values against the interlock, safe position over manual, manual to auto without a step' 1
   CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1; CrSetF "$r.HV_Man" -1; CrSetF "$r.CV_Man" -1
@@ -407,6 +461,10 @@ function CrT7Ilk { $r = 'CR103'
   CrSetF "${r}_Sim.Gain_W" 3000; CrSetF "$r.HV_Man" 60
   $b = SimWait { (CrI "$r.T_Band") -eq 2 } 1200 10
   CrCheck "T7e hot room (T above cooling set value + 0.5 after $b s), heating forced 60 %: cooling held shut, interlock shows" ($b -ge 0 -and (CrF "$r.CV") -le 0.5 -and (CrNear (CrF "$r.HV") 60 0.01) -and (CrB "$r.Ilk_Act")) ('Ilk_Act ' + (CrB "$r.Ilk_Act") + ', CV_Auto ' + (CrF "$r.CV_Auto") + ' | ' + (CrLine $r))
+  # the mark must not fade while the situation lasts: the blocked cooling loop tracks its command down to 0, the
+  # interlock mark comes from the need (room above its cooling set value) and the manual heating, not from that command
+  SimSleep 180
+  CrCheck "T7e3 the same situation 3 min later: room still hot, cooling still shut, interlock still shows" ((CrI "$r.T_Band") -eq 2 -and (CrF "$r.CV") -le 0.5 -and (CrB "$r.Ilk_Act")) ('Ilk_Act ' + (CrB "$r.Ilk_Act") + ', CV_Auto ' + (CrF "$r.CV_Auto") + ' | ' + (CrLine $r))
   # release rule: manual heating 60 % ends in a room above its cooling set value: no demand,
   # the valve shuts at once (it may step closed, never open)
   CrSetF "$r.HV_Man" -1; SimSleep 1
@@ -507,7 +565,7 @@ function CrT11Rogue { $r = 'CR103'; $ix = $global:CrIdx[$r]
   $b = SimWait { CrB "$r.Alm_VAV" } 450 0; $dmp = CrF "$r.Damper"
   CrCheck "T11b box failed: airflow alarm after $b s, its damper reads above 95 % (Rogue_Damper)" ($b -ge 0 -and $dmp -gt 95) ("damper $dmp %" + $(if($dmp -lt 1){ ' (FB_RoomSim VAV_Fail reads 0 %: needed in the program, TESTS.md)' } else { '' }) + ' | ' + (CrLine $r))
   $c = SimWait { CrB "$r.Rogue" } 300 0
-  CrCheck "T11c rogue zone $c s after the alarm (120 s), named on the floor, left out of the most open damper" ((CrDelayOk $c 120) -and (CrI 'Floor.Rogue_Room') -eq $ix -and (CrI 'Floor.Damper_Max_Room') -ne $ix) (CrResetLine)
+  CrCheck "T11c rogue zone $c s after the alarm (120 s), $(CrRigTxt $r 'dRogue' 120), named on the floor, left out of the most open damper" ((CrDelayOk $c 120) -and (CrRigOk $r 'dRogue' 120) -and (CrI 'Floor.Rogue_Room') -eq $ix -and (CrI 'Floor.Damper_Max_Room') -ne $ix) (CrResetLine)
   CrSetB "${r}_Sim.VAV_Fail" $false
   $d = SimWait { -not (CrB "$r.Rogue") -and -not (CrB "$r.Alm_VAV") } 200 0
   CrCheck "T11d box repaired: no longer rogue after $d s, counted again" ($d -ge 0 -and (CrI 'Floor.Damper_Max_Room') -eq $ix) (CrResetLine)
@@ -534,7 +592,7 @@ function CrT14OvrTime { $r = 'CR103'
   $l = CrF "$r.Ovr_Left"
   CrCheck "T14a forced occupied with 120 s: forced, $l s left shown" ((CrI "$r.Mode") -eq 1 -and (CrB "$r.Forced") -and $l -gt 110 -and $l -le 120) (CrLine $r)
   [void](SimWait { (CrI "$r.Mode_Ovr") -eq 0 } 300 0); $a = CrSince $tA
-  CrCheck "T14b override ended by itself after $a s (120), back to unoccupied" ((CrDelayOk $a 120) -and (CrI "$r.Mode") -eq 3 -and -not (CrB "$r.Forced")) (CrLine $r)
+  CrCheck "T14b override ended by itself after $a s (120), $(CrRigTxt $r 'dOvr' 120), back to unoccupied" ((CrDelayOk $a 120) -and (CrRigOk $r 'dOvr' 120) -and (CrI "$r.Mode") -eq 3 -and -not (CrB "$r.Forced")) (CrLine $r)
   CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 2; SimSleep 300
   CrCheck 'T14c Ovr_Time 0: still forced standby after 300 s, no time left shown' ((CrI "$r.Mode") -eq 2 -and (CrB "$r.Forced") -and (CrI "$r.Mode_Ovr") -eq 2 -and (CrF "$r.Ovr_Left") -eq 0) (CrLine $r)
   CrDone }
@@ -549,7 +607,8 @@ function CrT15aCond { $r = 'CR103'
   CrCheck "T15a1 cooling (extra heat $g W) after $a s; dew point $dp degC = Magnus($tt degC, $rh %RH) $calc" ($a -ge 0 -and (CrNear $dp $calc 0.2) -and -not (CrB "$r.Cond_On")) (CrLine $r)
   $dp = CrF "$r.DewPoint"; CrSetF "$r.CW_Flow" ($dp + 1.5); $tA = CrNow
   [void](SimWait { CrB "$r.Cond_On" } 120 0); $b = CrSince $tA
-  CrCheck ("T15a2 chilled water {0:N1} degC (dew point + 1.5 K): guard on after $b s (60), cooling valve shut, alarm" -f ($dp + 1.5)) ((CrDelayOk $b 60) -and (CrF "$r.CV") -le 0.5 -and (CrB "$r.Alm_Cond")) (CrLine $r)
+  # CHANGED: the alarm is asserted together with the wanted cooling it holds back
+  CrCheck ("T15a2 chilled water {0:N1} degC (dew point + 1.5 K): guard on after $b s (60), $(CrRigTxt $r 'dCondOn' 60), cooling valve shut; cooling wanted (Cool_Want, T above SP_C) so the alarm is on" -f ($dp + 1.5)) ((CrDelayOk $b 60) -and (CrRigOk $r 'dCondOn' 60) -and (CrF "$r.CV") -le 0.5 -and (CrB "$r.Cool_Want") -and (CrB "$r.Cond_Act") -and (CrB "$r.Alm_Cond")) (CrLine $r)
   $dp = CrF "$r.DewPoint"; CrSetF "$r.CW_Flow" ($dp + 2.3)
   $c = SimWait { -not (CrB "$r.Cond_On") } 90 0
   CrCheck ("T15a3 chilled water at dew point + 2.3 K (inside the 0.5 K hysteresis): guard stays on 90 s") ($c -lt 0) (CrLine $r)
@@ -566,17 +625,37 @@ function CrT15bCond { $r = 'CR103'
   [void](SimWait { CrStepTrack "$r.CV"; -not (CrB "$r.Cond_On") } 120 0); $b = CrSince $tA
   CrStepReset
   [void](SimWait { CrStepTrack "$r.CV"; $false } 60 0)
-  CrCheck ("T15b2 chilled water at dew point + 3.5 K: guard off after $b s (60), cooling opens from {0:N1} % at the loop pace, largest step {1:N2} % (max 10), {2:N1} % after 60 s" -f $global:CrFirst, $global:CrStep, $global:CrPrev) ((CrDelayOk $b 60) -and $global:CrFirst -le 10 -and $global:CrStep -le 10 -and $global:CrPrev -gt 0.5) (CrLine $r)
+  CrCheck ("T15b2 chilled water at dew point + 3.5 K: guard off after $b s (60), cooling opens from {0:N1} % at the loop pace, largest step {1:N2} % (max 10), {2:N1} % after 60 s; $(CrRigTxt $r 'dCondOff' 60)" -f $global:CrFirst, $global:CrStep, $global:CrPrev) ((CrDelayOk $b 60) -and (CrRigOk $r 'dCondOff' 60) -and $global:CrFirst -le 10 -and $global:CrStep -le 10 -and $global:CrPrev -gt 0.5) (CrLine $r)
   # the guard follows the debounced fault, not the raw bad flag
   $fd = CrF "$r.T_FaultDelay"
   CrSetB "${r}_Sim.T_Broken" $true
   $c = SimWait { CrB "$r.Cond_On" } 20 0
-  CrCheck "T15b3 temperature bad: guard on $c s later (with the debounced fault: not before 0.95 x T_FaultDelay $fd s, within + 1 s), cooling shut, alarm" ($c -ge 0.95 * $fd -and $c -le $fd + 1.0 -and (CrB "$r.T_Fault") -and (CrF "$r.CV") -le 0.5 -and (CrB "$r.Alm_Cond")) (CrLine $r)
+  # CHANGED: guard on with the fault (safe side), but NO condensation alarm: the guard is on only
+  # because T is bad, which is the sensor fault's alarm
+  CrCheck "T15b3 temperature bad: guard on $c s later (with the debounced fault, $(CrRigTxt $r 'dTFault' $fd)), cooling shut, no condensation alarm on top of the sensor fault" ($c -ge $fd - 0.5 -and $c -le $fd + 1.0 -and (CrRigOk $r 'dTFault' $fd) -and (CrB "$r.T_Fault") -and (CrF "$r.CV") -le 0.5 -and -not (CrB "$r.Alm_Cond")) (CrLine $r)
   CrSetB "${r}_Sim.T_Broken" $false; CrSetF "${r}_Sim.Gain_W" 0; CrSetF "$r.HV_Man" 0; CrSetF "$r.CV_Man" 50; SimSleep 1
   $dp = CrF "$r.DewPoint"; CrSetF "$r.CW_Flow" ($dp + 1.0)
-  [void](SimWait { CrB "$r.Cond_On" } 120 0)
-  CrCheck 'T15b4 cooling forced to 50 % by hand (heating 0 by hand): the guard still shuts it, Cond_Act shows the held request' ((CrF "$r.CV") -le 0.5 -and (CrB "$r.Cond_Act")) (CrLine $r)
+  [void](SimWait { CrB "$r.Cond_Risk" } 120 0)
+  CrCheck 'T15b4 cooling forced to 50 % by hand (heating 0 by hand): the guard (real risk) still shuts it, Cond_Act shows the held request, condensation alarm on (a wanted cooling held back)' ((CrF "$r.CV") -le 0.5 -and (CrB "$r.Cond_Act") -and (CrB "$r.Alm_Cond")) (CrLine $r)
   $global:CrT15 = $false
+  CrDone }
+
+# a real condensation risk with no cooling wanted is an indication (Cond_On), not an alarm;
+# cooling forced by hand into it is a wanted cooling held back: the alarm
+function CrT15cCondNoReq { $r = 'CR103'
+  CrBegin 'T15c condensation risk without a cooling request: guard on as an indication, no alarm; manual cooling: alarm' 1
+  CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1; CrSetF "$r.HV_Man" -1; CrSetF "$r.CV_Man" -1; CrSetF "${r}_Sim.Gain_W" 0
+  $a = SimWait { (CrF "$r.T") -lt (CrF "$r.SP_C") - 1 -and (CrF "$r.CV") -le 0.5 -and -not (CrB "$r.Cond_On") } 900 30
+  $dp = CrF "$r.DewPoint"
+  CrCheck "T15c1 heating side (T below SP_C - 1, cooling shut), guard off, after $a s; dew point $dp degC" ($a -ge 0 -and -not (CrB "$r.Cool_Want")) (CrLine $r)
+  CrSetF "$r.CW_Flow" ($dp + 1.0)
+  $b = SimWait { CrB "$r.Cond_Risk" } 120 0
+  $global:CrX = 0; [void](SimWait { if((CrB "$r.Alm_Cond") -or (CrB "$r.Cool_Want")){ $global:CrX++ }; $false } 60 0)
+  CrCheck "T15c2 chilled water at dew point + 1 K: guard on after $b s ($(CrRigTxt $r 'dCondOn' 60)), no cooling wanted: NO condensation alarm for 60 s (readings with the alarm or a wanted cooling: $global:CrX)" ($b -ge 0 -and (CrRigOk $r 'dCondOn' 60) -and (CrB "$r.Cond_On") -and $global:CrX -eq 0 -and -not (CrB "$r.Alm_Cond") -and -not (CrB "$r.Cond_Act")) (CrLine $r)
+  CrSetF "$r.HV_Man" 0; CrSetF "$r.CV_Man" 50; SimSleep 2
+  CrCheck 'T15c3 cooling forced to 50 % by hand: held shut by the guard, Cond_Act and the condensation alarm on' ((CrF "$r.CV") -le 0.5 -and (CrB "$r.Cool_Want") -and (CrB "$r.Cond_Act") -and (CrB "$r.Alm_Cond")) (CrLine $r)
+  CrSetF "$r.CV_Man" -1; CrSetF "$r.HV_Man" -1; SimSleep 2
+  CrCheck 'T15c4 manual cooling off again (room on the heating side): alarm gone, guard still on as an indication' (-not (CrB "$r.Alm_Cond") -and (CrB "$r.Cond_On")) (CrLine $r)
   CrDone }
 
 function CrT16Offset { $r = 'CR103'
@@ -746,7 +825,7 @@ function CrT21cStatus { $r = 'CR103'
   CrSetB "$r.T_BadIn" $true; $tA = CrNow
   $tb = SimWait { CrB "$r.T_Bad" } 5 0
   $a = SimWait { CrB "$r.T_Fault" } 20 0; $a = [Math]::Round($a + $tb, 1)
-  CrCheck "T21c1 temperature status bad (value $tv degC, in range): T_Bad after $tb s, safe positions $a s after the status (T_FaultDelay $fd), HV at its fault position, CV shut" ($tb -ge 0 -and $tb -le 1.5 -and (CrDelayOk $a $fd) -and (CrNear (CrF "$r.HV") (CrF "$r.HV_FaultPos") 0.01) -and (CrF "$r.CV") -le 0.5) (CrLine $r)
+  CrCheck "T21c1 temperature status bad (value $tv degC, in range): T_Bad after $tb s, safe positions $a s after the status (T_FaultDelay $fd), HV at its fault position, CV shut; $(CrRigTxt $r 'dTFault' $fd)" ($tb -ge 0 -and $tb -le 1.5 -and (CrDelayOk $a $fd) -and (CrRigOk $r 'dTFault' $fd) -and (CrNear (CrF "$r.HV") (CrF "$r.HV_FaultPos") 0.01) -and (CrF "$r.CV") -le 0.5) (CrLine $r)
   $w = 10 - (CrSince $tA); if($w -gt 0){ SimSleep $w }
   $al = CrB "$r.Alm_Sensor"; $held = CrSince $tA
   CrSetB "$r.T_BadIn" $false
@@ -756,7 +835,7 @@ function CrT21cStatus { $r = 'CR103'
     $g = SimWait { -not (CrB "$r.Cond_On") } 90 0     # the guard the temperature fault turned on: off-delay first
     CrSetB "$r.RH_BadIn" $true
     $c = SimWait { CrB "$r.RH_Fault" } 20 0
-    CrCheck "T21c3 guard off ($g s after the temperature fault), then RH status bad: RH_Fault after $c s (T_FaultDelay $fd), condensation guard on with it (safe side), RH demand at the fallback, no valve safe positions (T good)" ($g -ge 0 -and (CrDelayOk $c $fd) -and (CrB "$r.RH_Bad") -and (CrB "$r.Cond_On") -and -not (CrB "$r.T_Fault") -and (CrNear (CrF "$r.Dem_RH") (CrF "$r.Q_Min") 0.5)) (CrLine $r)
+    CrCheck "T21c3 guard off ($g s after the temperature fault), then RH status bad: RH_Fault after $c s (T_FaultDelay $fd), condensation guard on with it (safe side), RH demand at the fallback, no valve safe positions (T good); $(CrRigTxt $r 'dRHFault' $fd); no condensation alarm" ($g -ge 0 -and (CrDelayOk $c $fd) -and (CrRigOk $r 'dRHFault' $fd) -and -not (CrB "$r.Alm_Cond") -and (CrB "$r.RH_Bad") -and (CrB "$r.Cond_On") -and -not (CrB "$r.T_Fault") -and (CrNear (CrF "$r.Dem_RH") (CrF "$r.Q_Min") 0.5)) (CrLine $r)
     CrCheck "T21c3b no dew point while RH is faulted: DewPoint_Valid $(CrB "$r.DewPoint_Valid"), DewPoint $(CrF "$r.DewPoint") (the page shows 'dew point: no value')" (-not (CrB "$r.DewPoint_Valid")) (CrLine $r)
     SimSleep 4
     CrSetB "$r.RH_BadIn" $false; $tB = CrNow
@@ -876,6 +955,68 @@ function CrT22cRestart {
   $left1 = CrF 'CR104.Ovr_Left'
   CrCheck "T22c3 override time retentive: CR104 standby override left $left0 s before STOP, $left1 s after RUN (continues, not a new 14400)" ((CrI 'CR104.Mode') -eq 2 -and (CrB 'CR104.Forced') -and $left1 -le $left0 + 0.5 -and $left1 -lt 14390) (CrLine 'CR104')
   CrHome 1
+  CrDone }
+
+# no made-up start values after a restart. STOP -> RUN (as a load or a power cycle does), then
+# every room's valves read for the first minute: no fault position (unless that room's temperature really has no
+# good value), no proportional step from an empty memory (a valve only opens at its loop's integral pace).
+# CrT26Restart -Watch: no STOP / RUN, watch from now (right after a tia.sh load).
+function CrT26Restart([switch]$Watch){
+  if($Watch){ 'TEST T26 the first minute after the load (watch only: no stage, nothing written)'; try { $sim.UpdateTagList() } catch { } }
+  else { CrBegin 'T26 the first minute after a restart: no fault position, no step from an empty memory' 1 }
+  if(-not $Watch){
+    foreach($x in (CrSimRooms | Select-Object -First 3)){ CrSetF "$x.Ovr_Time" 0; CrSetI "$x.Mode_Ovr" 1 }
+    [void](SimWait { (CrF 'CR103.HV') -gt 5 } 600 10)
+    $pre = ((CrSimRooms | Select-Object -First 3) | ForEach-Object { '{0} HV {1:N1}' -f $_, (CrF "$_.HV") }) -join ', '
+    "before STOP: $pre"
+    CrScale 1
+    try { $sim.Stop() } catch { 'stop: ' + $_.Exception.Message }
+    $w = 0; while($w -lt 600 -and "$($sim.OperatingState)" -ne 'Stop'){ Start-Sleep -Milliseconds 50; $w++ }
+    try { $sim.Run() } catch { 'run: ' + $_.Exception.Message }
+    $w = 0; while($w -lt 600 -and "$($sim.OperatingState)" -ne 'Run'){ Start-Sleep -Milliseconds 20; $w++ } }
+  # the rig ("<room>_W") recorded the first minute in the CPU, from the first cycle after the start (its memory
+  # starts empty with the room's): read it once that minute is over
+  [void](SimWait { -not (@($global:CrRooms | Where-Object { -not (CrB "${_}_W.St_Done") })).Count } 300 0)
+  if(-not $Watch){ CrScale 20 }
+  $lines = @(); $ok = $true
+  foreach($x in $global:CrRooms){ $w = "${x}_W"
+    $hv0 = CrF "$w.St_HV0"; $cv0 = CrF "$w.St_CV0"; $up = CrF "$w.St_Rise"; $fnb = CrI "$w.St_FltNoBad"; $fl = CrI "$w.St_Flt"
+    $lines += ('{0} first cycle HV {1:N1} CV {2:N1}, largest rise in one cycle {3:N2} %, cycles in fault {4} (with a good status {5})' -f $x, $hv0, $cv0, $up, $fl, $fnb)
+    if(-not (CrB "$w.St_Done") -or $hv0 -gt 0.5 -or $cv0 -gt 0.5 -or $up -gt 2 -or $fnb -gt 0){ $ok = $false } }
+  CrCheck ("T26a first 60 s after {0}, recorded in the CPU: every room's valves start shut (a start value, no memory: 0), no rise above 2 % in one cycle (no proportional step), a fault position only while that room's T status is bad" -f $(if($Watch){ 'the load' } else { 'STOP -> RUN at scale 1' })) $ok ($lines -join ' | ')
+  if(-not $Watch){ CrDone } }
+
+# a dead link reads bad, never as a plausible number. The model rooms' damper, airflow and duct
+# pressure have no status of their own (the same CPU: no link that can die), so the test writes their status
+# inputs, as a driver or a stale check would
+function CrT27Link { $r = 'CR103'; $ix = $global:CrIdx[$r]
+  CrBegin 'T27 linked inputs with a bad status: damper, airflow, duct pressure, AHU run state' 1
+  $free = @(CrFreeBad $r)
+  foreach($q in 'Damper','Flow','P_Duct','AHU'){ if($free -notcontains $q){ (CrCheck "T27 $q" $false "$r.${q}_BadIn is bound: not free for the test"); CrDone; return } }
+  CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1
+  $a = CrRel 30
+  $v0 = CrI 'Floor.Damper_Valid'; $f0 = CrF 'Floor.Flow_Total'; $fl = CrF "$r.Flow"
+  CrSetB "$r.Damper_BadIn" $true; SimSleep 1
+  CrCheck "T27a damper status bad: Damper_Bad and Link_Bad at once, rogue (left out of the reset: counted $v0 -> $(CrI 'Floor.Damper_Valid')), not the most open damper" ($a -ge 0 -and (CrB "$r.Damper_Bad") -and (CrB "$r.Link_Bad") -and (CrB "$r.Rogue") -and (CrI 'Floor.Damper_Valid') -eq $v0 - 1 -and (CrI 'Floor.Damper_Max_Room') -ne $ix) (CrResetLine)
+  $b = SimWait { CrB "$r.Alm_Sensor" } 60 0
+  CrCheck "T27b sensor alarm $b s later (Sens_AlmDelay 30), $(CrRigTxt $r 'dSensAlm' 30)" ((CrDelayOk $b 29) -and (CrRigOk $r 'dSensAlm' 30)) (CrLine $r)
+  CrSetB "$r.Damper_BadIn" $false; SimSleep 2
+  CrCheck 'T27c damper status good: counted again, alarm gone' (-not (CrB "$r.Link_Bad") -and -not (CrB "$r.Rogue") -and (CrI 'Floor.Damper_Valid') -eq $v0 -and -not (CrB "$r.Alm_Sensor")) (CrResetLine)
+  CrSetB "$r.Flow_BadIn" $true; SimSleep 1
+  CrScale 0.1; $f1 = CrF 'Floor.Flow_Total'; $oth = 0.0; foreach($x in $global:CrRooms){ if($x -ne $r){ $oth += CrF "$x.Flow" } }; $fl = CrF "$r.Flow"; CrScale 20
+  CrCheck ("T27d airflow status bad: Flow_Bad, rogue, left out of the floor's total airflow ({0:N1} = the other rooms' {1:N1}, without this room's {2:N1})" -f $f1, $oth, $fl) ((CrB "$r.Flow_Bad") -and (CrB "$r.Rogue") -and [Math]::Abs($f1 - $oth) -lt 0.5) (CrLine $r)
+  CrSetB "$r.Flow_BadIn" $false
+  # duct pressure bad: the airflow alarm is not judged (inhibit holds) even with the box failed
+  CrSetB "$r.P_Duct_BadIn" $true; CrSetB "${r}_Sim.VAV_Fail" $true
+  $c = SimWait { CrB "$r.Alm_VAV" } 400 0
+  CrCheck "T27e duct pressure status bad, VAV box failed: no airflow alarm for 400 s (no pressure to judge by), P_Duct_Bad, sensor alarm" ($c -lt 0 -and (CrB "$r.P_Duct_Bad") -and (CrB "$r.Alm_Sensor")) (CrLine $r)
+  CrSetB "$r.P_Duct_BadIn" $false
+  $d = SimWait { CrB "$r.Alm_VAV" } 400 0
+  CrCheck "T27f duct pressure status good: airflow alarm $d s later, $(CrRigTxt $r 'dVAV' 300)" ((CrDelayOk $d 300) -and (CrRigOk $r 'dVAV' 300)) (CrLine $r)
+  CrSetB "$r.AHU_BadIn" $true; SimSleep 2
+  $e = SimWait { -not (CrB "$r.Alm_VAV") } 10 0
+  CrCheck "T27g AHU run state bad: treated as stopped, airflow alarm gone after $e s, AHU_Bad" ($e -ge 0 -and (CrB "$r.AHU_Bad")) (CrLine $r)
+  CrSetB "$r.AHU_BadIn" $false; CrSetB "${r}_Sim.VAV_Fail" $false
   CrDone }
 
 # guards an operator can trip

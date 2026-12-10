@@ -1,0 +1,111 @@
+// Demo plant T01 (brief section 3): one tank 0.5 m2, 2.0 m; feed pump P01 (4.0 l/s), outlet XV01 (on / off,
+// its stem in RigValve "XV01_Rig") in series with the control valve FCV01 (its stem follows FCV01.Out at 10 %/s,
+// FcvPos is FCV01's position feedback; FCV01 is a LibValvePos fed by LIC01.Out).
+//   dh/dt = (Qin - Qout) / 1000 / A          [m/s, l/s]
+//   Qin  = 4.0 x RunFb x SupplyOk
+//   Qout = 8.0 x FCV / 100 x XV / 100 x sqrt(h / 2.0)
+//   LT01 = 4 + 8 x h mA (0..2.0 m = 4..20 mA), LSHH01 at 95 % (h >= 1.9 m)
+// At 50 % FCV01 sits near 71 %; process gain 0.57 %/s per 100 % FCV.
+// Hooks: SupplyOk (supply lost), LshhTrip (switch trips), WireBreak (LT01 3.0 mA), SetLevel (test start state).
+// Watches for the tests: highest level, largest FCV command step, time from wire break to safe output.
+FUNCTION_BLOCK "PlantTank"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  RunFb : Bool;                // P01 running (from P01_Rig)
+  XvPos : Real;                // XV01 stem, % (from XV01_Rig)
+  FcvCmd : Real;               // FCV01 position reference, % (FCV01.Out = LIC01.Out in Auto)
+  SupplyOk : Bool := TRUE;     // hook / plant state: feed supply available (P01 permissive)
+  LshhTrip : Bool := FALSE;    // hook: LSHH01 trips whatever the level
+  WireBreak : Bool := FALSE;   // hook: LT01 reads 3.0 mA
+  SetLevel : Real := -1.0;     // test: >= 0 puts the level there (%), once
+  ClrWatch : Bool := FALSE;    // test: pulse, clears LvlMax, StepMax, dSafe
+  Area : Real := 0.5;          // m2
+  Height : Real := 2.0;        // m
+  QinMax : Real := 4.0;        // l/s
+  QoutMax : Real := 8.0;       // l/s, both valves open, full tank
+  FcvRate : Real := 10.0;      // %/s
+  SafeOut : Real := 0.0;       // %, LIC01's SafeOut (for dSafe)
+END_VAR
+VAR_OUTPUT
+  Level : Real;                // m
+  LevelPct : Real;             // %
+  LT01mA : Real;
+  LSHH01Ok : Bool;             // 1 = healthy (level below 95 %)
+  Qin : Real;                  // l/s
+  Qout : Real;                 // l/s
+  FcvPos : Real;               // %
+  Clock : Real;
+  LvlMax : Real;               // %, highest level since ClrWatch
+  StepMax : Real;              // %, largest FcvCmd change in one cycle since ClrWatch
+  dSafe : Real := -1.0;        // s from WireBreak rising to FcvCmd at SafeOut
+END_VAR
+VAR
+  mem : LReal;
+  clk : LReal;
+  hLvl : LReal := 1.0;         // level, m
+  fcv : LReal;
+  cmdOld : Real;
+  wbOld : Bool;
+  tWb : LReal;
+  wbWait : Bool;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  qi : LReal;
+  qo : LReal;
+  stp : LReal;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  #clk := #clk + #dtS;
+  #Clock := LREAL_TO_REAL(#clk);
+  IF #SetLevel >= 0.0 THEN
+    #hLvl := LIMIT(MN := 0.0, IN := #SetLevel, MX := 100.0) / 100.0 * #Height;
+    #SetLevel := -1.0;
+  END_IF;
+
+  // FCV01 follows its command at FcvRate
+  #stp := REAL_TO_LREAL(#FcvRate) * #dtS;
+  IF #FcvCmd > #fcv + #stp THEN
+    #fcv := #fcv + #stp;
+  ELSIF #FcvCmd < #fcv - #stp THEN
+    #fcv := #fcv - #stp;
+  ELSE
+    #fcv := #FcvCmd;
+  END_IF;
+  #fcv := LIMIT(MN := 0.0, IN := #fcv, MX := 100.0);
+
+  // flows and level
+  IF #RunFb AND #SupplyOk THEN #qi := #QinMax; ELSE #qi := 0.0; END_IF;
+  #qo := #QoutMax * #fcv / 100.0 * LIMIT(MN := 0.0, IN := #XvPos, MX := 100.0) / 100.0 * SQRT(#hLvl / #Height);
+  #hLvl := #hLvl + (#qi - #qo) / 1000.0 / #Area * #dtS;
+  #hLvl := LIMIT(MN := 0.0, IN := #hLvl, MX := REAL_TO_LREAL(#Height));   // full: the overflow takes the rest
+
+  #Level := LREAL_TO_REAL(#hLvl);
+  #LevelPct := LREAL_TO_REAL(#hLvl / #Height * 100.0);
+  #Qin := LREAL_TO_REAL(#qi);
+  #Qout := LREAL_TO_REAL(#qo);
+  #FcvPos := LREAL_TO_REAL(#fcv);
+  IF #WireBreak THEN
+    #LT01mA := 3.0;
+  ELSE
+    #LT01mA := 4.0 + 16.0 * #Level / #Height;
+  END_IF;
+  #LSHH01Ok := #LevelPct < 95.0 AND NOT #LshhTrip;
+
+  // watches
+  IF #ClrWatch THEN
+    #LvlMax := #LevelPct;  #StepMax := 0.0;  #dSafe := -1.0;  #ClrWatch := FALSE;
+  END_IF;
+  IF #LevelPct > #LvlMax THEN #LvlMax := #LevelPct; END_IF;
+  IF ABS(#FcvCmd - #cmdOld) > #StepMax THEN #StepMax := ABS(#FcvCmd - #cmdOld); END_IF;
+  #cmdOld := #FcvCmd;
+  IF #WireBreak AND NOT #wbOld THEN #tWb := #clk; #wbWait := TRUE; #dSafe := -1.0; END_IF;
+  #wbOld := #WireBreak;
+  IF #wbWait AND ABS(#FcvCmd - #SafeOut) < 0.05 THEN
+    #dSafe := LREAL_TO_REAL(#clk - #tWb);
+    #wbWait := FALSE;
+  END_IF;
+END_FUNCTION_BLOCK

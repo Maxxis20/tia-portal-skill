@@ -1,0 +1,58 @@
+{
+    "test":  "S1",
+    "stimulus":  "MOTOR Sim: Man start",
+    "started":  "2026-12-10T19:40:30",
+    "samples":  [
+                    {
+                        "t":  14,
+                        "label":  "S1a simulated feedback after 1.1 s (1 s +-0.1, + 1 cycle and one read: 0.9 .. 1.3, scale 1), Out held 0, Status bit 5, no fault",
+                        "TstMotor.Out":  false,
+                        "TstMotor.Running":  true,
+                        "TstMotor.Fault":  false,
+                        "TstMotor.FaultCode":  0,
+                        "TstMotor.Tripped":  false,
+                        "TstMotor.FirstOut":  0,
+                        "TstMotor.StartInh":  false,
+                        "TstMotor.StartWait":  0,
+                        "TstMotor.Mode":  1,
+                        "TstMotor.RunHrs":  0.121,
+                        "TstMotor.Starts":  42,
+                        "TstMotor.RunHrsSvc":  0.029,
+                        "TstMotor.StartsSvc":  36,
+                        "TstMotor.MaintDue":  false,
+                        "TstMotorRig.Clock":  2178.049
+                    },
+                    {
+                        "t":  14.91,
+                        "label":  "S1b counters frozen",
+                        "TstMotor.Out":  false,
+                        "TstMotor.Running":  true,
+                        "TstMotor.Fault":  false,
+                        "TstMotor.FaultCode":  0,
+                        "TstMotor.Tripped":  false,
+                        "TstMotor.FirstOut":  0,
+                        "TstMotor.StartInh":  false,
+                        "TstMotor.StartWait":  0,
+                        "TstMotor.Mode":  1,
+                        "TstMotor.RunHrs":  0.121,
+                        "TstMotor.Starts":  42,
+                        "TstMotor.RunHrsSvc":  0.029,
+                        "TstMotor.StartsSvc":  36,
+                        "TstMotor.MaintDue":  false,
+                        "TstMotorRig.Clock":  2179.087
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  14.83,
+                       "check":  "S1a simulated feedback after 1.1 s (1 s +-0.1, + 1 cycle and one read: 0.9 .. 1.3, scale 1), Out held 0, Status bit 5, no fault",
+                       "pass":  true
+                   },
+                   {
+                       "t":  15.8,
+                       "check":  "S1b counters frozen",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

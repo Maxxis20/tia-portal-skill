@@ -1,0 +1,54 @@
+{
+    "test":  "T1",
+    "stimulus":  "tracking 30 % in Auto, released",
+    "started":  "2026-12-10T19:43:34",
+    "samples":  [
+                    {
+                        "t":  67.13,
+                        "label":  "T1a tracking: Out 30 = 30, Mode 2 (2, the operator\u0027s), Status bit 8",
+                        "TstPid.Pv":  55,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  30,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  5,
+                        "TstPid.Integ":  40.153,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  50,
+                        "TstPidRig.dLeave":  -1
+                    },
+                    {
+                        "t":  73.27,
+                        "label":  "T1b released: back in Auto from 30 % without a jump (largest step 0.009 %), bit 8 gone",
+                        "TstPid.Pv":  55,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  30.356,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  5,
+                        "TstPid.Integ":  20.373,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  0.009,
+                        "TstPidRig.dLeave":  -1
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  67.89,
+                       "check":  "T1a tracking: Out 30 = 30, Mode 2 (2, the operator\u0027s), Status bit 8",
+                       "pass":  true
+                   },
+                   {
+                       "t":  73.88,
+                       "check":  "T1b released: back in Auto from 30 % without a jump (largest step 0.009 %), bit 8 gone",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

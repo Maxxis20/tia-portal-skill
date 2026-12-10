@@ -1,0 +1,144 @@
+// Test rig: stopwatches on the room's delays, measured in the CPU from each condition's OWN edge to its effect.
+// One instance per room ("CR101_W" ...), called by FB_Floor right after the room with the room's values of the
+// same cycle and the same TS. The conditions are computed here again from the room's inputs and set values, not
+// taken from the room's timers, so a delay of zero (or one that starts early) shows as a short time.
+// Each d<x>: s from the last edge of the condition to the effect's next rising edge, -1 until the effect came
+// (reset at every new condition edge). Room timers count the TS of the edge cycle too, so an on-delay D reads
+// D - one cycle .. D + one cycle: TS_Max is the longest cycle since Reset (the test's tolerance).
+// It also records the first minute after a start (load, STOP -> RUN, power on: its memory starts empty then):
+// the valves at the first cycle, their largest rise in one cycle, cycles in the fault position without a bad status.
+
+FUNCTION_BLOCK "FB_RoomWatch"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  TS : Real;
+  T : Real;  T_Bad : Bool;  T_Fault : Bool;
+  RH_Bad : Bool;  RH_Fault : Bool;
+  Sens_Bad : Bool;  Link_Bad : Bool;  Alm_Sensor : Bool;
+  CO2 : Real;  CO2_Bad : Bool;  CO2_Alm : Real;  Alm_CO2 : Bool;
+  Mode : Int;  SP_H : Real;  SP_C : Real;  T_AlmDev : Real;  T_AlmModeHold : Real;  Alm_Temp : Bool;
+  AHU_Run : Bool;  AHU_Bad : Bool;  VAV_AhuHold : Real;  P_Duct : Real;  P_Duct_Bad : Bool;  VAV_PMin : Real;
+  Flow : Real;  Flow_Bad : Bool;  VAV_SP : Real;  Alm_VAV : Bool;
+  Damper : Real;  Damper_Bad : Bool;  Rogue_Damper : Real;  Rogue : Bool;
+  DewPoint : Real;  DewPoint_Valid : Bool;  CW_Flow : Real;  Dew_Margin : Real;  Cond_Risk : Bool;
+  PIR : Bool;  Occ : Bool;
+  Mode_Ovr : Int;  Forced : Bool;
+  HV : Real;  CV : Real;  T_BadIn : Bool;
+END_VAR
+VAR_OUTPUT
+  Clock : Real;                // s of CPU time since the first call
+  TS_Max : Real;               // longest cycle since Reset
+  dTFault : Real := -1.0;      // T_Bad rising -> T_Fault (T_FaultDelay)
+  dRHFault : Real := -1.0;     // RH_Bad rising -> RH_Fault (T_FaultDelay)
+  dSensAlm : Real := -1.0;     // any sensor or linked input bad -> Alm_Sensor (Sens_AlmDelay)
+  dCO2Alm : Real := -1.0;      // CO2 above CO2_Alm (good value) -> Alm_CO2 (CO2_AlmDelay)
+  dTempAlm : Real := -1.0;     // T off its set values in use, after the mode hold -> Alm_Temp (T_AlmDelay)
+  dTempMode : Real := -1.0;    // the mode change -> Alm_Temp (T_AlmModeHold + T_AlmDelay when T is off all along)
+  dVAV : Real := -1.0;         // airflow off its set value while judged -> Alm_VAV (VAV_AlmDelay)
+  dRogue : Real := -1.0;       // damper above Rogue_Damper with the airflow alarm -> Rogue (Rogue_Time)
+  dCondOn : Real := -1.0;      // dew point within Dew_Margin of CW_Flow -> real risk on (Cond_Delay)
+  dCondOff : Real := -1.0;     // dew point 0.5 K further away -> real risk off (Cond_Delay)
+  dPIR : Real := -1.0;         // PIR falling -> Occ falling (PIR_Delay)
+  dOvr : Real := -1.0;         // a new override -> it ends by itself (Ovr_Time)
+  St_HV0 : Real := -1.0;       // first minute after the start: HV and CV of the first cycle, %
+  St_CV0 : Real := -1.0;
+  St_Rise : Real;              // largest rise of HV or CV in one cycle (not into the fault position), %
+  St_FltNoBad : Int;           // cycles with T_Fault while the temperature's status was good (value range only)
+  St_Flt : Int;                // cycles with T_Fault
+  St_Done : Bool;              // the minute is over
+END_VAR
+VAR
+  Reset : Bool;                // test: TS_Max := 0, every d := -1
+  clk : LReal;
+  init : Bool;
+  cOld : Array[1..12] of Bool;    // conditions of the last cycle
+  eOld : Array[1..12] of Bool;    // effects of the last cycle
+  tAt : Array[1..12] of LReal;   // clock at the last condition edge
+  armed : Array[1..12] of Bool;
+  dv : Array[1..12] of Real;
+  modeOld : Int;
+  modeAt : LReal := -1.0E6;
+  ahuAt : LReal;
+  ahuOld : Bool;
+  ovrOld : Int;
+  hvOld : Real;
+  cvOld : Real;
+END_VAR
+VAR_TEMP
+  cn : Array[1..12] of Bool;
+  ef : Array[1..12] of Bool;
+  k : Int;
+  dev : Bool;
+END_VAR
+BEGIN
+  #clk := #clk + #TS;
+  #Clock := LREAL_TO_REAL(#clk);
+  IF #Reset THEN
+    #TS_Max := 0.0;
+    FOR #k := 1 TO 12 DO #dv[#k] := -1.0; #armed[#k] := FALSE; END_FOR;
+    #Reset := FALSE;
+  END_IF;
+  IF #TS > #TS_Max THEN #TS_Max := #TS; END_IF;
+  IF #Mode <> #modeOld THEN #modeAt := #clk; #modeOld := #Mode; END_IF;
+  IF #AHU_Run AND NOT #ahuOld THEN #ahuAt := #clk; END_IF;
+  #ahuOld := #AHU_Run;
+
+  // conditions, computed from the room's inputs and set values
+  #cn[1] := #T_Bad;
+  #cn[2] := #RH_Bad;
+  #cn[3] := #Sens_Bad OR #Link_Bad;
+  #cn[4] := NOT #CO2_Bad AND #CO2 > #CO2_Alm;
+  #dev := #Mode <> 3 AND NOT #T_Bad AND (#T < #SP_H - #T_AlmDev OR #T > #SP_C + #T_AlmDev);
+  #cn[5] := #dev AND #clk - #modeAt >= #T_AlmModeHold;
+  #cn[6] := FALSE;                                   // edge = the mode change (below)
+  #cn[7] := #AHU_Run AND NOT #AHU_Bad AND #clk - #ahuAt >= #VAV_AhuHold AND NOT #P_Duct_Bad AND #P_Duct >= #VAV_PMin
+            AND NOT #Flow_Bad AND ABS(#Flow - #VAV_SP) > MAX(IN1 := 0.2 * #VAV_SP, IN2 := 10.0);
+  #cn[8] := NOT #Damper_Bad AND #Damper > #Rogue_Damper AND #Alm_VAV;
+  #cn[9] := #DewPoint_Valid AND #DewPoint >= #CW_Flow - #Dew_Margin;
+  #cn[10] := #DewPoint_Valid AND #DewPoint < #CW_Flow - #Dew_Margin - 0.5;
+  #cn[11] := NOT #PIR;
+  #cn[12] := #Mode_Ovr <> 0 AND #Mode_Ovr <> #ovrOld;   // a new override (one cycle)
+  // effects (rising)
+  #ef[1] := #T_Fault;
+  #ef[2] := #RH_Fault;
+  #ef[3] := #Alm_Sensor;
+  #ef[4] := #Alm_CO2;
+  #ef[5] := #Alm_Temp;
+  #ef[6] := #Alm_Temp;
+  #ef[7] := #Alm_VAV;
+  #ef[8] := #Rogue;
+  #ef[9] := #Cond_Risk;
+  #ef[10] := NOT #Cond_Risk;
+  #ef[11] := NOT #Occ;
+  #ef[12] := #Mode_Ovr = 0 AND #ovrOld <> 0 AND NOT #Forced;
+  // the first minute after the start
+  IF NOT #St_Done THEN
+    IF NOT #init THEN
+      #St_HV0 := #HV; #St_CV0 := #CV;
+    ELSIF NOT #T_Fault THEN                          // the fault position is judged by St_FltNoBad
+      #St_Rise := MAX(IN1 := #St_Rise, IN2 := #HV - #hvOld, IN3 := #CV - #cvOld);
+    END_IF;
+    IF #T_Fault THEN
+      #St_Flt := #St_Flt + 1;
+      IF NOT #T_BadIn THEN #St_FltNoBad := #St_FltNoBad + 1; END_IF;
+    END_IF;
+    #St_Done := #clk >= 60.0;
+  END_IF;
+  #hvOld := #HV; #cvOld := #CV;
+  IF #init THEN
+    FOR #k := 1 TO 12 DO
+      IF #cn[#k] AND NOT #cOld[#k] THEN #tAt[#k] := #clk; #armed[#k] := TRUE; #dv[#k] := -1.0; END_IF;
+      IF #k = 6 AND #modeAt = #clk THEN #tAt[6] := #clk; #armed[6] := TRUE; #dv[6] := -1.0; END_IF;
+      IF #ef[#k] AND NOT #eOld[#k] AND #armed[#k] THEN
+        #dv[#k] := LREAL_TO_REAL(#clk - #tAt[#k]);
+        #armed[#k] := FALSE;
+      END_IF;
+    END_FOR;
+  END_IF;
+  FOR #k := 1 TO 12 DO #cOld[#k] := #cn[#k]; #eOld[#k] := #ef[#k]; END_FOR;
+  #ovrOld := #Mode_Ovr;
+  #init := TRUE;
+  #dTFault := #dv[1];  #dRHFault := #dv[2];  #dSensAlm := #dv[3];  #dCO2Alm := #dv[4];  #dTempAlm := #dv[5];
+  #dTempMode := #dv[6];  #dVAV := #dv[7];  #dRogue := #dv[8];  #dCondOn := #dv[9];  #dCondOff := #dv[10];
+  #dPIR := #dv[11];  #dOvr := #dv[12];
+END_FUNCTION_BLOCK

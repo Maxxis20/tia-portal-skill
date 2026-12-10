@@ -37,6 +37,15 @@ SRC = os.path.join(HERE, 'src')
 
 ROOM_INPUTS = ['T', 'RH', 'CO2', 'PIR', 'Flow', 'Damper', 'T_Sup', 'P_Duct', 'Sched', 'HV_Fault', 'CV_Fault']
 SIM_OUT = {'T', 'RH', 'CO2', 'PIR', 'Flow', 'Damper'}       # what the room model provides
+# inputs that carry a status (<sig>_BadIn): bound when the source has one, else free for the tests to write
+STATUS_IN = ['T', 'RH', 'CO2', 'Flow', 'Damper', 'T_Sup', 'P_Duct']
+AHU_STATUS = {'TE00', 'TE1', 'TE2', 'TE7'}                  # AHU01 values with a sensor status (BAD_<name>)
+# the room values the stopwatch rig FB_RoomWatch reads (lib/49_FB_RoomWatch.scl), same names in both blocks
+WATCH_IN = ['T', 'T_Bad', 'T_Fault', 'RH_Bad', 'RH_Fault', 'Sens_Bad', 'Link_Bad', 'Alm_Sensor', 'CO2', 'CO2_Bad',
+            'CO2_Alm', 'Alm_CO2', 'Mode', 'SP_H', 'SP_C', 'T_AlmDev', 'T_AlmModeHold', 'Alm_Temp', 'AHU_Run',
+            'AHU_Bad', 'VAV_AhuHold', 'P_Duct', 'P_Duct_Bad', 'VAV_PMin', 'Flow', 'Flow_Bad', 'VAV_SP', 'Alm_VAV',
+            'Damper', 'Damper_Bad', 'Rogue_Damper', 'Rogue', 'DewPoint', 'DewPoint_Valid', 'CW_Flow', 'Dew_Margin',
+            'Cond_Risk', 'PIR', 'Occ', 'Mode_Ovr', 'Forced', 'HV', 'CV', 'T_BadIn']
 
 
 def f(x):
@@ -54,7 +63,8 @@ def binding(room, sig, b, sensors):
     if b == 'floor':
         return '"Sched".InUse', None
     if b.startswith('ahu:'):
-        return '"AHU".%s' % b[4:], None
+        v = b[4:]
+        return '"AHU".%s' % v, ('"AHU".BAD_%s' % v if v in AHU_STATUS else None)
     if b.startswith('sensor:'):
         name = b[7:]
         if name not in sensors:
@@ -83,6 +93,8 @@ def gen(cfg, only=None):
               '  Q_Stby := %s;' % f(r['q_stby']), '  Q_Unocc := %s;' % f(r['q_unocc']), 'END_DATA_BLOCK', '']
         L += ['DATA_BLOCK "%s_Sim"' % n, "{ S7_Optimized_Access := 'TRUE' }", '"FB_RoomSim"', 'BEGIN',
               '  Area := %s;' % f(r['area']), 'END_DATA_BLOCK', '']
+        L += ['DATA_BLOCK "%s_W"' % n, "{ S7_Optimized_Access := 'TRUE' }", '"FB_RoomWatch"', 'BEGIN',
+              'END_DATA_BLOCK', '']
         for sig in ROOM_INPUTS:
             b = r.get('bindings', {}).get(sig, dfl['bindings'].get(sig, 'none'))
             if b.startswith('sensor:'):
@@ -173,7 +185,7 @@ def gen(cfg, only=None):
             if expr is None:
                 continue
             args.append('%s := %s' % (sig, expr))
-            if st and sig in ('T', 'RH', 'CO2'):          # every bound value brings its status
+            if st and sig in STATUS_IN:                   # every bound value brings its status
                 args.append('%s_BadIn := %s' % (sig, st))
         args.append('AHU_Run := "Seq_Floor_DB".RoomsRel')
         args.append('TS := #TS')
@@ -188,7 +200,8 @@ def gen(cfg, only=None):
         L += ['', '  // ---- %s %s ----' % (n, r['label']),
               '  "%s_Sim"(OT := #OT, RH_Base := #RH_Base, CO2_Out := #CO2_Out, T_Sup := "AHU".TE2, P_Duct := %s,' % (n, pexpr),
               '           VAV_SP := "%s".VAV_SP, HV := "%s".HV, CV := "%s".CV, Q_Max := "%s".Q_Max%s, TS := #TS);' % (n, n, n, n, tair),
-              '  "%s"(%s);' % (n, (',\n' + ' ' * (5 + len(n))).join(args))]
+              '  "%s"(%s);' % (n, (',\n' + ' ' * (5 + len(n))).join(args)),
+              '  "%s_W"(TS := #TS, %s);' % (n, ', '.join('%s := "%s".%s' % (k, n, k) for k in WATCH_IN))]
     # aggregates
     L += ['', '  // ---- floor aggregates (a room with a bad sensor is left out of that quantity) ----',
           '  #cntT := 0; #cntC := 0; #cntH := 0; #sT := 0.0; #sC := 0.0; #sH := 0.0;',
@@ -202,7 +215,7 @@ def gen(cfg, only=None):
               '  IF NOT "%s".RH_Bad THEN #cntH := #cntH + 1; #sH := #sH + "%s".RH; #RH_Min := MIN(IN1 := #RH_Min, IN2 := "%s".RH); #RH_Max := MAX(IN1 := #RH_Max, IN2 := "%s".RH); END_IF;' % (n, n, n, n),
               '  #Occupied := #Occupied + BOOL_TO_INT("%s".Mode = 1); #In_Alarm := #In_Alarm + BOOL_TO_INT("%s".Any_Alarm); #Forced := #Forced + BOOL_TO_INT("%s".Forced);' % (n, n, n),
               '  IF "%s".Rogue THEN #Rogue := #Rogue + 1; IF #Rogue_Room = 0 THEN #Rogue_Room := %d; END_IF; END_IF;' % (n, i + 1),
-              '  #Flow_Total := #Flow_Total + "%s".Flow; #Flow_SP_Total := #Flow_SP_Total + "%s".VAV_SP;' % (n, n),
+              '  IF NOT "%s".Flow_Bad THEN #Flow_Total := #Flow_Total + "%s".Flow; END_IF; #Flow_SP_Total := #Flow_SP_Total + "%s".VAV_SP;' % (n, n, n),
               '  IF NOT "%s".Rogue THEN #Damper_Valid := #Damper_Valid + 1; IF "%s".Damper > #Damper_Max THEN #Damper_Max := "%s".Damper; #Damper_Max_Room := %d; END_IF; END_IF;' % (n, n, n, i + 1),
               '  #qOpen := #qOpen + "%s".Damper / 100.0 * "%s".Q_Max; #qAll := #qAll + "%s".Q_Max;' % (n, n, n)]
     L += ['  #T_Count := #cntT; #CO2_Count := #cntC; #RH_Count := #cntH;',

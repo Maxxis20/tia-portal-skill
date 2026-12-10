@@ -1,0 +1,545 @@
+// Test rigs: the field side of one device of each type, with fault hooks, and stopwatches on the CPU clock.
+// A test reads durations measured here instead of timing from outside (at time scale 20 an outside poll is
+// 0.8 CPU s coarse). Called every 100 ms by FB_Bench / FB_Demo, after the device it watches (it sees the
+// device's outputs of the same cycle) and before the device's next cycle (it feeds the device).
+
+// MOTOR field side: contactor feedback after FbDelay, overload relay; hooks FbOff (feedback never comes / is
+// lost), FbOn (feedback stuck on), Ovl (overload relay trips).
+FUNCTION_BLOCK "RigMotor"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Out : Bool;                  // from the device: contactor
+  Fault : Bool;                // from the device
+  IlkOk : Bool := TRUE;        // from the device: all its interlocks healthy (for dOffIlk)
+  FbOff : Bool := FALSE;       // hook: no feedback
+  FbOn : Bool := FALSE;        // hook: feedback stuck on
+  Ovl : Bool := FALSE;         // hook: overload relay tripped
+  FbDelay : Real := 1.0;       // s, contactor and auxiliary contact
+END_VAR
+VAR_OUTPUT
+  RunFb : Bool;
+  OvlOk : Bool := TRUE;
+  Clock : Real;                // s since the first call
+  TOn : Real;                  // Clock at the last start (Out rising)
+  dFltStart : Real := -1.0;    // s from the last start (Out rising) to the last fault
+  dFltHook : Real := -1.0;     // s from the last hook change to the last fault
+  dOffIlk : Real := -1.0;      // s from the last interlock (IlkOk falling) to Out falling; -1 not yet
+  dFltStop : Real := -1.0;     // s from the last stop (Out falling) to the last fault
+  Faults : Int;                // faults seen (a test waits for this to change)
+  Ring : Array[1..32] of Real; // Clock of the last 32 starts (Out rising), [1] newest: the test's own start history
+END_VAR
+VAR
+  mem : LReal;
+  clk : LReal;
+  tStartAt : LReal;
+  tHook : LReal;
+  tIlk : LReal;
+  tStopAt : LReal;
+  outOld : Bool;
+  fltOld : Bool;
+  ilkOld : Bool := TRUE;
+  hookOld : Int;
+  realFb : Bool;
+  fbT : Real;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  hook : Int;
+  k : Int;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  #clk := #clk + #dtS;
+  #Clock := LREAL_TO_REAL(#clk);
+  // stopwatches
+  #hook := BOOL_TO_INT(#FbOff) + 2 * BOOL_TO_INT(#FbOn) + 4 * BOOL_TO_INT(#Ovl);
+  IF #hook <> #hookOld THEN #tHook := #clk; #hookOld := #hook; END_IF;
+  IF #IlkOk <> #ilkOld THEN
+    IF NOT #IlkOk THEN #tIlk := #clk; #dOffIlk := -1.0; END_IF;
+    #ilkOld := #IlkOk;
+  END_IF;
+  IF #Out AND NOT #outOld THEN
+    #tStartAt := #clk; #TOn := #Clock;
+    FOR #k := 32 TO 2 BY -1 DO #Ring[#k] := #Ring[#k - 1]; END_FOR;
+    #Ring[1] := #Clock;
+  END_IF;
+  IF NOT #Out AND #outOld THEN #tStopAt := #clk; END_IF;
+  IF NOT #Out AND #outOld AND #dOffIlk < 0.0 AND NOT #IlkOk THEN
+    #dOffIlk := LREAL_TO_REAL(#clk - #tIlk);
+  END_IF;
+  #outOld := #Out;
+  IF #Fault AND NOT #fltOld THEN
+    #dFltStart := LREAL_TO_REAL(#clk - #tStartAt);
+    #dFltHook := LREAL_TO_REAL(#clk - #tHook);
+    #dFltStop := LREAL_TO_REAL(#clk - #tStopAt);
+    #Faults := #Faults + 1;
+  END_IF;
+  #fltOld := #Fault;
+  // model
+  IF #Out <> #realFb THEN
+    #fbT := #fbT + LREAL_TO_REAL(#dtS);
+    IF #fbT >= #FbDelay THEN #realFb := #Out; #fbT := 0.0; END_IF;
+  ELSE
+    #fbT := 0.0;
+  END_IF;
+  #RunFb := (#realFb OR #FbOn) AND NOT #FbOff;
+  #OvlOk := NOT #Ovl;
+END_FUNCTION_BLOCK
+
+// VALVE field side: spring-return actuator with a stem travel of Stroke s, limit switches ZSO > 95 %,
+// ZSC < 5 %; hooks Stuck (stem does not move), ZsoOff / ZscOff (switch never makes), BothOn (both made).
+FUNCTION_BLOCK "RigValve"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Out : Bool;                  // from the device: solenoid
+  FailPos : Bool;              // from the device: 0 fail closed, 1 fail open
+  Fault : Bool;                // from the device
+  IlkOk : Bool := TRUE;        // from the device: all interlocks healthy
+  Stuck : Bool := FALSE;       // hook
+  ZsoOff : Bool := FALSE;      // hook
+  ZscOff : Bool := FALSE;      // hook
+  BothOn : Bool := FALSE;      // hook
+  Stroke : Real := 8.0;        // s, full travel
+END_VAR
+VAR_OUTPUT
+  ZSO : Bool;
+  ZSC : Bool := TRUE;
+  Pos : Real;                  // stem, % open
+  Clock : Real;
+  dFltCmd : Real := -1.0;      // s from the last Out change to the last fault
+  dOutIlk : Real := -1.0;      // s from the last interlock (IlkOk falling) to the Out change; -1 not yet
+  dFltHook : Real := -1.0;     // s from the last hook change (Stuck, ZsoOff, ZscOff, BothOn) to the last fault
+  Faults : Int;
+END_VAR
+VAR
+  mem : LReal;
+  clk : LReal;
+  tCmd : LReal;
+  tIlk : LReal;
+  tHook : LReal;
+  hookOld : Int;
+  outOld : Bool;
+  fltOld : Bool;
+  ilkOld : Bool := TRUE;
+  posAcc : LReal;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  hook : Int;
+  wantOpen : Bool;
+  stp : LReal;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  #clk := #clk + #dtS;
+  #Clock := LREAL_TO_REAL(#clk);
+  IF #IlkOk <> #ilkOld THEN
+    IF NOT #IlkOk THEN #tIlk := #clk; #dOutIlk := -1.0; END_IF;
+    #ilkOld := #IlkOk;
+  END_IF;
+  #hook := BOOL_TO_INT(#Stuck) + 2 * BOOL_TO_INT(#ZsoOff) + 4 * BOOL_TO_INT(#ZscOff) + 8 * BOOL_TO_INT(#BothOn);
+  IF #hook <> #hookOld THEN #tHook := #clk; #hookOld := #hook; END_IF;
+  IF #Fault AND NOT #fltOld THEN                   // before the Out change of the same cycle
+    #dFltCmd := LREAL_TO_REAL(#clk - #tCmd);
+    #dFltHook := LREAL_TO_REAL(#clk - #tHook);
+    #Faults := #Faults + 1;
+  END_IF;
+  #fltOld := #Fault;
+  IF #Out <> #outOld THEN
+    #tCmd := #clk;
+    IF NOT #IlkOk AND #dOutIlk < 0.0 THEN #dOutIlk := LREAL_TO_REAL(#clk - #tIlk); END_IF;
+    #outOld := #Out;
+  END_IF;
+  // model
+  #wantOpen := #Out XOR #FailPos;
+  IF NOT #Stuck AND #Stroke > 0.0 THEN
+    #stp := 100.0 / #Stroke * #dtS;
+    IF #wantOpen THEN
+      #posAcc := #posAcc + #stp;
+    ELSE
+      #posAcc := #posAcc - #stp;
+    END_IF;
+    #posAcc := LIMIT(MN := 0.0, IN := #posAcc, MX := 100.0);
+  END_IF;
+  #Pos := LREAL_TO_REAL(#posAcc);
+  #ZSO := (#Pos > 95.0 AND NOT #ZsoOff) OR #BothOn;
+  #ZSC := (#Pos < 5.0 AND NOT #ZscOff) OR #BothOn;
+END_FUNCTION_BLOCK
+
+// ANALOG watch: the test writes the device's Raw directly; this block sees the change and the answers.
+FUNCTION_BLOCK "RigAnalog"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Raw : Real;                  // from the device (the test writes the device's Raw)
+  Pv : Real;                   // from the device
+  Bad : Bool;
+  H : Bool;
+  HH : Bool;
+  Thr : Real := 63.2;          // test: dThr = s from the last Raw change until Pv crosses Thr
+END_VAR
+VAR_OUTPUT
+  Clock : Real;
+  dThr : Real := -1.0;
+  dBad : Real := -1.0;         // s from the last Raw change to Bad rising
+  dH : Real := -1.0;           // s from the last Raw change to H rising
+  dHH : Real := -1.0;
+END_VAR
+VAR
+  mem : LReal;
+  clk : LReal;
+  tRaw : LReal;
+  rawOld : Real;
+  up : Bool;                   // direction of the last step
+  badOld : Bool;
+  hOld : Bool;
+  hhOld : Bool;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  #clk := #clk + #dtS;
+  #Clock := LREAL_TO_REAL(#clk);
+  IF #Raw <> #rawOld THEN
+    #up := #Raw > #rawOld;
+    #rawOld := #Raw;
+    #tRaw := #clk;
+    #dThr := -1.0;
+  END_IF;
+  IF #dThr < 0.0 AND ((#up AND #Pv >= #Thr) OR (NOT #up AND #Pv <= #Thr)) THEN
+    #dThr := LREAL_TO_REAL(#clk - #tRaw);
+  END_IF;
+  IF #Bad AND NOT #badOld THEN #dBad := LREAL_TO_REAL(#clk - #tRaw); END_IF;
+  IF #H AND NOT #hOld THEN #dH := LREAL_TO_REAL(#clk - #tRaw); END_IF;
+  IF #HH AND NOT #hhOld THEN #dHH := LREAL_TO_REAL(#clk - #tRaw); END_IF;
+  #badOld := #Bad;
+  #hOld := #H;
+  #hhOld := #HH;
+END_FUNCTION_BLOCK
+
+// PID watch: largest output step per cycle since ClrStep (bumpless checks); time from the last PV change until
+// the output leaves OutHi (anti-windup check).
+FUNCTION_BLOCK "RigPid"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Pv : Real;                   // from the device (the test writes the device's Pv)
+  Out : Real;                  // from the device
+  OutHi : Real;                // from the device
+  OutLo : Real;                // from the device
+  AlmDev : Bool;               // from the device
+  ClrStep : Bool := FALSE;     // test: pulse, MaxStep to 0
+END_VAR
+VAR_OUTPUT
+  Clock : Real;
+  MaxStep : Real;              // %, largest |Out change| in one cycle since ClrStep
+  MaxOut : Real;               // %, highest Out since ClrStep
+  dLeave : Real := -1.0;       // s from the last PV change to Out < OutHi, after it was at OutHi
+  dLeaveLo : Real := -1.0;     // s from the last PV change to Out > OutLo, after it was at OutLo
+  dDev : Real := -1.0;         // s from the last PV change to AlmDev rising
+END_VAR
+VAR
+  mem : LReal;
+  clk : LReal;
+  tPv : LReal;
+  pvOld : Real;
+  outOld : Real;
+  wasHi : Bool;
+  wasLo : Bool;
+  devOld : Bool;
+  started : Bool;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  #clk := #clk + #dtS;
+  #Clock := LREAL_TO_REAL(#clk);
+  IF #ClrStep OR NOT #started THEN
+    #MaxStep := 0.0;  #ClrStep := FALSE;  #outOld := #Out;  #MaxOut := #Out;  #started := TRUE;
+  END_IF;
+  IF ABS(#Out - #outOld) > #MaxStep THEN #MaxStep := ABS(#Out - #outOld); END_IF;
+  IF #Out > #MaxOut THEN #MaxOut := #Out; END_IF;
+  IF #Pv <> #pvOld THEN                 // the device ran before this block: judge "was at OutHi" by last cycle's Out
+    #pvOld := #Pv;
+    #tPv := #clk;
+    #wasHi := #outOld >= #OutHi;
+    #wasLo := #outOld <= #OutLo;
+    #dLeave := -1.0;  #dLeaveLo := -1.0;  #dDev := -1.0;
+  END_IF;
+  #outOld := #Out;
+  IF #Out >= #OutHi THEN #wasHi := TRUE; END_IF;
+  IF #Out <= #OutLo THEN #wasLo := TRUE; END_IF;
+  IF #wasLo AND #dLeaveLo < 0.0 AND #Out > #OutLo + 0.01 THEN
+    #dLeaveLo := LREAL_TO_REAL(#clk - #tPv);
+  END_IF;
+  IF #AlmDev AND NOT #devOld THEN #dDev := LREAL_TO_REAL(#clk - #tPv); END_IF;
+  #devOld := #AlmDev;
+  IF #wasHi AND #dLeave < 0.0 AND #Out < #OutHi - 0.01 THEN
+    #dLeave := LREAL_TO_REAL(#clk - #tPv);
+  END_IF;
+END_FUNCTION_BLOCK
+
+// VSD field side (stage 5): drive running feedback after FbDelay, speed feedback following the reference at the
+// drive's own limit DrvRate (coasts down at that rate when stopped); hooks FbOff (no running feedback), DrvFlt
+// (drive tripped: DrvOk 0). Stopwatch dRamp: s from the last cycle the reference was at rest until it reaches
+// the set value, timed from a set value change or a start (Out rising); one ramp of 60 % at 10 %/s = 6.0 s.
+FUNCTION_BLOCK "RigVsd"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Out : Bool;                  // from the device: run command
+  Fault : Bool;                // from the device
+  SpdRef : Real;               // from the device: ramped reference
+  SpdSp : Real;                // from the device: clamped set value
+  FbOff : Bool := FALSE;       // hook: no running feedback
+  DrvFlt : Bool := FALSE;      // hook: drive tripped
+  FbDelay : Real := 0.5;       // s, drive running feedback
+  DrvRate : Real := 50.0;      // %/s, the drive's own speed change limit (faster than the block's ramp)
+END_VAR
+VAR_OUTPUT
+  RunFb : Bool;
+  DrvOk : Bool := TRUE;
+  SpdFb : Real;                // %
+  Clock : Real;
+  dRamp : Real := -1.0;        // s, see above; -1 while ramping
+  RefMax : Real;               // %, highest SpdRef since the last start
+  dFltHook : Real := -1.0;     // s from the last hook change to the last fault
+  Faults : Int;
+END_VAR
+VAR
+  mem : LReal;
+  clk : LReal;
+  tRest : LReal;               // clock of the last cycle with SpdRef unchanged
+  tGo : LReal;
+  tHook : LReal;
+  hookOld : Int;
+  refOld : Real;
+  spOld : Real;
+  outOld : Bool;
+  fltOld : Bool;
+  waiting : Bool;
+  realFb : Bool;
+  fbT : Real;
+  spdAcc : LReal;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  hook : Int;
+  stp : LReal;
+  tgt : LReal;
+  runReq : Bool;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  #clk := #clk + #dtS;
+  #Clock := LREAL_TO_REAL(#clk);
+  // stopwatches
+  #hook := BOOL_TO_INT(#FbOff) + 2 * BOOL_TO_INT(#DrvFlt);
+  IF #hook <> #hookOld THEN #tHook := #clk; #hookOld := #hook; END_IF;
+  IF #Fault AND NOT #fltOld THEN
+    #dFltHook := LREAL_TO_REAL(#clk - #tHook);
+    #Faults := #Faults + 1;
+  END_IF;
+  #fltOld := #Fault;
+  IF (#SpdSp <> #spOld) OR (#Out AND NOT #outOld) THEN
+    #tGo := #tRest;  #waiting := TRUE;  #dRamp := -1.0;
+    IF #Out AND NOT #outOld THEN #RefMax := 0.0; END_IF;
+  END_IF;
+  IF #waiting AND #Out AND ABS(#SpdRef - #SpdSp) < 0.001 THEN
+    #dRamp := LREAL_TO_REAL(#clk - #tGo);  #waiting := FALSE;
+  END_IF;
+  IF #SpdRef = #refOld THEN #tRest := #clk; END_IF;
+  IF #SpdRef > #RefMax THEN #RefMax := #SpdRef; END_IF;
+  #refOld := #SpdRef;
+  #spOld := #SpdSp;
+  #outOld := #Out;
+  // model
+  #runReq := #Out AND NOT #DrvFlt;
+  IF #runReq <> #realFb THEN
+    #fbT := #fbT + LREAL_TO_REAL(#dtS);
+    IF #fbT >= #FbDelay THEN #realFb := #runReq; #fbT := 0.0; END_IF;
+  ELSE
+    #fbT := 0.0;
+  END_IF;
+  IF #realFb THEN #tgt := REAL_TO_LREAL(#SpdRef); ELSE #tgt := 0.0; END_IF;
+  #stp := REAL_TO_LREAL(#DrvRate) * #dtS;
+  IF #spdAcc < #tgt - #stp THEN
+    #spdAcc := #spdAcc + #stp;
+  ELSIF #spdAcc > #tgt + #stp THEN
+    #spdAcc := #spdAcc - #stp;
+  ELSE
+    #spdAcc := #tgt;
+  END_IF;
+  #SpdFb := LREAL_TO_REAL(#spdAcc);
+  #RunFb := #realFb AND NOT #FbOff;
+  #DrvOk := NOT #DrvFlt;
+END_FUNCTION_BLOCK
+
+// Position valve field side (stage 5): positioner moving PosFb to Out at Rate; hook Stuck (stem does not move).
+// Stopwatches: dReach (s from the last PosRef change until PosFb is within 0.5 % of it), dFltDev (s from the
+// start of a deviation > DevLim, as the device sees it next cycle, to the fault), dRefIlk (s from an interlock to
+// PosRef at FailPos), dThr (s from the last PosRef change until the device's Pos crosses Thr, for Sim),
+// MaxStep (largest PosRef change in one cycle since ClrStep).
+FUNCTION_BLOCK "RigValvePos"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Out : Real;                  // from the device: to the positioner
+  PosRef : Real;               // from the device
+  Pos : Real;                  // from the device: position in effect
+  FailPos : Real;              // from the device
+  DevLim : Real;               // from the device
+  Fault : Bool;                // from the device
+  IlkOk : Bool := TRUE;        // from the device: all interlocks healthy
+  Stuck : Bool := FALSE;       // hook
+  Rate : Real := 20.0;         // %/s, positioner speed
+  Thr : Real := 63.2;          // %, for dThr
+  ClrStep : Bool := FALSE;     // test: pulse, MaxStep to 0
+END_VAR
+VAR_OUTPUT
+  PosFb : Real;
+  Clock : Real;
+  dReach : Real := -1.0;
+  dFltDev : Real := -1.0;
+  dRefIlk : Real := -1.0;
+  dThr : Real := -1.0;
+  MaxStep : Real;
+  Faults : Int;
+END_VAR
+VAR
+  mem : LReal;
+  clk : LReal;
+  posAcc : LReal;
+  refOld : Real;
+  tRef : LReal;
+  up : Bool;
+  tDevAt : LReal;
+  devOn : Bool;
+  tIlk : LReal;
+  ilkOld : Bool := TRUE;
+  fltOld : Bool;
+  started : Bool;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  stp : LReal;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  #clk := #clk + #dtS;
+  #Clock := LREAL_TO_REAL(#clk);
+  // stopwatches on the device's outputs of this cycle
+  IF #ClrStep OR NOT #started THEN
+    #MaxStep := 0.0;  #ClrStep := FALSE;  #refOld := #PosRef;  #started := TRUE;
+  END_IF;
+  IF ABS(#PosRef - #refOld) > #MaxStep THEN #MaxStep := ABS(#PosRef - #refOld); END_IF;
+  IF #PosRef <> #refOld THEN
+    #up := #PosRef > #refOld;
+    #tRef := #clk;  #dReach := -1.0;  #dThr := -1.0;
+  END_IF;
+  #refOld := #PosRef;
+  IF #dThr < 0.0 AND ((#up AND #Pos >= #Thr) OR (NOT #up AND #Pos <= #Thr)) THEN
+    #dThr := LREAL_TO_REAL(#clk - #tRef);
+  END_IF;
+  IF #IlkOk <> #ilkOld THEN
+    IF NOT #IlkOk THEN #tIlk := #clk; #dRefIlk := -1.0; END_IF;
+    #ilkOld := #IlkOk;
+  END_IF;
+  IF NOT #IlkOk AND #dRefIlk < 0.0 AND ABS(#PosRef - #FailPos) < 0.01 THEN
+    #dRefIlk := LREAL_TO_REAL(#clk - #tIlk);
+  END_IF;
+  IF #Fault AND NOT #fltOld THEN
+    IF #devOn THEN #dFltDev := LREAL_TO_REAL(#clk - #tDevAt); END_IF;
+    #Faults := #Faults + 1;
+  END_IF;
+  #fltOld := #Fault;
+  // model
+  IF NOT #Stuck THEN
+    #stp := REAL_TO_LREAL(#Rate) * #dtS;
+    IF #posAcc < #Out - #stp THEN
+      #posAcc := #posAcc + #stp;
+    ELSIF #posAcc > #Out + #stp THEN
+      #posAcc := #posAcc - #stp;
+    ELSE
+      #posAcc := #Out;
+    END_IF;
+    #posAcc := LIMIT(MN := 0.0, IN := #posAcc, MX := 100.0);
+  END_IF;
+  #PosFb := LREAL_TO_REAL(#posAcc);
+  IF #dReach < 0.0 AND ABS(#PosFb - #PosRef) <= 0.5 THEN #dReach := LREAL_TO_REAL(#clk - #tRef); END_IF;
+  // the deviation the device sees next cycle: this PosFb against this PosRef
+  IF ABS(#PosFb - #PosRef) > #DevLim THEN
+    IF NOT #devOn THEN #tDevAt := #clk; #devOn := TRUE; END_IF;
+  ELSIF NOT #Fault THEN
+    #devOn := FALSE;
+  END_IF;
+END_FUNCTION_BLOCK
+
+// Totaliser field side (stage 5): a flow FlowSet for Secs s of the CPU clock after GateGo; hook Bad (FlowBad).
+// GateSec: s the flow was on (the device integrates the flow of the last cycle over its own sample time, so the
+// rig adds the interval after each cycle with the flow on); Volume: the integral of the flow it gave.
+// PulsesSeen: rising edges of the device's Pulse (each pulse is visible to a counter input).
+FUNCTION_BLOCK "RigTotal"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Pulse : Bool;                // from the device
+  FlowSet : Real := 0.0;       // units/s while the gate is open
+  Secs : Real := 60.0;         // s, gate length
+  GateGo : Bool := FALSE;      // test: pulse, opens the gate
+  Bad : Bool := FALSE;         // hook: FlowBad
+END_VAR
+VAR_OUTPUT
+  Flow : Real;
+  FlowBad : Bool;
+  Busy : Bool;                 // gate open
+  GateSec : Real;
+  Volume : Real;
+  PulsesSeen : DInt;
+  Clock : Real;
+END_VAR
+VAR
+  mem : LReal;
+  clk : LReal;
+  gate : LReal;
+  vol : LReal;
+  flowOld : Real;
+  pulOld : Bool;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  #clk := #clk + #dtS;
+  #Clock := LREAL_TO_REAL(#clk);
+  IF #Pulse AND NOT #pulOld THEN #PulsesSeen := #PulsesSeen + 1; END_IF;
+  #pulOld := #Pulse;
+  IF #Busy THEN                                  // the flow of the last cycle, over this interval
+    #gate := #gate + #dtS;
+    #vol := #vol + REAL_TO_LREAL(#flowOld) * #dtS;
+  END_IF;
+  IF #GateGo THEN
+    #GateGo := FALSE;  #Busy := TRUE;  #gate := 0.0;  #vol := 0.0;
+  ELSIF #Busy AND #gate >= REAL_TO_LREAL(#Secs) THEN
+    #Busy := FALSE;
+  END_IF;
+  IF #Busy THEN #Flow := #FlowSet; ELSE #Flow := 0.0; END_IF;
+  #flowOld := #Flow;
+  #FlowBad := #Bad;
+  #GateSec := LREAL_TO_REAL(#gate);
+  #Volume := LREAL_TO_REAL(#vol);
+END_FUNCTION_BLOCK

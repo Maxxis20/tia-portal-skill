@@ -1,0 +1,72 @@
+{
+    "test":  "D2",
+    "stimulus":  "LIC01 Man 0 %: H, HH stops P01; LIC01 Auto: P01 runs again below 89 %",
+    "started":  "2026-12-10T19:44:16",
+    "samples":  [
+                    {
+                        "t":  107.06,
+                        "label":  "D2a H after 84.5 s, HH stops P01 20.8 s later, FirstOut 5 (5), not tripped",
+                        "T01.LevelPct":  91.758,
+                        "T01.Qin":  4,
+                        "T01.Qout":  0,
+                        "T01.FcvPos":  0,
+                        "LT01.Pv":  91.02,
+                        "LT01.Bad":  false,
+                        "LT01.H":  true,
+                        "LT01.HH":  true,
+                        "LT01.LL":  false,
+                        "P01.Out":  false,
+                        "P01.Running":  true,
+                        "P01.Tripped":  false,
+                        "P01.FirstOut":  5,
+                        "P01.Fault":  false,
+                        "XV01.Opened":  true,
+                        "LIC01.Out":  0,
+                        "LIC01.Sp":  50,
+                        "LIC01.Mode":  1,
+                        "LIC01.Forced":  false,
+                        "T01.LvlMax":  92.005,
+                        "T01.StepMax":  71.196,
+                        "T01.dSafe":  -1
+                    },
+                    {
+                        "t":  145.33,
+                        "label":  "D2b LIC01 Auto: P01 runs again after 36.8 s at level 88.917 % (\u003c 89), FirstOut cleared",
+                        "T01.LevelPct":  88.611,
+                        "T01.Qin":  0,
+                        "T01.Qout":  1.548,
+                        "T01.FcvPos":  20.554,
+                        "LT01.Pv":  88.869,
+                        "LT01.Bad":  false,
+                        "LT01.H":  true,
+                        "LT01.HH":  false,
+                        "LT01.LL":  false,
+                        "P01.Out":  true,
+                        "P01.Running":  true,
+                        "P01.Tripped":  false,
+                        "P01.FirstOut":  0,
+                        "P01.Fault":  false,
+                        "XV01.Opened":  true,
+                        "LIC01.Out":  20.94,
+                        "LIC01.Sp":  50,
+                        "LIC01.Mode":  2,
+                        "LIC01.Forced":  false,
+                        "T01.LvlMax":  92.005,
+                        "T01.StepMax":  71.196,
+                        "T01.dSafe":  -1
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  108.34,
+                       "check":  "D2a H after 84.5 s, HH stops P01 20.8 s later, FirstOut 5 (5), not tripped",
+                       "pass":  true
+                   },
+                   {
+                       "t":  146.65,
+                       "check":  "D2b LIC01 Auto: P01 runs again after 36.8 s at level 88.917 % (\u003c 89), FirstOut cleared",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

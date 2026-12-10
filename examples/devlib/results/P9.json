@@ -1,0 +1,54 @@
+{
+    "test":  "P9",
+    "stimulus":  "BadAct 0: Auto, PV goes bad (output held), healed (bumpless)",
+    "started":  "2026-12-10T19:43:22",
+    "samples":  [
+                    {
+                        "t":  31.47,
+                        "label":  "P9a PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 50.49 -\u003e 50.499 -\u003e 50.499",
+                        "TstPid.Pv":  55,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  50.499,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  5,
+                        "TstPid.Integ":  40.499,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  100,
+                        "TstPidRig.dLeave":  -1
+                    },
+                    {
+                        "t":  36.34,
+                        "label":  "P9b healed: Auto again from the held output, largest step 0.009 % (\u003c 0.5)",
+                        "TstPid.Pv":  55,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  50.83,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  5,
+                        "TstPid.Integ":  40.847,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  0.009,
+                        "TstPidRig.dLeave":  -1
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  32.21,
+                       "check":  "P9a PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 50.49 -\u003e 50.499 -\u003e 50.499",
+                       "pass":  true
+                   },
+                   {
+                       "t":  36.99,
+                       "check":  "P9b healed: Auto again from the held output, largest step 0.009 % (\u003c 0.5)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

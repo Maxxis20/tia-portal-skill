@@ -1,0 +1,212 @@
+// Device library 1.0, VALVE: on / off, single solenoid with spring return, two limit switches; Man / Auto.
+// Out energised = away from FailPos. Interlocks and Fault drive it to FailPos; they do not latch the command
+// in Auto (Auto follows AutoCmd again), in Man the command falls to FailPos and waits for the operator.
+FUNCTION_BLOCK "LibValve"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  AutoCmd : Bool := FALSE;     // 1 = open request
+  ZSO : Bool;                  // open limit switch
+  ZSC : Bool;                  // closed limit switch
+  Ilk1 : Bool := TRUE;         // interlocks to the fail position, 1 = healthy (first-out 1..4)
+  Ilk2 : Bool := TRUE;
+  Ilk3 : Bool := TRUE;
+  Ilk4 : Bool := TRUE;
+  OpMode : Int := 2;           // 1 Man, 2 Auto
+  OpOpen : Bool := FALSE;      // pulse
+  OpClose : Bool := FALSE;     // pulse
+  OpReset : Bool := FALSE;     // pulse
+  ResetIn : Bool := FALSE;     // reset from a field button or the program, rising edge
+  OpAck : Bool := FALSE;       // pulse
+  AckIn : Word := 16#0;        // HMI alarm state tag (bit k = alarm k): an acknowledge in the alarm list; any bit acknowledges, cleared here
+  Sim : Bool := FALSE;         // simulation: Out held 0, the limits follow the command after 5 s
+  FailPos : Bool := FALSE;     // 0 fail closed, 1 fail open
+  TravTime : Real := 15.0;     // s, travel supervision (about 2 x stroke); below one cycle (0.1 s): 0.1 s and ParLim
+END_VAR
+VAR_OUTPUT
+  Out : Bool;                  // solenoid
+  Opened : Bool;               // ZSO and not ZSC
+  Closed : Bool;               // ZSC and not ZSO
+  Fault : Bool;
+  FaultCode : Int;             // 1 not opened, 2 not closed, 3 both limits, 4 left end position
+  FirstOut : Int;              // 1..4 = Ilk1..4
+  Mode : Int;                  // 1 Man, 2 Auto
+  ParLim : Bool;               // a parameter outside what the block can do was limited (TravTime below one cycle)
+  Status : Word;               // bits: 0 open, 1 fault, 2 interlocked, 3 manual, 5 simulated,
+                               // 6 unacknowledged, 8 travelling, 10 parameter limited
+  AckCtl : Word;               // 16#FFFF while acknowledged, 0 while not: HMI alarm control tag (bit k = alarm k of the device)
+END_VAR
+VAR RETAIN
+  // restart (brief section 1): fault latch, first-out, operator mode and travel time survive a CPU stop / start
+  rInit : Bool;
+  rFault : Bool;
+  rFCode : Int;
+  rFirst : Int;
+  rUnack : Bool;
+  rMode : Int;
+  rTrav : Real;
+END_VAR
+VAR
+  mem : LReal;
+  started : Bool;              // FALSE in the first cycle after a CPU start or a download
+  openCmd : Bool;              // logical command, 1 = open
+  manOpen : Bool;
+  modeOld : Int := -1;
+  cmdOld : Bool;
+  reached : Bool;              // the commanded end position was reached since the last command change
+  tTrav : Real;
+  tBoth : Real;
+  tLost : Real;
+  simO : Bool;
+  simC : Bool := TRUE;
+  simT : Real;
+  simCmd : Bool;
+  unack : Bool;
+  rstOld : Bool;
+END_VAR
+VAR_TEMP
+  dtR : Real;
+  zo : Bool;
+  zc : Bool;
+  ilkOk : Bool;
+  cause : Int;
+  mNew : Int;
+  want : Bool;
+  atEnd : Bool;
+  trav : Real;
+  rst : Bool;
+  sw : Int;
+END_VAR
+BEGIN
+  #dtR := LREAL_TO_REAL(RUNTIME(#mem));
+  IF #dtR < 0.0 OR #dtR > 1.0 THEN #dtR := 0.0; END_IF;
+  IF NOT #started THEN                         // first cycle: restore (not after a download: rInit FALSE)
+    IF #rInit THEN
+      #Fault := #rFault;  #FaultCode := #rFCode;  #FirstOut := #rFirst;  #unack := #rUnack;
+      #OpMode := #rMode;  #TravTime := #rTrav;
+    END_IF;
+    #rInit := TRUE;  #started := TRUE;
+    #rstOld := #ResetIn;                       // a held reset button does not reset at a CPU start
+  END_IF;
+
+  #ParLim := #TravTime < 0.1;
+  #trav := MAX(IN1 := #TravTime, IN2 := 0.1);
+
+  // ---- field side ----
+  IF #Sim THEN
+    IF #openCmd <> #simCmd THEN                // a new command: the old end position is left at once
+      #simCmd := #openCmd;  #simT := 0.0;  #simO := FALSE;  #simC := FALSE;
+    END_IF;
+    IF NOT #simO AND NOT #simC THEN
+      #simT := #simT + #dtR;
+      IF #simT >= 5.0 THEN #simO := #simCmd;  #simC := NOT #simCmd; END_IF;
+    END_IF;
+    #zo := #simO;  #zc := #simC;
+  ELSE
+    #simO := #ZSO;  #simC := #ZSC;  #simCmd := #openCmd;  #simT := 0.0;
+    #zo := #ZSO;  #zc := #ZSC;
+  END_IF;
+
+  #ilkOk := #Ilk1 AND #Ilk2 AND #Ilk3 AND #Ilk4;
+  #cause := 0;
+  IF NOT #Ilk1 THEN #cause := 1;
+  ELSIF NOT #Ilk2 THEN #cause := 2;
+  ELSIF NOT #Ilk3 THEN #cause := 3;
+  ELSIF NOT #Ilk4 THEN #cause := 4;
+  END_IF;
+
+  // ---- mode; Auto -> Man keeps the position ----
+  IF #OpMode = 1 THEN #mNew := 1; ELSE #mNew := 2; END_IF;
+  IF #mNew <> #modeOld THEN
+    IF #mNew = 1 THEN #manOpen := #openCmd; END_IF;
+    #modeOld := #mNew;
+  END_IF;
+  #Mode := #mNew;
+
+  // ---- reset (OpReset, ResetIn rising edge) ----
+  #rst := #OpReset OR (#ResetIn AND NOT #rstOld);
+  #rstOld := #ResetIn;
+  IF #rst THEN
+    IF #Fault AND NOT (#zo AND #zc) AND ((#FailPos AND #zo) OR (NOT #FailPos AND #zc)) THEN
+      #Fault := FALSE;  #FaultCode := 0;  #tTrav := 0.0;  #tBoth := 0.0;  #tLost := 0.0;
+    END_IF;
+    IF #ilkOk THEN #FirstOut := 0; END_IF;
+    #unack := FALSE;
+  END_IF;
+  IF #OpAck THEN #unack := FALSE; END_IF;
+  #OpReset := FALSE;
+  #OpAck := FALSE;
+
+  // ---- supervision of the limits against the command of the last cycle ----
+  IF #openCmd <> #cmdOld THEN
+    #reached := FALSE;  #tTrav := 0.0;  #tLost := 0.0;
+    #cmdOld := #openCmd;
+  END_IF;
+  IF #openCmd THEN #atEnd := #zo AND NOT #zc; ELSE #atEnd := #zc AND NOT #zo; END_IF;
+  IF #atEnd THEN
+    #reached := TRUE;  #tTrav := 0.0;  #tLost := 0.0;
+  ELSIF NOT #reached THEN
+    #tTrav := #tTrav + #dtR;
+    IF #tTrav >= #trav AND NOT #Fault THEN
+      #Fault := TRUE;  #unack := TRUE;
+      IF #openCmd THEN #FaultCode := 1; ELSE #FaultCode := 2; END_IF;
+    END_IF;
+  ELSE
+    #tLost := #tLost + #dtR;
+    IF #tLost >= 2.0 AND NOT #Fault THEN
+      #Fault := TRUE;  #FaultCode := 4;  #unack := TRUE;
+    END_IF;
+  END_IF;
+  IF #zo AND #zc THEN
+    #tBoth := #tBoth + #dtR;
+    IF #tBoth >= 1.0 AND NOT #Fault THEN
+      #Fault := TRUE;  #FaultCode := 3;  #unack := TRUE;
+    END_IF;
+  ELSE
+    #tBoth := 0.0;
+  END_IF;
+
+  // ---- priority: interlock, Fault (both: fail position), Man, Auto ----
+  IF NOT #ilkOk OR #Fault THEN
+    #want := #FailPos;
+    #manOpen := #FailPos;                       // Man waits for the operator
+  ELSIF #Mode = 1 THEN
+    IF #OpClose THEN #manOpen := FALSE;
+    ELSIF #OpOpen THEN #manOpen := TRUE;
+    END_IF;
+    #want := #manOpen;
+  ELSE
+    #want := #AutoCmd;
+  END_IF;
+  #OpOpen := FALSE;
+  #OpClose := FALSE;
+
+  // first-out: the first interlock that drove the valve to its fail position; cleared by the next move away
+  IF #want <> #openCmd THEN
+    IF #want = #FailPos THEN
+      IF #cause > 0 AND #FirstOut = 0 THEN #FirstOut := #cause; END_IF;
+    ELSE
+      #FirstOut := 0;
+    END_IF;
+  END_IF;
+  #openCmd := #want;
+  #Out := (#openCmd XOR #FailPos) AND NOT #Sim;
+  #Opened := #zo AND NOT #zc;
+  #Closed := #zc AND NOT #zo;
+
+  // one acknowledgement: the HMI alarm list writes AckIn; AckCtl rising acknowledges the device's alarms in the list
+  IF #AckIn <> 16#0 THEN #unack := FALSE;  #AckIn := 16#0; END_IF;
+  IF #unack THEN #AckCtl := 16#0; ELSE #AckCtl := 16#FFFF; END_IF;
+  #sw := 0;
+  IF #Opened THEN #sw := #sw + 1; END_IF;
+  IF #Fault THEN #sw := #sw + 2; END_IF;
+  IF NOT #ilkOk THEN #sw := #sw + 4; END_IF;
+  IF #Mode = 1 THEN #sw := #sw + 8; END_IF;
+  IF #Sim THEN #sw := #sw + 32; END_IF;
+  IF #unack THEN #sw := #sw + 64; END_IF;
+  IF NOT #zo AND NOT #zc THEN #sw := #sw + 256; END_IF;            // travelling: neither limit made
+  IF #ParLim THEN #sw := #sw + 1024; END_IF;
+  #Status := INT_TO_WORD(#sw);
+  #rFault := #Fault;  #rFCode := #FaultCode;  #rFirst := #FirstOut;  #rUnack := #unack;
+  #rMode := #OpMode;  #rTrav := #TravTime;
+END_FUNCTION_BLOCK

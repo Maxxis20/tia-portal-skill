@@ -1,0 +1,67 @@
+{
+    "test":  "Z2",
+    "stimulus":  "low-flow cutoff 1.0: 0.8 units/s for 20 s, 1.5 for 20 s, -2 for 10 s",
+    "started":  "2026-12-10T19:45:59",
+    "samples":  [
+                    {
+                        "t":  24.05,
+                        "label":  "Z2a 0.8 (below the cutoff) for 20 s: TotalDay 0 (0), FlowAct 0 (0), Status 256 (bit 8)",
+                        "TstTot.Total":  150.222,
+                        "TstTot.TotalDay":  0,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  150,
+                        "TstTot.Status":  256,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  20.035,
+                        "TstTotRig.Volume":  16.028,
+                        "TstTotRig.PulsesSeen":  150
+                    },
+                    {
+                        "t":  46.83,
+                        "label":  "Z2b 1.5 (above the cutoff) for 20 s: TotalDay 30.072 (30 within 0.5 %)",
+                        "TstTot.Total":  180.294,
+                        "TstTot.TotalDay":  30.072,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  153,
+                        "TstTot.Status":  256,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  20.048,
+                        "TstTotRig.Volume":  30.072,
+                        "TstTotRig.PulsesSeen":  153
+                    },
+                    {
+                        "t":  60.25,
+                        "label":  "Z2c -2 (reverse) for 10 s: not counted, TotalDay 30.072 (30.072)",
+                        "TstTot.Total":  180.294,
+                        "TstTot.TotalDay":  30.072,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  153,
+                        "TstTot.Status":  256,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  10.069,
+                        "TstTotRig.Volume":  -20.138,
+                        "TstTotRig.PulsesSeen":  153
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  24.72,
+                       "check":  "Z2a 0.8 (below the cutoff) for 20 s: TotalDay 0 (0), FlowAct 0 (0), Status 256 (bit 8)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  47.69,
+                       "check":  "Z2b 1.5 (above the cutoff) for 20 s: TotalDay 30.072 (30 within 0.5 %)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  60.78,
+                       "check":  "Z2c -2 (reverse) for 10 s: not counted, TotalDay 30.072 (30.072)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

@@ -1,0 +1,138 @@
+// Device library 1.0, stage 5: totaliser of a flow in units/s (e.g. l/s -> l).
+// Integrates the flow in effect over the block's own sample time (RUNTIME, LReal sums) while Run = 1:
+//   flow in effect = Flow (SimFlow while Sim); 0 below Cutoff (negative flow never counts); none while FlowBad (held).
+// Total: grand total, never reset; TotalDay: day / batch total, reset by OpReset; both retentive, like the motor's
+// counters. Pulse: one cycle TRUE per PulseQty units, then at least one cycle FALSE (at 100 ms at most 5 pulses/s;
+// more are owed and given later, never lost); Pulses counts the pulses given (retentive).
+// Restart (CPU stop / start): totals, the pulse remainder and count, the unacknowledged state and the operator-set
+// Cutoff and PulseQty are kept (VAR RETAIN; the parameters as copies restored in the first cycle, a download starts
+// from the start values). OpReset / OpAck are pulses, cleared here after one execution.
+// ParLim: PulseQty below 0 (no pulses), Cutoff below 0 (taken as 0), or more than 50 pulses owed (PulseQty too
+// small for the flow: more than 5 pulses/s at a 100 ms cycle). PulseQty 0 = no pulses on purpose, no ParLim.
+FUNCTION_BLOCK "LibTotal"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Flow : Real;                 // units/s
+  FlowBad : Bool := FALSE;     // flow measurement bad: no integration (hold)
+  Run : Bool := TRUE;          // integrate while 1 (e.g. the line or the batch is active)
+  Cutoff : Real := 0.0;        // units/s, low-flow cutoff: a flow below it counts as 0; below 0: 0 and ParLim
+  PulseQty : Real := 10.0;     // units per pulse; 0 = no pulses; below 0: none and ParLim
+  OpReset : Bool := FALSE;     // TotalDay to 0, acknowledges; pulse
+  OpAck : Bool := FALSE;       // pulse
+  AckIn : Word := 16#0;        // HMI alarm state tag (bit k = alarm k): an acknowledge in the alarm list; any bit acknowledges, cleared here
+  Sim : Bool := FALSE;         // simulation: SimFlow instead of Flow, FlowBad ignored
+  SimFlow : Real := 0.0;       // units/s while Sim
+  Unit : String[8] := 'l';     // unit of the total (HMI text; the flow is Unit/s)
+END_VAR
+VAR_OUTPUT
+  Total : Real;                // grand total (retentive, never reset)
+  TotalDay : Real;             // day / batch total (retentive), reset by OpReset
+  FlowAct : Real;              // units/s, flow in effect (after Sim, Cutoff, FlowBad and Run)
+  Pulse : Bool;                // one cycle per PulseQty
+  Pulses : DInt;               // pulses given (retentive)
+  Status : Word;               // bits: 0 counting, 1 bad, 2 held (bad), 5 simulated, 6 unacknowledged,
+                               // 8 inhibited (Run 0 or flow below Cutoff), 10 parameter limited
+  AckCtl : Word;               // 16#FFFF while acknowledged, 0 while not: HMI alarm control tag (bit k = alarm k of the device)
+  ParLim : Bool;               // see the head
+END_VAR
+VAR RETAIN
+  totSum : LReal;              // grand total
+  daySum : LReal;              // day / batch total
+  pulSum : LReal;              // quantity not yet given as a pulse
+  pulOwed : DInt;              // pulses owed (more than one per two cycles)
+  pulCnt : DInt;
+  unack : Bool;
+  rInit : Bool;
+  rCutoff : Real;
+  rPulQty : Real;
+END_VAR
+VAR
+  mem : LReal;
+  started : Bool;              // FALSE in the first cycle after a CPU start or a download
+  badOld : Bool;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  fIn : Real;
+  bad : Bool;
+  cut : Bool;
+  qty : LReal;
+  cnt : Int;
+  cutx : Real;
+  sw : Int;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  IF NOT #started THEN
+    IF #rInit THEN #Cutoff := #rCutoff;  #PulseQty := #rPulQty; END_IF;
+    #badOld := #FlowBad;                                       // a bad flow already there is not a new alarm
+    #started := TRUE;
+  END_IF;
+  IF #Cutoff > 0.0 THEN #cutx := #Cutoff; ELSE #cutx := 0.0; END_IF;
+
+  // ---- flow in effect ----
+  IF #Sim THEN
+    #fIn := #SimFlow;  #bad := FALSE;
+  ELSE
+    #fIn := #Flow;  #bad := #FlowBad;
+  END_IF;
+  #cut := #fIn < #cutx OR #fIn <= 0.0;
+  IF #bad OR NOT #Run OR #cut THEN
+    #FlowAct := 0.0;
+  ELSE
+    #FlowAct := #fIn;
+  END_IF;
+  IF #bad AND NOT #badOld THEN #unack := TRUE; END_IF;
+  #badOld := #bad;
+
+  // ---- integration ----
+  #qty := REAL_TO_LREAL(#FlowAct) * #dtS;
+  #totSum := #totSum + #qty;
+  #daySum := #daySum + #qty;
+  #pulSum := #pulSum + #qty;
+  IF #OpReset THEN
+    #daySum := 0.0;  #unack := FALSE;
+  END_IF;
+  IF #OpAck THEN #unack := FALSE; END_IF;
+  #OpReset := FALSE;
+  #OpAck := FALSE;
+
+  // ---- pulses: one cycle TRUE, at least one FALSE ----
+  IF #PulseQty > 0.0 THEN
+    #cnt := 0;
+    WHILE #pulSum >= REAL_TO_LREAL(#PulseQty) AND #cnt < 1000 DO
+      #pulSum := #pulSum - REAL_TO_LREAL(#PulseQty);
+      #pulOwed := #pulOwed + 1;
+      #cnt := #cnt + 1;
+    END_WHILE;
+  ELSE
+    #pulSum := 0.0;  #pulOwed := 0;
+  END_IF;
+  IF #Pulse THEN
+    #Pulse := FALSE;
+  ELSIF #pulOwed > 0 THEN
+    #Pulse := TRUE;
+    #pulOwed := #pulOwed - 1;
+    #pulCnt := #pulCnt + 1;
+  END_IF;
+
+  #Total := LREAL_TO_REAL(#totSum);
+  #TotalDay := LREAL_TO_REAL(#daySum);
+  #Pulses := #pulCnt;
+  #ParLim := #PulseQty < 0.0 OR #Cutoff < 0.0 OR #pulOwed > 50;
+
+  // one acknowledgement: the HMI alarm list writes AckIn; AckCtl rising acknowledges the device's alarms in the list
+  IF #AckIn <> 16#0 THEN #unack := FALSE;  #AckIn := 16#0; END_IF;
+  IF #unack THEN #AckCtl := 16#0; ELSE #AckCtl := 16#FFFF; END_IF;
+  #sw := 0;
+  IF #FlowAct > 0.0 THEN #sw := #sw + 1; END_IF;
+  IF #bad THEN #sw := #sw + 2 + 4; END_IF;
+  IF #Sim THEN #sw := #sw + 32; END_IF;
+  IF #unack THEN #sw := #sw + 64; END_IF;
+  IF NOT #bad AND (NOT #Run OR #cut) THEN #sw := #sw + 256; END_IF;
+  IF #ParLim THEN #sw := #sw + 1024; END_IF;
+  #Status := INT_TO_WORD(#sw);
+  #rCutoff := #Cutoff;  #rPulQty := #PulseQty;  #rInit := TRUE;
+END_FUNCTION_BLOCK

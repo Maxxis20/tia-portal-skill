@@ -1,0 +1,86 @@
+{
+    "test":  "Z1",
+    "stimulus":  "totaliser: 2.5 units/s for 60 s of CPU time; PulseQty 1; OpReset",
+    "started":  "2026-12-10T19:45:52",
+    "samples":  [
+                    {
+                        "t":  71.77,
+                        "label":  "Z1a TotalDay 150.222 (from 0) for 2.5 units/s x 60 s = 150 (within 0.5 %); gate open 60.089 s, rig volume 150.222",
+                        "TstTot.Total":  150.222,
+                        "TstTot.TotalDay":  150.222,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  150,
+                        "TstTot.Status":  256,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  60.089,
+                        "TstTotRig.Volume":  150.222,
+                        "TstTotRig.PulsesSeen":  150
+                    },
+                    {
+                        "t":  72.89,
+                        "label":  "Z1b Total grew by 150.222 (= TotalDay 150.222)",
+                        "TstTot.Total":  150.222,
+                        "TstTot.TotalDay":  150.222,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  150,
+                        "TstTot.Status":  256,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  60.089,
+                        "TstTotRig.Volume":  150.222,
+                        "TstTotRig.PulsesSeen":  150
+                    },
+                    {
+                        "t":  73.97,
+                        "label":  "Z1c 150 pulses given (floor(150.222 / 1) +-1), 150 seen as rising edges by the rig",
+                        "TstTot.Total":  150.222,
+                        "TstTot.TotalDay":  150.222,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  150,
+                        "TstTot.Status":  256,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  60.089,
+                        "TstTotRig.Volume":  150.222,
+                        "TstTotRig.PulsesSeen":  150
+                    },
+                    {
+                        "t":  76.12,
+                        "label":  "Z1d OpReset: TotalDay 0 (0), Total kept 150.222",
+                        "TstTot.Total":  150.222,
+                        "TstTot.TotalDay":  0,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  150,
+                        "TstTot.Status":  256,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  60.089,
+                        "TstTotRig.Volume":  150.222,
+                        "TstTotRig.PulsesSeen":  150
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  72.77,
+                       "check":  "Z1a TotalDay 150.222 (from 0) for 2.5 units/s x 60 s = 150 (within 0.5 %); gate open 60.089 s, rig volume 150.222",
+                       "pass":  true
+                   },
+                   {
+                       "t":  73.78,
+                       "check":  "Z1b Total grew by 150.222 (= TotalDay 150.222)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  74.72,
+                       "check":  "Z1c 150 pulses given (floor(150.222 / 1) +-1), 150 seen as rising edges by the rig",
+                       "pass":  true
+                   },
+                   {
+                       "t":  76.84,
+                       "check":  "Z1d OpReset: TotalDay 0 (0), Total kept 150.222",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

@@ -1,0 +1,54 @@
+{
+    "test":  "P2",
+    "stimulus":  "Man 40 % with Pv 10 off Sp -\u003e Auto; Auto -\u003e Man",
+    "started":  "2026-12-10T19:41:48",
+    "samples":  [
+                    {
+                        "t":  6.83,
+                        "label":  "P2a Man -\u003e Auto: largest step 0.018 % (\u003c 0.5), Out 40.646",
+                        "TstPid.Pv":  60,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  40.697,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  10,
+                        "TstPid.Integ":  20.714,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  40,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  0.019,
+                        "TstPidRig.dLeave":  -1
+                    },
+                    {
+                        "t":  32.43,
+                        "label":  "P2b Auto -\u003e Man: largest step 0.017 %, OpOut takes Out 44.343",
+                        "TstPid.Pv":  60,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  44.343,
+                        "TstPid.Mode":  1,
+                        "TstPid.Err":  10,
+                        "TstPid.Integ":  24.343,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  44.343,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  0.017,
+                        "TstPidRig.dLeave":  -1
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  7.4,
+                       "check":  "P2a Man -\u003e Auto: largest step 0.018 % (\u003c 0.5), Out 40.646",
+                       "pass":  true
+                   },
+                   {
+                       "t":  33.1,
+                       "check":  "P2b Auto -\u003e Man: largest step 0.017 %, OpOut takes Out 44.343",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

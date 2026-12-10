@@ -2,6 +2,8 @@
 
 What the skill lacked or got wrong while building `examples/confroom`, with proposed skill text. Each item says
 whether it is **proven** here (done and checked) or **seen**.
+All items are merged into the skill: `SKILL.md` ("Run tests on fast time", "Durations and the clock", "Local
+time", "Plant models for tests", the shared view under "Operator screen") and `reference/findings.md`.
 
 ## 1. More names TIA refuses (SCL sources)
 

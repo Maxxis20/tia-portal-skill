@@ -1,0 +1,98 @@
+{
+    "test":  "C1",
+    "stimulus":  "cascade: master TstPidM -\u003e slave TstPid.SpExt; tracking while the slave is not in Cas",
+    "started":  "2026-12-10T19:43:27",
+    "samples":  [
+                    {
+                        "t":  4.2,
+                        "label":  "C1a slave Auto: master tracks the slave set value (Status 256: bit 8, Mode 2 stays 2, Out 50)",
+                        "TstPid.Pv":  50,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  40.889,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  0,
+                        "TstPid.Integ":  40.889,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  40.889,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  10,
+                        "TstPidRig.dLeave":  -1
+                    },
+                    {
+                        "t":  8.35,
+                        "label":  "C1b slave to Cas: Sp 50 -\u003e 50 (no jump), Status bit 9, master in Auto (not tracking), output step 0",
+                        "TstPid.Pv":  50,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  40.889,
+                        "TstPid.Mode":  3,
+                        "TstPid.Err":  0,
+                        "TstPid.Integ":  40.889,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  40.889,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  0,
+                        "TstPidRig.dLeave":  -1
+                    },
+                    {
+                        "t":  69.43,
+                        "label":  "C1c master error +10 %: master Out 80.258, slave Sp follows (ramped) to 60.276",
+                        "TstPid.Pv":  50,
+                        "TstPid.Sp":  60.311,
+                        "TstPid.Out":  14.893,
+                        "TstPid.Mode":  3,
+                        "TstPid.Err":  -10.345,
+                        "TstPid.Integ":  35.53,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  40.889,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  80.38,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  0.056,
+                        "TstPidRig.dLeave":  -1
+                    },
+                    {
+                        "t":  72.32,
+                        "label":  "C1d slave leaves Cas: OpSp takes Sp (60.415 / 60.415), master tracks again (Status bit 8)",
+                        "TstPid.Pv":  50,
+                        "TstPid.Sp":  60.415,
+                        "TstPid.Out":  14.216,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  -10.415,
+                        "TstPid.Integ":  35.012,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  40.889,
+                        "TstPid.OpSp":  60.415,
+                        "TstPidM.Out":  60.415,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  0.056,
+                        "TstPidRig.dLeave":  -1
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  4.89,
+                       "check":  "C1a slave Auto: master tracks the slave set value (Status 256: bit 8, Mode 2 stays 2, Out 50)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  9.02,
+                       "check":  "C1b slave to Cas: Sp 50 -\u003e 50 (no jump), Status bit 9, master in Auto (not tracking), output step 0",
+                       "pass":  true
+                   },
+                   {
+                       "t":  70.07,
+                       "check":  "C1c master error +10 %: master Out 80.258, slave Sp follows (ramped) to 60.276",
+                       "pass":  true
+                   },
+                   {
+                       "t":  72.98,
+                       "check":  "C1d slave leaves Cas: OpSp takes Sp (60.415 / 60.415), master tracks again (Status bit 8)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

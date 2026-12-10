@@ -10,3 +10,14 @@ __pycache__/
 !examples/confroom/shots/floor.png
 !examples/confroom/shots/room_CR101.png
 !examples/confroom/shots/room_CR105.png
+!examples/devlib/shots/alarms_P02_acked.png
+!examples/devlib/shots/alarms_P02_unacked.png
+!examples/devlib/shots/ov1_FCV01_vpos.png
+!examples/devlib/shots/ov1_FQ01_total.png
+!examples/devlib/shots/ov1_LIC01_trend.png
+!examples/devlib/shots/ov1_P01_view_acked.png
+!examples/devlib/shots/ov1_P01_view_unacked.png
+!examples/devlib/shots/ov1_P03_vsd_speed.png
+!examples/devlib/shots/ov1_letters.png
+!examples/devlib/shots/ov2_LT01_bad.png
+!examples/devlib/shots/ov2_letters_P02_fault.png

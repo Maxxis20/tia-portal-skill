@@ -1,0 +1,140 @@
+{
+    "test":  "Y3",
+    "stimulus":  "Auto 60 %: Ilk3 0, 0.5 s later Ilk1 0, healed; Man: Ilk2 0 and 1",
+    "started":  "2026-12-10T19:45:38",
+    "samples":  [
+                    {
+                        "t":  13.63,
+                        "label":  "Y3a PosRef to FailPos 0 s after Ilk3 (1 cycle), Out 0 (0), FirstOut 3 (3, kept on Ilk1), Status bit 2, Track 1",
+                        "TstVpos.AutoPos":  60,
+                        "TstVpos.OpPos":  0,
+                        "TstVpos.PosRef":  0,
+                        "TstVpos.Out":  0,
+                        "TstVpos.Pos":  15.189,
+                        "TstVpos.Mode":  2,
+                        "TstVpos.Fault":  false,
+                        "TstVpos.FaultCode":  0,
+                        "TstVpos.FirstOut":  3,
+                        "TstVpos.Track":  true,
+                        "TstVpos.Status":  261,
+                        "TstVposRig.PosFb":  7.124,
+                        "TstVposRig.dReach":  -1,
+                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dRefIlk":  0,
+                        "TstVposRig.dThr":  0,
+                        "TstVposRig.MaxStep":  80
+                    },
+                    {
+                        "t":  15.61,
+                        "label":  "Y3b Ilk1 healed, Ilk3 still 0: PosRef 0 (0), FirstOut 3",
+                        "TstVpos.AutoPos":  60,
+                        "TstVpos.OpPos":  0,
+                        "TstVpos.PosRef":  0,
+                        "TstVpos.Out":  0,
+                        "TstVpos.Pos":  0,
+                        "TstVpos.Mode":  2,
+                        "TstVpos.Fault":  false,
+                        "TstVpos.FaultCode":  0,
+                        "TstVpos.FirstOut":  3,
+                        "TstVpos.Track":  true,
+                        "TstVpos.Status":  4,
+                        "TstVposRig.PosFb":  0,
+                        "TstVposRig.dReach":  2.961,
+                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dRefIlk":  0,
+                        "TstVposRig.dThr":  0,
+                        "TstVposRig.MaxStep":  80
+                    },
+                    {
+                        "t":  20.35,
+                        "label":  "Y3c all healed: Auto follows AutoPos again (3.7 s), FirstOut 0 (cleared by the move away), Track 0",
+                        "TstVpos.AutoPos":  60,
+                        "TstVpos.OpPos":  0,
+                        "TstVpos.PosRef":  60,
+                        "TstVpos.Out":  60,
+                        "TstVpos.Pos":  60,
+                        "TstVpos.Mode":  2,
+                        "TstVpos.Fault":  false,
+                        "TstVpos.FaultCode":  0,
+                        "TstVpos.FirstOut":  0,
+                        "TstVpos.Track":  false,
+                        "TstVpos.Status":  1,
+                        "TstVposRig.PosFb":  60,
+                        "TstVposRig.dReach":  2.956,
+                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dRefIlk":  0,
+                        "TstVposRig.dThr":  -1,
+                        "TstVposRig.MaxStep":  80
+                    },
+                    {
+                        "t":  26.98,
+                        "label":  "Y3d Man: Ilk2 0 then 1: stays at FailPos (PosRef 0, OpPos 0), FirstOut 2 (2) until the operator moves it",
+                        "TstVpos.AutoPos":  60,
+                        "TstVpos.OpPos":  0,
+                        "TstVpos.PosRef":  0,
+                        "TstVpos.Out":  0,
+                        "TstVpos.Pos":  0,
+                        "TstVpos.Mode":  1,
+                        "TstVpos.Fault":  false,
+                        "TstVpos.FaultCode":  0,
+                        "TstVpos.FirstOut":  2,
+                        "TstVpos.Track":  true,
+                        "TstVpos.Status":  8,
+                        "TstVposRig.PosFb":  0,
+                        "TstVposRig.dReach":  2.954,
+                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dRefIlk":  0,
+                        "TstVposRig.dThr":  0,
+                        "TstVposRig.MaxStep":  80
+                    },
+                    {
+                        "t":  30,
+                        "label":  "Y3e OpPos 30: PosRef 30, FirstOut 0 (0)",
+                        "TstVpos.AutoPos":  60,
+                        "TstVpos.OpPos":  30,
+                        "TstVpos.PosRef":  30,
+                        "TstVpos.Out":  30,
+                        "TstVpos.Pos":  30,
+                        "TstVpos.Mode":  1,
+                        "TstVpos.Fault":  false,
+                        "TstVpos.FaultCode":  0,
+                        "TstVpos.FirstOut":  0,
+                        "TstVpos.Track":  true,
+                        "TstVpos.Status":  9,
+                        "TstVposRig.PosFb":  30,
+                        "TstVposRig.dReach":  1.432,
+                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dRefIlk":  0,
+                        "TstVposRig.dThr":  -1,
+                        "TstVposRig.MaxStep":  80
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  14.31,
+                       "check":  "Y3a PosRef to FailPos 0 s after Ilk3 (1 cycle), Out 0 (0), FirstOut 3 (3, kept on Ilk1), Status bit 2, Track 1",
+                       "pass":  true
+                   },
+                   {
+                       "t":  16.38,
+                       "check":  "Y3b Ilk1 healed, Ilk3 still 0: PosRef 0 (0), FirstOut 3",
+                       "pass":  true
+                   },
+                   {
+                       "t":  21.04,
+                       "check":  "Y3c all healed: Auto follows AutoPos again (3.7 s), FirstOut 0 (cleared by the move away), Track 0",
+                       "pass":  true
+                   },
+                   {
+                       "t":  27.98,
+                       "check":  "Y3d Man: Ilk2 0 then 1: stays at FailPos (PosRef 0, OpPos 0), FirstOut 2 (2) until the operator moves it",
+                       "pass":  true
+                   },
+                   {
+                       "t":  30.81,
+                       "check":  "Y3e OpPos 30: PosRef 30, FirstOut 0 (0)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

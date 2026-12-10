@@ -1,0 +1,66 @@
+{
+    "test":  "Y6",
+    "stimulus":  "position valve over CPU STOP -\u003e RUN: deviation fault, Man, DevTime kept",
+    "started":  "2026-12-10T19:47:22",
+    "samples":  [
+                    {
+                        "t":  116.27,
+                        "label":  "Y6a after the restart: Fault True code 1 (kept), OpMode 1 (1), DevTime 5 (5), PosRef 0 (FailPos 0)",
+                        "TstVpos.AutoPos":  0,
+                        "TstVpos.OpPos":  0,
+                        "TstVpos.PosRef":  0,
+                        "TstVpos.Out":  0,
+                        "TstVpos.Pos":  0,
+                        "TstVpos.Mode":  1,
+                        "TstVpos.Fault":  true,
+                        "TstVpos.FaultCode":  1,
+                        "TstVpos.FirstOut":  0,
+                        "TstVpos.Track":  true,
+                        "TstVpos.Status":  74,
+                        "TstVposRig.PosFb":  0,
+                        "TstVposRig.dReach":  0,
+                        "TstVposRig.dFltDev":  -1,
+                        "TstVposRig.dRefIlk":  -1,
+                        "TstVposRig.dThr":  0,
+                        "TstVposRig.MaxStep":  0,
+                        "TstVpos.DevTime":  5,
+                        "TstVpos.OpMode":  1
+                    },
+                    {
+                        "t":  123.38,
+                        "label":  "Y6b reset at FailPos: cleared, Man OpPos 30 -\u003e Pos 30",
+                        "TstVpos.AutoPos":  0,
+                        "TstVpos.OpPos":  30,
+                        "TstVpos.PosRef":  30,
+                        "TstVpos.Out":  30,
+                        "TstVpos.Pos":  30,
+                        "TstVpos.Mode":  1,
+                        "TstVpos.Fault":  false,
+                        "TstVpos.FaultCode":  0,
+                        "TstVpos.FirstOut":  0,
+                        "TstVpos.Track":  true,
+                        "TstVpos.Status":  9,
+                        "TstVposRig.PosFb":  30,
+                        "TstVposRig.dReach":  1.424,
+                        "TstVposRig.dFltDev":  -1,
+                        "TstVposRig.dRefIlk":  -1,
+                        "TstVposRig.dThr":  -1,
+                        "TstVposRig.MaxStep":  30,
+                        "TstVpos.DevTime":  5,
+                        "TstVpos.OpMode":  1
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  117.13,
+                       "check":  "Y6a after the restart: Fault True code 1 (kept), OpMode 1 (1), DevTime 5 (5), PosRef 0 (FailPos 0)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  124.45,
+                       "check":  "Y6b reset at FailPos: cleared, Man OpPos 30 -\u003e Pos 30",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

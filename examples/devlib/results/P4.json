@@ -1,0 +1,32 @@
+{
+    "test":  "P4",
+    "stimulus":  "OpSp 50 -\u003e 70 (SpRate 10 /min)",
+    "started":  "2026-12-10T19:42:17",
+    "samples":  [
+                    {
+                        "t":  122.54,
+                        "label":  "P4 Sp at 70 after 118.1 s (120 +-6), largest output step 0.067 % (no jump)",
+                        "TstPid.Pv":  50,
+                        "TstPid.Sp":  70,
+                        "TstPid.Out":  0,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  -20,
+                        "TstPid.Integ":  34.822,
+                        "TstPid.AtLim":  true,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  70,
+                        "TstPidM.Out":  70,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  0.067,
+                        "TstPidRig.dLeave":  -1
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  123.13,
+                       "check":  "P4 Sp at 70 after 118.1 s (120 +-6), largest output step 0.067 % (no jump)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

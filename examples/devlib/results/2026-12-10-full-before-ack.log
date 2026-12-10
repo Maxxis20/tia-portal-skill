@@ -1,0 +1,344 @@
+=== M1 18:58:40
+TEST M1 Man start, feedback blocked; later RunFb lost while running; reset
+PASS M1a no feedback: FaultCode 1 after 5.089 s from the start (5 +-0.5, + 1 cycle), Out off
+PASS M1b reset: fault cleared, stays off (Man command dropped)
+PASS M1c running after 1.1 s; RunFb lost: FaultCode 3 after 1.015 s (1 +-0.2, + 1 cycle)
+PASS M1d reset: stays off
+verdict M1: PASS -> C:\devlib\results\M1.json
+=== M2 18:58:44
+TEST M2 Auto running; PrcIlk2 0, 0.5 s later SafIlk1 0; healed; reset
+PASS M2a running after 1.1 s; off 0 s after PrcIlk2 (1 cycle), FirstOut 6 (6), Tripped
+PASS M2b healed: no start before reset, still Tripped, FirstOut kept
+PASS M2c reset in Auto: runs again after 0 s (reset = restart decision), FirstOut 0
+verdict M2: PASS -> C:\devlib\results\M2.json
+=== M3 18:58:48
+TEST M3 Auto -> Man stop -> Local start -> PrcIlk1 0 -> SafIlk1 0
+PASS M3a Auto -> Man keeps the run state, Status bit 3 (manual): 9
+PASS M3b Local start: running after 1.1 s, Mode 3
+PASS M3c Local runs on with PrcIlk1 0
+PASS M3d SafIlk1 0 stops it in Local: Tripped, FirstOut 1 (1)
+PASS M3e reset in Local: no start
+verdict M3: PASS -> C:\devlib\results\M3.json
+=== M5 18:58:52
+TEST M5 since-service hours 3999.95, run 4 min, then service done
+PASS M5a since-service 3999.95 h, not due
+PASS M5b after 4 min: since-service 4000.018 h, MaintDue, Status bit 7
+PASS M5c service done: since-service 0 h / 0 starts; totals kept: 0.023 -> 0.092 h (+0.069 as since-service, at least 0.0667), starts 5 -> 6
+verdict M5: PASS -> C:\devlib\results\M5.json
+=== M7 18:59:08
+TEST M7 motor faults 2 (feedback stays after the stop) and 4 (overload relay)
+PASS M7a feedback stuck after the stop: FaultCode 2 (2) 5.068 s after the stop (FbTime 5 +-0.5, + 1 cycle), Out off
+PASS M7b reset with the feedback still there: fault stays
+PASS M7c feedback gone, reset: cleared, off
+PASS M7d overload relay: FaultCode 4 (4) 0.101 s after it opened (at once: 1 cycle), Out off
+PASS M7e reset with the relay still open: fault stays
+PASS M7f relay closed, reset: cleared, Man: stays off
+verdict M7: PASS -> C:\devlib\results\M7.json
+=== M8 18:59:13
+TEST M8 permissive blocks a start (Man, Auto) but never stops; LocStop; start limit on local starts
+PASS M8a Man, Perm2 0: OpStart refused
+PASS M8b Auto, AutoCmd 1, Perm2 0: no start
+PASS M8c Perm2 1: starts (1 s); Perm2 0 while running: runs on, FirstOut 0 (0)
+PASS M8d Local start (1.8 s); LocStop pressed: Out False (off within 0.3 s), released: stays off
+PASS M8e start limit 2 per 60 s in Local: 2nd start True, 3rd refused (Out False), StartInh, wait 43.73 s
+verdict M8: PASS -> C:\devlib\results\M8.json
+=== M9 18:59:21
+TEST M9 LocStart held through a trip and its reset; ResetIn acts on its rising edge
+PASS M9a Local start (1.8 s), SafIlk1 0: Tripped, off; LocStart still held
+PASS M9b reset with LocStart held: trip cleared, stays off (no edge)
+PASS M9c released and pressed again: starts (0 s)
+PASS M9d stopped motor, SafIlk2 0: Tripped, FirstOut 2 (2, recorded while stopped); ResetIn pressed while SafIlk2 is still 0: stays Tripped
+PASS M9e SafIlk2 healthy, ResetIn still held: stays Tripped (edge only)
+PASS M9f ResetIn released and pressed: trip cleared, FirstOut 0, Man: no start
+verdict M9: PASS -> C:\devlib\results\M9.json
+=== M4 18:59:26
+TEST M4 StartWin 120 s, MaxStarts 6, 7 starts within 60 s
+PASS M4a six starts done, StartInh True, Status bit 8
+PASS M4b 7th refused 36.6 s after the 1st start (within 60): off, wait shown 82.452 s, first start 37.6 s ago (sum 120 +-0.5)
+PASS M4c accepted 120.9 s after the 1st start (120 .. 121.5)
+verdict M4: PASS -> C:\devlib\results\M4.json
+=== M6 18:59:43
+TEST M6 start limit at P01 size: MaxStarts 20, StartWin 300 s, 21 starts; then MaxStarts 0, -1, 40
+PASS M6a 20 starts in 111 s, StartInh True
+PASS M6b 21st refused: off, wait 181.137 s + age of the oldest of the 20 118.9 s = 300 (300 +-0.5)
+PASS M6c accepted 300.5 s after the oldest start (300 .. 301.5)
+PASS M6d MaxStarts 0 with 21 starts in the window: StartInh False, a start accepted (0 s), ParLim False
+PASS M6e MaxStarts -1: taken as 0 (StartInh False) and shown: ParLim, Status 1032 bit 10
+PASS M6f MaxStarts 40 (above the history of 32): taken as 32, the 22 starts in the window do not hold it (StartInh False), shown: ParLim, Status bit 10
+PASS M6g MaxStarts 0: ParLim gone
+verdict M6: PASS -> C:\devlib\results\M6.json
+=== S1 19:00:18
+TEST S1 MOTOR Sim: Man start
+PASS S1a simulated feedback after 1.1 s (1 s +-0.1, + 1 cycle and one read: 0.9 .. 1.3, scale 1), Out held 0, Status bit 5, no fault
+PASS S1b counters frozen
+verdict S1: PASS -> C:\devlib\results\S1.json
+=== V1 19:00:23
+TEST V1 Auto open, ZSO stuck at 0
+PASS V1a FaultCode 1 after 15.029 s (15 +-1), Out to fail position (de-energised)
+PASS V1b closed 6.7 s later
+PASS V1c reset at the fail position: cleared
+verdict V1: PASS -> C:\devlib\results\V1.json
+=== V2 19:00:28
+TEST V2 Man open, Ilk2 0, then 1
+PASS V2a opened after 6.8 s; Ilk2 0: Out to fail position 0 s later (1 cycle), FirstOut 2 (2)
+PASS V2b Ilk2 1: stays closed (Man waits for the operator)
+PASS V2c OpOpen: opened after 7.6 s, FirstOut 0
+verdict V2: PASS -> C:\devlib\results\V2.json
+=== V3 19:00:33
+TEST V3 both limit switches made; then a reached end position lost (code 4)
+PASS V3a both limits: FaultCode 3 (3) 1.028 s after both made (1 s, + 1 cycle)
+PASS V3b reset with both still made: stays
+PASS V3c cause gone (closed limit back), reset: cleared
+PASS V3d open limit lost uncommanded: FaultCode 4 (4) 2.034 s after it was lost (2 s, + 1 cycle)
+verdict V3: PASS -> C:\devlib\results\V3.json
+=== V4 19:00:38
+TEST V4 Auto close, ZSC never makes (fault 2)
+PASS V4a FaultCode 2 (2) 15.097 s after the close command (15 +-1), Out at fail position
+PASS V4b reset without the closed limit: fault stays
+PASS V4c closed limit back, ResetIn rising edge: cleared, acknowledged (Status bit 6 off)
+verdict V4: PASS -> C:\devlib\results\V4.json
+=== V5 19:00:43
+TEST V5 FailPos 1 (fail open): closed in Auto, Ilk1 0, healed; TravTime 0.5 limited
+PASS V5a fail open, Auto closed: solenoid energised (Out True), Closed
+PASS V5b Ilk1 0: de-energised (False) and opens to its fail position after 7.4 s, FirstOut 1 (1)
+PASS V5c healed: Auto closes again after 7.7 s, energised, FirstOut 0
+PASS V5d TravTime 0.05 (below one cycle): taken as 0.1 s and shown: ParLim, Status 1024 bit 10
+verdict V5: PASS -> C:\devlib\results\V5.json
+=== S2 19:00:47
+TEST S2 VALVE Sim: Auto open and close
+PASS S2a simulated ZSO after 5.6 s (5), Out held 0, rig stem not moved
+PASS S2b simulated ZSC after 5.4 s, no fault
+verdict S2: PASS -> C:\devlib\results\S2.json
+=== A1 19:00:51
+TEST A1 Raw 4 / 12 / 20 mA; step 4 -> 20 mA (FiltT 2 s)
+PASS A1a scaling: 4 mA -> 0.001 12 mA -> 49.998 20 mA -> 99.998 (0 / 50 / 100 +-0.1)
+PASS A1b 63.2 % of the step after 1.922 s (2 +-0.2, + 1 cycle)
+verdict A1: PASS -> C:\devlib\results\A1.json
+=== A2 19:00:59
+TEST A2 FiltT 0; 81 % for 4 s, 79.5, 81 for 6 s, 79.5, 78.9
+PASS A2a 81 % for 4 s: no H
+PASS A2b dip to 79.5 restarted the delay: H 5.09 s after the second 81 % (5 +-0.2, + 1 cycle)
+PASS A2c 79.5 % (within the hysteresis): H held
+PASS A2d 78.9 %: H cleared
+verdict A2: PASS -> C:\devlib\results\A2.json
+=== A3 19:01:03
+TEST A3 91 % for 1.5 s; then Supp 1 and 91 % for 3 s (FiltT 0)
+PASS A3a 91 % for 1.5 s (scale 1): no HH
+PASS A3b suppressed, 91 % for 3 s: HH 1 after 2.019 s, AlmHH 0, Status bit 8
+verdict A3: PASS -> C:\devlib\results\A3.json
+=== A4 19:01:09
+TEST A4 Raw 3.0 mA (wire break) from 50 %
+PASS A4a Bad after 0.405 s (0.5 +-0.2), Pv held 50 -> 50, AlmBad, no limit alarm
+PASS A4b healed: good again after 1.1 s
+verdict A4: PASS -> C:\devlib\results\A4.json
+=== A5 19:01:13
+TEST A5 bad with SubstMode 1 (SubstVal 10) while H is set: Pv substituted, H held, no L; RawHi = RawLo, limits out of order
+PASS A5a bad, SubstMode 1: Pv 10 (10), H held (True), L False (no delay runs while bad, DlyHL 5 s over), AlmBad
+PASS A5b healed: Pv 85 (85, measured), H still set, L 0
+PASS A5c RawHi = RawLo: Pv 0 = EuLo (0), ParLim, Status bit 10
+PASS A5d LimH 95 above LimHH 90: ParLim, Status bit 10
+PASS A5e parameters back: ParLim gone
+verdict A5: PASS -> C:\devlib\results\A5.json
+=== S3 19:01:18
+TEST S3 ANALOG Sim: SimVal 85 with the raw signal at 3 mA
+PASS S3a Pv = SimVal 85, not Bad, Status bit 5
+PASS S3b limits work on the simulated value: H 5 s after Sim on (5 +-0.2, + 1 cycle, scale 1)
+verdict S3: PASS -> C:\devlib\results\S3.json
+=== P2 19:01:28
+TEST P2 Man 40 % with Pv 10 off Sp -> Auto; Auto -> Man
+PASS P2a Man -> Auto: largest step 0.018 % (< 0.5), Out 40.663
+PASS P2b Auto -> Man: largest step 0 %, OpOut takes Out 44.345
+verdict P2: PASS -> C:\devlib\results\P2.json
+=== P3 19:01:33
+TEST P3 fixed error +20 % until Out at OutHi 300 s, then reversed
+PASS P3a at OutHi after 30.2 s, held 300 s: I 60.013 -> 60.013 (frozen), AtLim
+PASS P3b reversed: leaves OutHi after 0 s (< 5)
+verdict P3: PASS -> C:\devlib\results\P3.json
+=== P4 19:01:54
+TEST P4 OpSp 50 -> 70 (SpRate 10 /min)
+PASS P4 Sp at 70 after 118 s (120 +-6), largest output step 0.07 % (no jump)
+verdict P4: PASS -> C:\devlib\results\P4.json
+=== P5 19:02:03
+TEST P5 reverse action (Dir 0): Auto at Pv = Sp 50, then Pv 60
+PASS P5a reverse: e -10 (-10), Out 50 -> 29.678 (P step -20) -> 27.919 after 10 s (I lowers it further)
+verdict P5: PASS -> C:\devlib\results\P5.json
+=== P6 19:02:13
+TEST P6 Ti 0 (no I) and Td: Pv 50 -> 55 with Td 0, then with Td 10 s
+PASS P6a Ti 0, Td 0: Out 60 (60 = 50 + 2 x 5), highest 60, I 50 -> 50 (fixed) after 30 s
+PASS P6b Td 10 s: D on the PV kicks the output to 100 (well above 60), back within 0.5 of 60 after 4 s (D filter Td / 10 = 1 s)
+verdict P6: PASS -> C:\devlib\results\P6.json
+=== P7 19:02:19
+TEST P7 fixed error -20 % until Out at OutLo 300 s, then reversed; OutLo above OutHi
+PASS P7a at OutLo after 29.5 s, held 300 s: I 39.987 -> 39.987 (frozen), AtLim
+PASS P7b reversed: leaves OutLo after 0 s (< 5)
+PASS P7c OutLo 60 above OutHi 40: Out 40 (40), ParLim, Status bit 10
+verdict P7: PASS -> C:\devlib\results\P7.json
+=== P8 19:02:40
+TEST P8 deviation alarm: |e| 11 % in Auto (DevLim 10, DevDly 60 s); 9 %; restarted delay; Man
+PASS P8a e 11 %: AlmDev 59.979 s after the PV change (60 +-0.1, + 1 cycle), Status bit 6
+PASS P8b e 9 %: AlmDev cleared at once (no deadband, as the brief)
+PASS P8c OpReset: unacknowledged bit cleared (Status 0)
+PASS P8d a dip below DevLim restarts the delay: AlmDev 59.947 s after the last change (60)
+PASS P8e Man with e 11 % for 70 s: no AlmDev
+verdict P8: PASS -> C:\devlib\results\P8.json
+=== P9 19:02:55
+TEST P9 BadAct 0: Auto, PV goes bad (output held), healed (bumpless)
+PASS P9a PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 50.49 -> 50.49 -> 50.49
+PASS P9b healed: Auto again from the held output, largest step 0.009 % (< 0.5)
+verdict P9: PASS -> C:\devlib\results\P9.json
+=== C1 19:03:00
+TEST C1 cascade: master TstPidM -> slave TstPid.SpExt; tracking while the slave is not in Cas
+PASS C1a slave Auto: master tracks the slave set value (Status 256: bit 8, Mode 2 stays 2, Out 50)
+PASS C1b slave to Cas: Sp 50 -> 50 (no jump), Status bit 9, master in Auto (not tracking), output step 0
+PASS C1c master error +10 %: master Out 80.29, slave Sp follows (ramped) to 60.29
+PASS C1d slave leaves Cas: OpSp takes Sp (60.41 / 60.41), master tracks again (Status bit 8)
+verdict C1: PASS -> C:\devlib\results\C1.json
+=== T1 19:03:07
+TEST T1 tracking 30 % in Auto, released
+PASS T1a tracking: Out 30 = 30, Mode 2 (2, the operator's), Status bit 8
+PASS T1b released: back in Auto from 30 % without a jump (largest step 0.009 %), bit 8 gone
+verdict T1: PASS -> C:\devlib\results\T1.json
+=== D1 19:03:14
+TEST D1 tank empty, plant run
+PASS D1a start: level 0 %, LL, XV01 closed by its interlock, LIC01 tracking 0 % (Status bit 8)
+PASS D1b level within 50 +-2 % from 470.8 s for 120 s (limit 900 s), highest 57.627 % (<= 60), FCV01 71.735 % (about 71)
+verdict D1: PASS -> C:\devlib\results\D1.json
+=== D2 19:03:48
+TEST D2 LIC01 Man 0 %: H, HH stops P01; LIC01 Auto: P01 runs again below 89 %
+PASS D2a H after 84.2 s, HH stops P01 21.1 s later, FirstOut 5 (5), not tripped
+PASS D2b LIC01 Auto: P01 runs again after 36.9 s at level 88.898 % (< 89), FirstOut cleared
+verdict D2: PASS -> C:\devlib\results\D2.json
+=== D3 19:03:59
+TEST D3 LSHH01 trips
+PASS D3a P01 tripped, off, FirstOut 1 (1)
+PASS D3b switch healthy again: P01 stays tripped until reset
+PASS D3c reset: trip cleared, FirstOut 0
+PASS D3d 3 starts in the last 3600 s by the rig (MaxStarts 20): no limit due, P01 runs again after 0 s (Auto)
+verdict D3: PASS -> C:\devlib\results\D3.json
+=== D4 19:04:22
+TEST D4 LT01 wire break, healed (includes P1)
+PASS D4a/P1a P01 off (FirstOut 6, 6), LIC01 forced, Out 0 % = SafeOut 0.509 s after the break (<= 1)
+PASS P1b healed: LIC01 Auto again from the forced output (not Forced), largest step 0.087 % (< 0.5), P01 running
+verdict D4: PASS -> C:\devlib\results\D4.json
+=== P02 19:04:26
+TEST P02 spare pump P02 from one devices.json entry
+PASS P02 exists, Off (Mode 0), no output, no fault, Status 0
+verdict P02: PASS -> C:\devlib\results\P02.json
+=== X1 19:04:29
+TEST X1 VSD Auto start at AutoSpd 50 (RampUp 10 %/s), then 80, then 20 with RampDn 30 %/s
+PASS X1a start: SpdRef 0 -> 50 in 5.077 s (5.0 +-0.1, + 1 cycle), running, Spd 50 (drive feedback, 50)
+PASS X1b AutoSpd 80: 50 -> 80 in 3.041 s (3.0 +-0.1, + 1 cycle)
+PASS X1c RampDn 30 %/s, AutoSpd 20: 80 -> 20 in 2.028 s (2.0 +-0.1, + 1 cycle), Spd 20
+PASS X1d AutoCmd 0: Out off and SpdRef 0 at once (0)
+verdict X1: PASS -> C:\devlib\results\X1.json
+=== X2 19:04:33
+TEST X2 VSD Auto at 50 %; drive trips (DrvOk 0); reset while tripped; healed, reset
+PASS X2a drive trip: FaultCode 5 (5) 0.116 s later (at once: 1 cycle), Out off, SpdRef 0 (0), Status bits 1 and 6
+PASS X2b reset with DrvOk still 0: fault stays, off
+PASS X2c drive healthy, reset in Auto: cleared, runs again, SpdRef 0 -> 50 in 5.08 s (5.0)
+verdict X2: PASS -> C:\devlib\results\X2.json
+=== X3 19:04:37
+TEST X3 VSD speed clamped SpdMin..SpdMax in Auto and Man (no ramp); Auto -> Man keeps the speed
+PASS X3a Auto (RampUp / RampDn 0 = step): request 150 -> SpdRef 100 (100), 5 -> 20 (20), SpdMax 90 and 95 -> 90 (90)
+PASS X3b Auto -> Man: runs on, OpSpd takes 90 (90), SpdRef 90 (90)
+PASS X3c Man: OpSpd 10 -> 20 (20, SpdMin); SpdMax 25 below SpdMin 30 -> 30 (30)
+verdict X3: PASS -> C:\devlib\results\X3.json
+=== X4 19:04:41
+TEST X4 VSD Sim: Man start at OpSpd 50 while the field drive is tripped
+PASS X4a simulated running after 1.1 s (1 s, 0.9 .. 1.3 at scale 1), Out held 0, DrvOk taken as 1 (no fault), Spd 50 = SpdRef (50), Status bit 5
+PASS X4b counters frozen
+PASS X4c stopped: Spd 0 (0)
+verdict X4: PASS -> C:\devlib\results\X4.json
+=== X5 19:04:46
+TEST X5 VSD Local: LocStart held; LocStop pressed and released; reset with the button still held
+PASS X5a Local start on the rising edge: running after 1.2 s, Mode 3 (3), Local speed OpSpd 50
+PASS X5b LocStop pressed and released with LocStart still held: stays off (no edge)
+PASS X5c drive fault 5 reset with LocStart still held: cleared, stays off
+PASS X5d released and pressed again: starts (0 s)
+verdict X5: PASS -> C:\devlib\results\X5.json
+=== Y1 19:04:50
+TEST Y1 position valve follows: Auto 0 -> 60 %; Man, OpPos 25 % (positioner 20 %/s)
+PASS Y1a Auto: Pos 60 within 0.5 of 60 after 2.942 s (3.0 at 20 %/s, + 1 cycle), PosRef 60, no fault, Status bit 0, Track 0
+PASS Y1b Man: OpPos takes PosRef 60 (60), Track 1, Status bit 3
+PASS Y1c Man OpPos 25: Pos 25 after 1.625 s (1.75, + 1 cycle)
+verdict Y1: PASS -> C:\devlib\results\Y1.json
+=== Y2 19:04:54
+TEST Y2 Auto 40 %, positioner stuck, AutoPos 80: deviation fault after DevTime 15 s
+PASS Y2a FaultCode 1 (1) 15.033 s after the deviation began (15 +-0.1, + 1 cycle), PosRef to FailPos 0, Status bits 1 and 6
+PASS Y2b reset with the stem stuck at 40 % (not at FailPos): fault stays
+PASS Y2c stem free, at FailPos, reset: cleared, Auto follows 80 again (4.5 s)
+verdict Y2: PASS -> C:\devlib\results\Y2.json
+=== Y3 19:04:59
+TEST Y3 Auto 60 %: Ilk3 0, 0.5 s later Ilk1 0, healed; Man: Ilk2 0 and 1
+PASS Y3a PosRef to FailPos 0 s after Ilk3 (1 cycle), Out 0 (0), FirstOut 3 (3, kept on Ilk1), Status bit 2, Track 1
+PASS Y3b Ilk1 healed, Ilk3 still 0: PosRef 0 (0), FirstOut 3
+PASS Y3c all healed: Auto follows AutoPos again (3.7 s), FirstOut 0 (cleared by the move away), Track 0
+PASS Y3d Man: Ilk2 0 then 1: stays at FailPos (PosRef 0, OpPos 0), FirstOut 2 (2) until the operator moves it
+PASS Y3e OpPos 30: PosRef 30, FirstOut 0 (0)
+verdict Y3: PASS -> C:\devlib\results\Y3.json
+=== Y4 19:05:04
+TEST Y4 bumpless: Auto 40 % -> Man; OpPos 70; Man -> Auto (AutoPos 30) with PosRate 10 %/s
+PASS Y4a Auto -> Man: largest PosRef step 0 % (< 0.5), OpPos 40 (40)
+PASS Y4b Man -> Auto: PosRef 70 -> 30 ramped, largest step 1.04 % (10 %/s x 0.1 s = 1, cycle jitter: <= 1.5), at 30 after 3.9 s (4, outside poll)
+verdict Y4: PASS -> C:\devlib\results\Y4.json
+=== Y5 19:05:09
+TEST Y5 position valve Sim: AutoPos 0 -> 100 with the positioner stuck at 0
+PASS Y5a simulated Pos at 63.2 % 2.046 s after the step (SimLag 2 +-0.2, + 1 cycle), Pos 99.958 after 12 s, Out held at FailPos 0, field stem 0, no fault, Status bit 5
+verdict Y5: PASS -> C:\devlib\results\Y5.json
+=== Z1 19:05:14
+TEST Z1 totaliser: 2.5 units/s for 60 s of CPU time; PulseQty 1; OpReset
+PASS Z1a TotalDay 150.215 (from 0) for 2.5 units/s x 60 s = 150 (within 0.5 %); gate open 60.086 s, rig volume 150.215
+PASS Z1b Total grew by 150.215 (= TotalDay 150.215)
+PASS Z1c 150 pulses given (floor(150.215 / 1) +-1), 150 seen as rising edges by the rig
+PASS Z1d OpReset: TotalDay 0 (0), Total kept 150.215
+verdict Z1: PASS -> C:\devlib\results\Z1.json
+=== Z2 19:05:21
+TEST Z2 low-flow cutoff 1.0: 0.8 units/s for 20 s, 1.5 for 20 s, -2 for 10 s
+PASS Z2a 0.8 (below the cutoff) for 20 s: TotalDay 0 (0), FlowAct 0 (0), Status 256 (bit 8)
+PASS Z2b 1.5 (above the cutoff) for 20 s: TotalDay 30.064 (30 within 0.5 %)
+PASS Z2c -2 (reverse) for 10 s: not counted, TotalDay 30.064 (30.064)
+verdict Z2: PASS -> C:\devlib\results\Z2.json
+=== Z3 19:05:27
+TEST Z3 FlowBad holds: 2 units/s for 20 s with FlowBad, then 20 s good; Sim with FlowBad
+PASS Z3a FlowBad, 2 units/s for 20 s: TotalDay 0 (0, held), Status 70 (bits 1, 2, 6)
+PASS Z3b good again, 2 units/s for 20 s: TotalDay 40.165 (40 within 0.5 %)
+PASS Z3c Sim for 10 s at SimFlow 3 with FlowBad: TotalDay grew by 32.3 (30, +-3 outside timing), Status 97 (bit 5, not bit 1)
+verdict Z3: PASS -> C:\devlib\results\Z3.json
+=== D5 19:05:34
+TEST D5 plant steady: FCV01 (LibValvePos) on LIC01, FQ01 (LibTotal) on T01.Qout, P03 spare
+PASS D5a FCV01 Auto (Mode 2), PosRef 70.712 = LIC01.Out 70.712, Pos 70.712 = T01.FcvPos 70.712 (+-2), no fault
+PASS D5b FQ01: FlowAct 4 = Qout 4 l/s; TotalDay 125.155 l after 30 s (Qout x 30, +-10 % outside timing), 13 pulses of 10 l
+PASS D5c P03 exists, Off (Mode 0), no output, no fault, SpdRef 0
+verdict D5: PASS -> C:\devlib\results\D5.json
+=== R1 19:05:39
+TEST R1 CPU STOP -> RUN: latched trip, first-out, start history, operator mode and counters kept (brief: Restart)
+PASS R1a before the stop: Tripped, FirstOut 1, StartInh with 575.777 s to wait, Man
+PASS R1b after STOP -> RUN, no reset: Tripped True, FirstOut 1, OpMode 1 (1), start limit still holds (575.777 -> 514.901 s: only CPU run time counts, the waits around the restart are about 100 s of it at scale 20), RunHrs 0.127 -> 0.127, Starts 45 -> 45, off
+PASS R1c reset after the restart clears the trip, no start (Man)
+verdict R1: PASS -> C:\devlib\results\R1.json
+=== R2 19:06:21
+TEST R2 CPU STOP -> RUN for valve, analog, PID, and a motor and a valve as multi-instances in a unit block
+PASS R2a before: valve fault 1, unit motor Tripped True FirstOut 3 (3, tripped while stopped), Starts 1
+PASS R2b valve: Fault True code 1 (1), OpMode 1 (1), TravTime 12 (12) kept
+PASS R2c analog: LimH 77 (77), Supp True kept; PID: OpMode 2 (2), OpSp 42 (42), Kp 3 (3) kept
+PASS R2d multi-instance in the unit: Tripped True, FirstOut 3 (3), OpMode 1 (1), MaxStarts 9 (9), Starts 1 (1); valve OpMode 1 (1)
+verdict R2: PASS -> C:\devlib\results\R2.json
+=== X6 19:06:32
+TEST X6 VSD over CPU STOP -> RUN: trip, first-out, start history, Man, OpSpd, a parameter kept
+PASS X6a after the restart: Tripped True (kept, still needs its reset), OpMode 1 (1), OpSpd 70 (70), RampUp 25 (25), MaxStarts 2 (2)
+PASS X6b start history kept: StartInh True, wait 523.872 s (before the stop 585.877 s; CPU run time, the stop does not count)
+PASS X6c reset: trip cleared, Man: no start
+verdict X6: PASS -> C:\devlib\results\X6.json
+=== Y6 19:06:41
+TEST Y6 position valve over CPU STOP -> RUN: deviation fault, Man, DevTime kept
+PASS Y6a after the restart: Fault True code 1 (kept), OpMode 1 (1), DevTime 5 (5), PosRef 0 (FailPos 0)
+PASS Y6b reset at FailPos: cleared, Man OpPos 30 -> Pos 30
+verdict Y6: PASS -> C:\devlib\results\Y6.json
+=== Z4 19:06:50
+TEST Z4 CPU STOP -> RUN: Total, TotalDay, Pulses, Cutoff, PulseQty kept
+FAIL Z4 Total 262.822 -> 262.822, TotalDay 10.082 -> 10.082 (10), Pulses 162 -> 162, Cutoff 0.2 (0.2), PulseQty 5 (5) kept
+verdict Z4: FAIL (1) -> C:\devlib\results\Z4.json
+=== End 19:06:59
+END shortened values restored
+RESULT: 171 of 172 checks passed
+=== DONE 19:07:02

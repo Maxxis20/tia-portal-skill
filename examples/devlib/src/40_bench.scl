@@ -1,0 +1,203 @@
+// Test bench of stages 1, 2 and 5 (brief section 2): one device of each type with its rig, every 100 ms.
+// The tests write the devices' own inputs (operator commands, interlocks, Raw, Pv) and the rigs' hooks; the
+// inputs wired below come from the rig and cannot be written from outside.
+// Cascade pair: TstPidM (master) -> TstPid.SpExt; the master tracks the slave's set value while the slave is
+// not in Cas, so the switch to Cas is without a jump.
+
+DATA_BLOCK "TstMotor"
+{ S7_Optimized_Access := 'TRUE' }
+"LibMotor"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "TstMotorRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigMotor"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "TstValve"
+{ S7_Optimized_Access := 'TRUE' }
+"LibValve"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "TstValveRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigValve"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "TstAnalog"
+{ S7_Optimized_Access := 'TRUE' }
+"LibAnalog"
+BEGIN
+  Raw := 4.0;
+END_DATA_BLOCK
+
+DATA_BLOCK "TstAnalogRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigAnalog"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "TstPid"
+{ S7_Optimized_Access := 'TRUE' }
+"LibPid"
+BEGIN
+  Pv := 50.0;
+END_DATA_BLOCK
+
+DATA_BLOCK "TstPidM"
+{ S7_Optimized_Access := 'TRUE' }
+"LibPid"
+BEGIN
+  Pv := 50.0;
+  OpMode := 2;
+  SpLo := 0.0;
+  SpHi := 100.0;
+END_DATA_BLOCK
+
+DATA_BLOCK "TstPidRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigPid"
+BEGIN
+END_DATA_BLOCK
+
+// stage 5: VSD motor, position valve, totaliser, each with its rig
+DATA_BLOCK "TstVsd"
+{ S7_Optimized_Access := 'TRUE' }
+"LibMotorVsd"
+BEGIN
+  AutoSpd := 50.0;
+  OpSpd := 50.0;
+END_DATA_BLOCK
+
+DATA_BLOCK "TstVsdRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigVsd"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "TstVpos"
+{ S7_Optimized_Access := 'TRUE' }
+"LibValvePos"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "TstVposRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigValvePos"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "TstTot"
+{ S7_Optimized_Access := 'TRUE' }
+"LibTotal"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "TstTotRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigTotal"
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION_BLOCK "FB_Bench"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  On : Bool := TRUE;
+  SetSvcH : Real := -1.0;      // test: >= 0 puts TstMotor's since-service hours there (M5), once
+END_VAR
+VAR_OUTPUT
+  Ticks : DInt;
+END_VAR
+VAR
+  mem : LReal;
+  acc : LReal;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+END_VAR
+BEGIN
+  // every 100 ms of the CPU clock (any time scale of the simulator)
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  #acc := #acc + #dtS;
+  IF #acc < 0.1 OR NOT #On THEN RETURN; END_IF;
+  #acc := 0.0;
+  #Ticks := #Ticks + 1;
+
+  IF #SetSvcH >= 0.0 THEN
+    "TstMotor".svcSec := REAL_TO_LREAL(#SetSvcH) * 3600.0;
+    #SetSvcH := -1.0;
+  END_IF;
+
+  "Unit"();                       // import proof: multi-instances (35_unit.scl, test R2)
+
+  // MOTOR
+  "TstMotor"(RunFb := "TstMotorRig".RunFb,
+             OvlOk := "TstMotorRig".OvlOk);
+  "TstMotorRig"(Out := "TstMotor".Out,
+                Fault := "TstMotor".Fault,
+                IlkOk := "TstMotor".SafIlk1 AND "TstMotor".SafIlk2 AND "TstMotor".SafIlk3 AND "TstMotor".SafIlk4
+                         AND "TstMotor".PrcIlk1 AND "TstMotor".PrcIlk2 AND "TstMotor".PrcIlk3 AND "TstMotor".PrcIlk4);
+
+  // VALVE
+  "TstValve"(ZSO := "TstValveRig".ZSO,
+             ZSC := "TstValveRig".ZSC);
+  "TstValveRig"(Out := "TstValve".Out,
+                FailPos := "TstValve".FailPos,
+                Fault := "TstValve".Fault,
+                IlkOk := "TstValve".Ilk1 AND "TstValve".Ilk2 AND "TstValve".Ilk3 AND "TstValve".Ilk4);
+
+  // ANALOG (the test writes TstAnalog.Raw)
+  "TstAnalog"();
+  "TstAnalogRig"(Raw := "TstAnalog".Raw,
+                 Pv := "TstAnalog".Pv,
+                 Bad := "TstAnalog".Bad,
+                 H := "TstAnalog".H,
+                 HH := "TstAnalog".HH);
+
+  // PID cascade pair (the test writes TstPidM.Pv and TstPid.Pv)
+  "TstPidM"(TrkOn := "TstPid".Mode <> 3,
+            TrkVal := "TstPid".Sp);
+  "TstPid"(SpExt := "TstPidM".Out);
+  "TstPidRig"(Pv := "TstPid".Pv,
+              Out := "TstPid".Out,
+              OutHi := "TstPid".OutHi,
+              OutLo := "TstPid".OutLo,
+              AlmDev := "TstPid".AlmDev);
+
+  // VSD MOTOR (stage 5); OvlOk wired healthy: the overload is LibMotor's, tested there
+  "TstVsd"(RunFb := "TstVsdRig".RunFb,
+           OvlOk := TRUE,
+           SpdFb := "TstVsdRig".SpdFb,
+           DrvOk := "TstVsdRig".DrvOk);
+  "TstVsdRig"(Out := "TstVsd".Out,
+              Fault := "TstVsd".Fault,
+              SpdRef := "TstVsd".SpdRef,
+              SpdSp := "TstVsd".SpdSp);
+
+  // POSITION VALVE (stage 5; the test writes TstVpos.AutoPos)
+  "TstVpos"(PosFb := "TstVposRig".PosFb);
+  "TstVposRig"(Out := "TstVpos".Out,
+               PosRef := "TstVpos".PosRef,
+               Pos := "TstVpos".Pos,
+               FailPos := "TstVpos".FailPos,
+               DevLim := "TstVpos".DevLim,
+               Fault := "TstVpos".Fault,
+               IlkOk := "TstVpos".Ilk1 AND "TstVpos".Ilk2 AND "TstVpos".Ilk3 AND "TstVpos".Ilk4);
+
+  // TOTALISER (stage 5)
+  "TstTot"(Flow := "TstTotRig".Flow,
+           FlowBad := "TstTotRig".FlowBad);
+  "TstTotRig"(Pulse := "TstTot".Pulse);
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Bench"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Bench"
+BEGIN
+END_DATA_BLOCK

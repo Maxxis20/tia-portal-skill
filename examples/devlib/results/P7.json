@@ -1,0 +1,85 @@
+{
+    "test":  "P7",
+    "stimulus":  "fixed error -20 % until Out at OutLo 300 s, then reversed; OutLo above OutHi",
+    "started":  "2026-12-10T19:42:44",
+    "samples":  [
+                    {
+                        "t":  354.72,
+                        "label":  "P7a at OutLo after 29.6 s, held 300 s: I 39.983 -\u003e 39.983 (frozen), AtLim",
+                        "TstPid.Pv":  30,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  0,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  -20,
+                        "TstPid.Integ":  39.983,
+                        "TstPid.AtLim":  true,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  50,
+                        "TstPidRig.dLeave":  -1,
+                        "TstPidRig.dLeaveLo":  -1,
+                        "TstPid.ParLim":  false,
+                        "TstPid.Status":  64
+                    },
+                    {
+                        "t":  355.83,
+                        "label":  "P7b reversed: leaves OutLo after 0 s (\u003c 5)",
+                        "TstPid.Pv":  70,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  80.122,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  20,
+                        "TstPid.Integ":  40.159,
+                        "TstPid.AtLim":  false,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  80.017,
+                        "TstPidRig.dLeave":  -1,
+                        "TstPidRig.dLeaveLo":  0,
+                        "TstPid.ParLim":  false,
+                        "TstPid.Status":  64
+                    },
+                    {
+                        "t":  357.81,
+                        "label":  "P7c OutLo 60 above OutHi 40: Out 40 (40), ParLim, Status bit 10",
+                        "TstPid.Pv":  70,
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  40,
+                        "TstPid.Mode":  2,
+                        "TstPid.Err":  20,
+                        "TstPid.Integ":  40.327,
+                        "TstPid.AtLim":  true,
+                        "TstPid.OpOut":  50,
+                        "TstPid.OpSp":  50,
+                        "TstPidM.Out":  50,
+                        "TstPidM.Mode":  2,
+                        "TstPidRig.MaxStep":  80.017,
+                        "TstPidRig.dLeave":  -1,
+                        "TstPidRig.dLeaveLo":  0,
+                        "TstPid.ParLim":  true,
+                        "TstPid.Status":  1088
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  355.45,
+                       "check":  "P7a at OutLo after 29.6 s, held 300 s: I 39.983 -\u003e 39.983 (frozen), AtLim",
+                       "pass":  true
+                   },
+                   {
+                       "t":  356.46,
+                       "check":  "P7b reversed: leaves OutLo after 0 s (\u003c 5)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  358.8,
+                       "check":  "P7c OutLo 60 above OutHi 40: Out 40 (40), ParLim, Status bit 10",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

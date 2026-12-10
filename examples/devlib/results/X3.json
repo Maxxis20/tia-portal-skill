@@ -1,0 +1,85 @@
+{
+    "test":  "X3",
+    "stimulus":  "VSD speed clamped SpdMin..SpdMax in Auto and Man (no ramp); Auto -\u003e Man keeps the speed",
+    "started":  "2026-12-10T19:45:10",
+    "samples":  [
+                    {
+                        "t":  8.9,
+                        "label":  "X3a Auto (RampUp / RampDn 0 = step): request 150 -\u003e SpdRef 100 (100), 5 -\u003e 20 (20), SpdMax 90 and 95 -\u003e 90 (90)",
+                        "TstVsd.Out":  true,
+                        "TstVsd.Running":  true,
+                        "TstVsd.Fault":  false,
+                        "TstVsd.FaultCode":  0,
+                        "TstVsd.Mode":  2,
+                        "TstVsd.OpSpd":  50,
+                        "TstVsd.SpdSp":  90,
+                        "TstVsd.SpdRef":  90,
+                        "TstVsd.Spd":  90,
+                        "TstVsd.Starts":  4,
+                        "TstVsd.Status":  1,
+                        "TstVsdRig.SpdFb":  90,
+                        "TstVsdRig.dRamp":  0.101,
+                        "TstVsdRig.RefMax":  100,
+                        "TstVsdRig.dFltHook":  0.102,
+                        "TstVsdRig.Clock":  7596.712
+                    },
+                    {
+                        "t":  11.94,
+                        "label":  "X3b Auto -\u003e Man: runs on, OpSpd takes 90 (90), SpdRef 90 (90)",
+                        "TstVsd.Out":  true,
+                        "TstVsd.Running":  true,
+                        "TstVsd.Fault":  false,
+                        "TstVsd.FaultCode":  0,
+                        "TstVsd.Mode":  1,
+                        "TstVsd.OpSpd":  90,
+                        "TstVsd.SpdSp":  90,
+                        "TstVsd.SpdRef":  90,
+                        "TstVsd.Spd":  90,
+                        "TstVsd.Starts":  4,
+                        "TstVsd.Status":  9,
+                        "TstVsdRig.SpdFb":  90,
+                        "TstVsdRig.dRamp":  0.101,
+                        "TstVsdRig.RefMax":  100,
+                        "TstVsdRig.dFltHook":  0.102,
+                        "TstVsdRig.Clock":  7599.891
+                    },
+                    {
+                        "t":  15.81,
+                        "label":  "X3c Man: OpSpd 10 -\u003e 20 (20, SpdMin); SpdMax 25 below SpdMin 30 -\u003e 30 (30)",
+                        "TstVsd.Out":  true,
+                        "TstVsd.Running":  true,
+                        "TstVsd.Fault":  false,
+                        "TstVsd.FaultCode":  0,
+                        "TstVsd.Mode":  1,
+                        "TstVsd.OpSpd":  10,
+                        "TstVsd.SpdSp":  30,
+                        "TstVsd.SpdRef":  30,
+                        "TstVsd.Spd":  30,
+                        "TstVsd.Starts":  4,
+                        "TstVsd.Status":  1033,
+                        "TstVsdRig.SpdFb":  30,
+                        "TstVsdRig.dRamp":  0.1,
+                        "TstVsdRig.RefMax":  100,
+                        "TstVsdRig.dFltHook":  0.102,
+                        "TstVsdRig.Clock":  7603.984
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  9.68,
+                       "check":  "X3a Auto (RampUp / RampDn 0 = step): request 150 -\u003e SpdRef 100 (100), 5 -\u003e 20 (20), SpdMax 90 and 95 -\u003e 90 (90)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  12.71,
+                       "check":  "X3b Auto -\u003e Man: runs on, OpSpd takes 90 (90), SpdRef 90 (90)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  16.75,
+                       "check":  "X3c Man: OpSpd 10 -\u003e 20 (20, SpdMin); SpdMax 25 below SpdMin 30 -\u003e 30 (30)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

@@ -1,0 +1,67 @@
+{
+    "test":  "V1",
+    "stimulus":  "Auto open, ZSO stuck at 0",
+    "started":  "2026-12-10T19:40:35",
+    "samples":  [
+                    {
+                        "t":  17.46,
+                        "label":  "V1a FaultCode 1 after 15.08 s (15 +-1), Out to fail position (de-energised)",
+                        "TstValve.Out":  false,
+                        "TstValve.Opened":  false,
+                        "TstValve.Closed":  false,
+                        "TstValve.Fault":  true,
+                        "TstValve.FaultCode":  1,
+                        "TstValve.FirstOut":  0,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  89.825,
+                        "TstValveRig.ZSO":  false,
+                        "TstValveRig.ZSC":  false
+                    },
+                    {
+                        "t":  25.05,
+                        "label":  "V1b closed 6.9 s later",
+                        "TstValve.Out":  false,
+                        "TstValve.Opened":  false,
+                        "TstValve.Closed":  true,
+                        "TstValve.Fault":  true,
+                        "TstValve.FaultCode":  1,
+                        "TstValve.FirstOut":  0,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  0,
+                        "TstValveRig.ZSO":  false,
+                        "TstValveRig.ZSC":  true
+                    },
+                    {
+                        "t":  26.07,
+                        "label":  "V1c reset at the fail position: cleared",
+                        "TstValve.Out":  false,
+                        "TstValve.Opened":  false,
+                        "TstValve.Closed":  true,
+                        "TstValve.Fault":  false,
+                        "TstValve.FaultCode":  0,
+                        "TstValve.FirstOut":  0,
+                        "TstValve.Mode":  2,
+                        "TstValveRig.Pos":  0,
+                        "TstValveRig.ZSO":  false,
+                        "TstValveRig.ZSC":  true
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  18.07,
+                       "check":  "V1a FaultCode 1 after 15.08 s (15 +-1), Out to fail position (de-energised)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  25.73,
+                       "check":  "V1b closed 6.9 s later",
+                       "pass":  true
+                   },
+                   {
+                       "t":  26.7,
+                       "check":  "V1c reset at the fail position: cleared",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

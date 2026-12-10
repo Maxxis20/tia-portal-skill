@@ -1,0 +1,72 @@
+{
+    "test":  "D4",
+    "stimulus":  "LT01 wire break, healed (includes P1)",
+    "started":  "2026-12-10T19:44:50",
+    "samples":  [
+                    {
+                        "t":  4.76,
+                        "label":  "D4a/P1a P01 off (FirstOut 6, 6), LIC01 forced, Out 0 % = SafeOut 0.516 s after the break (\u003c= 1)",
+                        "T01.LevelPct":  48.153,
+                        "T01.Qin":  0,
+                        "T01.Qout":  1.266,
+                        "T01.FcvPos":  21.617,
+                        "LT01.Pv":  48.663,
+                        "LT01.Bad":  true,
+                        "LT01.H":  false,
+                        "LT01.HH":  false,
+                        "LT01.LL":  false,
+                        "P01.Out":  false,
+                        "P01.Running":  false,
+                        "P01.Tripped":  false,
+                        "P01.FirstOut":  6,
+                        "P01.Fault":  false,
+                        "XV01.Opened":  true,
+                        "LIC01.Out":  0,
+                        "LIC01.Sp":  50,
+                        "LIC01.Mode":  2,
+                        "LIC01.Forced":  true,
+                        "T01.LvlMax":  48.83,
+                        "T01.StepMax":  64.761,
+                        "T01.dSafe":  0.516
+                    },
+                    {
+                        "t":  19,
+                        "label":  "P1b healed: LIC01 Auto again from the forced output (not Forced), largest step 0.083 % (\u003c 0.5), P01 running",
+                        "T01.LevelPct":  52.237,
+                        "T01.Qin":  4,
+                        "T01.Qout":  0.328,
+                        "T01.FcvPos":  5.762,
+                        "LT01.Pv":  51.551,
+                        "LT01.Bad":  false,
+                        "LT01.H":  false,
+                        "LT01.HH":  false,
+                        "LT01.LL":  false,
+                        "P01.Out":  true,
+                        "P01.Running":  true,
+                        "P01.Tripped":  false,
+                        "P01.FirstOut":  0,
+                        "P01.Fault":  false,
+                        "XV01.Opened":  true,
+                        "LIC01.Out":  6.418,
+                        "LIC01.Sp":  50,
+                        "LIC01.Mode":  2,
+                        "LIC01.Forced":  false,
+                        "T01.LvlMax":  52.621,
+                        "T01.StepMax":  0.089,
+                        "T01.dSafe":  -1
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  6,
+                       "check":  "D4a/P1a P01 off (FirstOut 6, 6), LIC01 forced, Out 0 % = SafeOut 0.516 s after the break (\u003c= 1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  20.25,
+                       "check":  "P1b healed: LIC01 Auto again from the forced output (not Forced), largest step 0.083 % (\u003c 0.5), P01 running",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

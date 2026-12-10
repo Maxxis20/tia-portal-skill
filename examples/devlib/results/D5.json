@@ -1,0 +1,82 @@
+{
+    "test":  "D5",
+    "stimulus":  "plant steady: FCV01 (LibValvePos) on LIC01, FQ01 (LibTotal) on T01.Qout, P03 spare",
+    "started":  "2026-12-10T19:46:12",
+    "samples":  [
+                    {
+                        "t":  0.58,
+                        "label":  "D5a FCV01 Auto (Mode 2), PosRef 70.711 = LIC01.Out 70.711, Pos 70.711 = T01.FcvPos 70.711 (+-2), no fault",
+                        "LIC01.Out":  70.711,
+                        "FCV01.Mode":  2,
+                        "FCV01.PosRef":  70.711,
+                        "FCV01.Out":  70.711,
+                        "FCV01.Pos":  70.711,
+                        "FCV01.Fault":  false,
+                        "T01.FcvPos":  70.711,
+                        "T01.Qout":  4,
+                        "FQ01.FlowAct":  4,
+                        "FQ01.TotalDay":  11123.2,
+                        "FQ01.Pulses":  1112,
+                        "P03.Mode":  0,
+                        "P03.Out":  false,
+                        "P03.Fault":  false,
+                        "P03.SpdRef":  0
+                    },
+                    {
+                        "t":  32.11,
+                        "label":  "D5b FQ01: FlowAct 4 = Qout 4 l/s; TotalDay 123.411 l after 30 s (Qout x 30, +-10 % outside timing), 12 pulses of 10 l",
+                        "LIC01.Out":  70.711,
+                        "FCV01.Mode":  2,
+                        "FCV01.PosRef":  70.711,
+                        "FCV01.Out":  70.711,
+                        "FCV01.Pos":  70.711,
+                        "FCV01.Fault":  false,
+                        "T01.FcvPos":  70.711,
+                        "T01.Qout":  4,
+                        "FQ01.FlowAct":  4,
+                        "FQ01.TotalDay":  128.093,
+                        "FQ01.Pulses":  1125,
+                        "P03.Mode":  0,
+                        "P03.Out":  false,
+                        "P03.Fault":  false,
+                        "P03.SpdRef":  0
+                    },
+                    {
+                        "t":  33.45,
+                        "label":  "D5c P03 exists, Off (Mode 0), no output, no fault, SpdRef 0",
+                        "LIC01.Out":  70.711,
+                        "FCV01.Mode":  2,
+                        "FCV01.PosRef":  70.711,
+                        "FCV01.Out":  70.711,
+                        "FCV01.Pos":  70.711,
+                        "FCV01.Fault":  false,
+                        "T01.FcvPos":  70.711,
+                        "T01.Qout":  4,
+                        "FQ01.FlowAct":  4,
+                        "FQ01.TotalDay":  133.044,
+                        "FQ01.Pulses":  1125,
+                        "P03.Mode":  0,
+                        "P03.Out":  false,
+                        "P03.Fault":  false,
+                        "P03.SpdRef":  0
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  1.34,
+                       "check":  "D5a FCV01 Auto (Mode 2), PosRef 70.711 = LIC01.Out 70.711, Pos 70.711 = T01.FcvPos 70.711 (+-2), no fault",
+                       "pass":  true
+                   },
+                   {
+                       "t":  33.16,
+                       "check":  "D5b FQ01: FlowAct 4 = Qout 4 l/s; TotalDay 123.411 l after 30 s (Qout x 30, +-10 % outside timing), 12 pulses of 10 l",
+                       "pass":  true
+                   },
+                   {
+                       "t":  34.39,
+                       "check":  "D5c P03 exists, Off (Mode 0), no output, no fault, SpdRef 0",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

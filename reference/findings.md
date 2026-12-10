@@ -41,6 +41,11 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 
 ## Openness (the .NET interface)
 
+- **proven** (2026-12-10) A helper function in a generated PowerShell file must not be named like a built-in alias:
+  `function Fl(...)` is never called, `fl` is Format-List (aliases win over functions), and the call fails with
+  "A positional parameter cannot be found that accepts argument ...". Others to avoid: `ft`, `fw`, `gc`, `gci`,
+  `gm`, `gp`, `ls`, `rd`, `ri`, `si`, `sl`, `sp`, `iex`, `icm`. Check with `Get-Alias <name>`.
+
 - **proven** DLLs: `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48\Siemens.Engineering.*.dll`
   (Base, Step7, WinCC, WinCCUnified, Safety, ...). .NET Framework 4.8, so Windows PowerShell 5.1 can load them.
 - **proven** `Add-Type -Path ...Base.dll` fails (ReflectionTypeLoadException: it lists all types and
@@ -463,14 +468,23 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
   data type" (also with typed variables); assigning the instance's inputs before a call without them gives
   "Parameter 'REQ' has to be used". The same call in a small STL block (`CALL #mb ( REQ := ..., MB_DATA_PTR :=
   #Data, CONNECT := #Conn )`, `examples/confroom/lib/55_FB_MbCall.awl`) compiles; call that block from SCL.
+- **proven** (2026-12-10) An array named `en` (any case: `EN` is the enable parameter) is refused as "Tag #en not
+  defined" at every use. Names in a block are not case sensitive: a static array `t` beside an input `T` compiles in
+  the declaration but every `#t[...]` gives "Invalid ARRAY tag" (it is the Real `T`). The block is made; the compile
+  prints the error rows.
+- **proven** (2026-12-10, scale 20) The simulator's `SystemTime` and the CPU's own time base (`RUNTIME`, what a
+  program's delays count) differ: 60.4 s of RUNTIME were 59.1 s of `SystemTime`, a 900 s delay timed by
+  `SystemTime` read 881.7 s. Time delays on the CPU's clock (a block that sums RUNTIME and exposes it, read by the
+  test), not on `SystemTime`, or allow 2 % on the early side.
 - **proven** The interface of a system FB: an FB with only `mb : MB_CLIENT;` compiled and exported with `TiaExport`
   lists every member with section, type and version. An inconsistent block cannot be exported.
 - **proven** CPU time zone through Openness: `$cpu.GetAttribute('TimeOfDayLocalTimeZone')` (UInt64; a new CPU has
   22 = UTC+0 with EU daylight saving), `TimeOfDayActivateDaylightSavingTime`, `...StartMonth/Week/Weekday/
   Hour`. `$cpu.SetAttribute('TimeOfDayLocalTimeZone',[UInt64]33)` and a load: `RD_LOC_T` gives the local time of the configured zone (UTC+2 with EU daylight saving).
   A time program uses `RD_LOC_T`, not system time plus a fixed offset.
-- **seen** `VAR RETAIN ... END_VAR` in an FB from an SCL source is accepted; start values per instance in
-  `DATA_BLOCK "X" "FB" BEGIN Member := 1.0; END_DATA_BLOCK` (restart not yet tested).
+- **proven** `VAR RETAIN ... END_VAR` in an FB from an SCL source is accepted and keeps its values over CPU STOP ->
+  RUN (examples/devlib test R1; a full load starts them at 0); start values per instance in
+  `DATA_BLOCK "X" "FB" BEGIN Member := 1.0; END_DATA_BLOCK`.
 - **proven** A second GRAPH block in one project (own block number, 101); SCL reads `"<DB>".<Step>.T` (Time) and
   `.X`, writes `ACK_EF`; a time from a variable is computed in SCL and handed in as a Bool.
 - **proven** A multi-instance inside another block's instance DB is reachable from outside in SCL:
@@ -480,6 +494,18 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
   address; the simulated CPU then connects to the adapter address. (Modbus read itself not yet run.)
 - **seen** WinCC Unified: no tag prefix on screen windows, and a faceplate type cannot be made by Openness (no
   interface for it was found); a shared pop-up is items driven by scripts that build tag names at runtime.
+- **seen** V21 Openness (types listed by reflection, nothing called yet): `HmiFaceplateContainer` (with `Interface`,
+  `ContainedType`, `EventHandlers`), `FaceplateLibraryType` / `FaceplateLibraryTypeVersion`, and on library types
+  `LibraryTypeVersion.ExportAsDocuments(dir, name, format, options)`, `LibraryType.GetSupportedExportFormats()`,
+  `LibraryTypeComposition.CreateFromDocuments(dir, name, [target,] options)`. So a faceplate type might be written
+  as a document once one exists to learn the format from. No shipped V21 library holds a Unified faceplate (`Lib\Sys`:
+  Buttons-and-Switches, Long Functions, Monitoring-and-control-objects, PrintingSysLib; `Combining` only).
+- **proven** (2026-12-10) It cannot: a Unified faceplate type made in the GUI (Libraries > Project library > Types >
+  Add new type > Faceplate, device "Unified Panels / WinCC Unified PC") with a text in it has NO supported export
+  format (`GetSupportedExportFormats()` empty); `ExportAsDocuments` in any format writes nothing; `Export` (XML, only
+  a released version) writes the version's author, number and comment, no content. `Release(...)` and `Edit()` on
+  the version work by Openness. So a faceplate type is drawn by hand in the editor or not at all; a shared pop-up
+  that builds tag names at runtime is the scripted way (examples/confroom room view).
 
 ## WinCC Unified logging, trend controls, download questions (2026-12-10)
 
@@ -503,3 +529,24 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
   load if they matter.
 - **proven** `fb` and `ovl` are refused as names in SCL sources ("The specified value "fb" is invalid"). The rows
   of a failed generation are in the OUTER exception's message; `TiaSources` now prints them.
+
+## WinCC Unified alarm acknowledgement linked to the PLC, alarm columns, multi-instance retain (2026-12-10 evening)
+
+- **proven** A discrete alarm's `AcknowledgmentStateTag` (the HMI writes it when the alarm is acknowledged in the
+  list) and `AcknowledgmentControlTag` (a rising bit acknowledges the alarm from the PLC) take a tag by name.
+  The compile refuses a `Bool` tag ("The data type of the tag is not permitted for this type of alarm") and the same
+  tag on two alarms ("The tag/bit combination is also used for other HMI alarms"); Openness refuses every
+  `...BitNumber` other than 0 ("The number of the status bit ... is invalid"). What works: an integer PLC member
+  (`Word`), one HMI tag per alarm on it (`P01_AckIn0`, `P01_AckIn1` ... all on `"P01".AckIn`), bit 0. Seen on the
+  page both ways: the list's acknowledge set the PLC word (the block took it as its acknowledge and cleared it), and
+  the PLC word going 0 -> 16#FFFF acknowledged the alarm in the list (`examples/devlib`, `AckIn` / `AckCtl`).
+- **proven** The columns of an alarm control are `$a.AlarmView.Columns` (49 parts, `AlarmBlock` names them:
+  `RaiseTime`, `Class`, `EventText`, `StateText`, `Origin`, `Area`, `ModificationTime` ...), each with `Visible`
+  and `Width`. Default visible: class, origin, area, alarm text, modification time, raise time, state text: in a
+  1264 px strip the text is cut. One time column, class, text, state (`StateText` needs about 190 px for
+  `Incoming/Acknowledged`) fit.
+- **proven** The alarm classes of Unified by Openness: `$hmi.AlarmClasses` (`Alarm`, `Warning`, ..., and `No
+  Acknowledgement` with `StateMachine` `RaiseClear`); each with its `StateMachine`.
+- **proven** A library FB with `VAR RETAIN` members, used as a multi-instance in a plain `VAR` section of another FB
+  (`M1 : "LibMotor";`), keeps its retain members over CPU STOP -> RUN in the caller's data block (PLCSIM Advanced
+  V21, optimized blocks; `examples/devlib` test R2).

@@ -5,6 +5,8 @@ PLCnext: domestic hot water and heating, one control valve and one pump each, af
 Finnish Energy publication K1/2013. Here on a simulated CPU 1511-1 PN (S7-PLCSIM Advanced) with a WinCC Unified
 operator screen, TIA Portal V21.
 
+Prompt to reproduce: [PROMPT.md](PROMPT.md)
+
 Everything in this folder was written by a fresh AI agent that had the task, `DESCRIPTION.md` and this skill, and
 nothing else: no ready-made code. It took 33 min 41 s from the start to its final report, with TIA Portal closed at
 the start. The controller is there three times, each version with its own plant model, all running on one CPU.
@@ -14,8 +16,6 @@ three versions agree to 0.001 degrees and 0.001 % of valve position once settled
 field operated from the screen and read back from the CPU. The end values were read from the CPU once more by hand
 after the run. Nothing here ran on a real CPU or panel. The plant model is made up: it shows that the loops work,
 not how a real substation behaves.
-
-
 
 | File | Language | What |
 |---|---|---|
@@ -42,7 +42,6 @@ $T hmi-start
 $T sim-speed 20 && $T sim ". 'C:\agentwork\tia\run\dh5_test.ps1'"     # defines DhT1 ... DhT9, DhResult: run a few per command
 $T sim-speed 1
 ```
-
 
 ## What the tests showed
 

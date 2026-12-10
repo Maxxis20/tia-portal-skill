@@ -1,0 +1,225 @@
+// Device library 1.0, PID: positional, error in % of the PV span, output 0..100 %. Own SCL algorithm (not
+// PID_Compact): the brief prescribes the formula, the mode priority, the bumpless rules, conditional integration,
+// the set value ramp and cascade, and tests the integral itself (P3) - PID_Compact has no cascade set value input
+// with set value hand-over, no ramp in EU/min, its own anti-windup, and its I part is not settable.
+//   Dir 1 (direct):  e = (Pv - Sp) / span x 100      Dir 0 (reverse): e = (Sp - Pv) / span x 100
+//   Out = Kp x e + I - D,  per sample I += Kp x Ts / Ti x e (Ti 0 = no integration, I is then a fixed bias)
+//   D acts on the PV only (no kick at a set value change), filtered with Td / 10, sign so that it works like the
+//   derivative of e.
+// Priority: TrkOn (TrkVal) > Forced (bad PV in Auto / Cas, BadAct) > Man (OpOut) > Cas (SpExt) > Auto (OpSp).
+FUNCTION_BLOCK "LibPid"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Pv : Real;                   // process value, EU
+  PvBad : Bool := FALSE;       // its quality
+  SpExt : Real := 0.0;         // master set value (Cas), EU
+  TrkOn : Bool := FALSE;       // tracking: Out = TrkVal
+  TrkVal : Real := 0.0;
+  OpMode : Int := 1;           // 1 Man, 2 Auto, 3 Cas
+  OpSp : Real := 50.0;         // internal set value, EU
+  OpOut : Real := 0.0;         // manual output, %
+  OpAck : Bool := FALSE;       // acknowledge (Status bit 6), pulse
+  AckIn : Word := 16#0;        // HMI alarm state tag (bit k = alarm k): an acknowledge in the alarm list; any bit acknowledges, cleared here
+  OpReset : Bool := FALSE;     // reset, pulse: acknowledges (the block latches nothing else)
+  Kp : Real := 2.0;            // tuned for the demo loop LIC01 (zeta about 0.6)
+  Ti : Real := 120.0;          // s, 0 = no integration
+  Td : Real := 0.0;            // s
+  Dir : Bool := TRUE;          // 1 direct (Out rises with Pv), 0 reverse
+  PvLo : Real := 0.0;          // PV span for the error
+  PvHi : Real := 100.0;
+  SpLo : Real := 10.0;         // set value limits, EU
+  SpHi : Real := 90.0;
+  SpRate : Real := 10.0;       // EU per minute, 0 = no ramp
+  OutLo : Real := 0.0;         // output limits in Auto / Cas, %
+  OutHi : Real := 100.0;
+  BadAct : Int := 1;           // bad PV in Auto / Cas: 0 hold the output, 1 SafeOut
+  SafeOut : Real := 0.0;       // %
+  DevLim : Real := 10.0;       // deviation alarm, % of span
+  DevDly : Real := 60.0;       // s
+END_VAR
+VAR_OUTPUT
+  Out : Real;                  // %
+  Sp : Real;                   // ramped set value in use, EU
+  Mode : Int;                  // 1 Man, 2 Auto, 3 Cas (the operator mode); tracking and forced are Status bits 8 and 2
+  Forced : Bool;               // forced by bad PV
+  AtLim : Bool;                // the Auto / Cas output is held at OutLo or OutHi
+  Err : Real;                  // e, % of span
+  Integ : Real;                // I, %
+  AlmDev : Bool;               // |e| > DevLim for DevDly (Auto / Cas)
+  Status : Word;               // bits: 1 bad PV, 2 forced, 3 manual, 6 unacknowledged, 8 tracking, 9 cascade,
+                               // 10 parameter limited
+  AckCtl : Word;               // 16#FFFF while acknowledged, 0 while not: HMI alarm control tag (bit k = alarm k of the device)
+  ParLim : Bool;               // limited and shown: OutLo > OutHi, SpLo > SpHi, PvHi <= PvLo (span 1), Ti / Td / SpRate / DevDly below 0 (0)
+END_VAR
+VAR RETAIN
+  // restart (brief section 1): operator mode, set value, manual output and the tuning set on the view survive a
+  // CPU stop / start; the integrator does not (Auto starts bumpless from its output)
+  rInit : Bool;
+  rMode : Int;
+  rPar : Array[0..12] of Real; // OpSp OpOut Kp Ti Td SpLo SpHi SpRate OutLo OutHi SafeOut DevLim DevDly
+  rUnack : Bool;
+END_VAR
+VAR
+  mem : LReal;
+  started : Bool;
+  spAcc : LReal;               // ramped set value, EU
+  iAcc : LReal;
+  dFilt : LReal;               // filtered derivative part, %
+  pvOld : LReal;               // last PV, % of span
+  modeOld : Int := -1;
+  opModeOld : Int := -1;
+  tDev : Real;
+  devOld : Bool;
+  unack : Bool;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  span : LReal;
+  target : LReal;
+  stepMax : LReal;
+  pvPct : LReal;
+  spPct : LReal;
+  ev : LReal;
+  dRaw : LReal;
+  tf : LReal;
+  outU : LReal;
+  outN : LReal;
+  oLo : LReal;                 // output limits in effect: OutLo above OutHi is taken as OutHi (ParLim)
+  oHi : LReal;
+  mNew : Int;
+  sgn : LReal;
+  sw : Int;
+END_VAR
+BEGIN
+  IF NOT #started THEN                         // first cycle: restore (not after a download: rInit FALSE)
+    IF #rInit THEN
+      #OpMode := #rMode;  #unack := #rUnack;
+      #OpSp := #rPar[0];  #OpOut := #rPar[1];  #Kp := #rPar[2];  #Ti := #rPar[3];  #Td := #rPar[4];
+      #SpLo := #rPar[5];  #SpHi := #rPar[6];  #SpRate := #rPar[7];  #OutLo := #rPar[8];  #OutHi := #rPar[9];
+      #SafeOut := #rPar[10];  #DevLim := #rPar[11];  #DevDly := #rPar[12];
+    END_IF;
+    #rInit := TRUE;
+  END_IF;
+  #ParLim := #OutLo > #OutHi OR #SpLo > #SpHi OR #PvHi <= #PvLo OR #Ti < 0.0 OR #Td < 0.0 OR #SpRate < 0.0 OR #DevDly < 0.0;
+  #oHi := REAL_TO_LREAL(#OutHi);
+  #oLo := REAL_TO_LREAL(#OutLo);
+  IF #oLo > #oHi THEN #oLo := #oHi; END_IF;
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  #span := REAL_TO_LREAL(#PvHi - #PvLo);
+  IF #span <= 0.0 THEN #span := 1.0; END_IF;
+  IF #Dir THEN #sgn := 1.0; ELSE #sgn := -1.0; END_IF;
+
+  // ---- mode in effect ----
+  IF #TrkOn THEN
+    #mNew := 4;
+  ELSIF #PvBad AND (#OpMode = 2 OR #OpMode = 3) THEN
+    #mNew := 5;
+  ELSIF #OpMode = 3 THEN
+    #mNew := 3;
+  ELSIF #OpMode = 2 THEN
+    #mNew := 2;
+  ELSE
+    #mNew := 1;
+  END_IF;
+
+  // ---- set value: leaving Cas copies Sp to OpSp; every change is ramped ----
+  IF #opModeOld = 3 AND #OpMode <> 3 THEN
+    #OpSp := LREAL_TO_REAL(#spAcc);
+  END_IF;
+  #opModeOld := #OpMode;
+  IF #OpMode = 3 THEN #target := REAL_TO_LREAL(#SpExt); ELSE #target := REAL_TO_LREAL(#OpSp); END_IF;
+  IF #target < #SpLo THEN #target := #SpLo; END_IF;
+  IF #target > #SpHi THEN #target := #SpHi; END_IF;        // SpLo above SpHi: SpHi wins (ParLim)
+  IF NOT #started OR #SpRate <= 0.0 THEN
+    #spAcc := #target;
+  ELSE
+    #stepMax := REAL_TO_LREAL(#SpRate) / 60.0 * #dtS;
+    IF #target > #spAcc + #stepMax THEN
+      #spAcc := #spAcc + #stepMax;
+    ELSIF #target < #spAcc - #stepMax THEN
+      #spAcc := #spAcc - #stepMax;
+    ELSE
+      #spAcc := #target;
+    END_IF;
+  END_IF;
+  #Sp := LREAL_TO_REAL(#spAcc);
+
+  // ---- error and derivative (on the PV) ----
+  #pvPct := (REAL_TO_LREAL(#Pv) - #PvLo) / #span * 100.0;
+  #spPct := (#spAcc - #PvLo) / #span * 100.0;
+  #ev := #sgn * (#pvPct - #spPct);
+  IF #started AND #dtS > 0.0 AND #Td > 0.0 AND NOT #PvBad THEN
+    #dRaw := -1.0 * #Kp * #Td * #sgn * (#pvPct - #pvOld) / #dtS;    // D, so that Out = Kp e + I - D
+    #tf := #Td / 10.0;
+    #dFilt := #dFilt + (#dRaw - #dFilt) * #dtS / (#tf + #dtS);
+  ELSE
+    #dFilt := 0.0;
+  END_IF;
+  IF NOT #PvBad THEN #pvOld := #pvPct; END_IF;
+
+  // ---- output ----
+  #outN := REAL_TO_LREAL(#Out);
+  CASE #mNew OF
+    4:  // tracking
+      #outN := LIMIT(MN := 0.0, IN := REAL_TO_LREAL(#TrkVal), MX := 100.0);
+    5:  // forced by a bad PV
+      IF #BadAct = 1 THEN
+        #outN := LIMIT(MN := 0.0, IN := REAL_TO_LREAL(#SafeOut), MX := 100.0);
+      END_IF;                                     // BadAct 0: hold
+    1:  // Man; entering Man copies Out to OpOut (not at the first call: OpOut keeps its start value)
+      IF #modeOld <> 1 AND #modeOld >= 0 THEN #OpOut := #Out; END_IF;
+      #OpOut := LIMIT(MN := 0.0, IN := #OpOut, MX := 100.0);
+      #outN := REAL_TO_LREAL(#OpOut);
+    ELSE  // 2 Auto, 3 Cas
+      IF #modeOld <> 2 AND #modeOld <> 3 THEN    // entering: bumpless, also back from tracking and a healed PV
+        #dFilt := 0.0;
+        #iAcc := REAL_TO_LREAL(#Out) - #Kp * #ev;
+      ELSIF #Ti > 0.0 THEN                        // conditional integration (anti-windup)
+        IF NOT ((REAL_TO_LREAL(#Out) >= #oHi AND #ev > 0.0) OR (REAL_TO_LREAL(#Out) <= #oLo AND #ev < 0.0)) THEN
+          #iAcc := #iAcc + #Kp * #dtS / #Ti * #ev;
+        END_IF;
+      END_IF;
+      #outU := #Kp * #ev + #iAcc - #dFilt;
+      #outN := LIMIT(MN := #oLo, IN := #outU, MX := #oHi);
+  END_CASE;
+  #Out := LREAL_TO_REAL(#outN);
+  #AtLim := (#mNew = 2 OR #mNew = 3) AND (REAL_TO_LREAL(#Out) >= #oHi OR REAL_TO_LREAL(#Out) <= #oLo);
+  #Forced := #mNew = 5;
+  IF #OpMode >= 1 AND #OpMode <= 3 THEN #Mode := #OpMode; ELSE #Mode := 1; END_IF;   // 1 Man 2 Auto 3 Cas; tracking, forced: Status bits 8, 2
+  #modeOld := #mNew;
+  #Err := LREAL_TO_REAL(#ev);
+  #Integ := LREAL_TO_REAL(#iAcc);
+  #started := TRUE;
+
+  // ---- deviation alarm ----
+  IF (#mNew = 2 OR #mNew = 3) AND ABS(#Err) > #DevLim THEN
+    #tDev := #tDev + LREAL_TO_REAL(#dtS);
+    IF #tDev >= #DevDly THEN #AlmDev := TRUE; END_IF;
+  ELSE
+    #tDev := 0.0;
+    #AlmDev := FALSE;
+  END_IF;
+  IF #AlmDev AND NOT #devOld THEN #unack := TRUE; END_IF;
+  #devOld := #AlmDev;
+  IF #OpAck OR #OpReset THEN #unack := FALSE; END_IF;
+  #OpAck := FALSE;  #OpReset := FALSE;
+
+  // one acknowledgement: the HMI alarm list writes AckIn; AckCtl rising acknowledges the device's alarms in the list
+  IF #AckIn <> 16#0 THEN #unack := FALSE;  #AckIn := 16#0; END_IF;
+  IF #unack THEN #AckCtl := 16#0; ELSE #AckCtl := 16#FFFF; END_IF;
+  #sw := 0;
+  IF #PvBad THEN #sw := #sw + 2; END_IF;
+  IF #Forced THEN #sw := #sw + 4; END_IF;
+  IF #Mode = 1 THEN #sw := #sw + 8; END_IF;
+  IF #unack THEN #sw := #sw + 64; END_IF;
+  IF #mNew = 4 THEN #sw := #sw + 256; END_IF;
+  IF #Mode = 3 THEN #sw := #sw + 512; END_IF;
+  IF #ParLim THEN #sw := #sw + 1024; END_IF;
+  #Status := INT_TO_WORD(#sw);
+  #rMode := #OpMode;  #rUnack := #unack;
+  #rPar[0] := #OpSp;  #rPar[1] := #OpOut;  #rPar[2] := #Kp;  #rPar[3] := #Ti;  #rPar[4] := #Td;
+  #rPar[5] := #SpLo;  #rPar[6] := #SpHi;  #rPar[7] := #SpRate;  #rPar[8] := #OutLo;  #rPar[9] := #OutHi;
+  #rPar[10] := #SafeOut;  #rPar[11] := #DevLim;  #rPar[12] := #DevDly;
+END_FUNCTION_BLOCK

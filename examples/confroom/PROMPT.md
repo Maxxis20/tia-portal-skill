@@ -11,7 +11,7 @@ sequence for the floor, a WinCC Unified floor page and one room view shared by a
 clock at 20 times real time, one room first, then the floor.
 
 The same task was built on other building automation platforms too. The first builds came from a short prompt and
-follow-ups; two rounds of review then listed requirements no prompt had produced. The Full prompt below asks for
+follow-ups; two rounds of checking then listed requirements no prompt had produced. The Full prompt below asks for
 all of them.
 
 **Skill version**: the skill has no version number or tag; this prompt fits the skill as of 2026-12-10.
@@ -115,7 +115,7 @@ What the builder had to add by hand or work out on this platform, by measuring (
   CPU reaches only the simulator's own network: a real sensor elsewhere needs a route or a forward on that PC.
 - **Names TIA refuses** in SCL sources (`dt`, `nT`, `ref`, `fb`, `ovl`, a static named like the called block's parameter) were
   found one compile at a time.
-- The two review rounds (faulted sensors in the aggregates, interlock bypassed by manual, no air at night, alarm
+- The two checking rounds (faulted sensors in the aggregates, interlock bypassed by manual, no air at night, alarm
   inhibits, stepping reset, no fallback for CO2 / RH faults, crowded room taken for a fault, tests that sample
   instead of latching) came as written requirements; the Full prompt above includes them.
 

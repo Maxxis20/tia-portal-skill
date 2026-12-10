@@ -6,8 +6,8 @@ that supplies them (its sources in `ahu01/src`). One room program (`FB_Room`, SC
 temperature from a live Modbus TCP room sensor. The floor's start / stop order is a GRAPH sequence (`Seq_Floor`).
 The prompt a stranger would give their agent for this: [PROMPT.md](PROMPT.md).
 
-Status 2026-12-10: program and floor tested on the simulator, one uninterrupted full run on the final build incl.
-the redeploy test T22a/b (results below); floor page and room view running in the browser; screenshots in `shots/`
+Status 2026-12-10: program and floor tested on the simulator: one uninterrupted full run on the build before the last
+change incl. the redeploy test T22a/b, the changed and new tests on the current build (results below); floor page and room view running in the browser; screenshots in `shots/`
 (list under "Page"). Room-view button write proven by a click on the page: CO2 set value `+50` in the CR101 view ->
 `"CR101".CO2_SP` 800 -> 850 with `"CR103".CO2_SP` unchanged, `-50` -> 800.
 
@@ -34,6 +34,7 @@ The full list, as a prompt: [PROMPT.md](PROMPT.md).
 |---|---|
 | `rooms.json` | the floor: rooms (seats, area, airflow limits, place on the plan, bindings), sensors, defaults |
 | `lib/48_room_lib.scl` | small blocks: FB_RoomPI (PI with tracking and the release rule), FB_Flat (flat-line warning), FB_Delay (on / off delay) |
+| `lib/49_FB_RoomWatch.scl` | test rig, one instance per room (`CR101_W` ...): stopwatches in the CPU from each delay's own condition edge to its effect, and a record of the first minute after a start (valves, fault cycles) |
 | `lib/50_FB_Room.scl` | the room: modes, set values, sequence heating / dead band / cooling with interlock, airflow demand (CO2, RH, cooling assist), sensor checks, condensation guard, alarms with inhibits, rogue zone |
 | `lib/52_FB_RoomSim.scl` | room model: heat balance, CO2 and moisture from people diluted by airflow, RH from moisture content and temperature (Magnus), VAV box on duct pressure; test inputs |
 | `lib/54_FB_Schedule.scl` | weekly table with holidays, local time with daylight saving (`RD_LOC_T`); `FB_PressReset` (trim and respond) |
@@ -72,14 +73,24 @@ values); `make_hmi.py` and the screen files for the page. The tests read the roo
 
 ## Results
 
-**Final build, one uninterrupted full run: 216 of 217 checks passed.** The run covers every test of `TESTS.md`
+**Current build** (linked inputs with a status, no start values for the last good T / RH, the condensation alarm
+only for a wanted cooling, the stopwatch rig): the changed and new tests were run on it one by one, each test alone: T5, T6a, T6b, T6c, T6d, T6f, T11, T14, T15a, T15b, T15c, T21c, T26 (after
+STOP -> RUN, and after a `tia.sh load`), T27: **all pass**. On the way: the delay checks timed from outside first
+read about 2 % short in nine checks, while the rig measured every delay within 0.1 s of its value: the simulator's
+`SystemTime` runs slow against the CPU's own clock (the earlier lower bound 0.95 x delay had hidden it); the tests
+now time on the CPU's clock and pass. T27d had compared the floor's airflow total with one read 35 s earlier, and
+T11c timed from an alarm seen by a poll; both checks were corrected and pass. The other tests did not change and
+last passed on the build before (the run below); no whole run on the current build is reported here.
+
+**Build before, one uninterrupted full run: 217 of 217 checks passed.** The run covers every test of `TESTS.md`
 incl. the redeploy (T22a, a ninth room added by `rooms.json` + `make_src.py` + `tia.sh sources` + `tia.sh load sw`,
 T22b with room, floor, schedule and reset values, then the ninth room removed the same way) and F5cDead; scale 20,
-the simulated CPU power-cycled once before the clock test (the run does it itself). The one FAIL was F5c1: the room's
+the simulated CPU power-cycled once before the clock test (the run does it itself). F5c1: sensor Bad at Age 30.1 s,
+fault 4.9 s after it. The run before it, on the same build with the earlier F5cDead, passed 216 of 217. Its one FAIL was F5c1: the room's
 fault came 4.1 s after the sensor's Bad was SEEN, bound 4.25 ... 6 s (T_FaultDelay 5 s). The cause was in the
 test: at scale 20 one 40 ms poll is 0.8 CPU s, so Bad was seen late. The test now runs the cut at scale 1 and
 waits out the Bad of its own On-off pulse. F5cDead alone after that change: 3 of 3 (fault 4.9 s after Bad, Age
-30.1 s at Bad), after one more failed try on the pulse. A whole run with the changed test has not been done yet.
+30.1 s at Bad), after one more failed try on the pulse; then the whole run above.
 
 How the tests got here, oldest first, each on the build of its day:
 
@@ -98,7 +109,9 @@ How the tests got here, oldest first, each on the build of its day:
   connection keeps reading after a port change, a reconnect takes real seconds). Stimulus and assertion changed,
   see TESTS.md.
 
-What the tests prove, per test: `TESTS.md`. Delays are bounded on both sides (`CrDelayOk`), "never both open" is a
+What the tests prove, per test: `TESTS.md`. Delays are bounded on both sides: in the CPU from the condition's own
+edge by the rig `FB_RoomWatch` (`CrRigOk`, delay +- one floor cycle) and from outside (`CrDelayOk`, delay - 1.5 s ...
+1.05 x delay + 2.5 s, on the CPU's clock; TESTS.md "Delays" lists which test uses which), "never both open" is a
 latch in the room (`Both_Open`), the aggregates are computed by the test from the rooms and compared, every test
 restores and reads back about 480 values.
 
@@ -137,6 +150,32 @@ restores and reads back about 480 values.
 | schedule period over midnight | the after-midnight part is judged by the entry and holiday of the day it started (`Hol_Yday`, yesterday by `T_SUB`) | T24k-o |
 | override time across a restart, dew point without value | `ovrLast` / `ovrT` RETAIN: a restart continues the running override; `DewPoint_Valid` false while T or RH is faulted, page "dew point: no value" | T22c3, T21c3b |
 | FB_Flat on not-a-number | `48_room_lib.scl` FB_Flat takes a new reference when its reference is not-a-number | no test of its own |
+| no fallback value on a linked input | every linked input has a status input (`<q>_BadIn`) and a range / not-a-number check; `Link_Bad`; what each does: table below | T27, T21c, F5cDead |
+| release rule back from the fault position and after a restart | no start value for the last good T / RH (`tOk`, `rhOk`: before the first good value the loops do not run, the guard is on); the fault position is left at once without demand | T6f, T26 (after STOP -> RUN and after a load) |
+| every delay from its own edge, never early by more than a sample | the rig `FB_RoomWatch` times each delay in the CPU from its condition's edge (`CrRigOk`: delay +- one floor cycle); timed from outside: `CrDelayOk` | see "Delays" in TESTS.md |
+| condensation alarm only when a wanted cooling is held back | `Cond_Risk` (real dew point risk) and `Cool_Want`; `Alm_Cond` = risk AND good T / RH AND cooling wanted; the guard `Cond_On` stays fail-safe | T15a2, T15b3, T15b4, T15c, T6b3, T21c3 |
+
+## What a dead link does, input by input
+
+In this build every input except CR105's temperature is read from the same CPU in the same cycle (AHU01's instance
+`AHU`, the room's plant model): there is no link that can die, and a dead one could not be shown on the simulator.
+The status inputs are there for a real plant: `make_src.py` binds one wherever the source has a status (a live
+sensor's `Bad`; AHU01's `BAD_TE2` for the supply air), the others are free and the tests write them (T27, T21c). A
+status that nothing sets reads good, so where a real link has no status of its own, the range check is the only
+guard and a dead link that reads a plausible number (0 l/s, 0 %) is **not** caught by it. Every bad input below also
+counts for the room's sensor alarm (`Alm_Sensor`, "sensor fault" on the page) after `Sens_AlmDelay` 30 s.
+
+| input | bound to (this build) | bad when | what follows |
+|---|---|---|---|
+| `T` | model; CR105: live Modbus TCP sensor | status (CR105: the sensor's `Bad` = no good answer for 30 s, and from a start until the first answer), not-a-number, outside 0 .. 50 degC | `T_Bad` at once: loops on the last good value (none since the start: the loops do not run, the valves stay where they are, shut after a start); after `T_FaultDelay` 5 s `T_Fault`: heating at `HV_FaultPos` 30 %, cooling 0, guard on (no condensation alarm), out of the aggregates, rogue zone |
+| `RH` | model | status, not-a-number, outside 0 .. 100 %RH | `RH_Bad`: RH demand at the fallback, out of the aggregates; after 5 s `RH_Fault`: guard on (no condensation alarm), dew point "no value" |
+| `CO2` | model | status, not-a-number, outside 0 .. 5000 ppm | `CO2_Bad`: CO2 demand at the fallback, no CO2 alarm, out of the aggregates |
+| `Flow` | model (VAV box) | status, not-a-number, outside -1 .. 5000 l/s | `Flow_Bad`: no airflow judgement, rogue zone (out of the reset), out of the floor's total airflow |
+| `Damper` | model (VAV box) | status, not-a-number, outside -1 .. 101 % | `Damper_Bad`: rogue zone (a damper that is not known does not trim the pressure), no pinned-damper judgement |
+| `T_Sup` | AHU01 `TE2`, status `BAD_TE2` | status, not-a-number, outside -40 .. 80 degC | `T_Sup_Bad`; the room loops do not use it |
+| `P_Duct` | AHU01 `PE1` (no status of its own) | status, not-a-number, outside -50 .. 2000 Pa | `P_Duct_Bad`: the airflow alarm is not judged (inhibit holds); below `VAV_PMin` 20 Pa the same |
+| `AHU_Run` | the floor sequence's `RoomsRel` | status `AHU_BadIn` | `AHU_Bad`: treated as stopped, airflow alarm inhibited |
+| `PIR`, `Sched` | model, the floor's schedule | binary, no status | 0 = nobody / closed: standby or unoccupied after the PIR off-delay |
 
 ## Page
 

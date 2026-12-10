@@ -1,0 +1,130 @@
+{
+    "test":  "M8",
+    "stimulus":  "permissive blocks a start (Man, Auto) but never stops; LocStop; start limit on local starts",
+    "started":  "2026-12-10T19:39:25",
+    "samples":  [
+                    {
+                        "t":  7.63,
+                        "label":  "M8a Man, Perm2 0: OpStart refused",
+                        "TstMotor.Out":  false,
+                        "TstMotor.Running":  false,
+                        "TstMotor.Fault":  false,
+                        "TstMotor.FaultCode":  0,
+                        "TstMotor.Tripped":  false,
+                        "TstMotor.FirstOut":  0,
+                        "TstMotor.StartInh":  false,
+                        "TstMotor.StartWait":  0,
+                        "TstMotor.Mode":  1,
+                        "TstMotor.RunHrs":  0.097,
+                        "TstMotor.Starts":  8,
+                        "TstMotor.RunHrsSvc":  0.005,
+                        "TstMotor.StartsSvc":  2,
+                        "TstMotor.MaintDue":  false,
+                        "TstMotorRig.Clock":  874.694
+                    },
+                    {
+                        "t":  12.89,
+                        "label":  "M8b Auto, AutoCmd 1, Perm2 0: no start",
+                        "TstMotor.Out":  false,
+                        "TstMotor.Running":  false,
+                        "TstMotor.Fault":  false,
+                        "TstMotor.FaultCode":  0,
+                        "TstMotor.Tripped":  false,
+                        "TstMotor.FirstOut":  0,
+                        "TstMotor.StartInh":  false,
+                        "TstMotor.StartWait":  0,
+                        "TstMotor.Mode":  2,
+                        "TstMotor.RunHrs":  0.097,
+                        "TstMotor.Starts":  8,
+                        "TstMotor.RunHrsSvc":  0.005,
+                        "TstMotor.StartsSvc":  2,
+                        "TstMotor.MaintDue":  false,
+                        "TstMotorRig.Clock":  880.47
+                    },
+                    {
+                        "t":  19.66,
+                        "label":  "M8c Perm2 1: starts (1 s); Perm2 0 while running: runs on, FirstOut 0 (0)",
+                        "TstMotor.Out":  true,
+                        "TstMotor.Running":  true,
+                        "TstMotor.Fault":  false,
+                        "TstMotor.FaultCode":  0,
+                        "TstMotor.Tripped":  false,
+                        "TstMotor.FirstOut":  0,
+                        "TstMotor.StartInh":  false,
+                        "TstMotor.StartWait":  0,
+                        "TstMotor.Mode":  2,
+                        "TstMotor.RunHrs":  0.099,
+                        "TstMotor.Starts":  9,
+                        "TstMotor.RunHrsSvc":  0.006,
+                        "TstMotor.StartsSvc":  3,
+                        "TstMotor.MaintDue":  false,
+                        "TstMotorRig.Clock":  886.73
+                    },
+                    {
+                        "t":  88.98,
+                        "label":  "M8d Local start (1.2 s); LocStop pressed: Out False (off within 0.3 s), released: stays off",
+                        "TstMotor.Out":  false,
+                        "TstMotor.Running":  false,
+                        "TstMotor.Fault":  false,
+                        "TstMotor.FaultCode":  0,
+                        "TstMotor.Tripped":  false,
+                        "TstMotor.FirstOut":  0,
+                        "TstMotor.StartInh":  false,
+                        "TstMotor.StartWait":  0,
+                        "TstMotor.Mode":  3,
+                        "TstMotor.RunHrs":  0.099,
+                        "TstMotor.Starts":  10,
+                        "TstMotor.RunHrsSvc":  0.007,
+                        "TstMotor.StartsSvc":  4,
+                        "TstMotor.MaintDue":  false,
+                        "TstMotorRig.Clock":  957.635
+                    },
+                    {
+                        "t":  98.18,
+                        "label":  "M8e start limit 2 per 60 s in Local: 2nd start True, 3rd refused (Out False), StartInh, wait 46.033 s",
+                        "TstMotor.Out":  false,
+                        "TstMotor.Running":  false,
+                        "TstMotor.Fault":  false,
+                        "TstMotor.FaultCode":  0,
+                        "TstMotor.Tripped":  false,
+                        "TstMotor.FirstOut":  0,
+                        "TstMotor.StartInh":  true,
+                        "TstMotor.StartWait":  45.618,
+                        "TstMotor.Mode":  3,
+                        "TstMotor.RunHrs":  0.1,
+                        "TstMotor.Starts":  11,
+                        "TstMotor.RunHrsSvc":  0.008,
+                        "TstMotor.StartsSvc":  5,
+                        "TstMotor.MaintDue":  false,
+                        "TstMotorRig.Clock":  966.797
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  8.74,
+                       "check":  "M8a Man, Perm2 0: OpStart refused",
+                       "pass":  true
+                   },
+                   {
+                       "t":  14.38,
+                       "check":  "M8b Auto, AutoCmd 1, Perm2 0: no start",
+                       "pass":  true
+                   },
+                   {
+                       "t":  20.51,
+                       "check":  "M8c Perm2 1: starts (1 s); Perm2 0 while running: runs on, FirstOut 0 (0)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  89.9,
+                       "check":  "M8d Local start (1.2 s); LocStop pressed: Out False (off within 0.3 s), released: stays off",
+                       "pass":  true
+                   },
+                   {
+                       "t":  98.85,
+                       "check":  "M8e start limit 2 per 60 s in Local: 2nd start True, 3rd refused (Out False), StartInh, wait 46.033 s",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

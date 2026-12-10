@@ -1,0 +1,82 @@
+{
+    "test":  "M5",
+    "stimulus":  "since-service hours 3999.95, run 4 min, then service done",
+    "started":  "2026-12-10T19:39:04",
+    "samples":  [
+                    {
+                        "t":  4.62,
+                        "label":  "M5a since-service 3999.95 h, not due",
+                        "TstMotor.Out":  false,
+                        "TstMotor.Running":  false,
+                        "TstMotor.Fault":  false,
+                        "TstMotor.FaultCode":  0,
+                        "TstMotor.Tripped":  false,
+                        "TstMotor.FirstOut":  0,
+                        "TstMotor.StartInh":  false,
+                        "TstMotor.StartWait":  0,
+                        "TstMotor.Mode":  0,
+                        "TstMotor.RunHrs":  0.023,
+                        "TstMotor.Starts":  5,
+                        "TstMotor.RunHrsSvc":  3999.95,
+                        "TstMotor.StartsSvc":  5,
+                        "TstMotor.MaintDue":  false,
+                        "TstMotorRig.Clock":  445.012
+                    },
+                    {
+                        "t":  247.37,
+                        "label":  "M5b after 4 min: since-service 4000.018 h, MaintDue, Status bit 7",
+                        "TstMotor.Out":  true,
+                        "TstMotor.Running":  true,
+                        "TstMotor.Fault":  false,
+                        "TstMotor.FaultCode":  0,
+                        "TstMotor.Tripped":  false,
+                        "TstMotor.FirstOut":  0,
+                        "TstMotor.StartInh":  false,
+                        "TstMotor.StartWait":  0,
+                        "TstMotor.Mode":  1,
+                        "TstMotor.RunHrs":  0.092,
+                        "TstMotor.Starts":  6,
+                        "TstMotor.RunHrsSvc":  4000.019,
+                        "TstMotor.StartsSvc":  6,
+                        "TstMotor.MaintDue":  true,
+                        "TstMotorRig.Clock":  693.14
+                    },
+                    {
+                        "t":  252.42,
+                        "label":  "M5c service done: since-service 0 h / 0 starts; totals kept: 0.023 -\u003e 0.092 h (+0.069 as since-service, at least 0.0667), starts 5 -\u003e 6",
+                        "TstMotor.Out":  false,
+                        "TstMotor.Running":  false,
+                        "TstMotor.Fault":  false,
+                        "TstMotor.FaultCode":  0,
+                        "TstMotor.Tripped":  false,
+                        "TstMotor.FirstOut":  0,
+                        "TstMotor.StartInh":  false,
+                        "TstMotor.StartWait":  0,
+                        "TstMotor.Mode":  1,
+                        "TstMotor.RunHrs":  0.092,
+                        "TstMotor.Starts":  6,
+                        "TstMotor.RunHrsSvc":  0,
+                        "TstMotor.StartsSvc":  0,
+                        "TstMotor.MaintDue":  false,
+                        "TstMotorRig.Clock":  697.973
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  5.6,
+                       "check":  "M5a since-service 3999.95 h, not due",
+                       "pass":  true
+                   },
+                   {
+                       "t":  248.51,
+                       "check":  "M5b after 4 min: since-service 4000.018 h, MaintDue, Status bit 7",
+                       "pass":  true
+                   },
+                   {
+                       "t":  253.32,
+                       "check":  "M5c service done: since-service 0 h / 0 starts; totals kept: 0.023 -\u003e 0.092 h (+0.069 as since-service, at least 0.0667), starts 5 -\u003e 6",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

@@ -117,7 +117,7 @@ END_ORGANIZATION_BLOCK
 Local variables carry `#`, global blocks quotes. A function returns through its own name with `#`:
 `FUNCTION "FC_Curve" : Real` ... `#FC_Curve := ...;` (`"FC_Curve" := ...` is "Invalid assignment"). Real literals need the point (`0.0`). `LIMIT(MN:=, IN:=, MX:=)`,
 `ABS`, `SQRT` exist. Names of data types and keywords cannot be variable names, in any case of letters: `Dt` / `dt`
-(DATE_AND_TIME), `n`, `nT` and `rEf` / `ref` (REF) were refused ("The specified value "Dt" is invalid", and the whole source then makes no block); use `dT_s`, `cnt`, `effRot`. Warnings "might not be initialized" for outputs that keep their value are harmless. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
+(DATE_AND_TIME), `n`, `nT`, `fb`, `ovl` and `rEf` / `ref` (REF) were refused ("The specified value "Dt" is invalid", and the whole source then makes no block); use `dT_s`, `cnt`, `effRot`. Warnings "might not be initialized" for outputs that keep their value are harmless. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
 reads or writes in one instance data block: its members are then `Block.Member` for the simulator and
 `"Block".Member` for the HMI.
 
@@ -363,11 +363,36 @@ SimSleep 30                                                                     
 
 `SimWait` returns 0 when the condition holds from the first reading. `SimWait {condition} [seconds] [hold]` gives the limit generously (600 s of CPU time is 30 s of waiting): a slow
 loop then passes with its real settling time instead of failing a guessed one. For something really slow (a
-900 s filter needs about an hour of CPU time) use scale 50 or 100 for that test. `RUNTIME()` and the timers in the
+900 s filter needs about an hour of CPU time) use scale 50 or 100 for that test; a large program (a CPU 1511 with
+an air handling unit and eight rooms) went to STOP within 20 s at scale 50 (cycle time exceeded): stay at 20 and
+split a long test over several calls (`tia.sh sim '$sim.Run()'` after such a STOP). `RUNTIME()` and the timers in the
 program follow the fast clock. Keep slow filter and integrator states in `LReal`: with a cycle of a millisecond a
 `Real` loses the small increments. At scale 20 a whole test set runs
-in one command of a minute or two. `tia.sh sim-speed 1` before pictures of the page and at the end. A real CPU
+in one command of a minute or two. One read from outside costs about 40 ms of real time, at scale 20 that is 0.8 s
+of CPU time: measure durations in the program (a stopwatch on the CPU clock), or run a short window ("no alarm
+after 1.5 s") at scale 1. `tia.sh sim-speed 1` before pictures of the page and at the end. A real CPU
 has no such switch.
+
+**Durations and the clock.** The simulator's `SystemTime` is not the CPU's time base: at scale 20, 60.4 s of
+`RUNTIME` were 59.1 s of `SystemTime`, so a delay timed by `SystemTime` reads about 2 % short. Give a delay check a
+loose lower bound, or read a clock the program keeps (a static that sums `RUNTIME`). To SET the CPU's clock (a
+schedule test): after hours of fast time a write lands off by a constant offset (7 to 15 h seen); write, read back,
+write again with the error: `$sim.SystemTime = $u; $e = ($u - $sim.SystemTime).TotalSeconds; if([Math]::Abs($e)
+-gt 2){ $sim.SystemTime = $u.AddSeconds($e) }`. The CPU's daylight saving decision drifts the same way and only a
+power cycle resets it: `$sim.PowerOff()`, then `tia.sh sim-on <name>` (it comes back in RUN with its program), before
+a test that sets the clock.
+
+**Local time.** A time program reads `RD_LOC_T` (the CPU's zone with daylight saving), not system time plus an
+offset. Set the zone once by Openness, then load: `$cpu.SetAttribute('TimeOfDayLocalTimeZone', [UInt64]33)` (33 =
+UTC+2 with EU daylight saving, 22 = UTC+0, the default). Zone 33 keeps the CENTRAL European switch hours (02:00 /
+03:00 local), one hour early for EET: set them to the zone's local hours of 01:00 UTC with the attribute's own type,
+`$t = $cpu.GetAttribute('TimeOfDayDaylightSavingTimeStartHour').GetType()`, then
+`SetAttribute('TimeOfDayDaylightSavingTimeStartHour', [Convert]::ChangeType(3, $t))` and
+`...StandardTimeStartHour` 4 (`[UInt32]` is refused). `examples/confroom/cpu_time.ps1` does both.
+
+**Plant models for tests.** A model's fan or pump must stop faster than the motor block's feedback supervision,
+else a stop latches a fault and nothing restarts. Room humidity follows temperature: keep the moisture as a content
+and give RH by Magnus at the model's temperature (a warm room's dew point then stays put).
 
 ## Operator screen (WinCC Unified)
 
@@ -435,8 +460,12 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
   script may set an item's `Text`, `Top`, `Left`, `Visible`.
 - A pop-up per device: one small screen per device (draw them with one function per kind of device: motor,
   valve, damper), opened by a click on the symbol (`Tapped`) with `OpenScreenInPopup` (seen working on the page:
-  mode buttons, +/- steps, state, counters). One pop-up screen for many devices would need a faceplate type,
-  which cannot be made by script.
+  mode buttons, +/- steps, state, counters). **One view for many devices** (a faceplate type cannot be generated:
+  its content is neither exported nor written by Openness): put one view per device type on the screen, hidden at
+  the start; a tap on a device writes its index to a hidden item's `Left` (`Screen.Items('sel').Left = 3`), the
+  screen's `Loaded` timer reads it and fills the view from `Tags(tag + '_' + member)`, every button reads the
+  selection at the press. It is per operator station (every browser has its own screen). Proven in
+  `examples/devlib` (motor, valve, analog, PID views) and `examples/confroom` (room view).
 - **Ready symbols** (Siemens' Industry Graphic Library, some 500: pumps, valves, motors, fans, blowers, heat
   exchangers, tanks, pipes, sensors, lamps, plus ISA-style symbols with state icons). Use them for devices instead
   of drawing with circles and rectangles: one item per device.
@@ -447,6 +476,9 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
   HmiScript $w ColorSymbol "let s = Tags('P1_ST').Read(); return s == 2 ? 0xFFD63B2F : (s == 1 ? 0xFF2E9E5B : 0xFF6B7783);" @('P1_ST')
   HmiScript $w ShowIconManual "return Tags('P1_MODE').Read() != 2;" @('P1_MODE')      # hand icon under the symbol
   HmiEvent  $w Tapped "HMIRuntime.UI.SysFct.OpenScreenInPopup('pop_P1', 'Pop_P1', true, 'P1', 860, 150, false, undefined);"
+  # the triangle of PumpSymbol points up. For a pump on a horizontal pipe: a square box and `$w.RotationAngle =
+  # [int16]90` (clockwise, about the centre: the triangle then points right; 270 = left). The symbol's own icons
+  # turn with it, so set ShowIconManual false then and show manual another way (a letter beside the symbol)
   $f = HmiWidget $s 'MotorVentilator' 'fan1' @{ Left=150; Top=170; Width=62; Height=62 }   # picture-style symbol: BasicColor
   HmiScript $f BasicColor "return Tags('Fan_Run').Read() ? 0xFF2E9E5B : 0xFFEEEEEE;" @('Fan_Run')
   ```
@@ -456,6 +488,10 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
   ThreeWayValveSymbol FlapValveSymbol MotorSymbol FilterSymbol CompressorSymbol ...`) keep a row for state icons
   under the symbol: the symbol fills about 0.7 of the width and height, so make the item wider than tall.
   `SymbolOrientation` '1' turns a valve by 90 degrees, `ActuatorType` '6' draws a motor actuator.
+- **Alarm list**: choose its columns (`$a.AlarmView.Columns`, each `AlarmBlock` with `Visible` / `Width`; the
+  default set cuts the text in a strip). **One acknowledgement with the PLC**: an alarm's `AcknowledgmentStateTag`
+  (the list writes it) and `AcknowledgmentControlTag` (a rising bit acknowledges) need an integer tag, bit 0, and a
+  tag of its own per alarm (several HMI tags on one PLC `Word` are fine): `reference/findings.md`, examples/devlib.
 - More item types: HmiPolyline, HmiEllipse, HmiBar, HmiSlider, HmiToggleSwitch, HmiGauge. A circle has `CenterX
   CenterY Radius`, a line `X1 Y1 X2 Y2`, everything else `Left Top Width Height`.
 - A screen cannot be imported from a file: it is built item by item, 0.2 to 0.4 s each, up to 0.9 s in a big

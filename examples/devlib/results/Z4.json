@@ -1,0 +1,31 @@
+{
+    "test":  "Z4",
+    "stimulus":  "CPU STOP -\u003e RUN: Total, TotalDay, Pulses, Cutoff, PulseQty kept",
+    "started":  "2026-12-10T19:47:32",
+    "samples":  [
+                    {
+                        "t":  118.37,
+                        "label":  "Z4 Total 262.182 -\u003e 262.182, TotalDay 10.066 -\u003e 10.066 (= the rig volume 10.066, 1 unit/s for 10 s, the gate +-1 cycle), Pulses 162 -\u003e 162, Cutoff 0.2 (0.2), PulseQty 5 (5) kept",
+                        "TstTot.Total":  262.182,
+                        "TstTot.TotalDay":  10.066,
+                        "TstTot.FlowAct":  0,
+                        "TstTot.Pulses":  162,
+                        "TstTot.Status":  256,
+                        "TstTotRig.Flow":  0,
+                        "TstTotRig.Busy":  false,
+                        "TstTotRig.GateSec":  0,
+                        "TstTotRig.Volume":  0,
+                        "TstTotRig.PulsesSeen":  0,
+                        "TstTot.Cutoff":  0.2,
+                        "TstTot.PulseQty":  5
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  119.13,
+                       "check":  "Z4 Total 262.182 -\u003e 262.182, TotalDay 10.066 -\u003e 10.066 (= the rig volume 10.066, 1 unit/s for 10 s, the gate +-1 cycle), Pulses 162 -\u003e 162, Cutoff 0.2 (0.2), PulseQty 5 (5) kept",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}
