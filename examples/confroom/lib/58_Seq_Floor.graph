@@ -1,0 +1,34 @@
+// Start and stop order of the floor: building schedule or a room occupied after hours -> AHU run request ->
+// fan proven (AHU01 in its run step) -> 5 min hold (pressure reset frozen, airflow alarms held off) -> rooms
+// released -> request gone -> run-on (15 min after an after-hours request, none at the end of the schedule) ->
+// idle. FB_Floor computes the conditions the text form cannot say (RunOnOver from a time in a variable).
+GRAPH "Seq_Floor" 101
+IN  Req : Bool                 // building schedule in use, or a room occupied after hours
+IN  AhuRunning : Bool          // AHU01 in its run step (fans proven, duct pressure up)
+IN  RunOnOver : Bool           // run-on time of the RunOn step reached (computed in FB_Floor)
+OUT AhuReq : Bool              // to AHU01: run
+OUT ResetRel : Bool            // duct pressure reset released
+OUT RoomsRel : Bool            // rooms released (airflow supervision on)
+STEP Idle
+STEP Request
+  N #AhuReq
+  SUP #Request.T > T#15m
+STEP Hold
+  N #AhuReq
+STEP Released
+  N #AhuReq
+  N #ResetRel
+  N #RoomsRel
+STEP RunOn
+  N #AhuReq
+T Idle -> Request : #Req
+T Request -> Hold : #AhuRunning
+T Request -> Idle : NOT #Req
+T Hold -> Released : #Hold.T > T#5m
+T Hold -> RunOn : NOT #Req
+T Hold -> Request : NOT #AhuRunning
+T Released -> RunOn : NOT #Req
+T Released -> Request : NOT #AhuRunning
+T RunOn -> Released : #Req AND #AhuRunning
+T RunOn -> Request : #Req
+T RunOn -> Idle : #RunOnOver

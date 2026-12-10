@@ -1,0 +1,799 @@
+DATA_BLOCK "Seq_AHU_DB"
+{ S7_Optimized_Access := 'TRUE' }
+"Seq_AHU"
+BEGIN
+END_DATA_BLOCK
+
+// AHU01 air handling unit: supply and extract fan, rotary heat recovery, heating coil with pump, cooling coil.
+// This block is the unit: clock and time program, the calls of the protection chain (ladder), of the start /
+// stop step chain (GRAPH) and of the device modules, the supply temperature sequence, the pump logic, the
+// alarms and the plant model. Everything an operator or a test reads or writes is a member of its data block
+// "AHU". The logic runs every 100 ms of the CPU's time (TS), whatever the cycle of the calling block.
+FUNCTION_BLOCK "FB_AHU"
+{ S7_Optimized_Access := 'TRUE' }
+VAR
+  // ---- unit mode, commands, time program ----
+  AOM : Int := 2;              // 0 Off, 1 Manual run, 2 Auto (time program)
+  RESET_CMD : Bool;            // write TRUE: one reset pulse (latches, device faults, chain alarm)
+  SEASON_SEL : Int;            // 0 automatic, 1 heating, 2 cooling
+  SCH_START : Int := 6;        // time program: start hour
+  SCH_STOP : Int := 22;        // stop hour (start = stop: never; 0 and 24: always)
+  BLDG_SCHED : Bool := TRUE;   // building schedule from outside (examples/confroom); FALSE stops the unit in Auto
+  EXT_RUN : Bool;              // run request from outside, over both time programs (rooms occupied after hours)
+  TZ_H : Int := 2;             // local time = CPU system time + TZ_H
+  UseLocal : Bool := FALSE;    // TRUE: RD_LOC_T (the CPU's time zone with daylight saving) instead of system time + TZ_H
+  CLK_H : Int;
+  CLK_M : Int;
+  SCHED_ON : Bool;
+  DEMAND : Bool;               // the unit should run
+  UNIT_ST : Int;               // 0 stopped, 1 starting, 2 running, 3 stopping, 4 tripped, 5 stopped by an alarm
+  UNIT_RUN : Bool;             // steps 1 to 6
+  SEASON : Bool;               // TRUE = cooling season
+  OT_MEAN : Real;              // outdoor temperature, 1 h lag (season in automatic)
+  TS : Real := 0.1;            // time step of the logic, s
+  // ---- set values ----
+  SP_PE1 : Real := 80.0;       // supply duct pressure, Pa
+  SP_PE2 : Real := 60.0;       // extract duct pressure, Pa
+  SP_PE1_EXT : Real := 80.0;   // supply duct pressure from a reset outside (examples/confroom), Pa
+  P_RESET_EN : Bool;           // TRUE: SP_PE1_EXT is used, held inside RESET_MIN..RESET_MAX
+  RESET_MIN : Real := 50.0;
+  RESET_MAX : Real := 150.0;
+  SP_PE1_ACT : Real := 80.0;   // supply duct pressure set value in force, Pa
+  FAN_KP : Real := 0.2;
+  FAN_TI : Real := 20.0;
+  FAN_MIN : Real := 20.0;
+  FAN_MAX : Real := 60.0;
+  ET_X1 : Real := 18.0;        // supply set value from the extract air: (ET_X1, SP_Y1) to (ET_X2, SP_Y2)
+  SP_Y1 : Real := 21.5;
+  ET_X2 : Real := 23.0;
+  SP_Y2 : Real := 16.0;
+  ST_FAULT_SP : Real := 19.0;
+  ACTIVE_SP : Real;            // supply air set value in use
+  HRU_KP : Real := 4.0;
+  HRU_TI : Real := 90.0;
+  HC_KP : Real := 2.0;
+  HC_TI : Real := 90.0;
+  COOL_KP : Real := 2.0;
+  COOL_TI : Real := 90.0;
+  T_DZ : Real := 0.1;
+  NZ : Real := 0.5;            // neutral zone between heating and cooling side, K
+  STAGE_UP : Real := 30.0;     // a stage at 100 % for this long releases the next, s
+  STAGE_DN : Real := 30.0;     // a stage at 0 % for this long hands back, s
+  COOL_REC_H : Real := 2.0;    // cooling recovery: extract air this much colder than outdoor air, K
+  PH_ST : Real := 9.0;         // pre-heat at or below this outdoor temperature
+  PH_VALVE : Real := 75.0;     // heating valve during pre-heat, %
+  HRU_HOLD_S : Real := 1200.0; // rotor held at 100 % this long after a pre-heat, s
+  FROST_LIM : Real := 50.0;    // rotor speed limit while it ices, %
+  COIL_ST : Real := 10.0;      // coil return water kept above this at all times, degC
+  COIL_KP : Real := 5.0;
+  COIL_TI : Real := 60.0;
+  FREEZE_SP : Real := 6.0;
+  FIRE_T_SUP : Real := 50.0;
+  FIRE_T_EXT : Real := 50.0;
+  P1_START_OT : Real := 9.0;
+  P1_STOP_OT : Real := 11.0;
+  P1_START_TE1 : Real := 12.0;
+  P1_STOP_TE1 : Real := 14.0;
+  P1_OFF_DELAY : Real := 300.0;
+  RUNON_S : Real := 10.0;      // fan run-on before the dampers close, s
+  // ---- plant model inputs and fault injections (test) ----
+  TOUT : Real := 0.0;          // outdoor temperature of the model
+  DT_LOAD : Real;              // room load step, K
+  FF : Real := 1.0;            // fast forward of the slow thermal lags
+  INJ_FREEZE : Bool;
+  INJ_FIRE : Bool;
+  INJ_ESTOP : Bool;
+  INJ_P1 : Bool;
+  INJ_SF : Bool;
+  INJ_EF : Bool;
+  INJ_FILTER : Bool;
+  INJ_ROTOR : Bool;
+  INJ_FZ01 : Bool;
+  HN_PRES : Bool;              // heat supply pressure alarm (contact)
+  HN_TEMP : Bool;              // heat supply temperature alarm (contact)
+  // ---- measurements (from the plant model) ----
+  TE00 : Real;
+  TE1 : Real;
+  TE2 : Real;
+  TE3 : Real;
+  TE4 : Real;
+  TE5 : Real;
+  TE6 : Real;
+  TE7 : Real;
+  TE8 : Real;
+  ROOM_AVG : Real;
+  PE1 : Real;
+  PE2 : Real;
+  PDE1 : Real;
+  PDE2 : Real;
+  PDE3 : Real;
+  PDE4 : Real;
+  Q_SUP : Real;                // air flows, m3/s
+  Q_EXT : Real;
+  FZ1_POS : Real;
+  FZ2_POS : Real;
+  TV1_FB : Real;
+  TV2_FB : Real;
+  NSF : Real;
+  NEF : Real;
+  NRO : Real;
+  HRU_EFF : Real;
+  FA01 : Bool;
+  SB01 : Bool;
+  SF_FDB : Bool;
+  EF_FDB : Bool;
+  P1_FDB : Bool;
+  SC3_OK : Bool;
+  FZ1_OPN : Bool;
+  FZ1_CLS : Bool;
+  FZ2_OPN : Bool;
+  FZ2_CLS : Bool;
+  OT : Real;                   // outdoor temperature in use
+  OT_OK : Bool;
+  BAD_TE00 : Bool;
+  BAD_TE1 : Bool;
+  BAD_TE2 : Bool;
+  BAD_TE7 : Bool;
+  // ---- protection chain (ladder block FB_Protect) ----
+  FRZ_L : Bool;
+  FIRE_L : Bool;
+  STOP_L : Bool;
+  P1_L : Bool;
+  HNP_L : Bool;
+  HNT_L : Bool;
+  SFIRE_L : Bool;
+  EFIRE_L : Bool;
+  C_FRZ : Bool;
+  C_FIRE : Bool;
+  C_STOP : Bool;
+  C_P1 : Bool;
+  C_HNP : Bool;
+  C_HNT : Bool;
+  C_SFIRE : Bool;
+  C_EFIRE : Bool;
+  TRIP : Bool;
+  FREEZE_GRP : Bool;
+  // ---- start / stop step chain (GRAPH block Seq_AHU) ----
+  SQ_STEP : Int;               // 0 stopped, 1 dampers, 2 extract fan, 3 supply fan, 4 pressure up, 5 pre-heat, 6 run, 7 fans off, 8 run-on
+  SQ_T : Real;                 // time in the step, s
+  SQ_FLT : Bool;               // the GRAPH block reports a supervision fault
+  SQ_ALARM : Bool;             // alarm of the chain, latched until Reset
+  AL_STEP : Int;               // the step it came in
+  AL_T : Real;                 // and how long that step had lasted, s
+  ST_D1 : Real;  ST_D2 : Real;  ST_D3 : Real;  ST_D4 : Real;   // how long each step took the last time, s
+  ST_D5 : Real;  ST_D6 : Real;  ST_D7 : Real;  ST_D8 : Real;
+  R_FZ1_OPEN : Bool;           // the requirements of the steps
+  R_FZ2_OPEN : Bool;
+  R_EF_RUN : Bool;
+  R_PE2_MIN : Bool;
+  R_SF_RUN : Bool;
+  R_PE1_MIN : Bool;
+  R_PE1_OK : Bool;
+  R_PE2_OK : Bool;
+  R_P1_RUN : Bool;
+  R_TE2_WARM : Bool;
+  R_EF_OK : Bool;
+  R_SF_OK : Bool;
+  R_DMP_OK : Bool;
+  R_SF_OFF : Bool;
+  R_EF_OFF : Bool;
+  R_RUNON : Bool;
+  RUN_BAD_T : Real;
+  RUN_LOST : Bool;
+  RUNON_T : Real;
+  PH_NEED : Bool;
+  PREHEAT : Bool;
+  HRU_HOLD_T : Real;
+  HRU_HOLD : Bool;
+  // ---- temperature sequence ----
+  TEMP_EN : Bool;
+  COOL_REC : Bool;
+  ROT_COOLS : Bool;
+  HEAT_SIDE : Bool;
+  COOL_SIDE : Bool;
+  ST_HC : Bool;
+  ST_COOL : Bool;
+  HRU_ACT : Bool;
+  HC_ACT : Bool;
+  COOL_ACT : Bool;
+  ROT_HELD : Bool;
+  FROST_COND : Bool;
+  FROST_ACT : Bool;
+  COIL_EN : Bool;
+  SC3_SEQ : Real;              // rotor stage output: share of the full recovery, %
+  SC3_CTRL : Real;             // rotor speed command of the sequences, %
+  TV1_SEQ : Real;
+  TV2_SEQ : Real;
+  COIL_CTRL : Real;
+  T_UP1 : Real;
+  T_UPC : Real;
+  T_DN_HC : Real;
+  T_DN_COOL : Real;
+  T_CSET : Real;
+  T_CRES : Real;
+  FROST_T : Real;
+  TSTAGE : Int;                // 0 none, 1 rotor heats, 3 heating coil, 4 rotor cools, 5 cooling coil, 9 pre-heat
+  // ---- pump P1 ----
+  P1_OT_NEED : Bool;
+  P1_AIR_NEED : Bool;
+  P1_WAT_NEED : Bool;
+  P1_NEED : Bool;
+  P1_OFF_T : Real;
+  // ---- devices: mode 0 Off / 1 Manual / 2 Auto, manual values, automatic values, state ----
+  SF_MODE : Int := 2;  SF_MCMD : Bool;  SF_MSPD : Real := 40.0;  SF_AC : Bool;  SF_AV : Real;
+  SF_CMD : Bool;  SF_SPD : Real;  SF_ST : Int;  SF_FLT : Bool;  SF_ILK : Bool;  SF_H : Real;  SF_N : DInt;
+  EF_MODE : Int := 2;  EF_MCMD : Bool;  EF_MSPD : Real := 40.0;  EF_AC : Bool;  EF_AV : Real;
+  EF_CMD : Bool;  EF_SPD : Real;  EF_ST : Int;  EF_FLT : Bool;  EF_ILK : Bool;  EF_H : Real;  EF_N : DInt;
+  RO_MODE : Int := 2;  RO_MCMD : Bool;  RO_MSPD : Real := 40.0;  RO_AC : Bool;  RO_AV : Real;
+  RO_CMD : Bool;  RO_SPD : Real;  RO_ST : Int;  RO_FLT : Bool;  RO_ILK : Bool;  RO_H : Real;  RO_N : DInt;
+  P1_MODE : Int := 2;  P1_MCMD : Bool;  P1_MSPD : Real := 100.0;  P1_AC : Bool;
+  P1_CMD : Bool;  P1_ST : Int;  P1_FLT : Bool;  P1_ILK : Bool;  P1_H : Real;  P1_N : DInt;
+  TV1_MODE : Int := 2;  TV1_MPOS : Real;  TV1_AV : Real;
+  TV1_POS : Real;  TV1_ST : Int;  TV1_FLT : Bool;  TV1_ILK : Bool;  TV1_H : Real;  TV1_N : DInt;
+  TV2_MODE : Int := 2;  TV2_MPOS : Real;  TV2_AV : Real;
+  TV2_POS : Real;  TV2_ST : Int;  TV2_FLT : Bool;  TV2_ILK : Bool;  TV2_H : Real;  TV2_N : DInt;
+  FZ1_MODE : Int := 2;  FZ1_MCMD : Bool;  FZ1_AC : Bool;
+  FZ1_CMD : Bool;  FZ1_ST : Int;  FZ1_FLT : Bool;  FZ1_ILK : Bool;  FZ1_H : Real;  FZ1_N : DInt;
+  FZ2_MODE : Int := 2;  FZ2_MCMD : Bool;  FZ2_AC : Bool;
+  FZ2_CMD : Bool;  FZ2_ST : Int;  FZ2_FLT : Bool;  FZ2_ILK : Bool;  FZ2_H : Real;  FZ2_N : DInt;
+  N_MAN : Int;                 // devices not in Auto
+  // ---- alarms: active after their delay. 1-8 class A (stop the unit), 9-21 class B, 22-25 class C ----
+  AL01 : Bool;  AL02 : Bool;  AL03 : Bool;  AL04 : Bool;  AL05 : Bool;
+  AL06 : Bool;  AL07 : Bool;  AL08 : Bool;  AL09 : Bool;  AL10 : Bool;
+  AL11 : Bool;  AL12 : Bool;  AL13 : Bool;  AL14 : Bool;  AL15 : Bool;
+  AL16 : Bool;  AL17 : Bool;  AL18 : Bool;  AL19 : Bool;  AL20 : Bool;
+  AL21 : Bool;  AL22 : Bool;  AL23 : Bool;  AL24 : Bool;  AL25 : Bool;
+  N_A : Int;
+  N_B : Int;
+  N_C : Int;
+  FILT_DLY : Real := 30.0;     // delay of the filter alarms, s
+  DEV_DLY : Real := 300.0;     // delay of the deviation alarms, s
+  // ---- instances and internals ----
+  fbPlant : "FB_AHU_Plant";
+  fbProt : "FB_Protect";
+  fbSF : "FB_Motor";
+  fbEF : "FB_Motor";
+  fbRO : "FB_Motor";
+  fbP1 : "FB_Motor";
+  fbTV1 : "FB_Valve";
+  fbTV2 : "FB_Valve";
+  fbFZ1 : "FB_Damper";
+  fbFZ2 : "FB_Damper";
+  fbPSF : "FB_PI";
+  fbPEF : "FB_PI";
+  fbHRU : "FB_PI";
+  fbHC : "FB_PI";
+  fbCOOL : "FB_PI";
+  fbCOIL : "FB_PI";
+  fbOtm : "FB_Lag";
+  fgS1 : "FB_FilterGuard";
+  fgS2 : "FB_FilterGuard";
+  fgE : "FB_FilterGuard";
+  ALC : Array[1..25] of Bool;  // condition
+  ALA : Array[1..25] of Bool;  // active
+  ALD : Array[1..25] of Real;  // time the condition has been true, s
+  ALDLY : Array[1..25] of Real;
+  tMem : LReal;
+  tAcc : LReal;
+  rstPulse : Bool;
+  ackTgl : Bool;
+  stepOld : Int;
+  seasAuto : Bool;
+END_VAR
+VAR_TEMP
+  dtRaw : LReal;
+  tNow : DTL;
+  rc : Int;
+  clkMin : Int;
+  idx : Int;
+  trk : Real;
+END_VAR
+BEGIN
+  // ---- 100 ms time step on the CPU's clock ----
+  #dtRaw := RUNTIME(#tMem);
+  IF #dtRaw < 0.0 OR #dtRaw > 1.0 THEN
+    #dtRaw := 0.0;
+  END_IF;
+  #tAcc := #tAcc + #dtRaw;
+  IF #tAcc < 0.1 THEN
+    RETURN;
+  END_IF;
+  #TS := LREAL_TO_REAL(#tAcc);
+  IF #TS > 0.5 THEN
+    #TS := 0.5;
+  END_IF;
+  #tAcc := 0.0;
+
+  // ---- commands: one pulse each ----
+  #rstPulse := #RESET_CMD;
+  #RESET_CMD := FALSE;
+
+  // ---- clock and time program: one daily window ----
+  IF #UseLocal THEN
+    #rc := RD_LOC_T(OUT => #tNow);
+    #CLK_H := USINT_TO_INT(#tNow.HOUR);
+  ELSE
+    #rc := RD_SYS_T(#tNow);
+    #CLK_H := (USINT_TO_INT(#tNow.HOUR) + #TZ_H + 24) MOD 24;
+  END_IF;
+  #CLK_M := USINT_TO_INT(#tNow.MINUTE);
+  #clkMin := #CLK_H * 60 + #CLK_M;
+  #SCH_START := LIMIT(MN := 0, IN := #SCH_START, MX := 24);
+  #SCH_STOP := LIMIT(MN := 0, IN := #SCH_STOP, MX := 24);
+  IF #SCH_START <= #SCH_STOP THEN
+    #SCHED_ON := #clkMin >= #SCH_START * 60 AND #clkMin < #SCH_STOP * 60;
+  ELSE
+    #SCHED_ON := #clkMin >= #SCH_START * 60 OR #clkMin < #SCH_STOP * 60;
+  END_IF;
+
+  // ---- plant model: closes the loops with the outputs of the step before ----
+  #fbPlant(FZ01_CMD := #fbFZ1.CMD, FZ02_CMD := #fbFZ2.CMD, SF_CMD := #fbSF.CMD, SF_SPD := #fbSF.SPD,
+           EF_CMD := #fbEF.CMD, EF_SPD := #fbEF.SPD, RO_CMD := #fbRO.CMD, RO_SPD := #fbRO.SPD,
+           P1_CMD := #fbP1.CMD, TV1 := #fbTV1.POS, TV2 := #fbTV2.POS, TOUT := #TOUT, DT_LOAD := #DT_LOAD,
+           FF := #FF, TS := #TS, INJ_FREEZE := #INJ_FREEZE, INJ_FIRE := #INJ_FIRE, INJ_ESTOP := #INJ_ESTOP,
+           INJ_P1 := #INJ_P1, INJ_SF := #INJ_SF, INJ_EF := #INJ_EF, INJ_FILTER := #INJ_FILTER,
+           INJ_ROTOR := #INJ_ROTOR, INJ_FZ01 := #INJ_FZ01);
+  #TE00 := #fbPlant.TE00;  #TE1 := #fbPlant.TE1;  #TE2 := #fbPlant.TE2;  #TE3 := #fbPlant.TE3;
+  #TE4 := #fbPlant.TE4;  #TE5 := #fbPlant.TE5;  #TE6 := #fbPlant.TE6;  #TE7 := #fbPlant.TE7;
+  #TE8 := #fbPlant.TE8;
+  #PE1 := #fbPlant.PE1;  #PE2 := #fbPlant.PE2;  #PDE1 := #fbPlant.PDE1;  #PDE2 := #fbPlant.PDE2;
+  #PDE3 := #fbPlant.PDE3;  #PDE4 := #fbPlant.PDE4;
+  #FA01 := #fbPlant.FA01;  #SB01 := #fbPlant.SB01;  #SF_FDB := #fbPlant.SF_FDB;  #EF_FDB := #fbPlant.EF_FDB;
+  #P1_FDB := #fbPlant.P1_FDB;  #SC3_OK := #fbPlant.SC3_OK;
+  #FZ1_POS := #fbPlant.FZ01_POS;  #FZ2_POS := #fbPlant.FZ02_POS;
+  #FZ1_OPN := #fbPlant.FZ01_OPEN;  #FZ1_CLS := #fbPlant.FZ01_CLOSED;
+  #FZ2_OPN := #fbPlant.FZ02_OPEN;  #FZ2_CLS := #fbPlant.FZ02_CLOSED;
+  #TV1_FB := #fbPlant.TV1_FB;  #TV2_FB := #fbPlant.TV2_FB;
+  #NSF := #fbPlant.NSF;  #NEF := #fbPlant.NEF;  #NRO := #fbPlant.NRO;
+
+  // ---- inputs: sensor faults, outdoor value, room mean, flows, efficiency ----
+  #BAD_TE00 := #TE00 < -120.0 OR #TE00 > 120.0;
+  #BAD_TE1 := #TE1 < -120.0 OR #TE1 > 120.0;
+  #BAD_TE2 := #TE2 < -120.0 OR #TE2 > 120.0;
+  #BAD_TE7 := #TE7 < -120.0 OR #TE7 > 120.0;
+  #OT_OK := NOT #BAD_TE00;
+  IF #OT_OK THEN #OT := #TE00; ELSE #OT := 0.0; END_IF;
+  #ROOM_AVG := (#fbPlant.TE10_1 + #fbPlant.TE10_2 + #fbPlant.TE10_3) / 3.0;
+  IF #UNIT_RUN THEN
+    #Q_SUP := 350.0 * SQRT(MAX(IN1 := #fbPlant.PDE10, IN2 := 0.0)) / 1000.0;
+    #Q_EXT := 350.0 * SQRT(MAX(IN1 := #fbPlant.PDE20, IN2 := 0.0)) / 1000.0;
+  ELSE
+    #Q_SUP := 0.0;
+    #Q_EXT := 0.0;
+  END_IF;
+  IF #UNIT_RUN AND #SC3_CTRL >= 50.0 AND (#TE7 - #TE6) >= 3.0 THEN
+    #HRU_EFF := LIMIT(MN := 0.0, IN := (#TE3 - #TE6) * 100.0 / (#TE7 - #TE6), MX := 100.0);
+  ELSE
+    #HRU_EFF := 0.0;
+  END_IF;
+
+  // ---- season and supply set value (extract air compensation) ----
+  #fbOtm(INV := #OT, TAU := 3600.0, TS := #TS * #FF);
+  #OT_MEAN := #fbOtm.OUTV;
+  IF #OT_MEAN >= 11.0 THEN #seasAuto := TRUE; END_IF;
+  IF #OT_MEAN <= 9.0 THEN #seasAuto := FALSE; END_IF;
+  #SEASON := #SEASON_SEL = 2 OR (#SEASON_SEL = 0 AND #seasAuto);
+  IF #BAD_TE7 THEN
+    #ACTIVE_SP := #ST_FAULT_SP;
+  ELSIF #TE7 <= #ET_X1 THEN
+    #ACTIVE_SP := #SP_Y1;
+  ELSIF #TE7 >= #ET_X2 THEN
+    #ACTIVE_SP := #SP_Y2;
+  ELSE
+    #ACTIVE_SP := #SP_Y1 + (#TE7 - #ET_X1) * (#SP_Y2 - #SP_Y1) / (#ET_X2 - #ET_X1);
+  END_IF;
+
+  // ---- protection chain: ladder block (it calls the limit checks, an FBD block) ----
+  #fbProt(FA01 := #FA01, SB01 := #SB01, TE1 := #TE1, TE2 := #TE2, TE7 := #TE7, RUN := #UNIT_RUN,
+          BAD_TE1 := #BAD_TE1, BAD_TE2 := #BAD_TE2, P1_FAULT := #fbP1.FAULT, HN_PRES := #HN_PRES,
+          HN_TEMP := #HN_TEMP, FREEZE_SP := #FREEZE_SP, FIRE_T_SUP := #FIRE_T_SUP, FIRE_T_EXT := #FIRE_T_EXT,
+          RESET := #rstPulse);
+  #FRZ_L := #fbProt.FRZ_L;  #FIRE_L := #fbProt.FIRE_L;  #STOP_L := #fbProt.STOP_L;  #P1_L := #fbProt.P1_L;
+  #HNP_L := #fbProt.HNP_L;  #HNT_L := #fbProt.HNT_L;  #SFIRE_L := #fbProt.SFIRE_L;  #EFIRE_L := #fbProt.EFIRE_L;
+  #C_FRZ := #fbProt.C_FRZ;  #C_FIRE := #fbProt.C_FIRE;  #C_STOP := #fbProt.C_STOP;  #C_P1 := #fbProt.C_P1;
+  #C_HNP := #fbProt.C_HNP;  #C_HNT := #fbProt.C_HNT;  #C_SFIRE := #fbProt.C_SFIRE;  #C_EFIRE := #fbProt.C_EFIRE;
+  #TRIP := #fbProt.TRIP;
+  #FREEZE_GRP := #fbProt.FREEZE_GRP;
+
+  // ---- unit demand ----
+  #DEMAND := NOT #TRIP AND (#AOM = 1 OR (#AOM = 2 AND ((#SCHED_ON AND #BLDG_SCHED) OR #EXT_RUN)));
+  IF #P_RESET_EN THEN
+    #SP_PE1_ACT := LIMIT(MN := #RESET_MIN, IN := #SP_PE1_EXT, MX := #RESET_MAX);
+  ELSE
+    #SP_PE1_ACT := #SP_PE1;
+  END_IF;
+  IF #rstPulse THEN
+    #SQ_ALARM := FALSE;
+    #AL_STEP := 0;
+  END_IF;
+
+  // ---- start / stop step chain: the GRAPH block and what it needs around it ----
+  // requirements of the steps (also shown on the screen)
+  #R_FZ1_OPEN := #fbFZ1.OPENED;
+  #R_FZ2_OPEN := #fbFZ2.OPENED;
+  #R_EF_RUN := #fbEF.STATE = 1;
+  #R_PE2_MIN := #PE2 >= 10.0;
+  #R_SF_RUN := #fbSF.STATE = 1;
+  #R_PE1_MIN := #PE1 >= 10.0;
+  #R_PE1_OK := ABS(#PE1 - #SP_PE1_ACT) <= 0.2 * #SP_PE1_ACT;
+  #R_PE2_OK := ABS(#PE2 - #SP_PE2) <= 0.2 * #SP_PE2;
+  #R_P1_RUN := #fbP1.STATE = 1;
+  #R_TE2_WARM := #TE2 >= #ACTIVE_SP - 2.0;
+  #R_EF_OK := NOT #fbEF.FAULT AND (#fbEF.STATE = 1 OR #fbEF.STATE = 3);   // the fan module supervises its feedback
+  #R_SF_OK := NOT #fbSF.FAULT AND (#fbSF.STATE = 1 OR #fbSF.STATE = 3);
+  #R_DMP_OK := #fbFZ1.OPENED AND #fbFZ2.OPENED;
+  #R_SF_OFF := NOT #SF_FDB;
+  #R_EF_OFF := NOT #EF_FDB;
+  // run step: a requirement lost for 5 s. Run-on: a time that can be set.
+  IF #SQ_STEP = 6 AND NOT (#R_EF_OK AND #R_SF_OK AND #R_DMP_OK) THEN
+    #RUN_BAD_T := #RUN_BAD_T + #TS;
+  ELSE
+    #RUN_BAD_T := 0.0;
+  END_IF;
+  #RUN_LOST := #RUN_BAD_T >= 5.0;
+  IF #SQ_STEP = 8 THEN
+    #RUNON_T := #RUNON_T + #TS;
+  ELSE
+    #RUNON_T := 0.0;
+  END_IF;
+  #R_RUNON := #RUNON_T >= #RUNON_S;
+  // A supervision fault of the block holds its step. For the start steps and the run step the unit must stop
+  // in order instead: the alarm is latched here (Abort), the block's fault is acknowledged and the chain leaves
+  // over its Abort branch. In the two stop steps the fault holds the step until Reset. A trip during a held
+  // fault puts the block back to its first step.
+  "Seq_AHU_DB"(Demand := #DEMAND, Trip := #TRIP, Abort := #SQ_ALARM,
+               Dmp1Open := #R_FZ1_OPEN, Dmp2Open := #R_FZ2_OPEN, EfRun := #R_EF_RUN, SfRun := #R_SF_RUN,
+               Pe1 := #PE1, Pe2 := #PE2, PresOk := #R_PE1_OK AND #R_PE2_OK, PhNeed := #PH_NEED,
+               P1Run := #R_P1_RUN, Te2Warm := #R_TE2_WARM, RunLost := #RUN_LOST, SfFb := #SF_FDB,
+               EfFb := #EF_FDB, RunOnDone := #R_RUNON, Dmp1Cls := #FZ1_CLS, Dmp2Cls := #FZ2_CLS,
+               ACK_EF := #ackTgl OR #rstPulse, INIT_SQ := #TRIP AND #SQ_FLT);
+  #SQ_STEP := "Seq_AHU_DB".S_NO - 1;
+  IF #SQ_STEP < 0 THEN
+    #SQ_STEP := 0;
+  END_IF;
+  #SQ_FLT := "Seq_AHU_DB".ERR_FLT;
+  IF #SQ_FLT AND NOT #SQ_ALARM THEN
+    #SQ_ALARM := TRUE;                       // class B: held until Reset
+    #AL_STEP := #stepOld;
+    #AL_T := #SQ_T;
+  END_IF;
+  #ackTgl := #SQ_FLT AND #SQ_STEP >= 1 AND #SQ_STEP <= 6 AND NOT #ackTgl;
+  #SQ_T := #SQ_T + #TS;
+  IF #SQ_STEP <> #stepOld THEN
+    CASE #stepOld OF
+      1: #ST_D1 := #SQ_T;
+      2: #ST_D2 := #SQ_T;
+      3: #ST_D3 := #SQ_T;
+      4: #ST_D4 := #SQ_T;
+      5: #ST_D5 := #SQ_T;
+      6: #ST_D6 := #SQ_T;
+      7: #ST_D7 := #SQ_T;
+      8: #ST_D8 := #SQ_T;
+    END_CASE;
+    #SQ_T := 0.0;
+    IF #SQ_STEP = 1 THEN
+      #PH_NEED := #OT <= #PH_ST AND NOT #SEASON;     // pre-heat is decided at the start
+    END_IF;
+    #stepOld := #SQ_STEP;
+  END_IF;
+  #UNIT_RUN := #SQ_STEP >= 1 AND #SQ_STEP <= 6;
+  IF #TRIP THEN
+    #UNIT_ST := 4;
+  ELSIF #SQ_ALARM THEN
+    #UNIT_ST := 5;
+  ELSIF #SQ_STEP = 6 THEN
+    #UNIT_ST := 2;
+  ELSIF #SQ_STEP >= 1 AND #SQ_STEP <= 5 THEN
+    #UNIT_ST := 1;
+  ELSIF #SQ_STEP >= 7 THEN
+    #UNIT_ST := 3;
+  ELSE
+    #UNIT_ST := 0;
+  END_IF;
+  #PREHEAT := #PH_NEED AND #SQ_STEP >= 1 AND #SQ_STEP <= 5;
+  IF #PREHEAT THEN
+    #HRU_HOLD_T := #HRU_HOLD_S;
+  ELSIF #HRU_HOLD_T > 0.0 THEN
+    #HRU_HOLD_T := #HRU_HOLD_T - #TS;
+  END_IF;
+  IF NOT #UNIT_RUN THEN
+    #HRU_HOLD_T := 0.0;
+  END_IF;
+  #HRU_HOLD := #UNIT_RUN AND #HRU_HOLD_T > 0.0 AND NOT #SEASON;
+
+  // ---- supply temperature sequence: one PI per stage on TE2, hand-over after 100 % / 0 % for 30 s ----
+  // heating side: rotor, then heating coil. Cooling side (cooling season): rotor when the outdoor air is
+  // warmer than the extract air, then cooling coil.
+  #TEMP_EN := "Seq_AHU_DB".TempOn;
+  IF #OT_OK AND NOT #BAD_TE7 AND #TE7 <= #OT - #COOL_REC_H THEN #COOL_REC := TRUE; END_IF;
+  IF #TE7 >= #OT + #COOL_REC_H OR #BAD_TE7 OR NOT #OT_OK THEN #COOL_REC := FALSE; END_IF;
+  #ROT_COOLS := #COOL_REC AND #SEASON;
+  #HEAT_SIDE := (#TEMP_EN OR #PREHEAT) AND NOT #COOL_SIDE;
+  // timers on the stage outputs of the step before. A stage-up timer runs only while the stage below is in
+  // control: a rotor that is held at 100 % by the stage above must not release that stage again.
+  IF #HEAT_SIDE AND NOT #ST_HC AND (#SC3_SEQ >= 99.5 OR #ROT_COOLS) THEN #T_UP1 := #T_UP1 + #TS; ELSE #T_UP1 := 0.0; END_IF;
+  IF #ST_HC AND NOT #PREHEAT AND #TV1_SEQ <= 0.5 THEN #T_DN_HC := #T_DN_HC + #TS; ELSE #T_DN_HC := 0.0; END_IF;
+  IF #COOL_SIDE AND NOT #ST_COOL AND #SC3_SEQ >= 99.5 THEN #T_UPC := #T_UPC + #TS; ELSE #T_UPC := 0.0; END_IF;
+  IF #ST_COOL AND #TV2_SEQ <= 0.5 THEN #T_DN_COOL := #T_DN_COOL + #TS; ELSE #T_DN_COOL := 0.0; END_IF;
+  IF #SEASON AND #TEMP_EN AND #TV1_SEQ <= 0.5 AND (#ROT_COOLS OR #SC3_SEQ <= 0.5) AND #TE2 > #ACTIVE_SP + #NZ THEN
+    #T_CSET := #T_CSET + #TS;
+  ELSE
+    #T_CSET := 0.0;
+  END_IF;
+  IF #COOL_SIDE AND #TV2_SEQ <= 0.5 AND (NOT #ROT_COOLS OR #SC3_SEQ <= 0.5) AND #TE2 < #ACTIVE_SP - #NZ THEN
+    #T_CRES := #T_CRES + #TS;
+  ELSE
+    #T_CRES := 0.0;
+  END_IF;
+  // stages: latches, reset dominant
+  IF #HEAT_SIDE AND (#PREHEAT OR #T_UP1 >= #STAGE_UP) THEN #ST_HC := TRUE; END_IF;
+  IF (#T_DN_HC >= #STAGE_DN AND NOT #ROT_COOLS) OR NOT #HEAT_SIDE THEN #ST_HC := FALSE; END_IF;
+  IF #T_CSET >= #STAGE_UP THEN #COOL_SIDE := TRUE; END_IF;
+  IF #T_CRES >= #STAGE_DN OR NOT (#SEASON AND #TEMP_EN) THEN #COOL_SIDE := FALSE; END_IF;
+  IF #COOL_SIDE THEN #HEAT_SIDE := FALSE; END_IF;
+  IF #COOL_SIDE AND (NOT #ROT_COOLS OR #T_UPC >= #STAGE_UP) THEN #ST_COOL := TRUE; END_IF;
+  IF (#ROT_COOLS AND #T_DN_COOL >= #STAGE_DN) OR NOT #COOL_SIDE THEN #ST_COOL := FALSE; END_IF;
+  #HRU_ACT := (#HEAT_SIDE AND NOT #ROT_COOLS AND NOT #ST_HC) OR (#COOL_SIDE AND #ROT_COOLS AND NOT #ST_COOL);
+  #HC_ACT := #HEAT_SIDE AND #ST_HC;
+  #COOL_ACT := #COOL_SIDE AND #ST_COOL;
+  #ROT_HELD := (#HEAT_SIDE AND NOT #ROT_COOLS AND #ST_HC) OR (#COOL_SIDE AND #ROT_COOLS AND #ST_COOL);
+  // the controllers: a stage that is not in control, or whose device is not in Auto, follows (bumpless)
+  IF #RO_MODE <> 2 THEN
+    // rotor not in Auto: the controller follows the share that belongs to the actual speed
+    IF #fbRO.SPD <= 17.5 THEN
+      #trk := 0.0;
+    ELSE
+      #trk := LIMIT(MN := 0.0, IN := 100.0 * (1.0 - EXP(-(#fbRO.SPD - 17.5) / 10.0)) / 0.993, MX := 100.0);
+    END_IF;
+    #fbHRU(PV := #TE2, SP := #ACTIVE_SP, KP := #HRU_KP, TI := #HRU_TI, DZ := #T_DZ, REV := #COOL_SIDE,
+           ACT := FALSE, TRK := #trk, TS := #TS);
+  ELSE
+    IF #ROT_HELD THEN #trk := 100.0; ELSE #trk := 0.0; END_IF;
+    #fbHRU(PV := #TE2, SP := #ACTIVE_SP, KP := #HRU_KP, TI := #HRU_TI, DZ := #T_DZ, REV := #COOL_SIDE,
+           ACT := #HRU_ACT, TRK := #trk, TS := #TS);
+  END_IF;
+  IF #HRU_ACT THEN
+    #SC3_SEQ := #fbHRU.OUTV;
+  ELSIF #ROT_HELD THEN
+    #SC3_SEQ := 100.0;
+  ELSE
+    #SC3_SEQ := 0.0;
+  END_IF;
+  IF #TV2_MODE <> 2 THEN
+    #fbCOOL(PV := #TE2, SP := #ACTIVE_SP, KP := #COOL_KP, TI := #COOL_TI, DZ := #T_DZ, REV := TRUE,
+            ACT := FALSE, TRK := #fbTV2.POS, TS := #TS);
+  ELSE
+    #fbCOOL(PV := #TE2, SP := #ACTIVE_SP, KP := #COOL_KP, TI := #COOL_TI, DZ := #T_DZ, REV := TRUE,
+            ACT := #COOL_ACT, TRK := 0.0, TS := #TS);
+  END_IF;
+  IF #COOL_ACT THEN
+    #TV2_SEQ := #fbCOOL.OUTV;
+  ELSE
+    #TV2_SEQ := 0.0;
+  END_IF;
+  IF #TV1_MODE <> 2 THEN
+    #fbHC(PV := #TE2, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
+          ACT := FALSE, TRK := #fbTV1.POS, TS := #TS);
+  ELSIF #PREHEAT THEN
+    #fbHC(PV := #TE2, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
+          ACT := FALSE, TRK := #PH_VALVE, TS := #TS);
+  ELSE
+    #fbHC(PV := #TE2, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
+          ACT := #HC_ACT, TRK := 0.0, TS := #TS);
+  END_IF;
+  IF #PREHEAT THEN
+    #TV1_SEQ := #PH_VALVE;
+  ELSIF #HC_ACT THEN
+    #TV1_SEQ := #fbHC.OUTV;
+  ELSE
+    #TV1_SEQ := 0.0;
+  END_IF;
+  IF #PREHEAT THEN #TSTAGE := 9;
+  ELSIF #HRU_ACT AND NOT #COOL_SIDE THEN #TSTAGE := 1;
+  ELSIF #HC_ACT THEN #TSTAGE := 3;
+  ELSIF #HRU_ACT THEN #TSTAGE := 4;
+  ELSIF #COOL_ACT THEN #TSTAGE := 5;
+  ELSE #TSTAGE := 0;
+  END_IF;
+  // rotor: start-up hold, frost limit
+  #FROST_COND := #UNIT_RUN AND #TE6 <= 0.0 AND #PDE4 > 100.0 + 2.0 * #fbEF.SPD;
+  IF #FROST_COND THEN
+    #FROST_T := 300.0;
+  ELSIF #FROST_T > 0.0 THEN
+    #FROST_T := #FROST_T - #TS;
+  END_IF;
+  #FROST_ACT := #FROST_T > 0.0;
+  IF NOT #UNIT_RUN THEN
+    #SC3_CTRL := 0.0;
+  ELSIF (#PREHEAT OR #HRU_HOLD) AND NOT #SEASON THEN
+    #SC3_CTRL := 100.0;
+  ELSIF #SC3_SEQ >= 99.5 THEN
+    #SC3_CTRL := 100.0;
+  ELSIF #SC3_SEQ <= 0.5 THEN
+    #SC3_CTRL := 0.0;
+  ELSE
+    // The stage output is the wanted share of the rotor's full recovery. The speed for it comes from the
+    // inverse of the efficiency curve (nothing below 17.5 %, nearly everything at 60 %): without this the
+    // loop gain is huge at low speed and nil at high speed, and the temperature swings.
+    #SC3_CTRL := 17.5 - 10.0 * LN(1.0 - 0.993 * #SC3_SEQ / 100.0);
+  END_IF;
+  IF #FROST_ACT AND #SC3_CTRL > #FROST_LIM THEN
+    #SC3_CTRL := #FROST_LIM;
+  END_IF;
+  // heating coil return water: kept above COIL_ST at all times; 100 % with the freeze group
+  IF #TE1 - #COIL_ST < 10.0 THEN #COIL_EN := TRUE; END_IF;
+  IF #TE1 - #COIL_ST > 12.0 THEN #COIL_EN := FALSE; END_IF;
+  IF #FREEZE_GRP THEN
+    #fbCOIL(PV := #TE1, SP := #COIL_ST, KP := #COIL_KP, TI := #COIL_TI, DZ := 0.1, REV := FALSE,
+            ACT := FALSE, TRK := 100.0, TS := #TS);
+  ELSE
+    #fbCOIL(PV := #TE1, SP := #COIL_ST, KP := #COIL_KP, TI := #COIL_TI, DZ := 0.1, REV := FALSE,
+            ACT := #COIL_EN, TRK := 0.0, TS := #TS);
+  END_IF;
+  IF #FREEZE_GRP OR #COIL_EN THEN
+    #COIL_CTRL := #fbCOIL.OUTV;
+  ELSE
+    #COIL_CTRL := 0.0;
+  END_IF;
+
+  // ---- pump P1 ----
+  IF #OT <= #P1_START_OT THEN #P1_OT_NEED := TRUE; END_IF;
+  IF #OT >= #P1_STOP_OT THEN #P1_OT_NEED := FALSE; END_IF;
+  IF #UNIT_RUN AND #TE6 <= #P1_START_OT THEN #P1_AIR_NEED := TRUE; END_IF;
+  IF NOT #UNIT_RUN OR #TE6 >= #P1_STOP_OT THEN #P1_AIR_NEED := FALSE; END_IF;
+  IF #TE1 <= #P1_START_TE1 OR #BAD_TE1 THEN #P1_WAT_NEED := TRUE; END_IF;
+  IF NOT #BAD_TE1 AND #TE1 >= #P1_STOP_TE1 THEN #P1_WAT_NEED := FALSE; END_IF;
+  #P1_NEED := #P1_OT_NEED OR #P1_AIR_NEED OR #P1_WAT_NEED OR #fbTV1.POS > 0.5 OR #FREEZE_GRP OR #PREHEAT;
+  IF #P1_NEED THEN
+    #P1_OFF_T := #P1_OFF_DELAY;
+  ELSIF #P1_OFF_T > 0.0 THEN
+    #P1_OFF_T := #P1_OFF_T - #TS;
+  END_IF;
+  #P1_AC := #P1_NEED OR #P1_OFF_T > 0.0;
+
+  // ---- automatic commands of the devices ----
+  #FZ1_AC := "Seq_AHU_DB".DmpCmd OR ("Seq_AHU_DB".RunOnAct AND NOT #R_RUNON);
+  #FZ2_AC := #FZ1_AC;
+  #EF_AC := "Seq_AHU_DB".EfCmd;
+  #SF_AC := "Seq_AHU_DB".SfCmd;
+  // duct pressure: the speed of a fan in Auto comes from its PI; out of Auto the PI follows the fan
+  IF #SF_MODE = 2 THEN
+    #fbPSF(PV := #PE1, SP := #SP_PE1_ACT, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := #fbSF.CMD,
+           TRK := #FAN_MIN, LO := #FAN_MIN, HI := #FAN_MAX, TS := #TS);
+  ELSE
+    #fbPSF(PV := #PE1, SP := #SP_PE1_ACT, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := FALSE,
+           TRK := #fbSF.SPD, LO := #FAN_MIN, HI := #FAN_MAX, TS := #TS);
+  END_IF;
+  IF #EF_MODE = 2 THEN
+    #fbPEF(PV := #PE2, SP := #SP_PE2, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := #fbEF.CMD,
+           TRK := #FAN_MIN, LO := #FAN_MIN, HI := #FAN_MAX, TS := #TS);
+  ELSE
+    #fbPEF(PV := #PE2, SP := #SP_PE2, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := FALSE,
+           TRK := #fbEF.SPD, LO := #FAN_MIN, HI := #FAN_MAX, TS := #TS);
+  END_IF;
+  #SF_AV := #fbPSF.OUTV;
+  #EF_AV := #fbPEF.OUTV;
+  #RO_AC := #SC3_CTRL > 1.0;
+  #RO_AV := #SC3_CTRL;
+  IF #UNIT_RUN THEN
+    #TV1_AV := MAX(IN1 := #TV1_SEQ, IN2 := #COIL_CTRL);
+    #TV2_AV := #TV2_SEQ;
+  ELSE
+    #TV1_AV := #COIL_CTRL;
+    #TV2_AV := 0.0;
+  END_IF;
+
+  // ---- device modules; the interlocks win over Manual ----
+  #fbFZ1(MODE := #FZ1_MODE, AUTO_CMD := #FZ1_AC, ILK := #TRIP, FB_OPEN := #FZ1_OPN, FB_CLOSED := #FZ1_CLS,
+         SUP_T := 45.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #FZ1_MCMD);
+  #fbFZ2(MODE := #FZ2_MODE, AUTO_CMD := #FZ2_AC, ILK := #TRIP, FB_OPEN := #FZ2_OPN, FB_CLOSED := #FZ2_CLS,
+         SUP_T := 45.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #FZ2_MCMD);
+  // fans: never against a closed damper (end switches), never on a trip
+  #fbEF(MODE := #EF_MODE, AUTO_CMD := #EF_AC, AUTO_SPD := #EF_AV, ILK := #TRIP OR NOT (#FZ1_OPN AND #FZ2_OPN),
+        ILK_CMD := FALSE, ILK_SPD := 0.0, FDB := #EF_FDB, DRV_OK := TRUE, SUP_T := 15.0, MIN_SPD := 0.0,
+        MAX_SPD := 100.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #EF_MCMD, MAN_SPD := #EF_MSPD);
+  #fbSF(MODE := #SF_MODE, AUTO_CMD := #SF_AC, AUTO_SPD := #SF_AV, ILK := #TRIP OR NOT (#FZ1_OPN AND #FZ2_OPN),
+        ILK_CMD := FALSE, ILK_SPD := 0.0, FDB := #SF_FDB, DRV_OK := TRUE, SUP_T := 15.0, MIN_SPD := 0.0,
+        MAX_SPD := 100.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #SF_MCMD, MAN_SPD := #SF_MSPD);
+  // rotor: only with supply air moving
+  #fbRO(MODE := #RO_MODE, AUTO_CMD := #RO_AC, AUTO_SPD := #RO_AV, ILK := #TRIP OR NOT #SF_FDB,
+        ILK_CMD := FALSE, ILK_SPD := 0.0, FDB := #NRO > 2.0, DRV_OK := #SC3_OK, SUP_T := 40.0, MIN_SPD := 0.0,
+        MAX_SPD := 100.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #RO_MCMD, MAN_SPD := #RO_MSPD);
+  // pump: the freeze group forces it on
+  #fbP1(MODE := #P1_MODE, AUTO_CMD := #P1_AC, AUTO_SPD := 100.0, ILK := #FREEZE_GRP, ILK_CMD := TRUE,
+        ILK_SPD := 100.0, FDB := #P1_FDB, DRV_OK := TRUE, SUP_T := 15.0, MIN_SPD := 100.0, MAX_SPD := 100.0,
+        RESET := #rstPulse, TS := #TS, MAN_CMD := #P1_MCMD, MAN_SPD := #P1_MSPD);
+  // heating valve: the freeze group opens it fully; cooling valve: a trip closes it
+  #fbTV1(MODE := #TV1_MODE, AUTO_POS := #TV1_AV, ILK := #FREEZE_GRP, ILK_POS := 100.0, FDB_POS := #TV1_FB,
+         RESET := #rstPulse, TS := #TS, MAN_POS := #TV1_MPOS);
+  #fbTV2(MODE := #TV2_MODE, AUTO_POS := #TV2_AV, ILK := #TRIP, ILK_POS := 0.0, FDB_POS := #TV2_FB,
+         RESET := #rstPulse, TS := #TS, MAN_POS := #TV2_MPOS);
+
+  // ---- device states for screen and tests ----
+  #SF_CMD := #fbSF.CMD;  #SF_SPD := #fbSF.SPD;  #SF_ST := #fbSF.STATE;  #SF_FLT := #fbSF.FAULT;
+  #SF_ILK := #fbSF.ILK_ON;  #SF_H := LREAL_TO_REAL(#fbSF.HOURS);  #SF_N := #fbSF.STARTS;
+  #EF_CMD := #fbEF.CMD;  #EF_SPD := #fbEF.SPD;  #EF_ST := #fbEF.STATE;  #EF_FLT := #fbEF.FAULT;
+  #EF_ILK := #fbEF.ILK_ON;  #EF_H := LREAL_TO_REAL(#fbEF.HOURS);  #EF_N := #fbEF.STARTS;
+  #RO_CMD := #fbRO.CMD;  #RO_SPD := #fbRO.SPD;  #RO_ST := #fbRO.STATE;  #RO_FLT := #fbRO.FAULT;
+  #RO_ILK := #fbRO.ILK_ON;  #RO_H := LREAL_TO_REAL(#fbRO.HOURS);  #RO_N := #fbRO.STARTS;
+  #P1_CMD := #fbP1.CMD;  #P1_ST := #fbP1.STATE;  #P1_FLT := #fbP1.FAULT;
+  #P1_ILK := #fbP1.ILK_ON;  #P1_H := LREAL_TO_REAL(#fbP1.HOURS);  #P1_N := #fbP1.STARTS;
+  #TV1_POS := #fbTV1.POS;  #TV1_ST := #fbTV1.STATE;  #TV1_FLT := #fbTV1.FAULT;
+  #TV1_ILK := #fbTV1.ILK_ON;  #TV1_H := LREAL_TO_REAL(#fbTV1.HOURS);  #TV1_N := #fbTV1.STARTS;
+  #TV2_POS := #fbTV2.POS;  #TV2_ST := #fbTV2.STATE;  #TV2_FLT := #fbTV2.FAULT;
+  #TV2_ILK := #fbTV2.ILK_ON;  #TV2_H := LREAL_TO_REAL(#fbTV2.HOURS);  #TV2_N := #fbTV2.STARTS;
+  #FZ1_CMD := #fbFZ1.CMD;  #FZ1_ST := #fbFZ1.STATE;  #FZ1_FLT := #fbFZ1.FAULT;
+  #FZ1_ILK := #fbFZ1.ILK_ON;  #FZ1_H := LREAL_TO_REAL(#fbFZ1.HOURS);  #FZ1_N := #fbFZ1.STARTS;
+  #FZ2_CMD := #fbFZ2.CMD;  #FZ2_ST := #fbFZ2.STATE;  #FZ2_FLT := #fbFZ2.FAULT;
+  #FZ2_ILK := #fbFZ2.ILK_ON;  #FZ2_H := LREAL_TO_REAL(#fbFZ2.HOURS);  #FZ2_N := #fbFZ2.STARTS;
+  #N_MAN := 0;
+  IF #SF_MODE <> 2 THEN #N_MAN := #N_MAN + 1; END_IF;
+  IF #EF_MODE <> 2 THEN #N_MAN := #N_MAN + 1; END_IF;
+  IF #P1_MODE <> 2 THEN #N_MAN := #N_MAN + 1; END_IF;
+  IF #RO_MODE <> 2 THEN #N_MAN := #N_MAN + 1; END_IF;
+  IF #TV1_MODE <> 2 THEN #N_MAN := #N_MAN + 1; END_IF;
+  IF #TV2_MODE <> 2 THEN #N_MAN := #N_MAN + 1; END_IF;
+  IF #FZ1_MODE <> 2 THEN #N_MAN := #N_MAN + 1; END_IF;
+  IF #FZ2_MODE <> 2 THEN #N_MAN := #N_MAN + 1; END_IF;
+
+  // ---- filter guards (STL block): the limit rises with the fan speed ----
+  #fgS1(PDE := #PDE1, FANSPD := #SF_SPD, ACTIVE := #SQ_STEP = 6);
+  #fgS2(PDE := #PDE3, FANSPD := #SF_SPD, ACTIVE := #SQ_STEP = 6);
+  #fgE(PDE := #PDE2, FANSPD := #EF_SPD, ACTIVE := #SQ_STEP = 6);
+
+  // ---- alarms: 1-8 class A (the latches), 9-21 class B (fault), 22-25 class C (service) ----
+  #ALDLY[17] := #DEV_DLY;  #ALDLY[18] := #DEV_DLY;  #ALDLY[19] := #DEV_DLY;
+  #ALDLY[20] := 180.0;  #ALDLY[21] := 180.0;
+  #ALDLY[22] := #FILT_DLY;  #ALDLY[23] := #FILT_DLY;  #ALDLY[24] := #FILT_DLY;
+  #ALC[1] := #FRZ_L;  #ALC[2] := #FIRE_L;  #ALC[3] := #STOP_L;  #ALC[4] := #P1_L;
+  #ALC[5] := #HNP_L;  #ALC[6] := #HNT_L;  #ALC[7] := #SFIRE_L;  #ALC[8] := #EFIRE_L;
+  #ALC[9] := #SF_FLT;  #ALC[10] := #EF_FLT;  #ALC[11] := #RO_FLT;  #ALC[12] := #FZ1_FLT;
+  #ALC[13] := #FZ2_FLT;  #ALC[14] := #TV1_FLT;  #ALC[15] := #TV2_FLT;  #ALC[16] := #SQ_ALARM;
+  #ALC[17] := #SQ_STEP = 6 AND ABS(#TE2 - #ACTIVE_SP) > 5.0;
+  #ALC[18] := #SQ_STEP = 6 AND ABS(#PE1 - #SP_PE1_ACT) > 0.25 * #SP_PE1_ACT;
+  #ALC[19] := #SQ_STEP = 6 AND ABS(#PE2 - #SP_PE2) > 0.25 * #SP_PE2;
+  #ALC[20] := #BAD_TE00;
+  #ALC[21] := #FROST_COND;
+  #ALC[22] := #fgS2.DIRTY;
+  #ALC[23] := #fgS1.DIRTY;
+  #ALC[24] := #fgE.DIRTY;
+  #ALC[25] := #N_MAN > 0;
+  #N_A := 0;
+  #N_B := 0;
+  #N_C := 0;
+  FOR #idx := 1 TO 25 DO
+    IF #ALC[#idx] THEN
+      #ALD[#idx] := #ALD[#idx] + #TS;
+    ELSE
+      #ALD[#idx] := 0.0;
+    END_IF;
+    #ALA[#idx] := #ALC[#idx] AND #ALD[#idx] >= #ALDLY[#idx];
+    IF #ALA[#idx] THEN
+      IF #idx <= 8 THEN
+        #N_A := #N_A + 1;
+      ELSIF #idx <= 21 THEN
+        #N_B := #N_B + 1;
+      ELSE
+        #N_C := #N_C + 1;
+      END_IF;
+    END_IF;
+  END_FOR;
+  #AL01 := #ALA[1];  #AL02 := #ALA[2];  #AL03 := #ALA[3];  #AL04 := #ALA[4];  #AL05 := #ALA[5];
+  #AL06 := #ALA[6];  #AL07 := #ALA[7];  #AL08 := #ALA[8];  #AL09 := #ALA[9];  #AL10 := #ALA[10];
+  #AL11 := #ALA[11];  #AL12 := #ALA[12];  #AL13 := #ALA[13];  #AL14 := #ALA[14];  #AL15 := #ALA[15];
+  #AL16 := #ALA[16];  #AL17 := #ALA[17];  #AL18 := #ALA[18];  #AL19 := #ALA[19];  #AL20 := #ALA[20];
+  #AL21 := #ALA[21];  #AL22 := #ALA[22];  #AL23 := #ALA[23];  #AL24 := #ALA[24];  #AL25 := #ALA[25];
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "AHU"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_AHU"
+BEGIN
+END_DATA_BLOCK
+
+ORGANIZATION_BLOCK "Main"
+{ S7_Optimized_Access := 'TRUE' }
+BEGIN
+  "AHU"();
+  "FC_AhuMqtt"();
+END_ORGANIZATION_BLOCK

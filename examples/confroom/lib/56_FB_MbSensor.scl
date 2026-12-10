@@ -1,0 +1,87 @@
+// A live room temperature from a Modbus TCP device: float32, high word first, in input register 0 (function
+// code 4), unit 1, read every Period seconds with the S7-1500 instruction MB_CLIENT. Bad = no good answer for
+// Stale seconds (the room's sensor check then takes the room to its safe positions).
+
+FUNCTION_BLOCK "FB_MbSensor"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  On : Bool := TRUE;
+  IP1 : Int := 192;            // the device (or a port proxy in front of it)
+  IP2 : Int := 168;
+  IP3 : Int := 10;
+  IP4 : Int := 2;
+  Port : UInt := 502;
+  Unit : Byte := 16#01;
+  ConnId : Word := 16#0101;    // unique per sensor (make_src.py numbers them)
+  Reg : UInt := 30001;         // MB_CLIENT addressing: 30001 = input register 0
+  Period : Real := 2.0;        // s
+  Stale : Real := 30.0;        // s
+  TS : Real;
+END_VAR
+VAR_OUTPUT
+  Value : Real;
+  Bad : Bool := TRUE;
+  Reads : DInt;
+  Errors : DInt;
+  LastStatus : Word;
+  Age : Real;                  // s since the last good answer
+END_VAR
+VAR
+  mb : "FB_MbCall";
+  conn : TCON_IP_v4;
+  regs : Array[1..2] of Word;
+  bReq : Bool;
+  bDisc : Bool;
+  uMode : USInt;
+  udAddr : UDInt;
+  uLen : UInt;
+  tPer : LReal;
+  age_acc : LReal := 999.0;
+END_VAR
+VAR_TEMP
+  dw : DWord;
+  fv : Real;
+END_VAR
+BEGIN
+  #conn.InterfaceId := 64;
+  #conn.ID := #ConnId;
+  #conn.ConnectionType := 11;
+  #conn.ActiveEstablished := TRUE;
+  #conn.RemoteAddress.ADDR[1] := INT_TO_BYTE(#IP1);
+  #conn.RemoteAddress.ADDR[2] := INT_TO_BYTE(#IP2);
+  #conn.RemoteAddress.ADDR[3] := INT_TO_BYTE(#IP3);
+  #conn.RemoteAddress.ADDR[4] := INT_TO_BYTE(#IP4);
+  #conn.RemotePort := #Port;
+  #conn.LocalPort := 0;
+  #mb.mb.MB_Unit_ID := #Unit;
+
+  #tPer := #tPer + #TS;
+  #age_acc := #age_acc + #TS;
+  #bReq := #On AND #tPer >= #Period AND NOT #mb.Busy;
+  IF #bReq THEN
+    #tPer := 0.0;
+  END_IF;
+  #bDisc := NOT #On;
+  #uMode := 0;
+  #udAddr := UINT_TO_UDINT(#Reg);
+  #uLen := 2;
+  #mb(Req := #bReq, Disc := #bDisc, Mode := #uMode, Addr := #udAddr, Len := #uLen, Data := #regs, Conn := #conn);
+  IF #mb.Done THEN
+    #dw := SHL(IN := WORD_TO_DWORD(#regs[1]), N := 16) OR WORD_TO_DWORD(#regs[2]);
+    #fv := DWORD_TO_REAL(#dw);
+    IF #fv = #fv AND #fv > -1.0E6 AND #fv < 1.0E6 THEN   // not-a-number and infinite are no value
+      #Value := #fv;
+      #Reads := #Reads + 1;
+      #age_acc := 0.0;
+    ELSE
+      #Errors := #Errors + 1;
+    END_IF;
+  END_IF;
+  IF #mb.Err THEN
+    #Errors := #Errors + 1;
+    #LastStatus := #mb.Status;
+  END_IF;
+  IF #age_acc > 1.0E6 THEN #age_acc := 1.0E6; END_IF;
+  #Age := LREAL_TO_REAL(#age_acc);
+  #Bad := NOT #On OR #age_acc > #Stale;
+END_FUNCTION_BLOCK

@@ -3,6 +3,8 @@
 A pump start sequence on one simulated CPU 1511-1 PN (S7-PLCSIM Advanced) with a WinCC Unified operator screen,
 TIA Portal V21. Built with this skill only.
 
+Prompt to reproduce: [PROMPT.md](PROMPT.md)
+
 **Proven** on 2026-11-28 on the simulated CPU: first compile 0 errors, `test.ps1` passed 23 of 23 checks
 (`results.txt`), Start, a safety chain trip and Reset operated from the screen and read back from the CPU. Nothing here ran on a real CPU, drive or panel.
 

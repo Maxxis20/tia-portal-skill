@@ -1,0 +1,257 @@
+// AHU01 plant model: algebra and first-order lags after the fitted model of the unit. There is no I/O: this
+// block plays dampers, fans, rotor, coils, pump, sensors and room, and closes every loop.
+// Simplified: no sensor noise, heating coil effectiveness 0.35, damper stroke 30 s, intake sensor lag 120 s
+// while running. FF speeds up the slow thermal lags only (room, return water, sensors at standstill).
+FUNCTION_BLOCK "FB_AHU_Plant"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  FZ01_CMD : Bool;           // outdoor air damper open
+  FZ02_CMD : Bool;           // exhaust air damper open
+  SF_CMD : Bool;             // supply fan TF01
+  SF_SPD : Real;
+  DUCT_K : Real := 1.0;        // supply duct resistance factor (1 = as built; the office floor sets it from its VAV dampers)
+  EF_CMD : Bool;             // extract fan PF01
+  EF_SPD : Real;
+  RO_CMD : Bool;             // rotor SC3
+  RO_SPD : Real;
+  P1_CMD : Bool;             // heating coil pump
+  TV1 : Real;                // heating valve command, %
+  TV2 : Real;                // cooling valve command, %
+  TOUT : Real;               // outdoor temperature (test input)
+  DT_LOAD : Real;            // room load step, K
+  FF : Real := 1.0;
+  TS : Real;
+  DAMP_T : Real := 30.0;     // damper stroke, s
+  VALVE_T : Real := 120.0;   // valve stroke, s
+  EPS_H : Real := 0.35;      // heating coil effectiveness
+  T_WH : Real := 50.0;       // heating water supply temperature
+  INJ_FREEZE : Bool;         // coil return water drops to 3 degC
+  INJ_FIRE : Bool;           // fire alarm contact FA01 opens
+  INJ_ESTOP : Bool;          // emergency stop SB01 pressed
+  INJ_P1 : Bool;             // pump P1 gives no running feedback
+  INJ_SF : Bool;             // supply fan feedback lost
+  INJ_EF : Bool;             // extract fan feedback lost
+  INJ_FILTER : Bool;         // supply filter dirty (factor 2.5)
+  INJ_ROTOR : Bool;          // rotor drive fault contact opens
+  INJ_FZ01 : Bool;           // outdoor air damper stuck where it is
+END_VAR
+VAR_OUTPUT
+  TE00 : Real;
+  TE1 : Real;
+  TE2 : Real;
+  TE3 : Real;
+  TE4 : Real;
+  TE5 : Real;
+  TE6 : Real;
+  TE7 : Real;
+  TE8 : Real;
+  TE10_1 : Real;
+  TE10_2 : Real;
+  TE10_3 : Real;
+  TROOM : Real;
+  PE1 : Real;
+  PE2 : Real;
+  PDE1 : Real;
+  PDE2 : Real;
+  PDE3 : Real;
+  PDE4 : Real;
+  PDE10 : Real;
+  PDE20 : Real;
+  FA01 : Bool;
+  SB01 : Bool;
+  P1_FDB : Bool;
+  SF_FDB : Bool;
+  EF_FDB : Bool;
+  SC3_OK : Bool;
+  FZ01_POS : Real;
+  FZ02_POS : Real;
+  FZ01_OPEN : Bool;
+  FZ01_CLOSED : Bool;
+  FZ02_OPEN : Bool;
+  FZ02_CLOSED : Bool;
+  TV1_FB : Real;
+  TV2_FB : Real;
+  NSF : Real;                // actual speeds, %
+  NEF : Real;
+  NRO : Real;
+  AIRFLOW : Bool;            // air moves through the unit
+END_VAR
+VAR
+  rFz1 : "FB_Ramp";
+  rFz2 : "FB_Ramp";
+  rmpSf : "FB_Ramp";
+  rmpEf : "FB_Ramp";
+  rmpRo : "FB_Ramp";
+  rTv1 : "FB_Ramp";
+  rTv2 : "FB_Ramp";
+  lPe1 : "FB_Lag";
+  lPe2 : "FB_Lag";
+  lPd10 : "FB_Lag";
+  lPd20 : "FB_Lag";
+  lPd4 : "FB_Lag";
+  lTe6 : "FB_Lag";
+  lTe7 : "FB_Lag";
+  lTe3 : "FB_Lag";
+  lTe8 : "FB_Lag";
+  lTe4 : "FB_Lag";
+  lTe1 : "FB_Lag";
+  lTe5 : "FB_Lag";
+  lTe2 : "FB_Lag";
+  lTr : "FB_Lag";
+END_VAR
+VAR_TEMP
+  tsf : Real;
+  flowS : Real;
+  flowE : Real;
+  eta : Real;
+  etaE : Real;
+  heat : Real;
+  cool : Real;
+  val : Real;
+  tauW : Real;
+  dpRot : Real;
+END_VAR
+BEGIN
+  #tsf := #TS * #FF;
+
+  // ---- actuators ----
+  IF #INJ_FZ01 THEN #val := #FZ01_POS; ELSIF #FZ01_CMD THEN #val := 100.0; ELSE #val := 0.0; END_IF;
+  #rFz1(INV := #val, RATE := 100.0 / #DAMP_T, TS := #TS);
+  IF #FZ02_CMD THEN #val := 100.0; ELSE #val := 0.0; END_IF;
+  #rFz2(INV := #val, RATE := 100.0 / #DAMP_T, TS := #TS);
+  #FZ01_POS := #rFz1.OUTV;
+  #FZ02_POS := #rFz2.OUTV;
+  #FZ01_OPEN := #FZ01_POS >= 98.0;
+  #FZ01_CLOSED := #FZ01_POS <= 2.0;
+  #FZ02_OPEN := #FZ02_POS >= 98.0;
+  #FZ02_CLOSED := #FZ02_POS <= 2.0;
+  // drives: up in 30 s, down in 10 s (the converter's ramps; a stop well inside the motor's 15 s supervision)
+  IF #SF_CMD THEN #val := #SF_SPD; ELSE #val := 0.0; END_IF;
+  #rmpSf(INV := #val, RATE := SEL(G := #SF_CMD, IN0 := 10.0, IN1 := 100.0 / 30.0), TS := #TS);
+  #NSF := #rmpSf.OUTV;
+  IF #EF_CMD THEN #val := #EF_SPD; ELSE #val := 0.0; END_IF;
+  #rmpEf(INV := #val, RATE := SEL(G := #EF_CMD, IN0 := 10.0, IN1 := 100.0 / 30.0), TS := #TS);
+  #NEF := #rmpEf.OUTV;
+  IF #RO_CMD THEN #val := #RO_SPD; ELSE #val := 0.0; END_IF;
+  #rmpRo(INV := #val, RATE := SEL(G := #RO_CMD, IN0 := 10.0, IN1 := 100.0 / 30.0), TS := #TS);
+  #NRO := #rmpRo.OUTV;
+  #rTv1(INV := #TV1, RATE := 100.0 / #VALVE_T, TS := #TS);
+  #rTv2(INV := #TV2, RATE := 100.0 / #VALVE_T, TS := #TS);
+  #TV1_FB := #rTv1.OUTV;
+  #TV2_FB := #rTv2.OUTV;
+  #SF_FDB := #NSF > 5.0 AND NOT #INJ_SF;
+  #EF_FDB := #NEF > 5.0 AND NOT #INJ_EF;
+  #P1_FDB := #P1_CMD AND NOT #INJ_P1;
+  #SC3_OK := NOT #INJ_ROTOR;
+  #FA01 := NOT #INJ_FIRE;
+  #SB01 := NOT #INJ_ESTOP;
+
+  // ---- air side: speed times damper opening; pressures with the square of it ----
+  #flowS := #NSF * #FZ01_POS / 100.0;
+  #flowE := #NEF * #FZ02_POS / 100.0;
+  #AIRFLOW := #flowS > 15.0 AND #flowE > 15.0;
+  #lPe1(INV := 368.0 * #DUCT_K * (#flowS / 100.0) * (#flowS / 100.0) + 1.5, TAU := 5.0, TS := #TS);
+  #lPe2(INV := 491.0 * (#flowE / 100.0) * (#flowE / 100.0) + 1.5, TAU := 5.0, TS := #TS);
+  #lPd10(INV := 1627.0 * (#flowS / 100.0) * (#flowS / 100.0) + 8.0, TAU := 5.0, TS := #TS);
+  #lPd20(INV := 2182.0 * (#flowE / 100.0) * (#flowE / 100.0) + 8.0, TAU := 5.0, TS := #TS);
+  #PE1 := #lPe1.OUTV;
+  #PE2 := #lPe2.OUTV;
+  #PDE10 := #lPd10.OUTV;
+  #PDE20 := #lPd20.OUTV;
+  #dpRot := 2182.0 * (#flowE / 100.0) * (#flowE / 100.0);
+  IF #dpRot > 1.0 THEN
+    #val := 4.908 * EXP(0.452 * LN(#dpRot)) + 1.5;
+  ELSE
+    #val := 1.5;
+  END_IF;
+  #lPd4(INV := #val, TAU := 5.0, TS := #TS);
+  #PDE4 := #lPd4.OUTV;
+  #val := 150.0 * (#flowS / 100.0) * (#flowS / 100.0);
+  #PDE1 := #val + 1.0;
+  IF #INJ_FILTER THEN
+    #PDE3 := 2.5 * #val + 1.0;
+  ELSE
+    #PDE3 := #val + 1.0;
+  END_IF;
+  #PDE2 := 150.0 * (#flowE / 100.0) * (#flowE / 100.0) + 1.0;
+
+  // ---- room: base level and outdoor slope from the data, supply air coupling 0.3, 3 h time constant ----
+  #val := 20.69 + 0.057 * #TOUT + #DT_LOAD;
+  IF #AIRFLOW THEN
+    #val := #val + 0.3 * (#TE2 - 20.69) + 0.35;
+  END_IF;
+  #lTr(INV := #val, TAU := 10800.0, TS := #tsf);
+  #TROOM := #lTr.OUTV;
+  #TE10_1 := #TROOM + 0.8;
+  #TE10_2 := #TROOM + 0.2;
+  #TE10_3 := #TROOM - 1.0;
+
+  // ---- temperatures: running targets from the model, standstill values from the data ----
+  #TE00 := #TOUT;
+  IF #AIRFLOW THEN
+    #lTe6(INV := #TOUT, TAU := 120.0, TS := #tsf);
+    #lTe7(INV := #TROOM - 0.42, TAU := 300.0, TS := #tsf);
+  ELSE
+    #lTe6(INV := 11.0 + 0.3 * #TOUT, TAU := 3600.0, TS := #tsf);
+    #lTe7(INV := #TROOM - 3.2, TAU := 3000.0, TS := #tsf);
+  END_IF;
+  #TE6 := #lTe6.OUTV;
+  #TE7 := #lTe7.OUTV;
+  // rotor: nothing below 17.5 % speed, 0.616 at full speed
+  IF #NRO <= 17.5 OR NOT #AIRFLOW THEN
+    #eta := 0.0;
+  ELSE
+    #eta := 0.616 * (1.0 - EXP(-(#NRO - 17.5) / 10.0));
+  END_IF;
+  #etaE := #eta * 0.713 / 0.616;
+  IF #AIRFLOW THEN
+    #lTe3(INV := #TE6 + #eta * (#TE7 - #TE6), TAU := 60.0, TS := #TS);
+    #lTe8(INV := #TE7 - #etaE * (#TE7 - #TE6), TAU := 60.0, TS := #TS);
+  ELSE
+    #lTe3(INV := 17.0, TAU := 1800.0, TS := #tsf);
+    #lTe8(INV := 13.9, TAU := 1800.0, TS := #tsf);
+  END_IF;
+  #TE3 := #lTe3.OUTV;
+  #TE8 := #lTe8.OUTV;
+  // heating coil: valve characteristic, heat only with the pump running
+  #heat := (1.0 - EXP(-#TV1_FB / 20.0)) / (1.0 - EXP(-5.0));
+  IF NOT #P1_FDB THEN
+    #heat := 0.0;
+  END_IF;
+  IF #AIRFLOW THEN
+    #val := #TE3 + #EPS_H * #heat * (#T_WH - #TE3);
+    IF #P1_FDB THEN #val := #val + 0.73; END_IF;
+    #lTe4(INV := #val, TAU := 90.0, TS := #TS);
+  ELSE
+    #lTe4(INV := 18.4, TAU := 1800.0, TS := #tsf);
+  END_IF;
+  #TE4 := #lTe4.OUTV;
+  // coil return water
+  IF #AIRFLOW THEN
+    #val := #TE3 + 0.157 * (23.0 - #TE3) + 0.27 * #heat * (#T_WH - #TE3);
+  ELSE
+    #val := 18.5 + 0.27 * #heat * (#T_WH - 18.5);
+  END_IF;
+  #tauW := 780.0;
+  IF #INJ_FREEZE THEN
+    #val := 3.0;
+    #tauW := 20.0 * #FF;     // the injection acts in real time
+  END_IF;
+  #lTe1(INV := #val, TAU := #tauW, TS := #tsf);
+  #TE1 := #lTe1.OUTV;
+  // cooling coil: chilled water 7 degC
+  #cool := 1.0 - EXP(-#TV2_FB / 5.0);
+  IF #AIRFLOW THEN
+    #val := #TE4 + 0.48 * #cool * (7.0 - #TE4) - 0.06;
+    IF #val < 10.0 AND #TE4 > 10.0 THEN
+      #val := 10.0;
+    END_IF;
+    #lTe5(INV := #val, TAU := 90.0, TS := #TS);
+    #lTe2(INV := #TE5 + 0.1, TAU := 45.0, TS := #TS);
+  ELSE
+    #lTe5(INV := 19.1, TAU := 1800.0, TS := #tsf);
+    #lTe2(INV := 19.6, TAU := 1800.0, TS := #tsf);
+  END_IF;
+  #TE5 := #lTe5.OUTV;
+  #TE2 := #lTe2.OUTV;
+END_FUNCTION_BLOCK

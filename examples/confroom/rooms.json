@@ -1,0 +1,43 @@
+{
+  "floor": "Floor1",
+  "title": "Floor 1  conference rooms",
+  "comment": "Bindings: sim = the room's own plant model, none = no source (input keeps its value), floor = the building schedule, ahu:<member> = a member of the AHU01 data block, sensor:<name> = a Modbus sensor of 'sensors', any other text = an SCL expression taken as it is (a PLC tag such as \"%IW64\" scaled in your own code, a member of another DB).",
+  "env": {"OT": 0.0, "RH_Base": 35.0, "CO2_Out": 420.0},
+  "sensors": {
+    "RoomSensor": {"ip": [192, 0, 2, 10], "port": 502, "unit": 1, "reg": 30001,
+                   "note": "a documentation address: set the real one with CONFROOM_ROOMSENSOR_IP=a.b.c.d when running make_src.py (the tested build: a port proxy on the simulator PC, the simulator's own address, to a real Modbus TCP room sensor)"}
+  },
+  "defaults": {
+    "setpoints": {"H_Occ": 21.0, "C_Occ": 24.0, "H_Stby": 19.0, "C_Stby": 26.0, "H_Unocc": 16.0, "C_Unocc": 28.0},
+    "air": {"CO2_SP": 800.0, "CO2_Lim": 1000.0, "RH_Lim": 60.0},
+    "bindings": {"T": "sim", "RH": "sim", "CO2": "sim", "PIR": "sim", "Flow": "sim", "Damper": "sim",
+                 "Sched": "floor", "T_Sup": "ahu:TE2", "P_Duct": "ahu:PE1",
+                 "HV_Fault": "none", "CV_Fault": "none"}
+  },
+  "rooms": [
+    {"name": "CR101", "label": "Fjord", "size": "boardroom", "people": 20, "area": 60,
+     "q_max": 240, "q_occ": 96, "q_stby": 30, "q_unocc": 0,
+     "plan": [24, 120, 280, 196], "bindings": {}},
+    {"name": "CR102", "label": "Lake", "size": "large", "people": 16, "area": 45,
+     "q_max": 192, "q_occ": 77, "q_stby": 23, "q_unocc": 0,
+     "plan": [304, 120, 224, 196], "bindings": {}},
+    {"name": "CR103", "label": "Pine", "size": "medium", "people": 8, "area": 24,
+     "q_max": 96, "q_occ": 38, "q_stby": 12, "q_unocc": 0,
+     "plan": [528, 120, 200, 196], "bindings": {}},
+    {"name": "CR104", "label": "Birch", "size": "medium", "people": 8, "area": 24,
+     "q_max": 96, "q_occ": 38, "q_stby": 12, "q_unocc": 0,
+     "plan": [24, 596, 200, 196], "bindings": {}},
+    {"name": "CR105", "label": "Moss", "size": "small", "people": 4, "area": 12,
+     "q_max": 48, "q_occ": 20, "q_stby": 6, "q_unocc": 0,
+     "plan": [224, 596, 140, 196], "bindings": {"T": "sensor:RoomSensor"}},
+    {"name": "CR106", "label": "Stone", "size": "small", "people": 4, "area": 12,
+     "q_max": 48, "q_occ": 20, "q_stby": 6, "q_unocc": 0,
+     "plan": [364, 596, 140, 196], "bindings": {}},
+    {"name": "CR107", "label": "Aurora", "size": "medium", "people": 10, "area": 30,
+     "q_max": 120, "q_occ": 48, "q_stby": 15, "q_unocc": 0,
+     "plan": [504, 596, 224, 196], "bindings": {}},
+    {"name": "CR108", "label": "Reef", "size": "small", "people": 6, "area": 16,
+     "q_max": 72, "q_occ": 29, "q_stby": 8, "q_unocc": 0,
+     "plan": [24, 356, 140, 200], "bindings": {}}
+  ]
+}

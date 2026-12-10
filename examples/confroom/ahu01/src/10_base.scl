@@ -1,0 +1,384 @@
+// AHU01 basic blocks: first-order lag, rate limiter, PI with tracking, and the device control modules
+// (motor, modulating valve, open / closed damper). TS is the time since the last call in seconds.
+// Slow states are kept in LReal: a Real loses the small increments of a long time constant.
+
+FUNCTION_BLOCK "FB_Lag"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  INV : Real;          // input
+  TAU : Real;          // time constant, s
+  TS : Real;
+END_VAR
+VAR_OUTPUT
+  OUTV : Real;
+END_VAR
+VAR
+  acc : LReal;
+  started : Bool;      // the first call takes the input as it is (start at steady state)
+END_VAR
+BEGIN
+  IF NOT #started OR #TAU <= #TS THEN
+    #acc := #INV;
+    #started := TRUE;
+  ELSE
+    #acc := #acc + (#INV - #acc) * #TS / #TAU;
+  END_IF;
+  #OUTV := LREAL_TO_REAL(#acc);
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "FB_Ramp"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  INV : Real;          // target
+  RATE : Real;         // units per second (actuator stroke, drive ramp)
+  TS : Real;
+END_VAR
+VAR_OUTPUT
+  OUTV : Real;
+END_VAR
+VAR
+  acc : LReal;
+END_VAR
+VAR_TEMP
+  stepMax : LReal;
+END_VAR
+BEGIN
+  #stepMax := #RATE * #TS;
+  IF #INV > #acc + #stepMax THEN
+    #acc := #acc + #stepMax;
+  ELSIF #INV < #acc - #stepMax THEN
+    #acc := #acc - #stepMax;
+  ELSE
+    #acc := #INV;
+  END_IF;
+  #OUTV := LREAL_TO_REAL(#acc);
+END_FUNCTION_BLOCK
+
+// Positional PI with tracking. While not active the output follows TRK and the integral is set so that the
+// first active cycle gives the same output: no bump at a take-over, a hand-over or a return from Manual.
+FUNCTION_BLOCK "FB_PI"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  PV : Real;
+  SP : Real;
+  KP : Real;           // gain, % per unit of error
+  TI : Real;           // integral time, s; 0 = P only
+  DZ : Real;           // dead zone
+  REV : Bool;          // FALSE: output rises when PV < SP (heating); TRUE: when PV > SP (cooling)
+  ACT : Bool;          // TRUE: in control; FALSE: output follows TRK
+  TRK : Real;
+  LO : Real := 0.0;
+  HI : Real := 100.0;
+  TS : Real;
+END_VAR
+VAR_OUTPUT
+  OUTV : Real;
+END_VAR
+VAR
+  integ : LReal;
+END_VAR
+VAR_TEMP
+  dev : LReal;
+  outp : LReal;
+END_VAR
+BEGIN
+  IF #REV THEN
+    #dev := #PV - #SP;
+  ELSE
+    #dev := #SP - #PV;
+  END_IF;
+  IF ABS(#dev) < #DZ THEN
+    #dev := 0.0;
+  END_IF;
+  IF NOT #ACT THEN
+    #outp := #TRK;
+    IF #outp > #HI THEN #outp := #HI; END_IF;
+    IF #outp < #LO THEN #outp := #LO; END_IF;
+    #integ := #outp - #KP * #dev;
+  ELSE
+    IF #TI > 0.0 THEN
+      #integ := #integ + #KP * #dev * #TS / #TI;
+    END_IF;
+    #outp := #KP * #dev + #integ;
+    IF #outp > #HI THEN
+      #integ := #HI - #KP * #dev;
+      #outp := #HI;
+    ELSIF #outp < #LO THEN
+      #integ := #LO - #KP * #dev;
+      #outp := #LO;
+    END_IF;
+  END_IF;
+  #OUTV := LREAL_TO_REAL(#outp);
+END_FUNCTION_BLOCK
+
+// Motor module (fans, rotor, pump): Off / Manual / Auto, an interlock that wins over every mode, feedback
+// supervision with a latched fault, run hours and starts, bumpless Auto -> Manual.
+FUNCTION_BLOCK "FB_Motor"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  MODE : Int;                // 0 Off, 1 Manual, 2 Auto
+  AUTO_CMD : Bool;           // start command of the sequences
+  AUTO_SPD : Real;           // speed of the sequences, %
+  ILK : Bool;                // interlock active: wins over every mode, also over Manual
+  ILK_CMD : Bool;            // what the interlock forces: FALSE = stop, TRUE = run (freeze protection)
+  ILK_SPD : Real;
+  FDB : Bool;                // running feedback
+  DRV_OK : Bool := TRUE;     // drive fault contact, normally closed
+  SUP_T : Real := 10.0;      // feedback must follow the command within this time, s
+  MIN_SPD : Real := 0.0;
+  MAX_SPD : Real := 100.0;
+  RESET : Bool;              // clears a latched fault
+  TS : Real;
+END_VAR
+VAR_IN_OUT
+  MAN_CMD : Bool;            // manual command; takes over the running state at Auto -> Manual
+  MAN_SPD : Real;
+END_VAR
+VAR_OUTPUT
+  CMD : Bool;                // start command to the drive
+  SPD : Real;                // speed to the drive, %
+  FAULT : Bool;              // latched until RESET
+  STATE : Int;               // 0 stopped, 1 running, 2 fault, 3 starting, 4 stopping
+  HOURS : LReal;             // run hours (feedback)
+  STARTS : DInt;
+  SUP : Real;                // supervision timer, s
+  ILK_ON : Bool;
+END_VAR
+VAR
+  modeOld : Int := -1;
+  cmdOld : Bool;
+END_VAR
+VAR_TEMP
+  wantRun : Bool;
+  wantSpd : Real;
+END_VAR
+BEGIN
+  IF #MODE <> #modeOld THEN
+    IF #MODE = 1 AND #modeOld >= 0 THEN
+      #MAN_CMD := #CMD;
+      #MAN_SPD := #SPD;
+    END_IF;
+    #modeOld := #MODE;
+  END_IF;
+  #MAN_SPD := LIMIT(MN := 0.0, IN := #MAN_SPD, MX := 100.0);
+  IF #RESET THEN
+    #FAULT := FALSE;
+    #SUP := 0.0;
+  END_IF;
+  IF NOT #DRV_OK THEN
+    #FAULT := TRUE;
+  END_IF;
+  IF #ILK THEN
+    #wantRun := #ILK_CMD;  #wantSpd := #ILK_SPD;
+  ELSIF #FAULT THEN
+    #wantRun := FALSE;     #wantSpd := 0.0;
+  ELSIF #MODE = 2 THEN
+    #wantRun := #AUTO_CMD; #wantSpd := #AUTO_SPD;
+  ELSIF #MODE = 1 THEN
+    #wantRun := #MAN_CMD;  #wantSpd := #MAN_SPD;
+  ELSE
+    #wantRun := FALSE;     #wantSpd := 0.0;
+  END_IF;
+  #CMD := #wantRun;
+  #ILK_ON := #ILK;
+  IF #CMD THEN
+    #SPD := LIMIT(MN := #MIN_SPD, IN := #wantSpd, MX := #MAX_SPD);
+  ELSE
+    #SPD := 0.0;
+  END_IF;
+  // supervision: the feedback must follow the command, both ways
+  IF #CMD <> #FDB THEN
+    #SUP := #SUP + #TS;
+    IF #SUP >= #SUP_T THEN
+      #FAULT := TRUE;
+    END_IF;
+  ELSE
+    #SUP := 0.0;
+  END_IF;
+  IF #CMD AND NOT #cmdOld THEN
+    #STARTS := #STARTS + 1;
+  END_IF;
+  #cmdOld := #CMD;
+  IF #FDB THEN
+    #HOURS := #HOURS + #TS / 3600.0;
+  END_IF;
+  IF #FAULT THEN
+    #STATE := 2;
+  ELSIF #CMD AND #FDB THEN
+    #STATE := 1;
+  ELSIF #CMD THEN
+    #STATE := 3;
+  ELSIF #FDB THEN
+    #STATE := 4;
+  ELSE
+    #STATE := 0;
+  END_IF;
+END_FUNCTION_BLOCK
+
+// Modulating valve module: Off / Manual / Auto, interlock position over everything, position feedback
+// supervision. The controller follows the position while the valve is not in Auto: both switches are bumpless.
+FUNCTION_BLOCK "FB_Valve"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  MODE : Int;                // 0 Off (closed), 1 Manual, 2 Auto
+  AUTO_POS : Real;
+  ILK : Bool;
+  ILK_POS : Real;
+  FDB_POS : Real;            // position feedback, %
+  SUP_T : Real := 150.0;     // feedback may differ by more than TOL for this long, s (stroke 120 s)
+  TOL : Real := 5.0;
+  RESET : Bool;
+  TS : Real;
+END_VAR
+VAR_IN_OUT
+  MAN_POS : Real;
+END_VAR
+VAR_OUTPUT
+  POS : Real;                // position command, %
+  FAULT : Bool;
+  STATE : Int;               // 0 closed, 1 open, 2 fault, 3 moving
+  HOURS : LReal;             // hours open (above 1 %)
+  STARTS : DInt;             // openings from closed
+  SUP : Real;
+  ILK_ON : Bool;
+  DEV : Real;                // command - feedback, %
+END_VAR
+VAR
+  modeOld : Int := -1;
+  wasOpen : Bool;
+END_VAR
+VAR_TEMP
+  want : Real;
+END_VAR
+BEGIN
+  IF #MODE <> #modeOld THEN
+    IF #MODE = 1 AND #modeOld >= 0 THEN
+      #MAN_POS := #POS;
+    END_IF;
+    #modeOld := #MODE;
+  END_IF;
+  #MAN_POS := LIMIT(MN := 0.0, IN := #MAN_POS, MX := 100.0);
+  IF #RESET THEN
+    #FAULT := FALSE;
+    #SUP := 0.0;
+  END_IF;
+  IF #ILK THEN
+    #want := #ILK_POS;
+  ELSIF #MODE = 2 THEN
+    #want := #AUTO_POS;
+  ELSIF #MODE = 1 THEN
+    #want := #MAN_POS;
+  ELSE
+    #want := 0.0;
+  END_IF;
+  #POS := LIMIT(MN := 0.0, IN := #want, MX := 100.0);
+  #ILK_ON := #ILK;
+  #DEV := #POS - #FDB_POS;
+  IF ABS(#DEV) > #TOL THEN
+    #SUP := #SUP + #TS;
+    IF #SUP >= #SUP_T THEN
+      #FAULT := TRUE;
+    END_IF;
+  ELSE
+    #SUP := 0.0;
+  END_IF;
+  IF #POS > 1.0 AND NOT #wasOpen THEN
+    #STARTS := #STARTS + 1;
+  END_IF;
+  #wasOpen := #POS > 1.0;
+  IF #FDB_POS > 1.0 THEN
+    #HOURS := #HOURS + #TS / 3600.0;
+  END_IF;
+  IF #FAULT THEN
+    #STATE := 2;
+  ELSIF ABS(#DEV) > 2.0 THEN
+    #STATE := 3;
+  ELSIF #FDB_POS > 1.0 THEN
+    #STATE := 1;
+  ELSE
+    #STATE := 0;
+  END_IF;
+END_FUNCTION_BLOCK
+
+// Open / closed damper module with end switches: Off / Manual / Auto, the interlock closes, end position
+// supervision with a latched fault.
+FUNCTION_BLOCK "FB_Damper"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  MODE : Int;                // 0 Off (closed), 1 Manual, 2 Auto
+  AUTO_CMD : Bool;
+  ILK : Bool;                // interlock: closes the damper in every mode
+  FB_OPEN : Bool;            // end switch open
+  FB_CLOSED : Bool;          // end switch closed
+  SUP_T : Real := 60.0;      // the end position must be reached within this time, s
+  RESET : Bool;
+  TS : Real;
+END_VAR
+VAR_IN_OUT
+  MAN_CMD : Bool;
+END_VAR
+VAR_OUTPUT
+  CMD : Bool;                // open command
+  OPENED : Bool;             // commanded open and open confirmed
+  CLOSED : Bool;             // closed confirmed
+  FAULT : Bool;
+  STATE : Int;               // 0 closed, 1 open, 2 fault, 3 opening, 4 closing
+  HOURS : LReal;
+  STARTS : DInt;
+  SUP : Real;
+  ILK_ON : Bool;
+END_VAR
+VAR
+  modeOld : Int := -1;
+  cmdOld : Bool;
+END_VAR
+BEGIN
+  IF #MODE <> #modeOld THEN
+    IF #MODE = 1 AND #modeOld >= 0 THEN
+      #MAN_CMD := #CMD;
+    END_IF;
+    #modeOld := #MODE;
+  END_IF;
+  IF #RESET THEN
+    #FAULT := FALSE;
+    #SUP := 0.0;
+  END_IF;
+  IF #ILK THEN
+    #CMD := FALSE;
+  ELSIF #MODE = 2 THEN
+    #CMD := #AUTO_CMD;
+  ELSIF #MODE = 1 THEN
+    #CMD := #MAN_CMD;
+  ELSE
+    #CMD := FALSE;
+  END_IF;
+  #ILK_ON := #ILK;
+  IF (#CMD AND NOT #FB_OPEN) OR (NOT #CMD AND NOT #FB_CLOSED) THEN
+    #SUP := #SUP + #TS;
+    IF #SUP >= #SUP_T THEN
+      #FAULT := TRUE;
+    END_IF;
+  ELSE
+    #SUP := 0.0;
+  END_IF;
+  #OPENED := #CMD AND #FB_OPEN AND NOT #FB_CLOSED;
+  #CLOSED := #FB_CLOSED AND NOT #FB_OPEN;
+  IF #CMD AND NOT #cmdOld THEN
+    #STARTS := #STARTS + 1;
+  END_IF;
+  #cmdOld := #CMD;
+  IF NOT #FB_CLOSED THEN
+    #HOURS := #HOURS + #TS / 3600.0;
+  END_IF;
+  IF #FAULT THEN
+    #STATE := 2;
+  ELSIF #CMD AND #FB_OPEN THEN
+    #STATE := 1;
+  ELSIF #CMD THEN
+    #STATE := 3;
+  ELSIF NOT #FB_CLOSED THEN
+    #STATE := 4;
+  ELSE
+    #STATE := 0;
+  END_IF;
+END_FUNCTION_BLOCK

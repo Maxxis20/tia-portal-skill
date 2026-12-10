@@ -21,6 +21,7 @@ What is in the skill:
 
 - `SKILL.md`: what the agent reads first: setup, the loop of verbs, sources in each language, tests by values, the
   operator screen, the few things that still need a click, the rules.
+- `reference/virtual-machine.md`: the settings a virtual machine needs.
 - `reference/findings.md`: every fact found out, marked proven, seen or untested, and the traps with their
   symptoms.
 - `scripts/tia.sh`: the verbs (`build`, `sim-on`, `load`, `sim`, `hmi`, `hmi-start`, `run`, ...).
@@ -33,6 +34,7 @@ What is in the skill:
 |---|---|
 | `examples/dh-ex2` | a district heating substation (domestic hot water and heating) three times, in SCL, function block diagram and ladder, each with its own plant model, one operator screen with three panels, tests. Written by a fresh agent with this skill in 33 min 41 s; 83 of 83 checks |
 | `examples/pump-sequence` | a pump start sequence in GRAPH with ladder interlocks, supervision alarms, a screen with trend and alarm list; 23 of 23 checks |
+| `examples/confroom` | an office floor of eight conference rooms on one CPU with the air handling unit that supplies them: one SCL room block generated per room from a room list, plant models, a live Modbus TCP room sensor, weekly schedule, duct pressure reset, GRAPH start / stop, a WinCC Unified floor page with one shared room view; screenshots in `shots/`, tests with numbers in its README |
 | `examples/mqtt-publish` | an MQTT client block in SCL over open TCP communication: publishes a table of values, takes set values; 22 of 22 checks against Mosquitto |
 
 The district heating example is the same plant as in the sister skills for
@@ -48,6 +50,9 @@ The district heating example is the same plant as in the sister skills for
   guest agent of a Proxmox VM (`scripts/config.sh`).
 - A user logged on at the console of that machine, member of the Windows groups `Siemens TIA Openness`,
   `PlcSimUsers` and `SIMATIC HMI`.
+
+Running it in a virtual machine works, on settings that took a day to find (the simulated CPU ends itself at RUN
+without a sound time base; 8 cores; memory integrity off): [`reference/virtual-machine.md`](reference/virtual-machine.md).
 
 ## Install
 

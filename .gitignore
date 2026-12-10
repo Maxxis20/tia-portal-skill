@@ -6,3 +6,7 @@ __pycache__/
 *.zap21
 *.png
 *.zip
+# except the pictures cleared for publication (export.py PUBLIC_IMAGES)
+!examples/confroom/shots/floor.png
+!examples/confroom/shots/room_CR101.png
+!examples/confroom/shots/room_CR105.png

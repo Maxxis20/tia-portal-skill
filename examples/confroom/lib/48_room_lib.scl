@@ -1,0 +1,137 @@
+// Small blocks of the room library.
+
+// PI for a room valve: positional, conditional integration (no integrating while the output sits at a limit in
+// the direction the error pushes), tracking: while not active the output follows TRK and the integral is set so
+// that the first active cycle continues from there (no step when a block on the valve ends). The integral is set
+// again in that first active cycle, from the PV of that cycle: a PV that jumped while tracking (a frozen value
+// after a sensor fault) gives no P step either. Release rule: with no demand (PV on the far side of
+// SP) the output steps to LO at once; it never steps open.
+FUNCTION_BLOCK "FB_RoomPI"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  PV : Real;
+  SP : Real;
+  KP : Real;           // % per K
+  TI : Real;           // s; 0 = P only
+  REV : Bool;          // FALSE: output rises when PV < SP (heating); TRUE: when PV > SP (cooling)
+  ACT : Bool;          // FALSE: track TRK
+  TRK : Real;
+  LO : Real := 0.0;
+  HI : Real := 100.0;
+  TS : Real;
+END_VAR
+VAR_OUTPUT
+  OUTV : Real;
+END_VAR
+VAR
+  integ : LReal;
+  actOld : Bool;
+END_VAR
+VAR_TEMP
+  dev : LReal;
+  p : LReal;
+  outp : LReal;
+END_VAR
+BEGIN
+  IF #REV THEN
+    #dev := #PV - #SP;
+  ELSE
+    #dev := #SP - #PV;
+  END_IF;
+  #p := #KP * #dev;
+  IF NOT #ACT THEN
+    #outp := LIMIT(MN := #LO, IN := #TRK, MX := #HI);
+    #integ := #outp - #p;
+  ELSE
+    IF NOT #actOld THEN                         // release: from the tracked value, or shut at once without demand
+      IF #dev > 0.0 THEN
+        #integ := LIMIT(MN := #LO, IN := #TRK, MX := #HI) - #p;
+      ELSE
+        #integ := #LO - #p;
+      END_IF;
+    END_IF;
+    #outp := #p + #integ;
+    IF #TI > 0.0 AND NOT ((#outp >= #HI AND #dev > 0.0) OR (#outp <= #LO AND #dev < 0.0)) THEN
+      #integ := #integ + #p * #TS / #TI;
+      #outp := #p + #integ;
+    END_IF;
+    // keep the integral where the output can still act (no hidden reserve beyond a limit)
+    IF #outp > #HI THEN
+      #integ := LIMIT(MN := #LO - #p, IN := #integ, MX := #HI - #p);
+      #outp := #HI;
+    ELSIF #outp < #LO THEN
+      #integ := LIMIT(MN := #LO - #p, IN := #integ, MX := #HI - #p);
+      #outp := #LO;
+    END_IF;
+  END_IF;
+  #actOld := #ACT;
+  #OUTV := LREAL_TO_REAL(#outp);
+END_FUNCTION_BLOCK
+
+// Flat-line check of a sensor: FLAT when the value has not moved by BAND from its reference for TIME seconds
+// while ACTIVE. The reference is frozen while FLAT; FLAT clears by itself when the value moves BAND from it.
+FUNCTION_BLOCK "FB_Flat"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  X : Real;
+  BAND : Real;
+  TIME_S : Real := 3600.0;
+  ACTIVE : Bool;
+  TS : Real;
+END_VAR
+VAR_OUTPUT
+  FLAT : Bool;
+  AGE : Real;          // s without movement
+END_VAR
+VAR
+  refVal : Real;
+  accS : LReal;
+  init : Bool;
+END_VAR
+BEGIN
+  IF NOT #init OR NOT (#refVal = #refVal) THEN   // also a reference that caught a not-a-number (it would never clear)
+    #refVal := #X;
+    #init := TRUE;
+  END_IF;
+  IF ABS(#X - #refVal) >= #BAND THEN       // moved: new reference, clears a flat line
+    #refVal := #X;
+    #accS := 0.0;
+    #FLAT := FALSE;
+  ELSIF NOT #FLAT THEN
+    IF #ACTIVE THEN                      // judged only while active (occupied): neither counted nor decided outside,
+      #accS := #accS + #TS;              // so lowering TIME_S in standby cannot raise the warning there
+      IF #accS >= #TIME_S THEN
+        #FLAT := TRUE;                   // the reference stays as it was
+      END_IF;
+    END_IF;
+  END_IF;
+  IF #accS > 1.0E7 THEN #accS := 1.0E7; END_IF;
+  #AGE := LREAL_TO_REAL(#accS);
+END_FUNCTION_BLOCK
+
+// On / off delay of a Bool (s), for guards that must not chatter.
+FUNCTION_BLOCK "FB_Delay"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  IN : Bool;
+  T_ON : Real;
+  T_OFF : Real;
+  TS : Real;
+END_VAR
+VAR_OUTPUT
+  Q : Bool;
+END_VAR
+VAR
+  accS : LReal;
+END_VAR
+BEGIN
+  IF #IN = #Q THEN
+    #accS := 0.0;
+  ELSE
+    #accS := #accS + #TS;
+    IF (#IN AND #accS >= #T_ON) OR (NOT #IN AND #accS >= #T_OFF) THEN
+      #Q := #IN;
+      #accS := 0.0;
+    END_IF;
+  END_IF;
+END_FUNCTION_BLOCK

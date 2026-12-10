@@ -1,0 +1,286 @@
+{
+    S7_Optimized := "TRUE";
+    S7_PreferredLanguage := "LAD";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "FB_Protect"
+    VAR_INPUT
+        FA01 : Bool;
+        SB01 : Bool;
+        TE1 : Real;
+        TE2 : Real;
+        TE7 : Real;
+        RUN : Bool;
+        BAD_TE1 : Bool;
+        BAD_TE2 : Bool;
+        P1_FAULT : Bool;
+        HN_PRES : Bool;
+        HN_TEMP : Bool;
+        FREEZE_SP : Real;
+        FIRE_T_SUP : Real;
+        FIRE_T_EXT : Real;
+        RESET : Bool;
+    END_VAR
+    VAR_OUTPUT
+        FRZ_L : Bool;
+        FIRE_L : Bool;
+        STOP_L : Bool;
+        P1_L : Bool;
+        HNP_L : Bool;
+        HNT_L : Bool;
+        SFIRE_L : Bool;
+        EFIRE_L : Bool;
+        C_FRZ : Bool;
+        C_FIRE : Bool;
+        C_STOP : Bool;
+        C_P1 : Bool;
+        C_HNP : Bool;
+        C_HNT : Bool;
+        C_SFIRE : Bool;
+        C_EFIRE : Bool;
+        TRIP : Bool;
+        FREEZE_GRP : Bool;
+    END_VAR
+    VAR
+        lim : "FB_Limits";
+        TE1_LOW : Bool;
+        TE2_LOW : Bool;
+        TE2_HOT : Bool;
+        TE7_HOT : Bool;
+    END_VAR
+
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            #lim( TE1 := #TE1, TE2 := #TE2, TE7 := #TE7, FREEZE_SP := #FREEZE_SP, FIRE_T_SUP := #FIRE_T_SUP, FIRE_T_EXT := #FIRE_T_EXT, TE1_LOW => #TE1_LOW, TE2_LOW => #TE2_LOW, TE2_HOT => #TE2_HOT, TE7_HOT => #TE7_HOT )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #TE1_LOW )
+            wire#w1
+            Coil( #C_FRZ )
+        END_RUNG
+        RUNG wire#powerrail
+            Contact( #BAD_TE1 )
+        END_RUNG wire#w1
+        RUNG wire#powerrail
+            Contact( #RUN )
+            Contact( #TE2_LOW )
+        END_RUNG wire#w1
+        RUNG wire#powerrail
+            Contact( #RUN )
+            Contact( #BAD_TE2 )
+        END_RUNG wire#w1
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            I_Contact( #FA01 )
+            Coil( #C_FIRE )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            I_Contact( #SB01 )
+            Coil( #C_STOP )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #P1_FAULT )
+            Coil( #C_P1 )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #HN_PRES )
+            Coil( #C_HNP )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #HN_TEMP )
+            Coil( #C_HNT )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #TE2_HOT )
+            Coil( #C_SFIRE )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #TE7_HOT )
+            Coil( #C_EFIRE )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #C_FRZ )
+            S_Coil( #FRZ_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #RESET )
+            I_Contact( #C_FRZ )
+            R_Coil( #FRZ_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #C_FIRE )
+            S_Coil( #FIRE_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #RESET )
+            I_Contact( #C_FIRE )
+            R_Coil( #FIRE_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #C_STOP )
+            S_Coil( #STOP_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #RESET )
+            I_Contact( #C_STOP )
+            R_Coil( #STOP_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #C_P1 )
+            S_Coil( #P1_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #RESET )
+            I_Contact( #C_P1 )
+            R_Coil( #P1_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #C_HNP )
+            S_Coil( #HNP_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #RESET )
+            I_Contact( #C_HNP )
+            R_Coil( #HNP_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #C_HNT )
+            S_Coil( #HNT_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #RESET )
+            I_Contact( #C_HNT )
+            R_Coil( #HNT_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #C_SFIRE )
+            S_Coil( #SFIRE_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #RESET )
+            I_Contact( #C_SFIRE )
+            R_Coil( #SFIRE_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #C_EFIRE )
+            S_Coil( #EFIRE_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #RESET )
+            I_Contact( #C_EFIRE )
+            R_Coil( #EFIRE_L )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #FRZ_L )
+            wire#w1
+            Coil( #TRIP )
+        END_RUNG
+        RUNG wire#powerrail
+            Contact( #FIRE_L )
+        END_RUNG wire#w1
+        RUNG wire#powerrail
+            Contact( #STOP_L )
+        END_RUNG wire#w1
+        RUNG wire#powerrail
+            Contact( #P1_L )
+        END_RUNG wire#w1
+        RUNG wire#powerrail
+            Contact( #HNP_L )
+        END_RUNG wire#w1
+        RUNG wire#powerrail
+            Contact( #HNT_L )
+        END_RUNG wire#w1
+        RUNG wire#powerrail
+            Contact( #SFIRE_L )
+        END_RUNG wire#w1
+        RUNG wire#powerrail
+            Contact( #EFIRE_L )
+        END_RUNG wire#w1
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #FRZ_L )
+            wire#w1
+            Coil( #FREEZE_GRP )
+        END_RUNG
+        RUNG wire#powerrail
+            Contact( #P1_L )
+        END_RUNG wire#w1
+    END_NETWORK
+END_FUNCTION_BLOCK

@@ -29,7 +29,7 @@ On the TIA machine, once (how, and what goes wrong: `reference/findings.md`):
    another account nobody is in them.)
 3. Licences, or the 21-day trials: see "By hand".
 4. That user stays logged on at the console. TIA Portal needs a desktop; a remote desktop session takes the console
-   away from the scripts. In a virtual machine: `reference/findings.md`, "virtual machines", before the first RUN.
+   away from the scripts. In a virtual machine: `reference/virtual-machine.md`, before the first RUN.
 5. `scripts/tia.sh net 192.168.10.2` (as administrator): the simulator's network adapter and the access point of
    the HMI runtime. Any private subnet that is not the office network; the CPU then gets 192.168.10.1.
 
@@ -42,9 +42,10 @@ scripts/tia.sh status
 
 scripts/tia.sh build <folder> [name]      # new project from the sources in <folder>/src: CPU 1511-1 PN, blocks, compile
 scripts/tia.sh sim-on <name> 192.168.10.1 # a simulated CPU of that name, powered on, on the network
-scripts/tia.sh load                       # hardware + program into it, CPU to RUN (about 10 s)
+scripts/tia.sh load                       # hardware + all blocks, CPU to RUN (about 10 s): data at start values
 scripts/tia.sh sim '<powershell>'         # read and write its values: $sim
-scripts/tia.sh sources <folder>           # after a change of the sources: blocks again, compile; then load
+scripts/tia.sh sources <folder>           # after a change of the sources: changed files' blocks again, compile
+scripts/tia.sh load sw                    # then only the changes: no STOP, unchanged data blocks keep their values
 
 scripts/tia.sh hmi                        # add an operator panel (WinCC Unified) connected to the CPU
 scripts/tia.sh run - < screen.ps1         # build tags and screen: $hmi, HmiTag, HmiItem, HmiBind, HmiScript, HmiEvent
@@ -115,8 +116,8 @@ END_ORGANIZATION_BLOCK
 
 Local variables carry `#`, global blocks quotes. A function returns through its own name with `#`:
 `FUNCTION "FC_Curve" : Real` ... `#FC_Curve := ...;` (`"FC_Curve" := ...` is "Invalid assignment"). Real literals need the point (`0.0`). `LIMIT(MN:=, IN:=, MX:=)`,
-`ABS`, `SQRT` exist. Names of data types and keywords cannot be variable names, in any case of letters: `Dt`
-(DATE_AND_TIME), `n` and `rEf` (REF) were refused ("The specified value "Dt" is invalid", and the whole source then makes no block); use `dT_s`, `cnt`, `effRot`. Warnings "might not be initialized" for outputs that keep their value are harmless. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
+`ABS`, `SQRT` exist. Names of data types and keywords cannot be variable names, in any case of letters: `Dt` / `dt`
+(DATE_AND_TIME), `n`, `nT` and `rEf` / `ref` (REF) were refused ("The specified value "Dt" is invalid", and the whole source then makes no block); use `dT_s`, `cnt`, `effRot`. Warnings "might not be initialized" for outputs that keep their value are harmless. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
 reads or writes in one instance data block: its members are then `Block.Member` for the simulator and
 `"Block".Member` for the HMI.
 

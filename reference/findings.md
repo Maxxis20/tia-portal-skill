@@ -108,6 +108,17 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   `CurrentSelection = Trusted`. Subscribing a second handler throws ("Error when calling method 'Subscribe'").
 - **proven** Questions seen before the load: `ConsistentBlocksDownload`, `AlarmTextLibrariesDownload`,
   `UserManagementDownload` (V4.1); after it: `StartModules` (answer `StartModule`).
+- **proven** (2026-12-10, PLCSIM Advanced, S7-1511) A load with `Hardware|Software`, and also with `Software` alone,
+  is a consistent download of ALL blocks even when nothing changed: every data block, RETAIN or not, is back at its
+  start values (a value written as 21.5 reads 21 after a load with no change; `DownloadDate` of every block is new).
+  `DownloadOptions.SoftwareOnlyChanges` loads only the changed blocks, without STOP, and the unchanged data blocks
+  keep their actual values (21.5 kept). A changed data block then asks `DataBlockReinitializationOrKeepActualValues`
+  (`NoAction/StopPlcAndReinitialize/KeepActualValues`). `tia.sh load sw` uses it. Online compare first needs
+  `OnlineProvider.GoOnline()` (`CompareToOnline` throws "not permitted in offline mode").
+- **proven** (2026-12-10) A data block generated again from an unchanged source is a new block and loads with its
+  start values. `TiaSources` therefore skips a source whose hash is the same as at its last import (`srchash.json`
+  next to the project; `TiaSources <dir> -All` imports all). A generator should write one file per instance data
+  block, without a header that lists the others, so that adding one block leaves the files of the rest unchanged.
 - **proven** The target interface: walk `Configuration.Modes` -> `PcInterfaces` -> `TargetInterfaces` with
   `foreach` and take the PC interface named `PLCSIM`. `Modes.Find('PN/IE')` gives an object whose `PcInterfaces`
   is empty in PowerShell.
@@ -440,3 +451,55 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 
 Counters and other instructions as ladder text; GRAPH simultaneous branches; an SCL body in a
 block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without window; projects on a network share; a real controller or panel.
+
+## From the office floor (examples/confroom, 2026-12-09)
+
+- **proven** More names refused in any case of letters: `dt`, `nT`, `ref` (with `Dt`, `n`, `rEf` from before). The
+  whole block is then not made; `build` / `sources` print "Error when calling method 'GenerateBlocksFromSource'"
+  and, in the long message under it, the row and the name ("The specified value "dt" is invalid").
+- **proven** A variable named like a parameter of the block it is passed to (`REQ := #req`) gives "Invalid data
+  type" on that line.
+- **proven** MB_CLIENT (version 6.0) called from SCL as a multi-instance refused DISCONNECT and MB_MODE with "Invalid
+  data type" (also with typed variables); assigning the instance's inputs before a call without them gives
+  "Parameter 'REQ' has to be used". The same call in a small STL block (`CALL #mb ( REQ := ..., MB_DATA_PTR :=
+  #Data, CONNECT := #Conn )`, `examples/confroom/lib/55_FB_MbCall.awl`) compiles; call that block from SCL.
+- **proven** The interface of a system FB: an FB with only `mb : MB_CLIENT;` compiled and exported with `TiaExport`
+  lists every member with section, type and version. An inconsistent block cannot be exported.
+- **proven** CPU time zone through Openness: `$cpu.GetAttribute('TimeOfDayLocalTimeZone')` (UInt64; a new CPU has
+  22 = UTC+0 with EU daylight saving), `TimeOfDayActivateDaylightSavingTime`, `...StartMonth/Week/Weekday/
+  Hour`. `$cpu.SetAttribute('TimeOfDayLocalTimeZone',[UInt64]33)` and a load: `RD_LOC_T` gives the local time of the configured zone (UTC+2 with EU daylight saving).
+  A time program uses `RD_LOC_T`, not system time plus a fixed offset.
+- **seen** `VAR RETAIN ... END_VAR` in an FB from an SCL source is accepted; start values per instance in
+  `DATA_BLOCK "X" "FB" BEGIN Member := 1.0; END_DATA_BLOCK` (restart not yet tested).
+- **proven** A second GRAPH block in one project (own block number, 101); SCL reads `"<DB>".<Step>.T` (Time) and
+  `.X`, writes `ACK_EF`; a time from a variable is computed in SCL and handed in as a Bool.
+- **proven** A multi-instance inside another block's instance DB is reachable from outside in SCL:
+  `"AHU".fbPlant.DUCT_K := ...`.
+- **proven** Field device outside the simulator's subnet: `netsh interface portproxy add v4tov4 listenaddress=<sim
+  adapter address> listenport=502 connectaddress=<device> connectport=502` plus an inbound firewall rule on that
+  address; the simulated CPU then connects to the adapter address. (Modbus read itself not yet run.)
+- **seen** WinCC Unified: no tag prefix on screen windows, and a faceplate type cannot be made by Openness (no
+  interface for it was found); a shared pop-up is items driven by scripts that build tag names at runtime.
+
+## WinCC Unified logging, trend controls, download questions (2026-12-10)
+
+- **proven** A WinCC Unified data log can be made by Openness (`$hmi.DataLogs.Create('RoomLog')`, per tag
+  `$tag.LoggingTags.Create('Log')`, which takes the first data log; trend source `'<tag>:Log'` is accepted), but the
+  HMI then does not compile: first "Database of the log must be on the same medium as the main database"
+  (`Settings.StorageDevice` defaults to `SDX51`), with `Default` / `Local`: "No logs are allowed if logging is
+  switched off ... specifying a main database location". That location is a runtime setting that
+  `$hmi.RuntimeSettings` does not expose (no storage attribute there, nor on the device items). Hand step in the
+  editor: HMI device -> Runtime settings -> Storage system.
+- **proven** A trend control with `Visible = false` records nothing: shown again, it starts empty. Moving it out of
+  the screen (`Left` beyond the screen width) keeps it recording; move it back to show it.
+- **proven** Trend time axis `OutputFormat`: only `'{T}'` gives a time (browser locale, 12 h on en-US);
+  `'{t}'`, `'{HH:mm}'`, `'{0:HH:mm}'`, `'HH:mm'` print a raw number or hex. Value axis `'{F1}'` works. The "Selected
+  Trend" box above the chart stays when `Legend.Visible = $false` and has no property of its own.
+- **proven** In a screen script, an HMI tag on a PLC `TIME` (e.g. a GRAPH step's `.T`) does not read as a JS number:
+  give the page a `DInt` of seconds from the PLC instead.
+- **seen** The download callback in `win/host.ps1` answers `DataBlockReinitialization` with
+  `StopPlcAndReinitialize`: a change of an FB's interface during `tia.sh load sw` stops the CPU and puts every
+  instance of it at its start values, without a further question. Save and restore operator values around such a
+  load if they matter.
+- **proven** `fb` and `ovl` are refused as names in SCL sources ("The specified value "fb" is invalid"). The rows
+  of a failed generation are in the OUTER exception's message; `TiaSources` now prints them.

@@ -1,0 +1,151 @@
+// Plant model of one conference room for a bench without I/O: heat balance (people, light, radiators, supply
+// air, outdoor losses), CO2 from people diluted by the airflow, RH, a pressure dependent VAV box.
+// Numbers per m2 of floor area. Time constants shortened for the bench (a real room: hours).
+// One instance data block per room (CR101_Sim ...); test inputs People, Gain_W, RH_Add, T_Broken, VAV_Fail.
+
+FUNCTION_BLOCK "FB_RoomSim"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  Area : Real := 24.0;         // m2
+  OT : Real;                   // outdoor temperature, degC
+  RH_Base : Real;              // %RH of the supply air without people
+  CO2_Out : Real;              // ppm outdoors
+  T_Sup : Real;                // supply air temperature, degC
+  P_Duct : Real;               // duct pressure at the box, Pa
+  VAV_SP : Real;               // from the room controller, l/s
+  HV : Real;                   // heating valve command, %
+  CV : Real;                   // cooling valve command, %
+  Q_Max : Real;                // l/s, nominal airflow of the box
+  TS : Real;
+  // ---- test inputs ----
+  People : Int := 0;
+  Gain_W : Real := 0.0;        // extra heat, W
+  RH_Add : Real := 0.0;        // extra %RH
+  T_Broken : Bool := FALSE;    // the temperature sensor reads -40 degC
+  VAV_Fail : Bool := FALSE;    // airflow blocked (duct, box): the damper opens fully, no air passes
+  CO2_Fix : Real := -1.0;      // >= 0: the CO2 sensor reads this value (frozen sensor); < 0 off
+  RH_Fix : Real := -1.0;       // the same for RH
+  T_Air : Real := -100.0;      // the room's measured temperature when it comes from elsewhere (a live sensor): RH is
+                               // then given at that temperature; below -50 = the model's own temperature
+  T_Fix : Real := -100.0;      // the same for T (> -50 on)
+  // ---- model constants ----
+  Tau_T : Real := 300.0;       // s
+  Tau_Air : Real := 300.0;
+  Tau_Valve : Real := 60.0;
+  Tau_Flow : Real := 20.0;
+  P_Ref : Real := 80.0;        // duct pressure at which an open damper passes 1.25 Q_Max
+END_VAR
+VAR_OUTPUT
+  T : Real;
+  RH : Real;
+  CO2 : Real;
+  PIR : Bool;
+  Flow : Real;
+  Damper : Real;
+  Heat_W : Real;
+  Cool_W : Real;
+END_VAR
+VAR
+  t_acc : LReal;
+  rh_acc : LReal;              // moisture content, as %RH it would be at 21 degC (proportional to the vapour pressure)
+  co2_acc : LReal;
+  hv_acc : LReal;
+  cv_acc : LReal;
+  q_acc : LReal;
+  started : Bool;
+  simT : LReal;                // s, for the sensor noise
+END_VAR
+VAR_TEMP
+  ua : Real;
+  gains : Real;
+  qa : Real;
+  tTarget : Real;
+  co2T : Real;
+  rhT : Real;
+  qOpen : Real;
+  qT : Real;
+  ph : Real;
+  noiseT : Real;
+  noiseC : Real;
+  noiseH : Real;
+  tr : Real;
+  rhNow : Real;
+END_VAR
+BEGIN
+  IF NOT #started THEN                  // start near steady state instead of 0
+    #t_acc := 20.0;
+    #rh_acc := #RH_Base;
+    #co2_acc := #CO2_Out;
+    #started := TRUE;
+  END_IF;
+  // valves: a 60 s lag of the command
+  #hv_acc := #hv_acc + (LIMIT(MN := 0.0, IN := #HV, MX := 100.0) - #hv_acc) * #TS / #Tau_Valve;
+  #cv_acc := #cv_acc + (LIMIT(MN := 0.0, IN := #CV, MX := 100.0) - #cv_acc) * #TS / #Tau_Valve;
+  // VAV box: an open damper passes 1.25 Q_Max at P_Ref; the damper opens as far as the set value needs
+  #qOpen := 1.25 * #Q_Max * SQRT(MAX(IN1 := #P_Duct - 2.0, IN2 := 0.0) / #P_Ref);   // a fan at rest leaves 1.5 Pa in the plant model
+  IF #VAV_Fail THEN
+    #Damper := SEL(G := #VAV_SP > 0.0, IN0 := 0.0, IN1 := 100.0);
+    #qT := 0.0;
+  ELSIF #qOpen > 0.1 THEN
+    #Damper := LIMIT(MN := 0.0, IN := #VAV_SP / #qOpen * 100.0, MX := 100.0);
+    #qT := MIN(IN1 := MAX(IN1 := #VAV_SP, IN2 := 0.0), IN2 := #qOpen);
+  ELSE
+    #Damper := SEL(G := #VAV_SP > 0.0, IN0 := 0.0, IN1 := 100.0);   // no pressure: the box opens fully
+    #qT := 0.0;
+  END_IF;
+  #q_acc := #q_acc + (#qT - #q_acc) * #TS / #Tau_Flow;
+  #Flow := LREAL_TO_REAL(#q_acc);
+  // heat balance
+  #ua := 2.0 * #Area;                                        // W/K to the outdoor
+  #Heat_W := 60.0 * #Area * LREAL_TO_REAL(#hv_acc) / 100.0;
+  #Cool_W := 80.0 * #Area * LREAL_TO_REAL(#cv_acc) / 100.0;
+  #gains := 100.0 * INT_TO_REAL(#People) + #Gain_W;
+  IF #People > 0 THEN
+    #gains := #gains + 10.0 * #Area;                         // light
+  END_IF;
+  #qa := 1.2 * #Flow;                                        // W/K of the supply air
+  #tTarget := (#ua * #OT + #qa * #T_Sup + #gains + #Heat_W - #Cool_W) / (#ua + #qa);
+  #t_acc := #t_acc + (#tTarget - #t_acc) * #TS / #Tau_T;
+  // air quality: 18 l/h CO2 per person; moisture per person. Moisture is a CONTENT (RH follows temperature): rhT and
+  // rh_acc are the %RH this vapour pressure would give at 21 degC; the RH at the room temperature follows from Magnus
+  // below, so a room that warms up gets drier (its dew point stays) and the condensation guard does not latch.
+  #co2T := #CO2_Out + 5200.0 * INT_TO_REAL(#People) / (#Flow + 2.0);
+  #rhT := #RH_Base + 74.0 * INT_TO_REAL(#People) / (#Flow + 5.0) + #RH_Add;
+  #co2_acc := #co2_acc + (#co2T - #co2_acc) * #TS / #Tau_Air;
+  #rh_acc := #rh_acc + (#rhT - #rh_acc) * #TS / #Tau_Air;
+  // floors of the states
+  IF #t_acc < 10.0 THEN #t_acc := 10.0; END_IF;
+  IF #co2_acc < 400.0 THEN #co2_acc := 400.0; END_IF;
+  IF #rh_acc < 5.0 THEN #rh_acc := 5.0; END_IF;
+  IF #rh_acc > 100.0 THEN #rh_acc := 100.0; END_IF;
+  // RH at the room temperature: e / es(T), es by Magnus (17.62, 243.12 degC), referred to es(21 degC)
+  #tr := LREAL_TO_REAL(#t_acc);
+  IF #T_Air > -50.0 THEN #tr := #T_Air; END_IF;
+  #rhNow := LREAL_TO_REAL(#rh_acc) * EXP(17.62 * 21.0 / (243.12 + 21.0) - 17.62 * #tr / (243.12 + #tr));
+  #rhNow := LIMIT(MN := 3.0, IN := #rhNow, MX := 100.0);
+  // sensors, with a little noise as a live sensor has (T +-0.05 K, CO2 +-3 ppm, RH +-0.2 %RH)
+  #simT := #simT + #TS;
+  IF #simT > 1.0E6 THEN #simT := 0.0; END_IF;
+  #ph := LREAL_TO_REAL(#simT) * 6.2832;
+  #noiseT := 0.05 * SIN(#ph / 437.0 + #Area);
+  #noiseC := 3.0 * SIN(#ph / 173.0 + 1.0 + #Area);
+  #noiseH := 0.2 * SIN(#ph / 311.0 + 2.0 + #Area);
+  IF #T_Broken THEN
+    #T := -40.0;
+  ELSIF #T_Fix > -50.0 THEN
+    #T := #T_Fix;
+  ELSE
+    #T := LREAL_TO_REAL(#t_acc) + #noiseT;
+  END_IF;
+  IF #CO2_Fix >= 0.0 THEN
+    #CO2 := #CO2_Fix;
+  ELSE
+    #CO2 := LREAL_TO_REAL(#co2_acc) + #noiseC;
+  END_IF;
+  IF #RH_Fix >= 0.0 THEN
+    #RH := #RH_Fix;
+  ELSE
+    #RH := #rhNow + #noiseH;
+  END_IF;
+  #PIR := #People > 0;
+END_FUNCTION_BLOCK

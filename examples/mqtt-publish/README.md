@@ -1,5 +1,7 @@
 # mqtt-publish: an MQTT client block in SCL, no library needed
 
+Prompt to reproduce: [PROMPT.md](PROMPT.md)
+
 An S7-1500 has no MQTT client of its own. Siemens offers a library block (`LMQTT_Client`, a download from Siemens
 Industry Online Support that needs a login). This example needs nothing but the CPU's open TCP communication
 (`TCON`, `TSEND`, `TRCV`): one function block, about 270 lines of SCL, that publishes a table of values and takes set
@@ -75,6 +77,8 @@ sc.exe sdset mosquitto ($s -replace 'S:\(', '(A;;RPWPDTLO;;;IU)S:(')
 
 - The simulated CPU in TCP/IP mode reaches a server on the PC's simulator adapter (192.168.10.2) with `TCON`: no
   routing, no extra setting.
+- The broker's CONNACK can arrive before `TSEND` reports DONE for the CONNECT packet: take it in both states, or
+  the first connection after every load fails once (seen, fixed: flag `ack`).
 - `TRCV` with `ADHOC := TRUE` and `LEN := 0` hands over whatever arrived, which is what a byte protocol needs.
 - The simulator API reads numbers and bits of a data block; a `String` gives "NotSupported". Check a string in the
   program and read the result.

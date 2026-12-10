@@ -67,7 +67,7 @@ case "${1:-}" in
      for f in "$sd"/*.scl "$sd"/*.awl "$sd"/*.xml "$sd"/*.s7dcl; do if [ -f "$f" ]; then "$S/vm.sh" put "$f" "$W\\src\\_cur\\$(basename "$f")"; fi; done
      for f in "$sd"/*.graph; do if [ -f "$f" ]; then g="${TMPDIR:-/tmp}/$(basename "${f%.graph}").xml"; python3 "$S/graph.py" "$f" "$g"; "$S/vm.sh" put "$g" "$W\\src\\_cur\\$(basename "$g")"; fi; done
      hrun tia "TiaSources '$W\\src\\_cur'; TiaCompile; \$proj.Save(); 'saved'" 400 ;;
-  load) hrun tia "TiaLoad" 400 ;;
+  load) hrun tia "TiaLoad $([ "${2:-}" = sw ] && echo -Soft)" 400 ;;   # load sw: software only, unchanged data blocks keep their values
   sim-speed) hrun sim "SimSpeed ${2:-0}" 30 ;;
   hmi) hrun tia "TiaHmi $([ -n "${2:-}" ] && echo "'$2'")" 300 ;;
   hmi-state) "$S/vm.sh" put "$S/win/rt.ps1" "$W\\run\\rt.ps1"; "$S/vm.sh" ui "& '$W\\run\\rt.ps1' state ${2:-RUNNING}" 90 ;;

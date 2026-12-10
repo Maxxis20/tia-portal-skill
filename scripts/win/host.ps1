@@ -39,7 +39,8 @@ public static class TiaCb {
   public static Dictionary<string,string> Pick = new Dictionary<string,string>{
     {"StopModules","StopAll"},{"AlarmTextLibrariesDownload","ConsistentDownload"},{"ConsistentBlocksDownload","ConsistentDownload"},
     {"OverwriteSystemData","Overwrite"},{"DifferentTargetConfiguration","AcceptAll"},{"InitializeMemory","AcceptAll"},
-    {"ResetModule","DeleteAll"},{"StartModules","StartModule"},{"UpgradeTargetDevice","Upgrade"},{"DowngradeTargetDevice","Downgrade"} };
+    {"ResetModule","DeleteAll"},{"StartModules","StartModule"},
+    {"DataBlockReinitializationOrKeepActualValues","KeepActualValues"},{"DataBlockReinitialization","StopPlcAndReinitialize"},{"UpgradeTargetDevice","Upgrade"},{"DowngradeTargetDevice","Downgrade"} };
   static void Handle(string phase, object c){
     Type t = c.GetType(); string line = phase + ": " + t.Name;
     try { PropertyInfo m = t.GetProperty("Message"); if(m != null) line += " | " + m.GetValue(c, null); } catch {}
@@ -127,8 +128,19 @@ public static class TiaCb {
       $global:plc = (svc $cpu ([Siemens.Engineering.HW.Features.SoftwareContainer])).Software
       TiaSources $src; TiaCompile; $proj.Save(); 'saved'
     }
-    # TiaSources <folder>: every *.scl, *.awl, *.xml, *.s7dcl there, in name order, becomes blocks (a block of the same name is replaced)
-    function TiaSources([string]$src){ foreach($f in Get-ChildItem $src | ? Extension -in '.scl','.awl','.xml','.s7dcl' | sort Name){
+    # TiaSources <folder> [-All]: every *.scl, *.awl, *.xml, *.s7dcl there, in name order, becomes blocks (a block of the
+    # same name is replaced). A file whose text is the same as at its last import into this project is skipped (hashes in
+    # srchash.json next to the project): its blocks stay as they are, so a data block keeps its actual values in the CPU
+    # at the next load. A regenerated data block is a new block and loads with its start values. -All imports every file.
+    function TiaSources([string]$src, [switch]$All){
+      $hf = Join-Path $proj.Path.DirectoryName 'srchash.json'; $hs = @{}
+      if(-not $All -and (Test-Path $hf)){ (Get-Content $hf -Raw | ConvertFrom-Json).PSObject.Properties | % { $hs[$_.Name] = [string]$_.Value } }
+      $kept = @()
+      foreach($f in Get-ChildItem $src | ? Extension -in '.scl','.awl','.xml','.s7dcl' | sort Name){
+        $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash
+        $there = if($f.Extension -in '.scl','.awl'){ [bool]$plc.ExternalSourceGroup.ExternalSources.Find($f.Name) } else { $true }   # xml/s7dcl: file name is not the block name
+        if($there -and $hs[$f.Name] -eq $h){ $kept += $f.Name; continue }
+        $hs.Remove($f.Name)
         try {
           if($f.Extension -in '.scl','.awl'){   # SCL or STL source: every block in the file
             $old = $plc.ExternalSourceGroup.ExternalSources.Find($f.Name); if($old){ $old.Delete() }
@@ -137,8 +149,12 @@ public static class TiaCb {
             $r = $plc.BlockGroup.Blocks.Import((New-Object IO.FileInfo $f.FullName), [Siemens.Engineering.ImportOptions]::Override); 'xml ' + $f.Name + ': ' + (($r | % { $_.Name + ' (' + $_.ProgrammingLanguage + ')' }) -join ', ') }
           else {                                # one block as a text document (.s7dcl): ladder and FBD as text
             $r = $plc.BlockGroup.Blocks.ImportFromDocuments($f.Directory, $f.BaseName, [Siemens.Engineering.SW.ImportDocumentOptions]::Override)
-            'document ' + $f.Name + ': ' + $r.State; if("$($r.State)" -ne 'Success'){ $r.Messages | % { '  ' + $_.Message } } } }
-        catch { $e = $_.Exception; while($e.InnerException){ $e = $e.InnerException }; 'source ' + $f.Name + ': ' + $e.Message } }
+            'document ' + $f.Name + ': ' + $r.State; if("$($r.State)" -ne 'Success'){ $r.Messages | % { '  ' + $_.Message } } }
+          $hs[$f.Name] = $h }
+        catch { $e = $_.Exception; $m = ''; while($e){ if($e.Message.Length -gt $m.Length){ $m = $e.Message }; $e = $e.InnerException }   # the rows are in an outer one
+          'source ' + $f.Name + ': ' + (($m -replace '\s+', ' ') -replace ' (Row \d+:)', "`n  `$1") } }
+      $o = [ordered]@{}; foreach($k in ($hs.Keys | sort)){ $o[$k] = $hs[$k] }; ConvertTo-Json $o | Set-Content $hf
+      if($kept.Count){ 'unchanged, kept (' + $kept.Count + '): ' + ($kept -join ' ') }
       'blocks: ' + (($plc.BlockGroup.Blocks | % { $_.Name + ' (' + $_.GetType().Name + ')' }) -join ', ') }
     # TiaExport <block> <folder>: the block as <name>.xml and as text document <name>.s7dcl (to read, or as a pattern)
     function TiaExport([string]$name, [string]$dir){ $bk = $plc.BlockGroup.Blocks.Find($name); if(-not $bk){ "no block $name"; return }
@@ -153,14 +169,18 @@ public static class TiaCb {
     function TiaCompile($device = $dev){ 'compile ' + $device.Name + ':'; msgs ((svc $device ([Siemens.Engineering.Compiler.ICompilable])).Compile()) }
     # TiaLoad: hardware and software into the simulated CPU that is powered on (network adapter of the simulator
     # when the simulator is in TCP/IP mode, else its internal bus), CPU started afterwards
-    function TiaLoad {
+    # TiaLoad -Soft: software, only the changes (SoftwareOnlyChanges); data blocks that did not change keep their actual
+    # values, a changed one is asked as 'reinitialize or keep actual values' -> KeepActualValues. Without -Soft:
+    # hardware and software, a consistent download of all blocks: every data block starts from its start values.
+    function TiaLoad([switch]$Soft) {
       [TiaCb]::Log.Clear(); $dl = svc $cpu ([Siemens.Engineering.Download.DownloadProvider])
       if(-not $global:TrustD){ $global:TrustD = [TiaCb]::OnlineD() }
       try { $dl.Configuration.add_OnlineLegitimation($TrustD) } catch { }
       $target = $null; $via = ''
       foreach($want in 'Siemens PLCSIM Virtual Ethernet Adapter', 'PLCSIM'){ foreach($m in $dl.Configuration.Modes){ foreach($p in $m.PcInterfaces){ if(-not $target -and $p.Name -eq $want){ foreach($t in $p.TargetInterfaces){ if(-not $target){ $target = $t; $via = $p.Name } } } } } }
       if(-not $target){ 'no simulated CPU to load: power one on first (tia.sh sim-on). Interfaces offered: ' + (($dl.Configuration.Modes | % { $_.PcInterfaces | % Name }) -join ', '); return }
-      $opt = [Siemens.Engineering.Download.DownloadOptions]::Hardware -bor [Siemens.Engineering.Download.DownloadOptions]::Software
+      $opt = if($Soft){ [Siemens.Engineering.Download.DownloadOptions]::SoftwareOnlyChanges }
+             else { [Siemens.Engineering.Download.DownloadOptions]::Hardware -bor [Siemens.Engineering.Download.DownloadOptions]::Software }
       $sw = [Diagnostics.Stopwatch]::StartNew()
       # the first load after a power-on can fail with "Connect to module ... failed" although the CPU answers: once more
       foreach($try in 1, 2){

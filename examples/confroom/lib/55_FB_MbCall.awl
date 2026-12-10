@@ -1,0 +1,38 @@
+FUNCTION_BLOCK "FB_MbCall"
+VERSION : 0.1
+VAR_INPUT
+  Req : Bool;
+  Disc : Bool;
+  Mode : USInt;
+  Addr : UDInt;
+  Len : UInt;
+END_VAR
+VAR_OUTPUT
+  Done : Bool;
+  Busy : Bool;
+  Err : Bool;
+  Status : Word;
+END_VAR
+VAR_IN_OUT
+  Data : Array[1..2] of Word;
+  Conn : TCON_IP_v4;
+END_VAR
+VAR
+  mb : MB_CLIENT;
+END_VAR
+BEGIN
+NETWORK
+TITLE = MB_CLIENT in a wrapper (the SCL call of it was refused with Invalid data type)
+      CALL #mb
+      (  REQ := #Req,
+         DISCONNECT := #Disc,
+         MB_MODE := #Mode,
+         MB_DATA_ADDR := #Addr,
+         MB_DATA_LEN := #Len,
+         DONE := #Done,
+         BUSY := #Busy,
+         ERROR := #Err,
+         STATUS := #Status,
+         MB_DATA_PTR := #Data,
+         CONNECT := #Conn );
+END_FUNCTION_BLOCK

@@ -1,0 +1,274 @@
+// MQTT 3.1.1 client for an S7-1500 over open TCP communication, no library needed.
+// Publishes a table of values (one topic per value, payload a decimal number, QoS 0) every Period, and listens on
+// <Base>/set/# : a number published to <Base>/set/<name> comes out at RxName / RxValue with a pulse on RxNew.
+// Not in it: TLS, user name and password, QoS 1 and 2, retained messages, packets longer than 127 bytes.
+TYPE "MqttItem"
+VERSION : 0.1
+   STRUCT
+      Topic : String[32];
+      Value : Real;
+   END_STRUCT;
+END_TYPE
+
+FUNCTION_BLOCK "FB_Mqtt"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Enable : Bool;
+      Ip1 : USInt;
+      Ip2 : USInt;
+      Ip3 : USInt;
+      Ip4 : USInt;
+      Port : UInt := 1883;
+      ClientId : String[23] := 's7-1500';
+      Base : String[32] := 'plant';
+      Period : Time := T#1s;
+      ConnId : Word := 16#10;
+   END_VAR
+   VAR_OUTPUT
+      Connected : Bool;
+      Sent : UDInt;
+      Fails : UInt;
+      State : Int;
+      LastStatus : Word;
+      RxNew : Bool;
+      RxName : String[32];
+      RxValue : Real;
+      RxCount : UDInt;
+   END_VAR
+   VAR_IN_OUT
+      Items : Array[*] of "MqttItem";
+   END_VAR
+   VAR
+      con {InstructionName := 'TCON_IP_v4'; LibVersion := '1.0'} : TCON_IP_v4;
+      tcon {InstructionName := 'TCON'; LibVersion := '4.0'} : TCON;
+      tsend {InstructionName := 'TSEND'; LibVersion := '4.0'} : TSEND;
+      trcv {InstructionName := 'TRCV'; LibVersion := '4.0'} : TRCV;
+      tdis {InstructionName := 'TDISCON'; LibVersion := '2.1'} : TDISCON;
+      tick {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      guard {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      buf : Array[0..1499] of Byte;
+      rbuf : Array[0..255] of Byte;
+      sendLen : UInt;
+      prev : Int;
+      ack : Bool;   // CONNACK seen: it can arrive before TSEND reports DONE
+   END_VAR
+   VAR_TEMP
+      pos : Int;
+      i : DInt;
+      k : Int;
+      n : Int;
+      t : String[80];
+      d : DInt;
+      whole : DInt;
+      frac : DInt;
+      neg : Bool;
+      digits : Array[0..11] of Byte;
+      nd : Int;
+      start : Int;
+      tlen : Int;
+      plen : Int;
+      v : Real;
+      scale : Real;
+      seenPoint : Bool;
+      c : Byte;
+      newState : Bool;
+   END_VAR
+
+BEGIN
+   #RxNew := FALSE;
+   #newState := #State <> #prev;
+   #prev := #State;
+   IF NOT #Enable AND #State > 0 AND #State < 9 THEN
+      #State := 9;
+   END_IF;
+
+   CASE #State OF
+      0:  // rest
+         #Connected := FALSE;
+         IF #Enable THEN
+            #con.InterfaceId := 64;
+            #con.ID := #ConnId;
+            #con.ConnectionType := 16#0B;
+            #con.ActiveEstablished := TRUE;
+            #con.RemoteAddress.ADDR[1] := #Ip1;
+            #con.RemoteAddress.ADDR[2] := #Ip2;
+            #con.RemoteAddress.ADDR[3] := #Ip3;
+            #con.RemoteAddress.ADDR[4] := #Ip4;
+            #con.RemotePort := #Port;
+            #con.LocalPort := 0;
+            #State := 1;
+         END_IF;
+      1:  // TCP connection
+         IF #tcon.DONE THEN
+            // CONNECT
+            #n := LEN(#ClientId);
+            #buf[0] := 16#10;
+            #buf[1] := INT_TO_BYTE(12 + #n);
+            #buf[2] := 0;  #buf[3] := 4;
+            #buf[4] := 16#4D;  #buf[5] := 16#51;  #buf[6] := 16#54;  #buf[7] := 16#54;
+            #buf[8] := 4;      // protocol level 3.1.1
+            #buf[9] := 2;      // clean session
+            #buf[10] := 0;  #buf[11] := 60;   // keep alive 60 s
+            #buf[12] := 0;  #buf[13] := INT_TO_BYTE(#n);
+            FOR #k := 1 TO #n DO
+               #buf[13 + #k] := CHAR_TO_BYTE(#ClientId[#k]);
+            END_FOR;
+            #sendLen := INT_TO_UINT(14 + #n);
+            #ack := FALSE;
+            #State := 2;
+         ELSIF #tcon.ERROR THEN
+            #LastStatus := #tcon.STATUS;
+            #State := 9;
+         END_IF;
+      2:  // CONNECT under way
+         IF #tsend.DONE THEN
+            #State := 3;
+         ELSIF #tsend.ERROR THEN
+            #LastStatus := #tsend.STATUS;
+            #State := 9;
+         END_IF;
+      3:  // wait for CONNACK (seen in the receive part)
+         IF #ack THEN
+            #State := 4;
+         ELSIF #guard.Q THEN
+            #State := 9;
+         END_IF;
+      4:  // SUBSCRIBE <Base>/set/#
+         IF #newState THEN
+            #t := CONCAT(IN1 := #Base, IN2 := '/set/#');
+            #n := LEN(#t);
+            #buf[0] := 16#82;
+            #buf[1] := INT_TO_BYTE(5 + #n);
+            #buf[2] := 0;  #buf[3] := 1;
+            #buf[4] := 0;  #buf[5] := INT_TO_BYTE(#n);
+            FOR #k := 1 TO #n DO
+               #buf[5 + #k] := CHAR_TO_BYTE(#t[#k]);
+            END_FOR;
+            #buf[6 + #n] := 0;
+            #sendLen := INT_TO_UINT(7 + #n);
+         ELSIF #tsend.DONE THEN
+            #Connected := TRUE;
+            #State := 5;
+         ELSIF #tsend.ERROR THEN
+            #LastStatus := #tsend.STATUS;
+            #State := 9;
+         END_IF;
+      5:  // connected: every Period all values into one send
+         IF #tick.Q THEN
+            #pos := 0;
+            FOR #i := LOWER_BOUND(ARR := #Items, DIM := 1) TO UPPER_BOUND(ARR := #Items, DIM := 1) DO
+               IF LEN(#Items[#i].Topic) > 0 AND #pos < 1380 THEN
+                  #t := CONCAT(IN1 := #Base, IN2 := '/', IN3 := #Items[#i].Topic);
+                  #n := LEN(#t);
+                  // the number as text with two decimals
+                  #neg := #Items[#i].Value < 0.0;
+                  #d := REAL_TO_DINT(LIMIT(MN := 0.0, IN := ABS(#Items[#i].Value), MX := 2.0E7) * 100.0);
+                  #whole := #d / 100;
+                  #frac := #d MOD 100;
+                  #nd := 0;
+                  REPEAT
+                     #digits[#nd] := DINT_TO_BYTE(48 + #whole MOD 10);
+                     #whole := #whole / 10;
+                     #nd := #nd + 1;
+                  UNTIL #whole = 0 OR #nd > 10 END_REPEAT;
+                  #plen := #nd + 3;
+                  IF #neg THEN
+                     #plen := #plen + 1;
+                  END_IF;
+                  #buf[#pos] := 16#30;
+                  #buf[#pos + 1] := INT_TO_BYTE(2 + #n + #plen);
+                  #buf[#pos + 2] := 0;
+                  #buf[#pos + 3] := INT_TO_BYTE(#n);
+                  FOR #k := 1 TO #n DO
+                     #buf[#pos + 3 + #k] := CHAR_TO_BYTE(#t[#k]);
+                  END_FOR;
+                  #pos := #pos + 4 + #n;
+                  IF #neg THEN
+                     #buf[#pos] := 16#2D;
+                     #pos := #pos + 1;
+                  END_IF;
+                  FOR #k := #nd - 1 TO 0 BY -1 DO
+                     #buf[#pos] := #digits[#k];
+                     #pos := #pos + 1;
+                  END_FOR;
+                  #buf[#pos] := 16#2E;
+                  #buf[#pos + 1] := DINT_TO_BYTE(48 + #frac / 10);
+                  #buf[#pos + 2] := DINT_TO_BYTE(48 + #frac MOD 10);
+                  #pos := #pos + 3;
+               END_IF;
+            END_FOR;
+            IF #pos > 0 THEN
+               #sendLen := INT_TO_UINT(#pos);
+               #State := 6;
+            END_IF;
+         END_IF;
+      6:  // values under way
+         IF #tsend.DONE THEN
+            #Sent := #Sent + 1;
+            #State := 5;
+         ELSIF #tsend.ERROR THEN
+            #LastStatus := #tsend.STATUS;
+            #State := 9;
+         END_IF;
+      9:  // close, wait, start again
+         #Connected := FALSE;
+         IF #newState AND #Enable THEN
+            #Fails := #Fails + 1;
+         END_IF;
+         IF #guard.Q THEN
+            #State := 0;
+         END_IF;
+   END_CASE;
+
+   #tcon(REQ := #State = 1, ID := #ConnId, CONNECT := #con);
+   #tsend(REQ := #State = 2 OR (#State = 4 AND NOT #newState) OR #State = 6, ID := #ConnId, LEN := #sendLen, DATA := #buf);
+   #trcv(EN_R := #State >= 2 AND #State <= 6, ID := #ConnId, LEN := 0, ADHOC := TRUE, DATA := #rbuf);
+   #tdis(REQ := #State = 9, ID := #ConnId);
+   #tick(IN := #State = 5, PT := #Period);
+   #guard(IN := #State = 3 OR #State = 9, PT := T#5s);
+
+   // what the broker sent
+   IF #trcv.NDR AND #trcv.RCVD_LEN >= 4 THEN
+      IF #rbuf[0] = 16#20 THEN
+         IF (#State = 2 OR #State = 3) AND #rbuf[3] = 0 THEN
+            #ack := TRUE;
+         END_IF;
+      ELSIF (#rbuf[0] AND 16#F0) = 16#30 THEN
+         // PUBLISH: topic <Base>/set/<name>, payload a number as text
+         #tlen := BYTE_TO_INT(#rbuf[3]);
+         #plen := BYTE_TO_INT(#rbuf[1]) - 2 - #tlen;
+         #start := LEN(#Base) + 5;
+         #RxName := '';
+         FOR #k := #start TO #tlen - 1 DO
+            #RxName := CONCAT(IN1 := #RxName, IN2 := BYTE_TO_CHAR(#rbuf[4 + #k]));
+         END_FOR;
+         #v := 0.0;  #scale := 1.0;  #neg := FALSE;  #seenPoint := FALSE;
+         FOR #k := 0 TO #plen - 1 DO
+            #c := #rbuf[4 + #tlen + #k];
+            IF #c = 16#2D THEN
+               #neg := TRUE;
+            ELSIF #c = 16#2E THEN
+               #seenPoint := TRUE;
+            ELSIF #c >= 48 AND #c <= 57 THEN
+               IF #seenPoint THEN
+                  #scale := #scale * 0.1;
+                  #v := #v + #scale * USINT_TO_REAL(BYTE_TO_USINT(#c) - 48);
+               ELSE
+                  #v := #v * 10.0 + USINT_TO_REAL(BYTE_TO_USINT(#c) - 48);
+               END_IF;
+            END_IF;
+         END_FOR;
+         IF #neg THEN
+            #v := - #v;
+         END_IF;
+         #RxValue := #v;
+         #RxNew := TRUE;
+         #RxCount := #RxCount + 1;
+      END_IF;
+   END_IF;
+   IF #trcv.ERROR AND #State >= 2 AND #State <= 6 THEN
+      #LastStatus := #trcv.STATUS;
+      #State := 9;
+   END_IF;
+END_FUNCTION_BLOCK

@@ -1,0 +1,212 @@
+// Building time schedule: a week table (on / off time per weekday) and a holiday calendar (date ranges closed
+// all day), on the CPU's system time plus a time zone offset (as AHU01's time program). Operator override.
+// Everything an operator edits is in the instance data block "Sched": week table, holidays, override.
+
+TYPE "typDayTimes"
+VERSION : 0.1
+  STRUCT
+    On : Bool;                 // the day has a use period
+    OnMin : Int;               // start, minutes after midnight
+    OffMin : Int;              // end
+  END_STRUCT;
+END_TYPE
+
+TYPE "typHoliday"
+VERSION : 0.1
+  STRUCT
+    M1 : Int;                  // first day (month, day); M1 = 0: entry not used
+    D1 : Int;
+    M2 : Int;                  // last day, same as the first for one day
+    D2 : Int;
+  END_STRUCT;
+END_TYPE
+
+FUNCTION_BLOCK "FB_Schedule"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  UseLocal : Bool := TRUE;     // TRUE: RD_LOC_T (the CPU's time zone with daylight saving); FALSE: UTC + TZ_H
+  TZ_H : Int := 2;
+END_VAR
+VAR_OUTPUT
+  InUse : Bool;                // what the rooms and the AHU follow
+  Auto_InUse : Bool;           // what the table says
+  Holiday : Bool;              // today is in the holiday list
+  Hol_Yday : Bool;             // yesterday was (judges the after-midnight part of yesterday's overnight period)
+  WDay : Int;                  // 1 Monday ... 7 Sunday (local)
+  Month : Int;
+  Day : Int;
+  Hour : Int;
+  Minute : Int;
+  NextSwitch : Int;            // minutes after midnight of the next switch today, -1 none
+END_VAR
+VAR RETAIN                     // the operator's tables survive a restart
+  Ovr : Int := 0;              // 0 auto, 1 in use, 2 closed
+  Week : Array[1..7] of "typDayTimes";   // 1 = Monday ... 7 = Sunday (operator: "Sched".Week[i].OnMin ...)
+  Hol : Array[1..10] of "typHoliday";
+  initDone : Bool;
+END_VAR
+VAR_TEMP
+  utc : DTL;
+  loc : DTL;
+  yday : DTL;
+  ret : Int;
+  yd : Int;
+  mdy : Int;
+  inToday : Bool;
+  inYday : Bool;
+  i : Int;
+  md : Int;
+  m1 : Int;
+  m2 : Int;
+  nowMin : Int;
+END_VAR
+BEGIN
+  IF NOT #initDone THEN                 // defaults: Mon-Fri 07:00-18:00; New Year, May Day, 24-26 Dec
+    FOR #i := 1 TO 7 DO
+      #Week[#i].On := #i <= 5;
+      #Week[#i].OnMin := 7 * 60;
+      #Week[#i].OffMin := 18 * 60;
+    END_FOR;
+    #Hol[1].M1 := 1;  #Hol[1].D1 := 1;  #Hol[1].M2 := 1;  #Hol[1].D2 := 1;
+    #Hol[2].M1 := 5;  #Hol[2].D1 := 1;  #Hol[2].M2 := 5;  #Hol[2].D2 := 1;
+    #Hol[3].M1 := 12; #Hol[3].D1 := 24; #Hol[3].M2 := 12; #Hol[3].D2 := 26;
+    #initDone := TRUE;
+  END_IF;
+
+  IF #UseLocal THEN
+    #ret := RD_LOC_T(OUT => #loc);
+  ELSE
+    #ret := RD_SYS_T(OUT => #utc);
+    #loc := T_ADD(IN1 := #utc, IN2 := DINT_TO_TIME(INT_TO_DINT(#TZ_H) * 3600000));
+  END_IF;
+  #WDay := USINT_TO_INT(#loc.WEEKDAY) - 1;               // DTL: 1 = Sunday
+  IF #WDay = 0 THEN #WDay := 7; END_IF;
+  #WDay := LIMIT(MN := 1, IN := #WDay, MX := 7);     // a failed clock read never indexes outside the table
+  #Month := USINT_TO_INT(#loc.MONTH);
+  #Day := USINT_TO_INT(#loc.DAY);
+  #Hour := USINT_TO_INT(#loc.HOUR);
+  #Minute := USINT_TO_INT(#loc.MINUTE);
+  #nowMin := #Hour * 60 + #Minute;
+
+  #yday := T_SUB(IN1 := #loc, IN2 := T#24H);           // yesterday's date (month and year ends by the clock)
+  #yd := #WDay - 1;
+  IF #yd = 0 THEN #yd := 7; END_IF;
+  #Holiday := FALSE;
+  #Hol_Yday := FALSE;
+  #md := #Month * 100 + #Day;
+  #mdy := USINT_TO_INT(#yday.MONTH) * 100 + USINT_TO_INT(#yday.DAY);
+  FOR #i := 1 TO 10 DO
+    IF #Hol[#i].M1 > 0 THEN
+      #m1 := #Hol[#i].M1 * 100 + #Hol[#i].D1;
+      #m2 := #Hol[#i].M2 * 100 + #Hol[#i].D2;
+      IF (#m1 <= #m2 AND #md >= #m1 AND #md <= #m2) OR (#m1 > #m2 AND (#md >= #m1 OR #md <= #m2)) THEN
+        #Holiday := TRUE;
+      END_IF;
+      IF (#m1 <= #m2 AND #mdy >= #m1 AND #mdy <= #m2) OR (#m1 > #m2 AND (#mdy >= #m1 OR #mdy <= #m2)) THEN
+        #Hol_Yday := TRUE;
+      END_IF;
+    END_IF;
+  END_FOR;
+
+  // today's entry: its period, or for a period over midnight (off before on) the part from on to midnight.
+  // The part after midnight belongs to the day it started: yesterday's entry and yesterday's holiday judge it.
+  IF #Week[#WDay].OnMin <= #Week[#WDay].OffMin THEN
+    #inToday := #nowMin >= #Week[#WDay].OnMin AND #nowMin < #Week[#WDay].OffMin;
+  ELSE
+    #inToday := #nowMin >= #Week[#WDay].OnMin;
+  END_IF;
+  #inToday := #inToday AND #Week[#WDay].On AND NOT #Holiday;
+  #inYday := #Week[#yd].On AND NOT #Hol_Yday AND #Week[#yd].OnMin > #Week[#yd].OffMin AND #nowMin < #Week[#yd].OffMin;
+  #Auto_InUse := #inToday OR #inYday;
+  #NextSwitch := -1;                                    // the next switch today (minutes after midnight)
+  IF #inYday THEN
+    #NextSwitch := #Week[#yd].OffMin;
+  ELSIF NOT #Holiday AND #Week[#WDay].On THEN
+    IF #nowMin < #Week[#WDay].OnMin THEN
+      #NextSwitch := #Week[#WDay].OnMin;
+    ELSIF #nowMin < #Week[#WDay].OffMin THEN
+      #NextSwitch := #Week[#WDay].OffMin;
+    END_IF;
+  END_IF;
+  CASE #Ovr OF
+    1: #InUse := TRUE;
+    2: #InUse := FALSE;
+  ELSE
+    #InUse := #Auto_InUse;
+  END_CASE;
+END_FUNCTION_BLOCK
+
+// Duct pressure set value reset, trim and respond: every Period seconds the most open damper of the floor
+// (rogue zones left out by FB_Floor) is judged: above Band_Hi the set value rises by Respond, below Band_Lo it
+// falls by Trim, else it holds; P_Min..P_Max; never more than Respond per step. Frozen while the AHU is stopped
+// and for Freeze seconds after its start (every damper reads open against a dead duct).
+FUNCTION_BLOCK "FB_PressReset"
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  Damper_Max : Real;           // most open damper of the floor (rogue zones left out), %
+  Valid : Bool := TRUE;        // FALSE: no room counts (all rogue): hold
+  AHU_Run : Bool;
+  TS : Real;
+  Enable : Bool := TRUE;
+END_VAR
+VAR RETAIN
+  Band_Lo : Real := 70.0;
+  Band_Hi : Real := 90.0;
+  Period : Real := 120.0;      // s between two decisions
+  Respond : Real := 4.0;       // Pa up when a damper is too open
+  Trim : Real := 2.0;          // Pa down when every damper has room
+  Freeze : Real := 300.0;      // s after the AHU starts
+  P_Min : Real := 50.0;
+  P_Max : Real := 150.0;
+  P_Start : Real := 80.0;      // set value before the first decision
+END_VAR
+VAR_OUTPUT
+  P_SP : Real := 80.0;         // to AHU01 SP_PE1_EXT
+  Active : Bool;               // to AHU01 P_RESET_EN
+  Frozen : Bool;
+  Dir : Int;                   // last decision: -1 trimmed, 0 held, 1 raised
+  Steps : DInt;                // decisions taken
+  LastStep : Real;             // Pa of the last decision
+END_VAR
+VAR
+  runT : LReal;
+  perT : LReal;
+  init : Bool;
+END_VAR
+VAR_TEMP
+  old : Real;
+END_VAR
+BEGIN
+  IF NOT #init THEN
+    #P_SP := #P_Start;
+    #init := TRUE;
+  END_IF;
+  #Active := #Enable;
+  IF #AHU_Run THEN
+    IF #runT < 1.0E6 THEN #runT := #runT + #TS; END_IF;
+  ELSE
+    #runT := 0.0;
+  END_IF;
+  #Frozen := NOT #Enable OR NOT #AHU_Run OR #runT < #Freeze OR NOT #Valid;
+  IF #Frozen THEN
+    #perT := 0.0;
+  ELSE
+    #perT := #perT + #TS;
+    IF #perT >= #Period THEN
+      #perT := 0.0;
+      #old := #P_SP;
+      IF #Damper_Max > #Band_Hi THEN
+        #P_SP := #P_SP + LIMIT(MN := 0.0, IN := #Respond, MX := 4.0);
+        #Dir := 1;
+      ELSIF #Damper_Max < #Band_Lo THEN
+        #P_SP := #P_SP - LIMIT(MN := 0.0, IN := #Trim, MX := 4.0);
+        #Dir := -1;
+      ELSE
+        #Dir := 0;
+      END_IF;
+      #P_SP := LIMIT(MN := #P_Min, IN := #P_SP, MX := #P_Max);
+      #LastStep := #P_SP - #old;
+      #Steps := #Steps + 1;
+    END_IF;
+  END_IF;
+END_FUNCTION_BLOCK

@@ -51,6 +51,7 @@ VERSION : 0.1
       rbuf : Array[0..255] of Byte;
       sendLen : UInt;
       prev : Int;
+      ack : Bool;   // CONNACK seen: it can arrive before TSEND reports DONE
    END_VAR
    VAR_TEMP
       pos : Int;
@@ -114,6 +115,7 @@ BEGIN
                #buf[13 + #k] := CHAR_TO_BYTE(#ClientId[#k]);
             END_FOR;
             #sendLen := INT_TO_UINT(14 + #n);
+            #ack := FALSE;
             #State := 2;
          ELSIF #tcon.ERROR THEN
             #LastStatus := #tcon.STATUS;
@@ -126,8 +128,10 @@ BEGIN
             #LastStatus := #tsend.STATUS;
             #State := 9;
          END_IF;
-      3:  // wait for CONNACK (set in the receive part)
-         IF #guard.Q THEN
+      3:  // wait for CONNACK (seen in the receive part)
+         IF #ack THEN
+            #State := 4;
+         ELSIF #guard.Q THEN
             #State := 9;
          END_IF;
       4:  // SUBSCRIBE <Base>/set/#
@@ -227,8 +231,8 @@ BEGIN
    // what the broker sent
    IF #trcv.NDR AND #trcv.RCVD_LEN >= 4 THEN
       IF #rbuf[0] = 16#20 THEN
-         IF #State = 3 AND #rbuf[3] = 0 THEN
-            #State := 4;
+         IF (#State = 2 OR #State = 3) AND #rbuf[3] = 0 THEN
+            #ack := TRUE;
          END_IF;
       ELSIF (#rbuf[0] AND 16#F0) = 16#30 THEN
          // PUBLISH: topic <Base>/set/<name>, payload a number as text

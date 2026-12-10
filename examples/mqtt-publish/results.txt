@@ -1,35 +1,35 @@
 TEST 1 connect and publish
-PASS 1.1 connected, state 5 | state 5 connected True sent 66 fails 5 received 6 | TempSet 21.00
-  tank1/Level 52.50
+PASS 1.1 connected, state 5 | state 5 connected True sent 20 fails 0 received 0 | TempSet 21.00
+  tank1/Level 64.79
+  tank1/Temp 21.00
+  tank1/TempSet 21.00
+  tank1/PumpOn 1.00
+  tank1/Level 62.73
   tank1/Temp 21.00
   tank1/TempSet 21.00
   tank1/PumpOn 0.00
-  tank1/Level 42.61
-  tank1/Temp 21.00
-  tank1/TempSet 21.00
-  tank1/PumpOn 0.00
-PASS 1.2 topic tank1/Level seen at the broker | state 5 connected True sent 68 fails 5 received 6 | TempSet 21.00
-PASS 1.2 topic tank1/Temp seen at the broker | state 5 connected True sent 68 fails 5 received 6 | TempSet 21.00
-PASS 1.2 topic tank1/TempSet seen at the broker | state 5 connected True sent 68 fails 5 received 6 | TempSet 21.00
-PASS 1.2 topic tank1/PumpOn seen at the broker | state 5 connected True sent 68 fails 5 received 6 | TempSet 21.00
-PASS 1.3 TempSet at the broker (21.00) is the CPU's value | state 5 connected True sent 68 fails 5 received 6 | TempSet 21.00
-PASS 1.4 one round a second (5 rounds in 5 s) | state 5 connected True sent 73 fails 5 received 6 | TempSet 21.00
+PASS 1.2 topic tank1/Level seen at the broker | state 5 connected True sent 22 fails 0 received 0 | TempSet 21.00
+PASS 1.2 topic tank1/Temp seen at the broker | state 5 connected True sent 22 fails 0 received 0 | TempSet 21.00
+PASS 1.2 topic tank1/TempSet seen at the broker | state 5 connected True sent 22 fails 0 received 0 | TempSet 21.00
+PASS 1.2 topic tank1/PumpOn seen at the broker | state 5 connected True sent 22 fails 0 received 0 | TempSet 21.00
+PASS 1.3 TempSet at the broker (21.00) is the CPU's value | state 5 connected True sent 22 fails 0 received 0 | TempSet 21.00
+PASS 1.4 one round a second (5 rounds in 5 s) | state 5 connected True sent 27 fails 0 received 0 | TempSet 21.00
 TEST 2 set value from the broker
-PASS 2.1 TempSet 35.5 in the CPU | state 5 connected True sent 73 fails 5 received 7 | TempSet 35.50
-PASS 2.2 received counter went up by one | state 5 connected True sent 73 fails 5 received 7 | TempSet 35.50
-PASS 2.3 published back: tank1/TempSet 35.50 | state 5 connected True sent 74 fails 5 received 7 | TempSet 35.50
-PASS 2.4 TempSet 12.75 | state 5 connected True sent 74 fails 5 received 8 | TempSet 12.75
-PASS 2.5 -4.25 arrives and the program limits it to 5.00 | state 5 connected True sent 74 fails 5 received 9 | TempSet 5.00
-PASS 2.6 a name the program does not know changes nothing | state 5 connected True sent 76 fails 5 received 10 | TempSet 5.00
+PASS 2.1 TempSet 35.5 in the CPU | state 5 connected True sent 27 fails 0 received 1 | TempSet 35.50
+PASS 2.2 received counter went up by one | state 5 connected True sent 27 fails 0 received 1 | TempSet 35.50
+PASS 2.3 published back: tank1/TempSet 35.50 | state 5 connected True sent 28 fails 0 received 1 | TempSet 35.50
+PASS 2.4 TempSet 12.75 | state 5 connected True sent 28 fails 0 received 2 | TempSet 12.75
+PASS 2.5 -4.25 arrives and the program limits it to 5.00 | state 5 connected True sent 28 fails 0 received 3 | TempSet 5.00
+PASS 2.6 a name the program does not know changes nothing | state 5 connected True sent 30 fails 0 received 4 | TempSet 5.00
 TEST 3 broker away and back
-PASS 3.1 not connected after the broker stops | state 9 connected False sent 76 fails 6 received 11 | TempSet 21.00
-PASS 3.2 failure counter went up | state 1 connected False sent 76 fails 6 received 11 | TempSet 21.00
-PASS 3.3 connected again by itself | state 5 connected True sent 76 fails 7 received 11 | TempSet 21.00
-PASS 3.4 values at the broker again | state 5 connected True sent 78 fails 7 received 11 | TempSet 21.00
-PASS 3.5 set values work again (subscribed again) | state 5 connected True sent 78 fails 7 received 12 | TempSet 22.50
+PASS 3.1 not connected after the broker stops | state 9 connected False sent 30 fails 1 received 5 | TempSet 21.00
+PASS 3.2 failure counter went up | state 1 connected False sent 30 fails 1 received 5 | TempSet 21.00
+PASS 3.3 connected again by itself | state 5 connected True sent 30 fails 1 received 5 | TempSet 21.00
+PASS 3.4 values at the broker again | state 5 connected True sent 32 fails 1 received 5 | TempSet 21.00
+PASS 3.5 set values work again (subscribed again) | state 5 connected True sent 32 fails 1 received 6 | TempSet 22.50
 TEST 4 switch off and on
-PASS 4.1 Enable off: not connected, state 0 | state 0 connected False sent 78 fails 7 received 12 | TempSet 22.50
-PASS 4.1b switching off is not counted as a failure | state 0 connected False sent 78 fails 7 received 12 | TempSet 22.50
-PASS 4.2 nothing at the broker while off | state 0 connected False sent 78 fails 7 received 12 | TempSet 22.50
-PASS 4.3 Enable on: connected | state 5 connected True sent 78 fails 7 received 12 | TempSet 22.50
+PASS 4.1 Enable off: not connected, state 0 | state 0 connected False sent 32 fails 1 received 6 | TempSet 22.50
+PASS 4.1b switching off is not counted as a failure | state 0 connected False sent 32 fails 1 received 6 | TempSet 22.50
+PASS 4.2 nothing at the broker while off | state 0 connected False sent 32 fails 1 received 6 | TempSet 22.50
+PASS 4.3 Enable on: connected | state 5 connected True sent 32 fails 1 received 6 | TempSet 22.50
 RESULT 22 of 22 passed
