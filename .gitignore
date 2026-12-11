@@ -7,6 +7,13 @@ __pycache__/
 *.png
 *.zip
 # except the pictures cleared for publication (export.py PUBLIC_IMAGES)
+!examples/batchmixer/shots/device_view.png
+!examples/batchmixer/shots/dosing.png
+!examples/batchmixer/shots/phase_view.png
+!examples/batchmixer/shots/recipe.png
+!examples/batchmixer/shots/report.png
+!examples/batchmixer/shots/sequence_held.png
+!examples/batchmixer/shots/transfer.png
 !examples/confroom/shots/floor.png
 !examples/confroom/shots/room_CR101.png
 !examples/confroom/shots/room_CR105.png

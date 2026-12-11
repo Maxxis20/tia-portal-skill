@@ -49,7 +49,7 @@ VAR_OUTPUT
   ParLim : Bool;               // limits not in the order LL <= L <= H <= HH, or RawHi = RawLo (then Pv = EuLo)
 END_VAR
 VAR RETAIN
-  // restart (brief section 1): what an operator sets survives a CPU stop / start
+  // restart: what an operator sets survives a CPU stop / start
   rInit : Bool;
   rSupp : Bool;
   rSim : Bool;

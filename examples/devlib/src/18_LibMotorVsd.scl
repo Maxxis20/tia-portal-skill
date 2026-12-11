@@ -84,7 +84,7 @@ VAR RETAIN
   svcSec : LReal;              // running seconds since service
   startTot : DInt;
   startSvc : DInt;
-  // restart (brief section 1): latches, first-out, start history, operator mode and operator-set values survive
+  // restart: latches, first-out, start history, operator mode and operator-set values survive
   // a CPU stop / start; copies, restored in the first cycle once rInit says they were written by this block
   rInit : Bool;
   rTrip : Bool;

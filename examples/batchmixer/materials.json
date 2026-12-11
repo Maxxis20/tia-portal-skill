@@ -1,0 +1,17 @@
+{
+  "comment": "Dosing materials: one entry = one DOSE phase (instance Dose<id> of FB_Dose, sequence Seq_Dose<id>_DB). idx = phase index (G.Ph[idx]). Either coarse + fine (valves) or pump (VSD, speeds spd_coarse / spd_fine). Rates kg/s (pump: at its two speeds), pre-act kg, heel kg left in the raw tank, tolerance +-tol_pct % or +-tol_min kg (the larger), in-flight start / limits kg. G needs the command members Dose<id>Coarse + Dose<id>Fine (valves) or Dose<id>Fine (run) + Dose<id>Spd (pump): make_src.py checks them.",
+  "materials": [
+    {"id": "A", "idx": 1, "desc": "Liquid A", "tank": "LT_A", "density": 1.00,
+     "coarse": "XV_A1", "fine": "XV_A2", "rate_coarse": 3.0, "rate_fine": 0.4,
+     "preact": 12.0, "heel": 50.0, "tol_pct": 0.5, "tol_min": 1.0,
+     "inflight_start": 0.0, "inflight_min": 0.0, "inflight_max": 3.0},
+    {"id": "B", "idx": 2, "desc": "Liquid B", "tank": "LT_B", "density": 1.10,
+     "coarse": "XV_B1", "fine": "XV_B2", "rate_coarse": 2.0, "rate_fine": 0.3,
+     "preact": 9.0, "heel": 50.0, "tol_pct": 0.5, "tol_min": 1.0,
+     "inflight_start": 0.0, "inflight_min": 0.0, "inflight_max": 3.0},
+    {"id": "C", "idx": 3, "desc": "Minor ingredient C", "tank": "LT_C", "density": 0.95,
+     "pump": "P_C", "rate_coarse": 0.2, "rate_fine": 0.04, "spd_coarse": 100.0, "spd_fine": 20.0,
+     "preact": 1.0, "heel": 5.0, "tol_pct": 2.0, "tol_min": 0.1,
+     "inflight_start": 0.0, "inflight_min": 0.0, "inflight_max": 0.3}
+  ]
+}

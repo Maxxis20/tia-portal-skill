@@ -1,0 +1,9 @@
+test 5 stuck-valve
+stimulus: XV_A1 plug stuck closed; XV_A1 partly blocked (flow x 0.3); XV_A1 stem stuck at 30 % without limits
+started: 2026-12-10T23:28:18 (plant clock 2144.6 s, ended 2436.5 s)
+
+PASS a) stuck closed: HELD (13 s), cause 2 (2 no flow) after 8 s of feed (<= 10 s, measured in the program), decision 3 (3)
+PASS b) blocked x 0.3: HELD (221 s), cause 1 (1 time-out) after 219.004 s of feed (formula 219 s +-5), no-flow holds 0 (0), net 284.655 kg
+PASS c) stuck at 30 % without limits: hold (1.1 s), cause 4 (4 device fault), XV_A1 Fault True code 4 (1 not opened), state 3 (3 HELD; HOLDING may end by its 10 s limit: the valve never shows closed)
+
+verdict: PASS (3 of 3 checks passed)

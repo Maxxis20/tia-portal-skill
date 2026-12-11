@@ -1,0 +1,16 @@
+test 12 overtemp
+stimulus: TEMP 72 degC on 600 kg at 70 degC; TCV_H and XV_ST stick open (stems stuck, the shut-off without a limit switch: valve fault, TEMP HELD): alarm at the set value in use + 5 K, trip at 95 degC, shut-off and heating commanded closed, cooling opens only after heating is proven closed
+started: 2026-12-11T03:54:42 (plant clock 54107.1 s, ended 55621.1 s)
+
+PASS shut-off does not close: valve fault, TEMP HELD after 2 s, HoldCause 4 (4 device fault), XV_ST fault True
+PASS over-temperature alarm after 282.8 s at 75.266 degC, set value in use 70.258 degC (frozen by the hold) + 5 K (-0.5..+1.5 with the poll), logged 1
+PASS no cooling while heating is open: controller asks CoolPos 0, TCV_C PosRef 0 (interlock), HeatOpen True
+PASS trip after 976.6 s more at 95.012 degC (95 degC, 94.5..96.5)
+PASS shut-off and heating valve commanded closed 0 s after the trip was seen (<= 2 s)
+PASS TEMP stays HELD (state 3), trip latched True, TIC01 mode 1 (1 = manual, output 0)
+PASS heating not proven closed (shut-off stuck): cooling stays closed, TCV_C PosRef 0, HeatOpen True
+PASS shut-off closed (True), heating proven closed, cooling 100 % after 2.9 s, HeatOpen False
+PASS vessel cools: 1 K below 95.249 degC after 95.9 s
+PASS heating and cooling never together: 0 model ticks
+
+verdict: PASS (10 of 10 checks passed)

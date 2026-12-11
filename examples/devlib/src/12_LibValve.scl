@@ -37,7 +37,7 @@ VAR_OUTPUT
   AckCtl : Word;               // 16#FFFF while acknowledged, 0 while not: HMI alarm control tag (bit k = alarm k of the device)
 END_VAR
 VAR RETAIN
-  // restart (brief section 1): fault latch, first-out, operator mode and travel time survive a CPU stop / start
+  // restart: fault latch, first-out, operator mode and travel time survive a CPU stop / start
   rInit : Bool;
   rFault : Bool;
   rFCode : Int;

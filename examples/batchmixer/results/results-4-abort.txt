@@ -1,0 +1,10 @@
+test 4 abort
+stimulus: DOSE_A 300 kg, ABORT in coarse feed; START before RESET; RESET before ACK
+started: 2026-12-10T23:19:29 (plant clock 1130.3 s, ended 1162.2 s)
+
+PASS ABORTED (3 s); outputs off 0.2 s after ABORT (<= 1 s, stopwatch in the program); now: XV_A1 False, XV_A2 False, commands False False
+PASS START in ABORTED refused: state 9 (9), Refused 101 (101), RefCnt 0 -> 1
+PASS RESET before ACK refused: state 9 (9), Refused 611 (611 = RESET, cause not acknowledged)
+PASS ACK + RESET: IDLE (0 s); START taken again: state 1 (1)
+
+verdict: PASS (4 of 4 checks passed)

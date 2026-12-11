@@ -1,0 +1,210 @@
+// Recipes: master recipes M[1..6] and the control recipe CR (this batch's copy), instance "Rcp" (start values of
+// the masters: 55_db_rcp.scl, generated from recipes.json by make_rcp.py). Called by "Proc" every tick.
+// Operator (HMI / tests write the members, pulses are cleared here):
+//   SelId, SelSize, OpLoad            -> CR := master SelId, masses (DOSE P[1]) scaled by SelSize / Size; temperatures,
+//                                        rates, times not. Size outside the recipe's limits refused (log 10).
+//   OpEdStep, OpEdPar, OpEdVal, OpEdit -> CR.S[step].V[par] := value within Mn..Mx (log 11), else refused (log 10).
+//   the same with OpEdMaster = TRUE   -> the master of SelId; needs UserLevel >= 2; raises its version by 1.
+// Log Val of an edit: step x 10 + parameter (+ 1000 for a master edit). Src 8 (the procedure).
+// Why codes (LoadWhy / EdWhy): 1 out of range / size outside the limits, 2 user level too low, 3 batch active,
+// 4 no such recipe, step or parameter, 5 no control recipe loaded.
+
+TYPE "RcpStep"
+VERSION : 0.1
+  STRUCT
+    Ph : Int;                      // phase index 1 DOSE_A .. 6 TRANSFER (0 = unused)
+    Wt : Bool;                     // the procedure waits for the phase (FALSE: goes on once it runs: AGITATE runs on)
+    V : Array[1..4] of Real;       // parameters P[1..4] of the phase
+    Mn : Array[1..4] of Real;      // their limits
+    Mx : Array[1..4] of Real;
+  END_STRUCT;
+END_TYPE
+
+TYPE "RcpRec"
+VERSION : 0.1
+  STRUCT
+    Id : Int;                      // recipe id (0 = empty); names in rcp_names.json
+    Ver : Int;
+    Size : Real;                   // nominal size (master) / batch size (control recipe), kg
+    SzMin : Real;
+    SzMax : Real;
+    N : Int;                       // steps in use
+    S : Array[1..12] of "RcpStep";
+  END_STRUCT;
+END_TYPE
+
+FUNCTION_BLOCK "FB_Recipes"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  SelId : Int := 1;                // recipe to load / whose master to edit
+  SelSize : Real := 800.0;         // batch size, kg
+  OpLoad : Bool;                   // pulse
+  OpEdStep : Int;                  // 1..12
+  OpEdPar : Int;                   // 1..4
+  OpEdVal : Real;
+  OpEdMaster : Bool;               // TRUE: the edit goes to the master of SelId
+  OpEdit : Bool;                   // pulse
+  UserLevel : Int := 1;            // placeholder for user management: 1 operator, 2 engineer
+  UserId : Int := 1;               // operator id written into the batch record
+END_VAR
+VAR_OUTPUT
+  CrLoaded : Bool;                 // a control recipe is loaded
+  CrOk : Bool;                     // ... and every value within its limits, size and sum of doses within the size limits
+  CrDest : Int;                    // destination of its TRANSFER step
+  NeedA : Real;                    // kg of A, B, C the control recipe doses
+  NeedB : Real;
+  NeedC : Real;
+  DoseSum : Real;
+  LoadWhy : Int;                   // last load: 0 taken, else why
+  LoadCnt : Int;                   // loads taken
+  EdRefused : Bool;                // last edit refused (for the page)
+  EdWhy : Int;
+  EdCnt : Int;                     // edits taken
+  SelSlot : Int;                   // master slot of SelId, 0 = none
+  NRcp : Int;                      // masters in use
+END_VAR
+VAR RETAIN
+  M : Array[1..6] of "RcpRec";     // masters
+  CR : "RcpRec";                   // control recipe
+END_VAR
+VAR_TEMP
+  ri : Int;
+  si : Int;
+  ki : Int;
+  slot : Int;
+  np : Int;
+  busy : Bool;
+  why : Int;
+  f : Real;
+  v : Real;
+END_VAR
+BEGIN
+  #busy := "G".Ph[8].Active;
+
+  // ---- master slot of the selected id ----
+  #slot := 0;
+  #NRcp := 0;
+  FOR #ri := 1 TO 6 DO
+    IF #M[#ri].Id > 0 THEN
+      #NRcp := #NRcp + 1;
+      IF #M[#ri].Id = #SelId AND #slot = 0 THEN #slot := #ri; END_IF;
+    END_IF;
+  END_FOR;
+  #SelSlot := #slot;
+
+  // ---- load: CR := master scaled to the size ----
+  IF #OpLoad THEN
+    #OpLoad := FALSE;
+    IF #busy THEN
+      #why := 3;
+    ELSIF #slot = 0 THEN
+      #why := 4;
+    ELSIF #SelSize < #M[#slot].SzMin OR #SelSize > #M[#slot].SzMax OR #M[#slot].Size <= 0.0 THEN
+      #why := 1;
+    ELSE
+      #why := 0;
+    END_IF;
+    #LoadWhy := #why;
+    IF #why = 0 THEN
+      #CR := #M[#slot];
+      #f := #SelSize / #M[#slot].Size;
+      #CR.Size := #SelSize;
+      FOR #si := 1 TO 12 DO
+        IF #CR.S[#si].Ph >= 1 AND #CR.S[#si].Ph <= 3 THEN
+          #CR.S[#si].V[1] := #M[#slot].S[#si].V[1] * #f;
+        END_IF;
+      END_FOR;
+      #LoadCnt := #LoadCnt + 1;
+    ELSE
+      "LogEv"(Code := 10, Src := 8, Val := #SelSize);
+    END_IF;
+  END_IF;
+
+  // ---- edit of the control recipe or of a master ----
+  IF #OpEdit THEN
+    #OpEdit := FALSE;
+    #why := 0;
+    IF #OpEdStep < 1 OR #OpEdStep > 12 OR #OpEdPar < 1 OR #OpEdPar > 4 THEN
+      #why := 4;
+    ELSIF #OpEdMaster THEN
+      IF #UserLevel < 2 THEN
+        #why := 2;
+      ELSIF #slot = 0 THEN
+        #why := 4;
+      ELSIF #OpEdStep > #M[#slot].N THEN
+        #why := 4;
+      ELSIF #OpEdVal < #M[#slot].S[#OpEdStep].Mn[#OpEdPar] OR #OpEdVal > #M[#slot].S[#OpEdStep].Mx[#OpEdPar] THEN
+        #why := 1;
+      END_IF;
+    ELSE
+      IF #busy THEN
+        #why := 3;
+      ELSIF #CR.Id = 0 THEN
+        #why := 5;
+      ELSIF #OpEdStep > #CR.N THEN
+        #why := 4;
+      ELSIF #OpEdVal < #CR.S[#OpEdStep].Mn[#OpEdPar] OR #OpEdVal > #CR.S[#OpEdStep].Mx[#OpEdPar] THEN
+        #why := 1;
+      END_IF;
+    END_IF;
+    // parameters a phase does not have: DOSE 2, AGITATE 2, TEMP 3, TRANSFER 1
+    IF #why = 0 THEN
+      IF #OpEdMaster THEN #ki := #M[#slot].S[#OpEdStep].Ph; ELSE #ki := #CR.S[#OpEdStep].Ph; END_IF;
+      CASE #ki OF
+        1..4: #np := 2;
+        5: #np := 3;
+        6: #np := 1;
+      ELSE
+        #np := 0;
+      END_CASE;
+      IF #OpEdPar > #np THEN #why := 4; END_IF;
+    END_IF;
+    #EdWhy := #why;
+    #EdRefused := #why <> 0;
+    #v := INT_TO_REAL(#OpEdStep * 10 + #OpEdPar);
+    IF #OpEdMaster THEN #v := #v + 1000.0; END_IF;
+    IF #why = 0 THEN
+      IF #OpEdMaster THEN
+        #M[#slot].S[#OpEdStep].V[#OpEdPar] := #OpEdVal;
+        #M[#slot].Ver := #M[#slot].Ver + 1;
+      ELSE
+        #CR.S[#OpEdStep].V[#OpEdPar] := #OpEdVal;
+      END_IF;
+      #EdCnt := #EdCnt + 1;
+      "LogEv"(Code := 11, Src := 8, Val := #v);
+    ELSE
+      "LogEv"(Code := 10, Src := 8, Val := #v);
+    END_IF;
+  END_IF;
+
+  // ---- control recipe: needs and validity ----
+  #CrLoaded := #CR.Id > 0 AND #CR.N >= 1 AND #CR.N <= 12;
+  #NeedA := 0.0;
+  #NeedB := 0.0;
+  #NeedC := 0.0;
+  #CrDest := 0;
+  #CrOk := #CrLoaded AND #CR.Size >= #CR.SzMin AND #CR.Size <= #CR.SzMax;
+  IF #CrLoaded THEN
+    FOR #si := 1 TO #CR.N DO
+      IF #CR.S[#si].Ph < 1 OR #CR.S[#si].Ph > 6 THEN
+        #CrOk := FALSE;              // unknown phase
+      ELSIF #CR.S[#si].Ph = 1 THEN
+        #NeedA := #NeedA + #CR.S[#si].V[1];
+      ELSIF #CR.S[#si].Ph = 2 THEN
+        #NeedB := #NeedB + #CR.S[#si].V[1];
+      ELSIF #CR.S[#si].Ph = 3 THEN
+        #NeedC := #NeedC + #CR.S[#si].V[1];
+      ELSIF #CR.S[#si].Ph = 6 THEN
+        #CrDest := REAL_TO_INT(#CR.S[#si].V[1]);
+      END_IF;
+      FOR #ki := 1 TO 4 DO
+        IF #CR.S[#si].V[#ki] < #CR.S[#si].Mn[#ki] - 0.001 OR #CR.S[#si].V[#ki] > #CR.S[#si].Mx[#ki] + 0.001 THEN
+          #CrOk := FALSE;
+        END_IF;
+      END_FOR;
+    END_FOR;
+  END_IF;
+  #DoseSum := #NeedA + #NeedB + #NeedC;
+  IF #DoseSum < #CR.SzMin - 0.5 OR #DoseSum > #CR.SzMax + 0.5 THEN #CrOk := FALSE; END_IF;
+END_FUNCTION_BLOCK

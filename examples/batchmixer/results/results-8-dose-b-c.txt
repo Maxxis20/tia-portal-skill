@@ -1,0 +1,9 @@
+test 8 dose-b-c
+stimulus: DOSE_B 250 kg, then DOSE_C 5 kg (pump 100 % / 20 %)
+started: 2026-12-10T23:27:54 (plant clock 1670.8 s, ended 1848.1 s)
+
+PASS B: COMPLETE (state 5) in 127.699 s (<= 180), final 250.436 kg, error 0.436 within +-1.25, holds 0
+PASS C: COMPLETE (state 5) in 46.5 s (<= 60), final 5.021 kg, error 0.021 within +-0.1, pulses 0, holds 0
+     stocks now: B 3749.395 kg, C 144.929 kg; in-flight B 0.218, C 0.01
+
+verdict: PASS (2 of 2 checks passed)

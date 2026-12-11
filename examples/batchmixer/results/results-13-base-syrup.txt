@@ -1,0 +1,16 @@
+test 13 base-syrup
+stimulus: BASE-SYRUP at nominal size 800 kg: A 520, B 260, C 20, heat 75 degC 1 K/min soak 10 min, cool 35 degC 0.5 K/min, transfer P1
+started: 2026-12-11T05:06:55 (plant clock 140627.9 s, ended 150170.3 s)
+
+PASS recipe 1 () at 800 kg loaded, start checks all passed, START taken (taken: recipe 1 size 800 kg, CrOk True; checks: 1 ok, 2 ok, 3 ok, 4 ok, 5 ok, 6 ok, 7 ok, 8 ok; all True)
+PASS batch COMPLETE, record closed 'complete' (state COMPLETE, result 1, batch no 10 = 10)
+PASS report complete: 8 of 8 step records, phases as the recipe, every step with a duration, date 20261212, start / end 143044 / 170425
+PASS step 1 DOSE_A: 519.988 kg for 520 kg, deviation -0.012 kg within +-2.6 kg
+PASS step 3 DOSE_B: 259.876 kg for 260 kg, deviation -0.124 kg within +-1.3 kg
+PASS step 4 DOSE_C: 20.026 kg for 20 kg, deviation 0.026 kg within +-0.4 kg
+PASS step 6 TEMP: 74.76 degC at the end for 75 degC (within 2 K), step 3901.956 s >= soak 600 s
+PASS step 7 TEMP: 35.333 degC at the end for 35 degC (within 2 K), step 4773.906 s >= soak 0 s
+PASS vessel after transfer 1.996 kg (< 5 kg)
+PASS duration 9403 s <= 1.3 x sum of step times 9475 s = 12318 s (rough rates, a loose bound)
+
+verdict: PASS (10 of 10 checks passed)

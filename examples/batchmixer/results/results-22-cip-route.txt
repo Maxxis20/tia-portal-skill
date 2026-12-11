@@ -1,0 +1,12 @@
+test 22 cip-route
+stimulus: CIP START refused with 20 kg in the vessel; TRANSFER waits ("route busy") while CIP owns the outlet route and goes on when CIP gives it up
+started: 2026-12-11T03:56:04 (plant clock 55750.4 s, ended 55821.1 s)
+
+PASS CIP START at 20 kg refused: state 0, Refused 107 (107 = START, vessel not empty)
+PASS CIP in pre-rinse after 0 s, Route 7 (7)
+PASS TRANSFER waits: state 1, step 2 (WaitRoute = 2), RouteWait 6 (6), pump False, route valve False
+PASS "route busy" logged once: 1
+PASS CIP aborted: TRANSFER takes the route after 0 s, Route 6 (6), RouteWait 0
+PASS TRANSFER COMPLETE after 33.3 s (near-empty vessel, 20 s run-on), Route 0 (0), outlet closed True
+
+verdict: PASS (6 of 6 checks passed)

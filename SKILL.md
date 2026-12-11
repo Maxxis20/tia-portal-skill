@@ -46,6 +46,7 @@ scripts/tia.sh load                       # hardware + all blocks, CPU to RUN (a
 scripts/tia.sh sim '<powershell>'         # read and write its values: $sim
 scripts/tia.sh sources <folder>           # after a change of the sources: changed files' blocks again, compile
 scripts/tia.sh load sw                    # then only the changes: no STOP, unchanged data blocks keep their values
+                                          # (a changed static or interface of an FB: its instance DBs go back to start values)
 
 scripts/tia.sh hmi                        # add an operator panel (WinCC Unified) connected to the CPU
 scripts/tia.sh run - < screen.ps1         # build tags and screen: $hmi, HmiTag, HmiItem, HmiBind, HmiScript, HmiEvent
@@ -66,11 +67,17 @@ scripts/tia.sh stop                       # both hosts (the simulated CPU powers
 - `build`, `sources`, `load`, `hmi` and `hmi-start` may take up to five minutes at worst (usually one; a
   `build` of 1,800 source lines took 3.5 minutes): give them that time in your own tool. When your tool gave up
   waiting, the command still runs: `tia.sh last` (or `last sim`) says "still running" or prints its output.
+  The same when the Proxmox transport reports "guest exec failed ... timeout": check the result, do not rerun.
 - `tia.sh status` counts TIA Portal's processes: several for one open window is normal, 0 means it is gone.
 - **Order that costs the least time**: write all sources first, then `start`, `sim-start`, `build`, `sim-on`,
   `load`; then `hmi`, the screen script, the hand step for a new panel, `hmi-start` once; then all tests in one
   file on fast time (`sim-speed 20`; keep TIA idle meanwhile, screen building on the same machine makes timed checks miss); last the clicks on the page and the pictures at real time. Look at the page
   once before the tests so that a second `hmi-start` is rare: each costs a minute.
+- After changing the interface or the statics of an FB, `load sw` answers "data blocks will be re-initialized" and
+  the instance DBs of that block (retained data too) start again; a changed FB that is a member of other blocks
+  (multi-instance) needs `tia.sh sources` twice so the instance DBs in other files follow. Put the plant in its
+  home state before such a load and write test inputs again after it (a value written right after the load was
+  lost once). A change in the code or in `VAR_TEMP` only keeps all data.
 - **Zero errors is the condition for a load, not the proof of the program.** The proof is values read from the
   CPU in each test state.
 
@@ -114,10 +121,16 @@ BEGIN
 END_ORGANIZATION_BLOCK
 ```
 
+A data type of your own goes in the same kind of file: `TYPE "Step" VERSION : 0.1 STRUCT Ph : Int; V : Array[1..4]
+of Real; END_STRUCT; END_TYPE`, then `Array[1..8] of "Step"` in a data block (`DATA_BLOCK "G" { S7_Optimized_Access
+:= 'TRUE' } NON_RETAIN VAR ... END_VAR BEGIN END_DATA_BLOCK`) or in a block's `VAR RETAIN`; an instance data block
+may set nested start values (`M[1].S[2].V[1] := 520.0;`), and the simulator reads `Rcp.M[1].S[2].V[1]`. Data as a
+file (recipes, devices): generate that data block from JSON.
+
 Local variables carry `#`, global blocks quotes. A function returns through its own name with `#`:
 `FUNCTION "FC_Curve" : Real` ... `#FC_Curve := ...;` (`"FC_Curve" := ...` is "Invalid assignment"). Real literals need the point (`0.0`). `LIMIT(MN:=, IN:=, MX:=)`,
 `ABS`, `SQRT` exist. Names of data types and keywords cannot be variable names, in any case of letters: `Dt` / `dt`
-(DATE_AND_TIME), `n`, `nT`, `fb`, `ovl` and `rEf` / `ref` (REF) were refused ("The specified value "Dt" is invalid", and the whole source then makes no block); use `dT_s`, `cnt`, `effRot`. Warnings "might not be initialized" for outputs that keep their value are harmless. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
+(DATE_AND_TIME), `n`, `nT`, `fb`, `ovl` and `rEf` / `ref` (REF) were refused ("The specified value "Dt" is invalid", and the whole source then makes no block); use `dT_s`, `cnt`, `effRot`. Names are not case sensitive, and two declarations that differ only in letter case (`holds`, `holdS`) are ONE variable without any error or warning: look for such pairs before the first build. A counter of 100 ms ticks in an `Int` wraps to negative after 3276 s without an error (a step that waited on `ticks >= 3` ended only after 6553 s): count seconds in a `Real` / `LReal`, use `DInt`, or stop counting at a cap. Warnings "might not be initialized" for outputs that keep their value are harmless. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
 reads or writes in one instance data block: its members are then `Block.Member` for the simulator and
 `"Block".Member` for the HMI.
 
@@ -289,6 +302,13 @@ T Running -> Idle : NOT #Start OR #Trip             // alternatives with OR
 - A condition is contacts and compares of one variable with a literal, joined by AND, alternatives by OR; any
   number of transitions may leave a step (four seen). No brackets, no compare of two variables, no `ABS`, no time
   from a variable, no action at step entry: compute such a condition in SCL and pass it in as a Bool.
+- Step order: every step but the first needs one transition from a step written BEFORE it in the list (its direct
+  link; all other transitions into it become jumps). A hold step that many steps lead to, and a step that only a
+  second or third alternative reaches, are fine that way; `graph.py` says which step lacks one.
+- Stop and restart: `"<DB>".INIT_SQ := TRUE;` before the call puts the sequence back to its first step (write it
+  FALSE in the next cycle): shorter than a transition to the first step from every step. After a CPU STOP -> RUN
+  the sequence is in its first step again while `VAR RETAIN` data of the calling block is kept: give the first step
+  a transition on a `Resume` Bool into the hold step when the unit must come back held.
 - A comment starts with `//` (`#` is the mark of a local variable).
 - A worked example with tests and screen: `examples/pump-sequence`.
 - Not in the text form yet: simultaneous branches. Cause-effect matrix (CEM) blocks cannot be imported or
@@ -328,6 +348,7 @@ $sim.UpdateTagList()                             # after every load, else "NotUp
 $sim.TagInfos | % { $_.Name + ' : ' + $_.DataType }
 $sim.ReadFloat('Tank.Level'); $sim.ReadBool('Tank.PumpOn'); $sim.ReadInt32('Counter.Count')
 $sim.WriteFloat('Tank.TestOutflow', [single]7.5); $sim.WriteBool('Tank.TestTrip', $true)
+$sim.ReadDouble('G.Clock')                       # an LReal member (ReadFloat on it: "TypeMismatch", -29); DInt: ReadInt32 / WriteInt32
 $sim.OperatingState                              # Off / Booting / Stop / Run
 ```
 
@@ -346,7 +367,11 @@ Put the tests into a file and run it with `tia.sh sim ". 'C:\path\test.ps1'" 900
 instance the one `build` printed for the sources. Functions defined in a dot-sourced file stay in the host. If your own tool limits how long one
 command may run (some move a command to the background after two or three minutes), define the test functions
 once (`tia.sh sim ". 'C:\path\test.ps1'"`: the host keeps them) and call them one per command, each under
-that limit.
+that limit. A test that is itself longer (a whole batch: 2.5 h of plant time, 8 min at scale 20) is three functions
+sharing `$global:` state: `...Start` (home state, start), `...Poll` (waits about a minute, answers `running`, `held`
+or `done` with a status line; call it until `done`), `...Check` (the checks and the result file). A test's home
+state must reset everything the plant keeps (contents of every tank, fault inputs, counters): a counter that sums
+over tests is zeroed after a test whose set-up was wrong, and the tests it covers are run again.
 
 **Run tests on fast time.** `tia.sh sim-speed 20` makes the simulated CPU's clock, timers and control loops run
 twenty times as fast as the wall clock (proven at 10, 20 and 50: a loop that settles in 110 s settles in 6 s of
@@ -361,6 +386,8 @@ $(if($back -ge 0){ 'PASS' } else { 'FAIL' }) + " outflow step: dip after $dip s,
 SimSleep 30                                                                       # 30 s of the CPU's time
 ```
 
+Inside a `SimWait { }` condition do not use variables named `$t0`, `$el`, `$since`, `$cond`, `$secs`, `$hold`:
+SimWait's own locals hide yours ("Multiple ambiguous overloads found for op_Subtraction"); use `$global:` names.
 `SimWait` returns 0 when the condition holds from the first reading. `SimWait {condition} [seconds] [hold]` gives the limit generously (600 s of CPU time is 30 s of waiting): a slow
 loop then passes with its real settling time instead of failing a guessed one. For something really slow (a
 900 s filter needs about an hour of CPU time) use scale 50 or 100 for that test; a large program (a CPU 1511 with
@@ -391,7 +418,15 @@ UTC+2 with EU daylight saving, 22 = UTC+0, the default). Zone 33 keeps the CENTR
 `...StandardTimeStartHour` 4 (`[UInt32]` is refused). `examples/confroom/cpu_time.ps1` does both.
 
 **Plant models for tests.** A model's fan or pump must stop faster than the motor block's feedback supervision,
-else a stop latches a fault and nothing restarts. Room humidity follows temperature: keep the moisture as a content
+else a stop latches a fault and nothing restarts. A first-order model valve passes nothing once its closed limit
+switch is made (plug on the seat), else the tail of the stroke flows while the valve reports closed and a "proven
+closed, then the other side opens" test counts overlap. A valve whose plug passes while its switch says closed
+cannot be detected by any program: for "stuck open" stick the stem (no closed switch, the valve block reports its
+travel fault). A PI that follows a set value ramp keeps the ramp's load in its integral part and overshoots at the
+end of the ramp (2.5 K on a jacketed vessel at 1 K/min): when the actual first enters the soak band, track for one
+cycle at `Kp x error`, so the integral part restarts from the proportional part alone (not at the end of the ramp
+itself: a large batch still lags and needs the heat). Stop and start the CPU from a test with `$sim.Stop()` /
+`$sim.Run()` (retained data kept: the "power loss" test); on fast time some CPU seconds pass before the stop lands. Room humidity follows temperature: keep the moisture as a content
 and give RH by Magnus at the model's temperature (a warm room's dew point then stays put).
 
 ## Operator screen (WinCC Unified)
@@ -496,7 +531,9 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
   CenterY Radius`, a line `X1 Y1 X2 Y2`, everything else `Left Top Width Height`.
 - A screen cannot be imported from a file: it is built item by item, 0.2 to 0.4 s each, up to 0.9 s in a big
   project (200 items: one to three minutes; build one screen per command). Write the script so that
-  it deletes and rebuilds its screen: then it can run again after every change.
+  it deletes and rebuilds its screen: then it can run again after every change. To move a few items only:
+  `$i = $hmi.Screens.Find('Main').ScreenItems.Find('<name>'); $i.Top = 244; $proj.Save()`, then `hmi-start`
+  (and the same change in the script).
 - `tia.sh hmi-start` compiles the panel, loads the local runtime and opens `https://<computer name>/WebRH` in the
   browser. No login is asked in simulation. The page is the proof for people (`vm.sh shot`); for the test, press a
   button on the page (`vm.sh gui 'click x y'`, positions from the screenshot) and read the effect from the CPU.
@@ -506,6 +543,9 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
 - Each `hmi-start` opens one more browser tab; close an old one with `vm.sh gui 'keys ^1' 'keys ^w'`. When
   `gui 'front Siemens.Automation.Portal'` leaves the browser on top, `gui 'minimize msedge'` first. `hmi-start` takes about
   a minute; `sim-on` may sit for a minute at a licence notice it then answers itself.
+- About a minute after each `hmi-start` (trial licences) the page shows a modal "Licenses are missing ... demo
+  mode" notice: until its Close is pressed every click on the page is lost and screenshots are dimmed. Wait for
+  it and close it before clicking or taking pictures.
 - A field that is hatched and shows 0 has no data from the CPU: `tia.sh hmi-state` must say "S7 driver running:
   True"; else the three causes in `reference/findings.md`, "WinCC Unified".
 
@@ -525,6 +565,8 @@ Things without an interface. Do them with `scripts/vm.sh shot` (look) and `scrip
   password does not comply ...": TIA must show the project view with the compile list, so first
   `tia.sh run '$hdev.ShowInEditor([Siemens.Engineering.HW.View]::Device)'`; then double-click that error line in
   the Info / Compile list; in the page that opens untick "Activate encrypted transfer"; compile again (`tia.sh run 'TiaCompile $hdev'`).
+  The double-click may take ten seconds to open the page (do not click on: look again first). The same page from
+  the project tree: click the panel, `keys {RIGHT}` opens it, double-click "Runtime settings".
 - **The browser's first-run pages** and "which app opens https" at the first `hmi-start`.
 - The runtime page shows "Licenses are missing ... demo mode" with a Close button at each start, sometimes
   minutes after the page came up. It lies over the page and takes the next click: before a click on the page

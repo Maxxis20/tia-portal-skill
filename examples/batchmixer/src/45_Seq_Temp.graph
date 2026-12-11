@@ -1,0 +1,29 @@
+// TEMP (phase 5) steps. FB_Temp computes every condition (ramp, holdback, soak band and timer, restart choice)
+// and drives the jacket from the phase state; the steps carry no device actions. STOP / ABORT / IDLE put the
+// sequence back with INIT_SQ (written by FB_Temp). After a power loss the sequence is in Idle while the phase is
+// HELD: Resume takes it to Held, RESTART leaves Held by ToSoak or ToRamp.
+GRAPH "Seq_Temp" 111
+IN  StartRamp : Bool           // START: ramp from the actual value
+IN  Resume : Bool              // phase HOLDING / HELD / RESTARTING while the sequence is in Idle (power back)
+IN  HoldReq : Bool             // phase HOLDING or HELD
+IN  RampEnd : Bool             // the ramp set value reached P[1]
+IN  SoakEnd : Bool             // soak timer (counted within +-1 K) reached P[3]
+IN  NewSp : Bool               // P[1] changed while RUNNING: a new ramp from the actual value
+IN  ToRamp : Bool              // RESTART: ramp from the actual value
+IN  ToSoak : Bool              // RESTART: the soak had begun and the actual is within +-1 K
+STEP Idle
+STEP Ramp
+STEP Soak
+STEP Done
+STEP Held
+T Idle -> Ramp : #StartRamp
+T Idle -> Held : #Resume
+T Ramp -> Soak : #RampEnd
+T Ramp -> Held : #HoldReq
+T Soak -> Done : #SoakEnd
+T Soak -> Ramp : #NewSp
+T Soak -> Held : #HoldReq
+T Done -> Ramp : #NewSp
+T Done -> Held : #HoldReq
+T Held -> Soak : #ToSoak
+T Held -> Ramp : #ToRamp

@@ -1,0 +1,13 @@
+test 23 abort
+stimulus: BASE-SYRUP 800 kg, ABORT of the procedure in the coarse feed of B with operator reason 3 (test): every output safe within about 1 s, ABORTED, record closed aborted with the reason; ACK + RESET resets the phases
+started: 2026-12-11T05:06:30 (plant clock 140124.4 s, ended 140346.7 s)
+
+PASS recipe 1 () at 800 kg loaded, start checks all passed, START taken (taken: recipe 1 size 800 kg, CrOk True; checks: 1 ok, 2 ok, 3 ok, 4 ok, 5 ok, 6 ok, 7 ok, 8 ok; all True)
+PASS DOSE_B running in coarse feed after 185.7 s (proc RUNNING, step 3/8 DOSE_B stage 2 (phase RUNNING, target 260, actual 32.518), weight 552.903 kg, T 20 degC, clock 140337 s)
+PASS all outputs safe 0.8 s of plant time after the ABORT command (within about 1 s; an outside poll is 0.8 s coarse at scale 20: bound 2 s)
+PASS procedure ABORTED after 3 s; record closed result 2 (2 aborted), reason cause 5 (5 operator) phase 8 operator reason 3 (3)
+PASS the aborted step recorded as far as it got: 3 step records, step 3 DOSE_B actual 39.723 kg
+PASS START refused while ABORTED (refused 101)
+PASS ACK + RESET of the procedure: it and its phases IDLE after 0 s (states 0 0 0 0 0 0 0 0)
+
+verdict: PASS (7 of 7 checks passed)

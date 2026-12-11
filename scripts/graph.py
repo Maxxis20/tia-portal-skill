@@ -155,12 +155,18 @@ def build(q, pattern):
                k + 1, ' Init="true"' if k == 0 else '', x['name'], mx, warn, acts, sv, flgnet(x.get('lock', ''), 'IlCoil'))
     tr = ''.join('<Transition IsMissing="false" Name="%s" Number="%d" ProgrammingLanguage="LAD">%s</Transition>' % (
         tn[k], k + 1, flgnet(t['cond'], 'TrCoil')) for k, t in enumerate(q['trans']))
-    # connections: a step with several transitions gets an alternative branch; a transition leads to its
-    # target directly when the target is the next step in the list and nothing else leads there directly, else by a jump
+    # connections: a step with several transitions gets an alternative branch; one transition per step leads to
+    # it directly (chosen below), every other one is a jump
     conn = lambda a, b, kind: '<Connection><NodeFrom>%s</NodeFrom><NodeTo>%s</NodeTo><LinkType>%s</LinkType></Connection>' % (a, b, kind)
     sref = lambda n: '<StepRef Number="%d" />' % (names.index(n) + 1)
     tref = lambda k: '<TransitionRef Number="%d" />' % (k + 1)
-    br, cn, direct = '', '', set()
+    br, cn, direct = '', '', {}
+    # every step but the first needs ONE transition that leads to it directly (the others jump): the one from
+    # the step before it in the list if there is one, else the first from any step earlier in the list
+    for i, to in enumerate(names[1:], 1):
+        cands = [k for k, t in enumerate(q['trans']) if t['to'] == to and names.index(t['from']) < i]
+        if not cands: sys.exit('graph.py: step %s needs a transition from a step written before it' % to)
+        direct[to] = ([k for k in cands if q['trans'][k]['from'] == names[i - 1]] or cands)[0]
     for n in names:
         ks = [k for k, t in enumerate(q['trans']) if t['from'] == n]
         if not ks: sys.exit('graph.py: step %s has no transition leaving it' % n)
@@ -172,9 +178,7 @@ def build(q, pattern):
             for i, k in enumerate(ks): cn += conn('<BranchRef Number="%d" Out="%d" />' % (b, i), tref(k), 'Direct')
         for i, k in enumerate(ks):
             to = q['trans'][k]['to']
-            isnext = names.index(to) == names.index(n) + 1 and to not in direct and i == 0
-            if isnext: direct.add(to)
-            cn += conn(tref(k), sref(to), 'Direct' if isnext else 'Jump')
+            cn += conn(tref(k), sref(to), 'Direct' if direct.get(to) == k else 'Jump')
     out = re.sub(r'<Steps>.*?</Steps>', lambda m: '<Steps>' + st + '</Steps>', out, flags=re.S)
     out = re.sub(r'<Transitions>.*?</Transitions>', lambda m: '<Transitions>' + tr + '</Transitions>', out, flags=re.S)
     out = out.replace('<Branches />', '<Branches>' + br + '</Branches>' if br else '<Branches />')

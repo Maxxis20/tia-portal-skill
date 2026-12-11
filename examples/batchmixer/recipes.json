@@ -1,0 +1,48 @@
+{
+  "_comment": [
+    "Master recipes of the batch mixer. make_rcp.py checks them and writes src/55_db_rcp.scl (instance DB Rcp, the masters as start values) and rcp_names.json.",
+    "Each step: phase (DOSE_A DOSE_B DOSE_C AGITATE TEMP TRANSFER), wait (false = the procedure goes on as soon as the phase runs: an AGITATE that runs on), par: name -> [value, min, max].",
+    "Parameters: DOSE target kg (mass at nominal size, scaled with the batch size), tol kg (0 = the material's rule); AGITATE speed %, time min (0 = done at speed; speed 0 = stop the agitator);",
+    "TEMP sp degC, rate K/min, soak min; TRANSFER dest (1 = P1, 2 = P2). AGITATE and TEMP stay RUNNING after their work (Keep); the procedure stops them before a TRANSFER step.",
+    "Physics: the first AGITATE with speed > 0 needs >= 150 kg in the vessel at the smallest size; heating (TEMP) needs the agitator at >= 20 %.",
+    "COOKED-MIX: its first dose is B 350 of 700 kg (50 %): at 300 kg only 150 kg are in the vessel before the agitator starts, on the permissive's edge; its smallest size is therefore 310 kg."
+  ],
+  "recipes": [
+    {
+      "id": 1, "name": "BASE-SYRUP", "version": 1, "size": 800, "size_min": 300, "size_max": 850,
+      "steps": [
+        {"phase": "DOSE_A",   "wait": true,  "par": {"target": [520, 1, 850], "tol": [0, 0, 10]}},
+        {"phase": "AGITATE",  "wait": false, "par": {"speed": [30, 0, 100], "time": [0, 0, 120]}},
+        {"phase": "DOSE_B",   "wait": true,  "par": {"target": [260, 1, 850], "tol": [0, 0, 10]}},
+        {"phase": "DOSE_C",   "wait": true,  "par": {"target": [20, 0.1, 50], "tol": [0, 0, 2]}},
+        {"phase": "AGITATE",  "wait": true,  "par": {"speed": [80, 0, 100], "time": [0, 0, 120]}},
+        {"phase": "TEMP",     "wait": true,  "par": {"sp": [75, 10, 85], "rate": [1.0, 0.2, 2.0], "soak": [10, 0, 120]}},
+        {"phase": "TEMP",     "wait": true,  "par": {"sp": [35, 10, 85], "rate": [0.5, 0.2, 2.0], "soak": [0, 0, 120]}},
+        {"phase": "TRANSFER", "wait": true,  "par": {"dest": [1, 1, 2]}}
+      ]
+    },
+    {
+      "id": 2, "name": "LIGHT-BLEND", "version": 1, "size": 600, "size_min": 300, "size_max": 850,
+      "steps": [
+        {"phase": "DOSE_A",   "wait": true,  "par": {"target": [540, 1, 850], "tol": [0, 0, 10]}},
+        {"phase": "AGITATE",  "wait": false, "par": {"speed": [30, 0, 100], "time": [0, 0, 120]}},
+        {"phase": "DOSE_B",   "wait": true,  "par": {"target": [57, 1, 850], "tol": [0, 0, 10]}},
+        {"phase": "DOSE_C",   "wait": true,  "par": {"target": [3, 0.1, 50], "tol": [0, 0, 2]}},
+        {"phase": "AGITATE",  "wait": true,  "par": {"speed": [60, 0, 100], "time": [5, 0, 120]}},
+        {"phase": "TRANSFER", "wait": true,  "par": {"dest": [2, 1, 2]}}
+      ]
+    },
+    {
+      "id": 3, "name": "COOKED-MIX", "version": 1, "size": 700, "size_min": 310, "size_max": 850,
+      "steps": [
+        {"phase": "DOSE_B",   "wait": true,  "par": {"target": [350, 1, 850], "tol": [0, 0, 10]}},
+        {"phase": "AGITATE",  "wait": true,  "par": {"speed": [60, 0, 100], "time": [0, 0, 120]}},
+        {"phase": "TEMP",     "wait": true,  "par": {"sp": [85, 10, 85], "rate": [1.0, 0.2, 2.0], "soak": [20, 0, 120]}},
+        {"phase": "DOSE_A",   "wait": true,  "par": {"target": [330, 1, 850], "tol": [0, 0, 10]}},
+        {"phase": "DOSE_C",   "wait": true,  "par": {"target": [20, 0.1, 50], "tol": [0, 0, 2]}},
+        {"phase": "TEMP",     "wait": true,  "par": {"sp": [40, 10, 85], "rate": [0.5, 0.2, 2.0], "soak": [0, 0, 120]}},
+        {"phase": "TRANSFER", "wait": true,  "par": {"dest": [1, 1, 2]}}
+      ]
+    }
+  ]
+}

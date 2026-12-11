@@ -1,0 +1,12 @@
+test 3 hold-restart
+stimulus: DOSE_A 300 kg, HOLD in coarse feed (net > 50 kg), 60 s HELD, RESTART
+started: 2026-12-10T23:27:03 (plant clock 651.3 s, ended 825.5 s)
+
+PASS coarse feed reached (net 50.811 kg after 20 s)
+PASS HELD (3 s); device outputs off 0.2 s after HOLD (<= 1 s, stopwatch in the program); closed limits after 3.1 s (valve stroke of the model)
+PASS weight at HOLD 51.159, 3 s later 60.121 (material in flight <= 10 kg: 8.96), 60 s later 62.311 (still within 3 kg of the 3 s value: the rest of the pipe and the filter)
+PASS target and tare frozen: target 300 (300), tare -0.033
+PASS COMPLETE after RESTART (state 5), final 300.018 kg in tolerance (error 0.018, tolerance 1.5)
+PASS hold recorded: Holds 1 (1), HoldSec 65 s (60 s HELD + HOLDING + reads: 60 .. 75)
+
+verdict: PASS (6 of 6 checks passed)

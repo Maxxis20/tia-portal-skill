@@ -1,0 +1,133 @@
+// Batch mixer: shared types, the global data block "G" and the event log function.
+// "G" is rebuilt every tick and NOT retentive; what must survive a power loss is kept in VAR RETAIN of the
+// blocks that own it (FB_PhaseState: states and counters; FB_Ilk: the log ring, clean flag,
+// over-temperature trip) and written back into "G" in the first tick after a CPU start.
+
+TYPE "PhIf"
+VERSION : 0.1
+   STRUCT
+      CmdStart : Bool;     // anyone writes TRUE; FB_PhaseState reads and clears each tick
+      CmdHold : Bool;
+      CmdRestart : Bool;
+      CmdStop : Bool;
+      CmdAbort : Bool;
+      CmdReset : Bool;
+      CmdAck : Bool;       // acknowledge the hold / abort cause (pulse, cleared by FB_PhaseState)
+      CmdAccept : Bool;    // operator decision: accept (pulse, cleared by the phase); abort decision = CmdAbort
+      Reason : Int;        // operator's reason code for a decision (1 material short, 2 within spec, 3 test, 9 other)
+      P : Array[1..4] of Real;   // parameters, read at START
+      Keep : Bool;         // AGITATE / TEMP: stay RUNNING after the work is done
+      State : Int;         // 0 IDLE 1 RUNNING 2 HOLDING 3 HELD 4 RESTARTING 5 COMPLETE 6 STOPPING 7 STOPPED 8 ABORTING 9 ABORTED
+      Active : Bool;       // State <> 0
+      Done : Bool;         // the phase's work is finished
+      HoldCause : Int;     // 0 none 1 time-out 2 no flow 3 weighing 4 device 5 operator 6 procedure 7 power loss
+                           // 8 interlock / condition lost 9 dry run 10 over-temperature trip 11 return blocked
+      AckNeeded : Bool;    // a cause waits for CmdAck
+      Refused : Int;       // last refused command: cmd x 100 + why
+      RefCnt : Int;
+      Decision : Int;      // 0 none, 1 under tolerance after 3 pulses, 2 over tolerance, 3 held by a fault
+      StepNo : Int;        // active step of its sequence (S_NO)
+      StepSec : Real;      // seconds in it
+      Target : Real;
+      Actual : Real;
+      Remain : Real;
+      Holds : Int;         // since START
+      HoldSec : Real;
+      Alarms : Int;
+      OpActs : Int;
+      IngAlarm : Bool;     // an -ing state ran into its 10 s limit
+   END_STRUCT;
+END_TYPE
+
+TYPE "LogRec"
+VERSION : 0.1
+   STRUCT
+      Sec : DInt;          // "G".Clock, s
+      Code : Int;
+      Src : Int;           // 1..8 phase, 100 + device number (order of devices.json, first = 1)
+      Val : Real;
+   END_STRUCT;
+END_TYPE
+
+DATA_BLOCK "G"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+   VAR
+      TS : Real := 0.1;          // tick, s
+      Clock : LReal;             // plant clock, s (retained in "Unit", copied here at the start of each tick)
+      ClockR : Real;             // the same as Real (tests, HMI)
+      Ph : Array[1..8] of "PhIf";
+      Log : Array[0..199] of "LogRec";   // ring; retained copy in "Ilk"
+      LogN : DInt;               // events written, next index = LogN MOD 200
+      // interlock results, written by "Ilk" each tick (1 = healthy / true as named)
+      DoseActive : Bool;
+      OutletClosed : Bool;
+      CipActive : Bool;
+      BatchActive : Bool;
+      HeatOpen : Bool;
+      CoolOpen : Bool;
+      AgitOk20 : Bool;
+      OtTrip : Bool;             // latched in "Ilk", vessel >= 95 degC
+      OtAlarm : Bool;            // TEMP set value + 5 K (written by "Temp")
+      Route : Int;               // outlet route owner: 0 free, 6 TRANSFER, 7 CIP (written by the phases every tick)
+      RouteWait : Int;
+      Clean : Bool;              // retained copy in "Ilk"
+      CleanAt : LReal;
+      CleanHrs : Real := 24.0;
+      Net : Real;                // of the active dose
+      Tare : Real;
+      Weight : Real;             // "WT01".Pv
+      WeightBad : Bool;
+      DecisionPh : Int;          // phase waiting for an operator decision, 0 none
+      // device commands, written by the owning phase (FALSE / 0 when it does not act)
+      DoseACoarse : Bool;
+      DoseAFine : Bool;
+      DoseBCoarse : Bool;
+      DoseBFine : Bool;
+      DoseCFine : Bool;          // P_C run
+      DoseCSpd : Real;           // P_C speed, %
+      AgitRun : Bool;
+      AgitSpd : Real;
+      CoolPos : Real;
+      HeatOn : Bool;
+      HeatPos : Real;
+      TempSp : Real;
+      RouteP1 : Bool;
+      RouteP2 : Bool;
+      XferOutlet : Bool;         // outlet open request of TRANSFER
+      CipOutlet : Bool;          // outlet open request of CIP
+      XferPump : Bool;
+      CipRetCmd : Bool;
+      CipRetPump : Bool;
+      CipSupCmd : Bool;
+      CipSupPump : Bool;
+      CipMedium : Int;           // 0 none 1 water 2 caustic 3 acid
+      CipTempSp : Real;
+   END_VAR
+BEGIN
+END_DATA_BLOCK
+
+// Appends one event to the ring "G".Log.
+FUNCTION "LogEv" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Code : Int;
+      Src : Int;
+      Val : Real;
+   END_VAR
+   VAR_TEMP
+      ix : DInt;
+   END_VAR
+BEGIN
+   #ix := "G".LogN MOD 200;
+   IF #ix < 0 THEN
+      #ix := 0;
+   END_IF;
+   "G".Log[#ix].Sec := LREAL_TO_DINT("G".Clock);
+   "G".Log[#ix].Code := #Code;
+   "G".Log[#ix].Src := #Src;
+   "G".Log[#ix].Val := #Val;
+   "G".LogN := "G".LogN + 1;
+END_FUNCTION

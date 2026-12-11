@@ -1,6 +1,6 @@
 // Device library 1.0, PID: positional, error in % of the PV span, output 0..100 %. Own SCL algorithm (not
-// PID_Compact): the brief prescribes the formula, the mode priority, the bumpless rules, conditional integration,
-// the set value ramp and cascade, and tests the integral itself (P3) - PID_Compact has no cascade set value input
+// PID_Compact): this block has its own formula, mode priority, bumpless rules, conditional integration,
+// set value ramp and cascade, and the tests check the integral itself (P3) - PID_Compact has no cascade set value input
 // with set value hand-over, no ramp in EU/min, its own anti-windup, and its I part is not settable.
 //   Dir 1 (direct):  e = (Pv - Sp) / span x 100      Dir 0 (reverse): e = (Sp - Pv) / span x 100
 //   Out = Kp x e + I - D,  per sample I += Kp x Ts / Ti x e (Ti 0 = no integration, I is then a fixed bias)
@@ -53,7 +53,7 @@ VAR_OUTPUT
   ParLim : Bool;               // limited and shown: OutLo > OutHi, SpLo > SpHi, PvHi <= PvLo (span 1), Ti / Td / SpRate / DevDly below 0 (0)
 END_VAR
 VAR RETAIN
-  // restart (brief section 1): operator mode, set value, manual output and the tuning set on the view survive a
+  // restart: operator mode, set value, manual output and the tuning set on the view survive a
   // CPU stop / start; the integrator does not (Auto starts bumpless from its output)
   rInit : Bool;
   rMode : Int;

@@ -1,0 +1,380 @@
+// TEMP (phase index 5), singleton: "Temp"(); called by FB_Unit before TIC01. Owns XV_ST, TCV_H, TCV_C through
+// "G".HeatOn / HeatPos / CoolPos and runs the library PID "TIC01" by its members: OpMode 3 (Cas, set value
+// "G".TempSp bound to SpExt by FB_Unit) while the phase controls, OpMode 1 with OpOut 0 (and OpSp following the
+// actual value, so the next Cas start begins at the actual) when it does not. Op pins are never wired.
+//   P[1] set value degC 10..85, P[2] ramp K/min 0.1..5, P[3] soak min 0..600; taken at START and while RUNNING
+//   (a new P[1] starts a new ramp from the actual value, also from the Done step with Keep).
+// Ramp: the set value moves from the actual value toward P[1] at P[2]; holdback: it waits while the actual lags
+// more than 3 K. Soak: counted only while the actual is within +-1 K of P[1].
+// Split range of "TIC01".Out (-100..+100): +5..+100 heating 0..100 % (XV_ST open, TCV_H), -5..-100 cooling 0..100 %
+// (TCV_C), dead band both closed. Change-over: the open side closes first; the other side opens only when the
+// first is proven closed ("G".HeatOpen / "G".CoolOpen) and after 5 s with both closed. Never both.
+// Heating needs the agitator >= 20 % ("G".AgitOk20; the interlocks close the valves anyway). Wind-up choice: while
+// heating is wanted (set value above the actual) but the agitator is below 20 %, TIC01 tracks 0 (TrkOn / TrkVal
+// written as members; the TIC01 call in FB_Unit must not wire them): no wind-up, a bumpless start from 0 after.
+// Over-temperature: "G".OtAlarm at the set value in use + 5 K (log 9, Val 20). "G".OtTrip (latched by "Ilk" at
+// 95 degC): heating off at once, cooling 100 % once heating is proven closed (in any phase state: the trip is
+// independent of the controller), FaultReq cause 10. TT01 bad or a jacket valve fault (XV_ST, TCV_H, TCV_C): cause 4. Agitator fault / agitation lost for 5 s
+// while heating is wanted: cause 8.
+// Hold: ramp and soak timer frozen, the controller keeps the frozen set value (power loss, cause 7: outputs off).
+// RESTART: ramp from the actual value; if the soak had begun and the actual is within +-1 K: straight back to Soak
+// with the kept timer. Abort / stop: both valves closed, PID Man 0. Keep: RUNNING in Done holding the set value.
+DATA_BLOCK "Seq_Temp_DB"
+{ S7_Optimized_Access := 'TRUE' }
+"Seq_Temp"
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION_BLOCK "FB_Temp"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR
+  SM : "FB_PhaseState";
+  runDone : Bool;              // computed for the next tick's state model call
+  holdDone : Bool;
+  restartDone : Bool;
+  stopDone : Bool;
+  abortDone : Bool;
+END_VAR
+VAR RETAIN
+  SpSet : Real;                // P[1] in use, degC
+  RampRate : Real;             // P[2] in use, K/min
+  SoakMin : Real;              // P[3] in use, min
+  SpRamp : LReal;              // ramp set value, degC
+  SpOut : Real;                // set value handed to TIC01 ("G".TempSp), frozen in a hold
+  SoakSec : Real;              // soak timer, s (counted within +-1 K while RUNNING)
+  SoakBegun : Bool;            // the Soak step was reached since START / the last new set value
+  InBand : Bool;               // actual within +-1 K of P[1]
+  HoldBack : Bool;             // the ramp waits for the actual
+  Side : Int;                  // 1 heating, -1 cooling, 0 both closed
+  LastSide : Int;              // the last side that was open
+  OffSec : Real;               // s with both sides closed (change-over pause)
+  AgLostSec : Real;            // s agitation missing while heating is wanted
+  OtAlm : Bool;
+  DropDone : Bool;             // the ramp load was taken out of the integral part in this soak
+  stOld : Int;
+  StepOld : Int;
+  StepSec : Real;
+END_VAR
+VAR_TEMP
+  phs : Int;
+  cause : Int;
+  pv : Real;
+  p1 : Real;
+  p2 : Real;
+  p3 : Real;
+  yOut : Real;
+  want : Int;
+  ctlOn : Bool;
+  heatNeed : Bool;
+  startOk : Bool;
+  startWhy : Int;
+  faultReq : Bool;
+  faultCause : Int;
+  initSq : Bool;
+  startRamp : Bool;
+  resume : Bool;
+  holdReq : Bool;
+  rampEnd : Bool;
+  soakEnd : Bool;
+  newSp : Bool;
+  toRamp : Bool;
+  toSoak : Bool;
+  stepK : LReal;
+  sNo : Int;
+  dropI : Bool;
+END_VAR
+BEGIN
+  #pv := "TT01".Pv;
+  #p1 := "G".Ph[5].P[1];
+  #p2 := "G".Ph[5].P[2];
+  #p3 := "G".Ph[5].P[3];
+
+  // ---- start checks ----
+  #startOk := FALSE;
+  IF "TT01".Bad OR "G".OtTrip OR "XV_ST".Fault OR "TCV_H".Fault OR "TCV_C".Fault THEN
+    #startWhy := 12;
+  ELSIF #p1 < 10.0 OR #p1 > 85.0 OR #p2 < 0.1 OR #p2 > 5.0 OR #p3 < 0.0 OR #p3 > 600.0 THEN
+    #startWhy := 13;
+  ELSE
+    #startWhy := 0;
+    #startOk := TRUE;
+  END_IF;
+
+  // ---- fault requests (state of the last tick) ----
+  #phs := "G".Ph[5].State;
+  #heatNeed := #Side = 1 OR #SpOut - #pv > 1.0;
+  IF (#phs = 1 OR #phs = 4) AND #heatNeed AND (NOT "G".AgitOk20 OR "AG01".Fault OR "AG01".Tripped) THEN
+    #AgLostSec := #AgLostSec + "G".TS;
+  ELSE
+    #AgLostSec := 0.0;
+  END_IF;
+  #faultReq := FALSE;
+  #faultCause := 0;
+  IF #phs = 1 OR #phs = 4 THEN
+    IF "G".OtTrip THEN
+      #faultReq := TRUE;  #faultCause := 10;
+    ELSIF "TT01".Bad OR "XV_ST".Fault OR "TCV_H".Fault OR "TCV_C".Fault THEN
+      #faultReq := TRUE;  #faultCause := 4;
+    ELSIF #AgLostSec >= 5.0 THEN
+      #faultReq := TRUE;  #faultCause := 8;
+    END_IF;
+  END_IF;
+
+  #SM(Idx := 5, StartOk := #startOk, StartWhy := #startWhy, FaultReq := #faultReq, FaultCause := #faultCause,
+      SelfStop := FALSE, RunDone := #runDone, HoldDone := #holdDone, RestartDone := #restartDone,
+      StopDone := #stopDone, AbortDone := #abortDone);
+  #phs := #SM.State;
+  #cause := "G".Ph[5].HoldCause;
+
+  // ---- START ----
+  IF #phs = 1 AND #stOld = 0 THEN
+    #SpSet := #p1;
+    #RampRate := #p2;
+    #SoakMin := #p3;
+    #SpRamp := REAL_TO_LREAL(#pv);
+    #SpOut := #pv;
+    #SoakSec := 0.0;
+    #SoakBegun := FALSE;
+    #OtAlm := FALSE;
+    #AgLostSec := 0.0;
+  END_IF;
+
+  // ---- parameter edits while RUNNING ----
+  #newSp := FALSE;
+  IF #phs = 1 THEN
+    IF #p1 <> #SpSet THEN
+      IF #p1 >= 10.0 AND #p1 <= 85.0 THEN
+        #SpSet := #p1;
+        #SpRamp := REAL_TO_LREAL(#pv);     // a new ramp from the actual value
+        #SoakSec := 0.0;
+        #SoakBegun := FALSE;
+        #newSp := TRUE;
+        "LogEv"(Code := 11, Src := 5, Val := #p1);
+      ELSE
+        "LogEv"(Code := 10, Src := 5, Val := #p1);
+        "G".Ph[5].P[1] := #SpSet;
+      END_IF;
+    END_IF;
+    IF #p2 <> #RampRate THEN
+      IF #p2 >= 0.1 AND #p2 <= 5.0 THEN
+        #RampRate := #p2;
+        "LogEv"(Code := 11, Src := 5, Val := #p2);
+      ELSE
+        "LogEv"(Code := 10, Src := 5, Val := #p2);
+        "G".Ph[5].P[2] := #RampRate;
+      END_IF;
+    END_IF;
+    IF #p3 <> #SoakMin THEN
+      IF #p3 >= 0.0 AND #p3 <= 600.0 THEN
+        #SoakMin := #p3;
+        "LogEv"(Code := 11, Src := 5, Val := #p3);
+      ELSE
+        "LogEv"(Code := 10, Src := 5, Val := #p3);
+        "G".Ph[5].P[3] := #SoakMin;
+      END_IF;
+    END_IF;
+  END_IF;
+
+  // ---- ramp with holdback (RUNNING only: frozen in a hold) ----
+  #InBand := ABS(#pv - #SpSet) <= 1.0;
+  #HoldBack := FALSE;
+  IF #phs = 1 AND "Seq_Temp_DB".Ramp.X AND NOT #newSp THEN
+    #stepK := REAL_TO_LREAL(#RampRate) / 60.0 * REAL_TO_LREAL("G".TS);
+    IF REAL_TO_LREAL(#SpSet) > #SpRamp THEN
+      #HoldBack := #SpRamp - REAL_TO_LREAL(#pv) > 3.0;
+      IF NOT #HoldBack THEN
+        #SpRamp := #SpRamp + #stepK;
+        IF #SpRamp > REAL_TO_LREAL(#SpSet) THEN
+          #SpRamp := REAL_TO_LREAL(#SpSet);
+        END_IF;
+      END_IF;
+    ELSE
+      #HoldBack := REAL_TO_LREAL(#pv) - #SpRamp > 3.0;
+      IF NOT #HoldBack THEN
+        #SpRamp := #SpRamp - #stepK;
+        IF #SpRamp < REAL_TO_LREAL(#SpSet) THEN
+          #SpRamp := REAL_TO_LREAL(#SpSet);
+        END_IF;
+      END_IF;
+    END_IF;
+  END_IF;
+  #rampEnd := #phs = 1 AND "Seq_Temp_DB".Ramp.X AND #SpRamp = REAL_TO_LREAL(#SpSet);
+
+  // ---- soak (timer counted only within the band and only while RUNNING) ----
+  IF #phs = 1 AND "Seq_Temp_DB".Soak.X THEN
+    #SoakBegun := TRUE;
+    IF #InBand THEN
+      #SoakSec := #SoakSec + "G".TS;
+    END_IF;
+  END_IF;
+  #soakEnd := #phs = 1 AND "Seq_Temp_DB".Soak.X AND #SoakSec >= #SoakMin * 60.0;
+
+  // ---- RESTART: back from Held ----
+  #toSoak := FALSE;
+  #toRamp := FALSE;
+  IF #phs = 4 AND "Seq_Temp_DB".Held.X THEN
+    IF #SoakBegun AND #InBand THEN
+      #toSoak := TRUE;
+    ELSE
+      #toRamp := TRUE;
+      #SpRamp := REAL_TO_LREAL(#pv);
+    END_IF;
+  END_IF;
+
+  // ---- sequence ----
+  #initSq := #phs = 0 OR #phs >= 6;                 // IDLE, STOPPING .. ABORTED (COMPLETE keeps the Done step)
+  #startRamp := #phs = 1 AND "Seq_Temp_DB".Idle.X;
+  #resume := #phs >= 2 AND #phs <= 4 AND "Seq_Temp_DB".Idle.X;
+  #holdReq := #phs = 2 OR #phs = 3;
+  "Seq_Temp_DB".INIT_SQ := #initSq;
+  "Seq_Temp_DB"(StartRamp := #startRamp, Resume := #resume, HoldReq := #holdReq, RampEnd := #rampEnd,
+                SoakEnd := #soakEnd, NewSp := #newSp, ToRamp := #toRamp, ToSoak := #toSoak);
+  #sNo := "Seq_Temp_DB".S_NO;
+
+  // ---- set value in use (frozen while HOLDING / HELD and while still in Held) ----
+  IF #phs = 1 OR #phs = 4 THEN
+    IF "Seq_Temp_DB".Ramp.X THEN
+      #SpOut := LREAL_TO_REAL(#SpRamp);
+    ELSIF "Seq_Temp_DB".Soak.X OR "Seq_Temp_DB".Done.X THEN
+      #SpOut := #SpSet;
+    END_IF;
+  END_IF;
+
+  // ---- controller ----
+  #ctlOn := (#phs = 1 OR #phs = 4 OR ((#phs = 2 OR #phs = 3) AND #cause <> 7)) AND NOT "G".OtTrip AND NOT "TT01".Bad;
+  IF #ctlOn THEN
+    "TIC01".OpMode := 3;
+    "G".TempSp := #SpOut;
+    // Soak, the actual enters the +-1 K band for the first time: the integral part still carries the ramp's load
+    // (about 65 % at 1 K/min) and would push the actual 2.5 K past the set value. One tick of tracking at the P
+    // part alone drops it (bumpless rule of the library PID: I := Out - Kp x e when tracking ends). Not at the
+    // step change itself: a large batch lags the ramp by up to the holdback's 3 K and still needs the heat.
+    IF NOT "Seq_Temp_DB".Soak.X THEN
+      #DropDone := FALSE;
+    END_IF;
+    #dropI := #phs = 1 AND "Seq_Temp_DB".Soak.X AND #InBand AND NOT #DropDone;
+    IF #dropI THEN
+      #DropDone := TRUE;
+    END_IF;
+    "TIC01".TrkOn := (NOT "G".AgitOk20 AND #SpOut > #pv) OR #dropI;
+    IF #dropI THEN
+      "TIC01".TrkVal := LIMIT(MN := 0.0, IN := "TIC01".Kp * "TIC01".Err, MX := 100.0);
+    ELSE
+      "TIC01".TrkVal := 0.0;
+    END_IF;
+  ELSE
+    "TIC01".OpMode := 1;
+    "TIC01".OpOut := 0.0;
+    "TIC01".OpSp := #pv;
+    "TIC01".TrkOn := FALSE;
+    "TIC01".TrkVal := 0.0;
+    "G".TempSp := #pv;
+  END_IF;
+
+  // ---- split range with change-over pause ----
+  #yOut := "TIC01".Out;                             // from the last tick's TIC01 call
+  #want := 0;
+  IF #ctlOn AND "TIC01".Mode = 3 THEN
+    IF #yOut > 5.0 AND "G".AgitOk20 THEN
+      #want := 1;
+    ELSIF #yOut < -5.0 THEN
+      #want := -1;
+    END_IF;
+  END_IF;
+  IF #want <> #Side THEN
+    IF #Side <> 0 THEN
+      #Side := 0;                                   // close the open side first
+    ELSIF #want = 1 AND NOT "G".CoolOpen AND (#LastSide = 1 OR #OffSec >= 5.0) THEN
+      #Side := 1;
+    ELSIF #want = -1 AND NOT "G".HeatOpen AND (#LastSide = -1 OR #OffSec >= 5.0) THEN
+      #Side := -1;
+    END_IF;
+  END_IF;
+  IF "G".OtTrip THEN
+    #Side := 0;
+  END_IF;
+  IF #Side = 0 THEN
+    IF #OffSec < 1000.0 THEN
+      #OffSec := #OffSec + "G".TS;
+    END_IF;
+  ELSE
+    #OffSec := 0.0;
+    #LastSide := #Side;
+  END_IF;
+
+  "G".HeatOn := #Side = 1;
+  IF #Side = 1 THEN
+    "G".HeatPos := LIMIT(MN := 0.0, IN := (#yOut - 5.0) / 95.0 * 100.0, MX := 100.0);
+  ELSE
+    "G".HeatPos := 0.0;
+  END_IF;
+  IF "G".OtTrip THEN
+    IF NOT "G".HeatOpen THEN                        // cooling only once heating is proven closed
+      "G".CoolPos := 100.0;
+    ELSE
+      "G".CoolPos := 0.0;
+    END_IF;
+    #LastSide := -1;                                // heating after the trip: through the 5 s pause
+    #OffSec := 0.0;
+  ELSIF #Side = -1 THEN
+    "G".CoolPos := LIMIT(MN := 0.0, IN := (-5.0 - #yOut) / 95.0 * 100.0, MX := 100.0);
+  ELSE
+    "G".CoolPos := 0.0;
+  END_IF;
+
+  // ---- over-temperature alarm (set value in use + 5 K, 1 K hysteresis) ----
+  IF #phs >= 1 AND #phs <= 4 THEN
+    IF #pv >= #SpOut + 5.0 THEN
+      IF NOT #OtAlm THEN
+        "LogEv"(Code := 9, Src := 5, Val := 20.0);
+        "G".Ph[5].Alarms := "G".Ph[5].Alarms + 1;
+      END_IF;
+      #OtAlm := TRUE;
+    ELSIF #pv < #SpOut + 4.0 THEN
+      #OtAlm := FALSE;
+    END_IF;
+  ELSE
+    #OtAlm := FALSE;
+  END_IF;
+  "G".OtAlarm := #OtAlm;
+
+  // ---- done inputs for the next tick ----
+  #runDone := #phs = 1 AND "Seq_Temp_DB".Done.X AND NOT "G".Ph[5].Keep;
+  #holdDone := #phs = 2 AND "Seq_Temp_DB".Held.X;
+  #restartDone := #phs = 4 AND NOT "Seq_Temp_DB".Held.X AND NOT "Seq_Temp_DB".Idle.X;
+  #stopDone := #phs = 6 AND NOT "G".HeatOpen AND NOT "G".CoolOpen;
+  #abortDone := #phs = 8 AND NOT "G".HeatOpen AND (NOT "G".CoolOpen OR "G".OtTrip);
+
+  // ---- interface ----
+  IF #sNo <> #StepOld THEN
+    #StepSec := 0.0;
+    #StepOld := #sNo;
+  ELSE
+    #StepSec := #StepSec + "G".TS;
+  END_IF;
+  "G".Ph[5].StepNo := #sNo;
+  "G".Ph[5].StepSec := #StepSec;
+  "G".Ph[5].Done := "Seq_Temp_DB".Done.X AND (#phs = 1 OR #phs = 5);
+  "G".Ph[5].Target := #SpSet;
+  "G".Ph[5].Actual := #pv;
+  IF "Seq_Temp_DB".Ramp.X AND #RampRate > 0.0 THEN
+    "G".Ph[5].Remain := LREAL_TO_REAL(ABS(REAL_TO_LREAL(#SpSet) - #SpRamp)) / #RampRate * 60.0;
+  ELSIF "Seq_Temp_DB".Soak.X OR (#SoakBegun AND ("Seq_Temp_DB".Held.X OR "Seq_Temp_DB".Idle.X) AND #phs >= 2 AND #phs <= 4) THEN   // also shown while held in the soak
+    "G".Ph[5].Remain := MAX(IN1 := 0.0, IN2 := #SoakMin * 60.0 - #SoakSec);
+  ELSE
+    "G".Ph[5].Remain := 0.0;
+  END_IF;
+  IF #phs = 3 AND (#cause = 4 OR #cause = 8 OR #cause = 10) THEN
+    "G".Ph[5].Decision := 3;
+  ELSE
+    "G".Ph[5].Decision := 0;
+  END_IF;
+  #stOld := #phs;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Temp"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Temp"
+BEGIN
+END_DATA_BLOCK

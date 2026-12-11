@@ -1,0 +1,55 @@
+// CIP (phase 7) steps: pre-rinse, caustic, rinse, (acid), final rinse, drain. FB_Cip computes
+// StepEnd for the active step from cip.json's values (timers counted only while RUNNING; caustic and acid count
+// only with the return hot enough; rinses end on the return conductivity) and drives supply, return, outlet from
+// the step and the phase state. Hold: the sequence goes to Held (supply stops, the return drains); RESTART goes
+// back into the step it left by one of the Back... inputs (held > 10 min: the step starts again).
+GRAPH "Seq_Cip" 113
+IN  StartReq : Bool            // START
+IN  Resume : Bool              // phase HOLDING / HELD / RESTARTING while the sequence is in Idle (power back)
+IN  HoldReq : Bool             // phase HOLDING or HELD
+IN  RouteOk : Bool             // route taken ("G".Route = 7)
+IN  StepEnd : Bool             // the active step's end condition
+IN  AcidOn : Bool              // P[1] = 1 at START: with the acid step
+IN  BackWait : Bool
+IN  BackPre : Bool
+IN  BackCaus : Bool
+IN  BackRinse : Bool
+IN  BackAcid : Bool
+IN  BackFinal : Bool
+IN  BackDrain : Bool
+IN  Quit : Bool                // phase IDLE / STOPPING .. ABORTED (same as INIT_SQ)
+STEP Idle
+STEP WaitRoute
+STEP PreRinse
+STEP Caustic
+STEP Rinse
+STEP Acid
+STEP FinalRinse
+STEP Drain
+STEP Finished
+STEP Held
+T Idle -> WaitRoute : #StartReq
+T Idle -> Held : #Resume
+T WaitRoute -> PreRinse : #RouteOk
+T WaitRoute -> Held : #HoldReq
+T PreRinse -> Caustic : #StepEnd
+T PreRinse -> Held : #HoldReq
+T Caustic -> Rinse : #StepEnd
+T Caustic -> Held : #HoldReq
+T Rinse -> Acid : #StepEnd AND #AcidOn
+T Rinse -> FinalRinse : #StepEnd AND NOT #AcidOn
+T Rinse -> Held : #HoldReq
+T Acid -> FinalRinse : #StepEnd
+T Acid -> Held : #HoldReq
+T FinalRinse -> Drain : #StepEnd
+T FinalRinse -> Held : #HoldReq
+T Drain -> Finished : #StepEnd
+T Drain -> Held : #HoldReq
+T Finished -> Idle : #Quit
+T Held -> WaitRoute : #BackWait
+T Held -> PreRinse : #BackPre
+T Held -> Caustic : #BackCaus
+T Held -> Rinse : #BackRinse
+T Held -> Acid : #BackAcid
+T Held -> FinalRinse : #BackFinal
+T Held -> Drain : #BackDrain

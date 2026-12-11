@@ -1,0 +1,11 @@
+test 2 inflight-learning
+stimulus: three doses of 300 kg A from in-flight 0, vessel not emptied between them
+started: 2026-12-10T23:26:43 (plant clock 248 s, ended 568.9 s)
+
+PASS dose 1: COMPLETE (state 5), final 300.525 kg, error 0.525 kg, in-flight used 0 -> learned 0.262 kg
+PASS dose 2: COMPLETE (state 5), final 300.267 kg, error 0.267 kg, in-flight used 0.262 -> learned 0.396 kg
+PASS dose 3: COMPLETE (state 5), final 300.178 kg, error 0.178 kg, in-flight used 0.396 -> learned 0.485 kg
+PASS |error| dose 3 0.178 < dose 1 0.525 and <= 0.5 kg
+PASS learned in-flight 0.485 kg within 0.4 .. 1.0 (steps of at most 0.3 kg: 0.262 -> 0.396 -> 0.485)
+
+verdict: PASS (5 of 5 checks passed)

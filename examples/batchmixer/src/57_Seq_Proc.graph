@@ -1,0 +1,36 @@
+// Recipe procedure: runs the steps of the control recipe one after the other. FB_Proc computes every condition
+// (from its RETAIN step index and stage, gated by the procedure state RUNNING: in HOLDING / HELD the sequence
+// stands in its step) and does the work of each step by <Step>.X. STOP / ABORT / power back: INIT_SQ -> StIdle;
+// a RESTART after power back goes StIdle -> StLoad (or StFin) and continues from the retained stage.
+GRAPH "Seq_Proc" 114
+IN  cGo : Bool                 // batch on, a step left to run
+IN  cGoFin : Bool              // batch on, all steps done (resume after power back in the finish)
+IN  cLoad : Bool               // parameters of step i written (or the phase reset first)
+IN  cStarted : Bool            // the phase runs (or update / stop / skip done)
+IN  cStepOk : Bool             // the step's end condition (COMPLETE, Done, or no wait)
+IN  cMore : Bool               // step recorded, i <= N
+IN  cNoMore : Bool             // step recorded, i > N
+IN  cFin : Bool                // every phase IDLE again
+IN  cBack : Bool               // procedure IDLE (after RESET)
+OUT InBatch : Bool
+STEP StIdle
+STEP StLoad
+  N #InBatch
+STEP StStart
+  N #InBatch
+STEP StWait
+  N #InBatch
+STEP StRec
+  N #InBatch
+STEP StFin
+  N #InBatch
+STEP StDone
+T StIdle -> StLoad : #cGo
+T StIdle -> StFin : #cGoFin
+T StLoad -> StStart : #cLoad
+T StStart -> StWait : #cStarted
+T StWait -> StRec : #cStepOk
+T StRec -> StLoad : #cMore
+T StRec -> StFin : #cNoMore
+T StFin -> StDone : #cFin
+T StDone -> StIdle : #cBack

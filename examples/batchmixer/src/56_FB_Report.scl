@@ -1,0 +1,135 @@
+// Batch report: the open record Cur and the last ten closed records Hist[0..9] (0 = newest), RETAIN; instance
+// "Rep", called by FB_Unit after "Proc". "Proc" fills Cur by name ("Rep".Cur.*: opened at START, a step record per
+// recipe step, closed with result and reason) and then sets CloseReq; this block shifts the history, adds the
+// consumption to the totals and offers View (= Hist[ViewSel], or Cur for ViewSel < 0) for the page.
+// Batch id on the page: B<BDate>-<BNo, three digits>. Result: 0 open, 1 complete, 2 aborted, 3 stopped.
+
+TYPE "RepStep"
+VERSION : 0.1
+  STRUCT
+    Ph : Int;                      // phase 1..6
+    Target : Real;                 // kg, degC, %, destination (the phase's Target)
+    Actual : Real;
+    DevKg : Real;                  // Actual - Target (kg for a dose, K for TEMP, % for AGITATE)
+    DevPct : Real;                 // % of the target
+    Dur : Real;                    // s, step loaded -> step recorded (holds included)
+    Holds : Int;                   // of the phase since its START
+    HoldSec : Real;
+    Alarms : Int;
+    OpActs : Int;                  // operator actions
+  END_STRUCT;
+END_TYPE
+
+TYPE "RepRec"
+VERSION : 0.1
+  STRUCT
+    BDate : DInt;                  // yyyymmdd, local (RD_LOC_T) at START
+    BNo : Int;                     // number of the day, from 1
+    RcpId : Int;
+    RcpVer : Int;
+    Size : Real;                   // kg
+    StartSec : DInt;               // "G".Clock at START, s
+    EndSec : DInt;
+    StartHms : DInt;               // local time hhmmss
+    EndHms : DInt;
+    UserId : Int;                  // operator
+    Result : Int;                  // 0 open, 1 complete, 2 aborted, 3 stopped
+    Reason : Int;                  // aborted / stopped: the hold cause behind it (HoldCause codes; 5 operator)
+    ReasonPh : Int;                // phase that caused it (8 = the procedure / operator)
+    ReasonOp : Int;                // operator's reason code ("G".Ph[x].Reason)
+    NSteps : Int;                  // step records written
+    Stp : Array[1..12] of "RepStep";
+    ConsA : Real;                  // kg dosed in this batch (sum of the dose steps)
+    ConsB : Real;
+    ConsC : Real;
+    MassPre : Real;                // vessel weight before the TRANSFER step
+    Holds : Int;                   // holds of the procedure
+    HoldSec : Real;
+  END_STRUCT;
+END_TYPE
+
+FUNCTION_BLOCK "FB_Report"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  CloseReq : Bool;                 // written by "Proc": Cur is final, into the history (cleared here)
+  ViewSel : Int := -1;             // page: -1 the current record, 0..9 Hist[0..9]
+  OpTotReset : Bool;               // pulse: totals to 0
+END_VAR
+VAR_OUTPUT
+  Open : Bool;                     // Cur is an open record (batch running)
+  NHist : Int;                     // closed records kept (0..10)
+END_VAR
+VAR RETAIN
+  Cur : "RepRec";
+  Hist : Array[0..9] of "RepRec";
+  TotA : Real;                     // kg since the last reset of the totals
+  TotB : Real;
+  TotC : Real;
+  TotBatches : DInt;
+  TotSince : DInt;                 // yyyymmdd of the reset
+  LastDate : DInt;                 // batch numbering (written by "Proc")
+  LastNo : Int;
+  nStored : Int;
+END_VAR
+VAR
+  View : "RepRec";
+END_VAR
+VAR_TEMP
+  hi : Int;
+  si : Int;
+  rc : Int;
+  tNow : DTL;
+END_VAR
+BEGIN
+  IF #CloseReq THEN
+    #CloseReq := FALSE;
+    #Cur.ConsA := 0.0;
+    #Cur.ConsB := 0.0;
+    #Cur.ConsC := 0.0;
+    FOR #si := 1 TO 12 DO
+      IF #si <= #Cur.NSteps THEN
+        IF #Cur.Stp[#si].Ph = 1 THEN
+          #Cur.ConsA := #Cur.ConsA + #Cur.Stp[#si].Actual;
+        ELSIF #Cur.Stp[#si].Ph = 2 THEN
+          #Cur.ConsB := #Cur.ConsB + #Cur.Stp[#si].Actual;
+        ELSIF #Cur.Stp[#si].Ph = 3 THEN
+          #Cur.ConsC := #Cur.ConsC + #Cur.Stp[#si].Actual;
+        END_IF;
+      END_IF;
+    END_FOR;
+    FOR #hi := 9 TO 1 BY -1 DO
+      #Hist[#hi] := #Hist[#hi - 1];
+    END_FOR;
+    #Hist[0] := #Cur;
+    #TotA := #TotA + #Cur.ConsA;
+    #TotB := #TotB + #Cur.ConsB;
+    #TotC := #TotC + #Cur.ConsC;
+    #TotBatches := #TotBatches + 1;
+    IF #nStored < 10 THEN #nStored := #nStored + 1; END_IF;
+  END_IF;
+
+  IF #OpTotReset THEN
+    #OpTotReset := FALSE;
+    #TotA := 0.0;
+    #TotB := 0.0;
+    #TotC := 0.0;
+    #TotBatches := 0;
+    #rc := RD_LOC_T(OUT => #tNow);
+    #TotSince := UINT_TO_DINT(#tNow.YEAR) * 10000 + USINT_TO_DINT(#tNow.MONTH) * 100 + USINT_TO_DINT(#tNow.DAY);
+  END_IF;
+
+  #Open := #Cur.BNo > 0 AND #Cur.Result = 0;
+  #NHist := #nStored;
+  IF #ViewSel >= 0 AND #ViewSel <= 9 THEN
+    #View := #Hist[#ViewSel];
+  ELSE
+    #View := #Cur;
+  END_IF;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Rep"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Report"
+BEGIN
+END_DATA_BLOCK

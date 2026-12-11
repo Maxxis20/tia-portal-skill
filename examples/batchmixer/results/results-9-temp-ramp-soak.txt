@@ -1,0 +1,17 @@
+test 9 temp-ramp-soak
+stimulus: TEMP on 600 kg: 25 -> 75 degC at 1 K/min (AGITATE 60 %), soak 10 min; a disturbance of 150 kW in the soak leaves the band, the soak timer pauses and resumes; never heating and cooling together
+started: 2026-12-11T03:34:26 (plant clock 29796.5 s, ended 34021.8 s)
+
+PASS AGITATE RUNNING at 60 %: state 1, speed 58.886
+PASS TEMP RUNNING in Ramp: state 1, step 2
+PASS ramp minutes 5..25: |actual - ramp| max 1.92 K (<= 2 K), set value 49.841
+PASS ramp minutes 5..end: |actual - ramp| max 1.92 K (<= 2 K)
+PASS soak reached after 50.2 min of ramp (50 K at 1 K/min: 48..60 min), actual 74.725
+PASS disturbance 150 kW: out of the +-1 K band after 41.2 s; soak timer 162.901 -> 162.901 s over 31.3 s out of band (paused: change <= 0.5 s)
+PASS disturbance off: back in the band after 219.6 s; soak timer 169.301 -> 200.203 s over 31 s (resumed: >= 20 s of 30)
+PASS TEMP COMPLETE after 1162 s from soak start; soak timer 600.001 s; out of the band 562 s in all, of that about 255 s in the forced excursion, the rest in the swing back after it (COMPLETE, timer at 600 s, span >= 600 s + the forced pause)
+PASS no hold of TEMP: Holds 0
+PASS heating and cooling never together: model ticks with both flowing 0 (every scan, counted in the model)
+PASS jacket closed after COMPLETE: HeatOn False, HeatPos 0, CoolPos 0, TIC01 mode 1
+
+verdict: PASS (11 of 11 checks passed)

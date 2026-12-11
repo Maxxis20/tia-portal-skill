@@ -1,0 +1,496 @@
+// DOSE phase type: dosing by weight, ONE type for every material of materials.json. Valve
+// materials: coarse + fine valve; pump materials (IsPump): one pump, speed SpdC then SpdF. An instance "Dose<M>"
+// per material (generated in 80_unit.scl with the material's start values), its sequence "Seq_Dose<M>_DB".
+// FB_Unit calls it with the field values, then the sequence with the transition Bools of this block; SNo is the
+// sequence's step of the last tick (1 Idle 2 Check 3 Tare 4 Coarse 5 Fine 6 Settle 7 Verify 8 Pulse 9 Decide
+// 10 Done 11 Held 12 ReSettle). Commands go out only while RUNNING.
+// Cut-off on the filtered weight with lag compensation: net + LagT x (nominal rate of the open devices), LagT =
+// the load cell filter time; the rest (pipe, closing) is the learned in-flight.
+FUNCTION_BLOCK "FB_Dose"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      // ---- material parameters (start values from materials.json) ----
+      Idx : Int := 1;            // phase index 1..3
+      RateC : Real := 3.0;       // kg/s, coarse valve (pump: at SpdC)
+      RateF : Real := 0.4;       // kg/s, fine valve (pump: at SpdF)
+      PreAct : Real := 8.0;      // kg, coarse closes at net >= target - PreAct
+      Heel : Real := 50.0;       // kg left in the raw tank
+      TolPct : Real := 0.5;      // tolerance rule: +-TolPct % of the target or +-TolMin kg, the larger
+      TolMin : Real := 1.0;
+      IfMin : Real := 0.0;       // in-flight limits, kg
+      IfMax : Real := 3.0;
+      IsPump : Bool := FALSE;
+      SpdC : Real := 100.0;      // pump speed coarse / fine, %
+      SpdF : Real := 20.0;
+      LagT : Real := 1.0;        // s, load cell filter (WT01.FiltT)
+      // ---- wired by FB_Unit every tick ----
+      Wt : Real;                 // filtered vessel weight, kg
+      WtBad : Bool;
+      Stock : Real;              // raw tank stock, kg
+      StockBad : Bool;
+      C_Opn : Bool;              // coarse device open feedback (pump: FALSE)
+      C_Cls : Bool;              // coarse device proven closed (pump: TRUE)
+      C_Out : Bool;              // coarse device output
+      F_Opn : Bool;              // fine valve open / pump running
+      F_Cls : Bool;
+      F_Out : Bool;
+      DevFlt : Bool;             // a dosing device faulted or tripped
+      DevAuto : Bool;            // all dosing devices in auto
+      IlkOk : Bool;              // all interlocks of the dosing devices healthy
+      SNo : Int;                 // S_NO of the sequence, last tick
+   END_VAR
+   VAR_OUTPUT
+      // ---- transitions of the sequence ----
+      tGo : Bool;
+      tResume : Bool;
+      tChecked : Bool;
+      tTared : Bool;
+      tCoarseEnd : Bool;
+      tFineEnd : Bool;
+      tSettled : Bool;
+      tInTol : Bool;
+      tNeedPulse : Bool;
+      tNeedDec : Bool;
+      tPulseEnd : Bool;
+      tAccDec : Bool;
+      tHoldReq : Bool;
+      tReGo : Bool;
+      tReCheck : Bool;
+      tAccHeld : Bool;
+      tToCoarse : Bool;
+      tToFine : Bool;
+      tQuit : Bool;
+      InitSq : Bool;
+      // ---- commands ----
+      Coarse : Bool;             // coarse valve open (valve materials)
+      Fine : Bool;               // fine valve open / pump run
+      Spd : Real;                // pump speed, %
+      // ---- values ----
+      Net : Real;
+      Remain : Real;
+      State : Int;
+   END_VAR
+   VAR RETAIN
+      InFlight : Real;           // kg, learned (start value from materials.json)
+      Tgt : Real;                // target of this dose, kg
+      Tol : Real;
+      TareW : Real;
+      IsTared : Bool;
+      FinalW : Real;             // final net after settling
+      Err : Real;                // FinalW - Tgt
+      Pulses : Int;
+      Decision : Int;
+      AccAsIs : Bool;            // decision 3 answered "accept as is"
+      HadDec : Bool;
+      Learned : Bool;
+      LastLearn : Real;          // in-flight change of the last good dose
+      FeedSec : Real;            // s in Coarse / Fine while RUNNING (time-out base)
+      ToLim : Real;              // s, time-out
+      RunSec : Real;             // s from START (RUNNING .. RESTARTING) to COMPLETE
+      FltSec : Real;             // FeedSec when the last fault hold was raised
+      FltCause : Int;
+      OffSec : Real;             // s from leaving RUNNING until the device outputs were off (measured here)
+      ClsSec : Real;             // s from leaving RUNNING until both devices proven closed
+      HoldWt : Real;             // weight at the hold
+      HoldW3 : Real;             // weight 3 s after the hold
+      holdT : Real;
+      offRun : Bool;
+      clsRun : Bool;
+      StepSec : Real;
+      snoOld : Int;
+      wRef : Real;
+      tStab : Real;
+      setSum : Real;
+      setCnt : Int;
+      nfT : Real;
+      nfW0 : Real;
+      nfExp : Real;
+      expOld : Real;
+   END_VAR
+   VAR
+      SM : "FB_PhaseState";
+      wHist : Array[0..4] of Real;
+      wPtr : Int;
+   END_VAR
+   VAR_TEMP
+      ts : Real;
+      k : Int;
+      i : Int;
+      s : Int;
+      st : Int;
+      stPrev : Int;
+      tgtIn : Real;
+      othr : Bool;
+      why : Int;
+      flt : Int;
+      feedStep : Bool;
+      expR : Real;
+      nfTrip : Bool;
+      dW : Real;
+      jump : Bool;
+      cRate : Real;
+      allOff : Bool;
+      run : Bool;
+      cEnd : Bool;
+      fEnd : Bool;
+      tolIn : Real;
+      d : Real;
+   END_VAR
+BEGIN
+   #ts := "G".TS;
+   #k := LIMIT(MN := 1, IN := #Idx, MX := 8);
+   #stPrev := #SM.State;
+   #tgtIn := "G".Ph[#k].P[1];
+   IF #IsPump THEN
+      #cRate := #RateC;
+   ELSE
+      #cRate := #RateC + #RateF;
+   END_IF;
+
+   // ---- step timer (the sequence's step of the last tick) ----
+   IF #SNo <> #snoOld THEN
+      #StepSec := 0.0;
+      #setSum := 0.0;
+      #setCnt := 0;
+      IF #SNo = 8 THEN
+         #Pulses := #Pulses + 1;
+      END_IF;
+      IF #SNo = 9 THEN
+         IF #Err < 0.0 THEN
+            #Decision := 1;
+         ELSE
+            #Decision := 2;
+         END_IF;
+      END_IF;
+      #snoOld := #SNo;
+   ELSE
+      #StepSec := #StepSec + #ts;
+   END_IF;
+
+   // ---- start checks ----
+   #othr := FALSE;
+   FOR #i := 1 TO 3 DO
+      IF #i <> #k THEN
+         #s := "G".Ph[#i].State;
+         IF (#s >= 1 AND #s <= 4) OR #s = 6 OR #s = 8 THEN
+            #othr := TRUE;
+         END_IF;
+      END_IF;
+   END_FOR;
+   #why := 0;
+   IF #tgtIn <= 0.0 OR #tgtIn > 1400.0 OR "G".Ph[#k].P[2] < 0.0 THEN
+      #why := 13;
+   ELSIF "G".CipActive THEN
+      #why := 8;
+   ELSIF #othr THEN
+      #why := 4;
+   ELSIF NOT "G".OutletClosed THEN
+      #why := 3;
+   ELSIF #StockBad OR (#Stock - #Heel) < #tgtIn * 1.05 THEN
+      #why := 2;
+   ELSIF #DevFlt OR NOT #DevAuto OR #WtBad THEN
+      #why := 12;
+   END_IF;
+
+   // ---- supervision (on the step of the last tick) ----
+   #feedStep := #SNo = 4 OR #SNo = 5 OR #SNo = 8;
+   // no flow: the devices commanded and open by feedback, the weight rising < 20 % of the expected over 5 s
+   #expR := 0.0;
+   IF #stPrev = 1 AND #feedStep THEN
+      IF #IsPump THEN
+         IF #F_Opn AND #F_Out THEN
+            #expR := #RateC * #Spd / MAX(IN1 := #SpdC, IN2 := 1.0);
+         END_IF;
+      ELSE
+         IF #C_Opn AND #C_Out THEN
+            #expR := #expR + #RateC;
+         END_IF;
+         IF #F_Opn AND #F_Out THEN
+            #expR := #expR + #RateF;
+         END_IF;
+      END_IF;
+   END_IF;
+   IF #expR <= 0.0 OR ABS(#expR - #expOld) > 0.0001 THEN
+      #nfT := 0.0;
+      #nfW0 := #Wt;
+      #nfExp := 0.0;
+   ELSE
+      #nfT := #nfT + #ts;
+      #nfExp := #nfExp + #expR * #ts;
+   END_IF;
+   #expOld := #expR;
+   #nfTrip := FALSE;
+   IF #nfT >= 4.95 THEN
+      #nfTrip := (#Wt - #nfW0) < 0.2 * #nfExp;
+      #nfT := 0.0;
+      #nfW0 := #Wt;
+      #nfExp := 0.0;
+   END_IF;
+   // weighing fault: a step > 10 kg within 0.5 s that no flow explains
+   #dW := #Wt - #wHist[#wPtr];
+   #wHist[#wPtr] := #Wt;
+   #wPtr := #wPtr + 1;
+   IF #wPtr > 4 THEN
+      #wPtr := 0;
+   END_IF;
+   #jump := ABS(#dW) > 10.0 + #cRate * 0.5 AND #SNo >= 2 AND #SNo <= 12 AND #SNo <> 10 AND #SNo <> 11;
+   #flt := 0;
+   IF #stPrev = 1 OR #stPrev = 4 THEN
+      IF #DevFlt THEN
+         #flt := 4;
+      ELSIF #WtBad OR #jump THEN
+         #flt := 3;
+      ELSIF #stPrev = 1 AND #feedStep AND NOT #IlkOk THEN
+         #flt := 8;
+      ELSIF #nfTrip THEN
+         #flt := 2;
+      ELSIF #stPrev = 1 AND (#SNo = 4 OR #SNo = 5) AND #FeedSec >= #ToLim THEN
+         #flt := 1;
+      END_IF;
+   END_IF;
+
+   // decision answered by an abort
+   IF "G".Ph[#k].CmdAbort AND #Decision <> 0 THEN
+      "LogEv"(Code := 8, Src := #k, Val := INT_TO_REAL(20 + "G".Ph[#k].Reason));
+   END_IF;
+
+   // ---- the state model ----
+   #allOff := NOT #C_Out AND NOT #F_Out AND NOT #Coarse AND NOT #Fine AND #C_Cls AND #F_Cls;
+   #SM(Idx := #k,
+       StartOk := #why = 0,
+       StartWhy := #why,
+       FaultReq := #flt > 0,
+       FaultCause := #flt,
+       SelfStop := FALSE,
+       RunDone := #SNo = 10,
+       HoldDone := #allOff,
+       RestartDone := #SNo = 2 OR #SNo = 10 OR #SNo = 12,
+       StopDone := #allOff,
+       AbortDone := #allOff);
+   #st := #SM.State;
+   #run := #st = 1;
+
+   IF #SM.Entered THEN
+      IF #st = 1 AND #stPrev = 0 THEN                  // START: the parameters of this dose
+         #Tgt := #tgtIn;
+         #tolIn := "G".Ph[#k].P[2];
+         IF #tolIn > 0.0 THEN
+            #Tol := #tolIn;
+         ELSE
+            #Tol := MAX(IN1 := #Tgt * #TolPct / 100.0, IN2 := #TolMin);
+         END_IF;
+         #IsTared := FALSE;
+         #TareW := 0.0;
+         #FinalW := 0.0;
+         #Err := 0.0;
+         #Pulses := 0;
+         #Decision := 0;
+         #AccAsIs := FALSE;
+         #HadDec := FALSE;
+         #Learned := FALSE;
+         #FeedSec := 0.0;
+         #RunSec := 0.0;
+         #FltSec := 0.0;
+         #FltCause := 0;
+         #ToLim := 1.5 * (MAX(IN1 := #Tgt - #PreAct, IN2 := 0.0) / MAX(IN1 := #RateC, IN2 := 0.001)
+                   + MIN(IN1 := #Tgt, IN2 := #PreAct) / MAX(IN1 := #RateF, IN2 := 0.001)) + 30.0;
+      END_IF;
+      IF (#stPrev = 1 OR #stPrev = 4) AND (#st = 2 OR #st = 6 OR #st = 8) THEN   // left RUNNING: stopwatches
+         #OffSec := 0.0;
+         #ClsSec := 0.0;
+         #offRun := TRUE;
+         #clsRun := TRUE;
+         #holdT := 0.0;
+         #HoldWt := #Wt;
+         #HoldW3 := #Wt;
+         IF #st = 2 AND #flt > 0 THEN
+            #Decision := 3;
+            #FltSec := #FeedSec;
+            #FltCause := #flt;
+         END_IF;
+      END_IF;
+      IF #st = 4 THEN                                  // RESTARTING
+         IF "G".Ph[#k].HoldCause = 1 THEN              // after a time-out: a new allowance for the remainder
+            #FeedSec := 0.0;
+            #ToLim := 1.5 * (MAX(IN1 := #Tgt - #Net - #PreAct, IN2 := 0.0) / MAX(IN1 := #RateC, IN2 := 0.001)
+                      + #PreAct / MAX(IN1 := #RateF, IN2 := 0.001)) + 30.0;
+         END_IF;
+         IF NOT #AccAsIs THEN
+            #Decision := 0;
+         END_IF;
+      END_IF;
+      IF #st = 0 OR #st >= 5 THEN
+         #Decision := 0;
+      END_IF;
+   END_IF;
+
+   // stopwatches of a hold / stop / abort (in the program: an outside read is 0.8 CPU s coarse at scale 20)
+   IF #offRun THEN
+      #OffSec := #OffSec + #ts;
+      IF NOT #C_Out AND NOT #F_Out AND NOT #Coarse AND NOT #Fine THEN
+         #offRun := FALSE;
+      END_IF;
+   END_IF;
+   IF #clsRun THEN
+      #ClsSec := #ClsSec + #ts;
+      IF #C_Cls AND #F_Cls THEN
+         #clsRun := FALSE;
+      END_IF;
+   END_IF;
+   IF #st = 2 OR #st = 3 THEN
+      IF #holdT < 3.0 THEN
+         #holdT := #holdT + #ts;
+         #HoldW3 := #Wt;
+      END_IF;
+   END_IF;
+
+   // ---- operator decision: accept ----
+   IF "G".Ph[#k].CmdAccept THEN
+      IF #run AND #SNo = 9 AND (#Decision = 1 OR #Decision = 2) THEN
+         #tAccDec := TRUE;
+         #HadDec := TRUE;
+         #Decision := 0;
+         "LogEv"(Code := 8, Src := #k, Val := INT_TO_REAL(10 + "G".Ph[#k].Reason));
+      ELSIF #st = 3 AND #Decision = 3 THEN
+         #AccAsIs := TRUE;
+         #HadDec := TRUE;
+         "G".Ph[#k].CmdRestart := TRUE;               // HELD -> RESTARTING -> sequence Held -> Done -> COMPLETE
+         "LogEv"(Code := 8, Src := #k, Val := INT_TO_REAL(10 + "G".Ph[#k].Reason));
+      END_IF;
+   ELSE
+      #tAccDec := FALSE;
+   END_IF;
+   "G".Ph[#k].CmdAccept := FALSE;
+
+   // ---- weight ----
+   IF #IsTared THEN
+      #Net := #Wt - #TareW;
+   ELSE
+      #Net := 0.0;
+   END_IF;
+   #Remain := #Tgt - #Net;
+
+   // ---- timers ----
+   IF #run AND (#SNo = 4 OR #SNo = 5) THEN
+      #FeedSec := #FeedSec + #ts;
+   END_IF;
+   IF #st >= 1 AND #st <= 4 THEN
+      #RunSec := #RunSec + #ts;
+   END_IF;
+
+   // ---- tare: stable within 0.5 kg for 3 s ----
+   #tTared := FALSE;
+   IF #run AND #SNo = 3 THEN
+      IF ABS(#Wt - #wRef) > 0.5 THEN
+         #wRef := #Wt;
+         #tStab := 0.0;
+      ELSE
+         #tStab := #tStab + #ts;
+      END_IF;
+      IF #tStab >= 3.0 THEN
+         IF NOT #IsTared THEN
+            #TareW := #Wt;
+            #IsTared := TRUE;
+            #Net := 0.0;
+            #Remain := #Tgt;
+         END_IF;
+         #tTared := TRUE;
+      END_IF;
+   ELSE
+      #tStab := 0.0;
+      #wRef := #Wt;
+   END_IF;
+
+   // ---- feed: coarse + fine until net >= target - pre-act, fine until net >= target - in-flight ----
+   #cEnd := #Net + #LagT * #cRate >= #Tgt - #PreAct;
+   #fEnd := #Net + #LagT * #RateF >= #Tgt - #InFlight;
+   #Coarse := #run AND #SNo = 4 AND NOT #cEnd AND NOT #IsPump;
+   #Fine := #run AND ((#SNo = 4 AND (NOT #IsPump OR NOT #fEnd)) OR (#SNo = 5 AND NOT #fEnd) OR (#SNo = 8 AND #StepSec < 1.0));
+   IF #IsPump AND #Fine THEN
+      IF #SNo = 4 AND NOT #cEnd THEN
+         #Spd := #SpdC;
+      ELSE
+         #Spd := #SpdF;
+      END_IF;
+   ELSE
+      #Spd := 0.0;
+   END_IF;
+
+   // ---- settle: final net = mean of the last second of the 3 s ----
+   #tSettled := FALSE;
+   IF #SNo = 6 THEN
+      IF #StepSec >= 2.0 THEN
+         #setSum := #setSum + #Net;
+         #setCnt := #setCnt + 1;
+      END_IF;
+      IF #run AND #StepSec >= 3.0 THEN
+         IF #setCnt > 0 THEN
+            #FinalW := #setSum / INT_TO_REAL(#setCnt);
+         ELSE
+            #FinalW := #Net;
+         END_IF;
+         #Err := #FinalW - #Tgt;
+         #tSettled := TRUE;
+      END_IF;
+   END_IF;
+
+   // ---- verify ----
+   #tInTol := #run AND #SNo = 7 AND ABS(#Err) <= #Tol;
+   #tNeedPulse := #run AND #SNo = 7 AND #Err < -#Tol AND #Pulses < 3;
+   #tNeedDec := #run AND #SNo = 7 AND ((#Err < -#Tol AND #Pulses >= 3) OR #Err > #Tol);
+   // in-flight learning after a good dose: no hold, no pulse, no decision, |error| < 3 x tolerance
+   IF #tInTol AND NOT #Learned THEN
+      #Learned := TRUE;
+      IF "G".Ph[#k].Holds = 0 AND #Pulses = 0 AND NOT #HadDec AND ABS(#Err) < 3.0 * #Tol THEN
+         #d := LIMIT(MN := -0.3, IN := 0.5 * #Err, MX := 0.3);
+         #InFlight := LIMIT(MN := #IfMin, IN := #InFlight + #d, MX := #IfMax);
+         #LastLearn := #d;
+      ELSE
+         #LastLearn := 0.0;
+      END_IF;
+   END_IF;
+
+   // ---- the other transitions ----
+   #tGo := #run AND #SNo = 1;
+   #tResume := (#st = 2 OR #st = 3 OR #st = 4) AND #SNo = 1;
+   #tChecked := #run AND #SNo = 2 AND #C_Cls AND #F_Cls AND NOT #C_Out AND NOT #F_Out AND "G".OutletClosed;
+   #tCoarseEnd := #run AND #SNo = 4 AND #cEnd;
+   #tFineEnd := #run AND #SNo = 5 AND #fEnd;
+   #tPulseEnd := #run AND #SNo = 8 AND #StepSec >= 1.0;
+   #tHoldReq := (#st = 2 OR #st = 3) AND ((#SNo >= 2 AND #SNo <= 9) OR #SNo = 12);
+   #tReGo := #st = 4 AND #SNo = 11 AND #IsTared AND NOT #AccAsIs;
+   #tReCheck := #st = 4 AND #SNo = 11 AND NOT #IsTared AND NOT #AccAsIs;
+   #tAccHeld := #st = 4 AND #SNo = 11 AND #AccAsIs;
+   #tToCoarse := #run AND #SNo = 12 AND #StepSec >= 3.0 AND #Remain >= #PreAct;
+   #tToFine := #run AND #SNo = 12 AND #StepSec >= 3.0 AND #Remain < #PreAct;
+   #tQuit := #st = 0;
+   #InitSq := (#st = 0 OR #st >= 6) AND #SNo <> 1;   // a pulse: until the sequence is back in Idle
+   IF #tAccHeld THEN
+      #FinalW := #Net;
+      #Err := #FinalW - #Tgt;
+   END_IF;
+
+   // ---- "G" ----
+   #State := #st;
+   "G".Ph[#k].Target := #Tgt;
+   IF #SNo = 7 OR #SNo = 9 OR #SNo = 10 THEN
+      "G".Ph[#k].Actual := #FinalW;
+   ELSE
+      "G".Ph[#k].Actual := #Net;
+   END_IF;
+   "G".Ph[#k].Remain := #Remain;
+   "G".Ph[#k].StepNo := #SNo;
+   "G".Ph[#k].StepSec := #StepSec;
+   "G".Ph[#k].Decision := #Decision;
+   "G".Ph[#k].Done := #st = 5;
+   IF #st <> 0 THEN
+      "G".Net := #Net;
+      "G".Tare := #TareW;
+   END_IF;
+   IF #Decision <> 0 THEN
+      "G".DecisionPh := #k;
+   ELSIF "G".DecisionPh = #k THEN
+      "G".DecisionPh := 0;
+   END_IF;
+END_FUNCTION_BLOCK

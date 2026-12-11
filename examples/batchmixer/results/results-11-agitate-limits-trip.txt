@@ -1,0 +1,15 @@
+test 11 agitate-limits-trip
+stimulus: AGITATE refused at 100 kg, stops at 125 kg falling; agitator trip during TEMP: heating shut within 1 s, TEMP and AGITATE HELD
+started: 2026-12-10T23:28:37 (plant clock 2532.3 s, ended 2695 s)
+
+PASS START at 100 kg refused: state 0, Refused 105 (105 = START, below 150 kg), RefCnt 0 -> 1
+PASS START at 200 kg: state 1, speed 58.998, Done True
+PASS 140 kg: still RUNNING, state 1
+PASS 125 kg: STOPPED after 1.4 s (orderly stop, no hold), agitator running False, HoldCause 0, logged 1
+PASS TEMP heats: heating open after 44.8 s
+PASS agitator trip: steam shut-off and heating valve commanded closed after 0 s (<= 2 s: within 1 s plus the poll grain), AgitOk20 False
+PASS TEMP HELD after 28.5 s, HoldCause 8 (8 agitation lost)
+PASS AGITATE HELD, HoldCause 4 (4 device fault), run command False
+PASS heating proven closed after 0 s, cooling 0 %
+
+verdict: PASS (9 of 9 checks passed)

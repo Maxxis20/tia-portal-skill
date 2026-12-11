@@ -1,0 +1,291 @@
+// TRANSFER (phase index 6), singleton: "Xfer"(); called by FB_Unit. Owns XV_P1 / XV_P2 ("G".RouteP1 / RouteP2),
+// the outlet XV_OUT (through "G".XferOutlet: the XV_OUT bind is "G".XferOutlet OR "G".CipOutlet) and P_TR
+// ("G".XferPump), all FALSE whenever it does not act.
+//   P[1] destination 1 / 2 (product tank P1 / P2), read at START
+// START only with no dose active (why 4), weight known and devices healthy (why 12), P[1] 1 or 2 (why 13).
+// WaitRoute: the route must be free ("G".Route 0) and the product tank must have room for the vessel content
+// + 5 % (capacity 3000 kg, contents "Plant".P1 / P2); else "G".RouteWait = 6, alarm 22 logged once. Then the route
+// is taken ("G".Route := 6), route valve and outlet open, the pump starts 5 s after both open feedbacks, runs until
+// the weight is < 5 kg (1 s), 20 s run-on, pump off, outlet and route valve closed, route freed, COMPLETE.
+// Dry run: while pumping, the weight must fall by >= 15 kg in every 15 s window (>= 1 kg/s): else alarm 21 and
+// FaultReq cause 9. Pump / outlet fault: cause 4. Hold: pump off first, then outlet and route valve closed, then
+// HELD (the route stays reserved); RESTART: outlet first, pump 5 s after the open feedbacks (step Opening).
+// Actual = mass moved (weight at START - weight now).
+DATA_BLOCK "Seq_Xfer_DB"
+{ S7_Optimized_Access := 'TRUE' }
+"Seq_Xfer"
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION_BLOCK "FB_Xfer"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR
+  SM : "FB_PhaseState";
+  runDone : Bool;              // computed for the next tick's state model call
+  holdDone : Bool;
+  restartDone : Bool;
+  stopDone : Bool;
+  abortDone : Bool;
+END_VAR
+VAR RETAIN
+  Dest : Int;                  // 1 / 2
+  WStart : Real;               // weight at START, kg
+  Moved : Real;                // mass moved, kg
+  OwnRoute : Bool;             // the route is ours ("G".Route = 6 written every tick)
+  Waiting : Bool;              // in WaitRoute without the route
+  WaitLogged : Bool;           // alarm 22 logged for this START
+  DryAlm : Bool;               // dry run seen (cleared in HELD)
+  OpenSec : Real;              // s with both valves open (Opening)
+  EmptySec : Real;             // s below 5 kg (Pumping)
+  RunOnSec : Real;             // s of run-on
+  DrySec : Real;               // s into the dry run window
+  WRef : Real;                 // weight at the start of the window, kg
+  LastWork : Int;              // last work step (S_NO 2..6), the way back from Held
+  stOld : Int;
+  StepOld : Int;
+  StepSec : Real;
+END_VAR
+VAR_TEMP
+  phs : Int;
+  wgt : Real;
+  p1 : Real;
+  room : Real;
+  devFault : Bool;
+  startOk : Bool;
+  startWhy : Int;
+  faultReq : Bool;
+  faultCause : Int;
+  initSq : Bool;
+  routeOk : Bool;
+  openOk : Bool;
+  vesEmpty : Bool;
+  runOnOver : Bool;
+  allClosed : Bool;
+  backWait : Bool;
+  backOpen : Bool;
+  backClose : Bool;
+  sNo : Int;
+  act : Bool;
+  valveCmd : Bool;
+  pumpCmd : Bool;
+  routeOpen : Bool;
+  routeClosed : Bool;
+END_VAR
+BEGIN
+  #wgt := "G".Weight;
+  #p1 := "G".Ph[6].P[1];
+  #devFault := "P_TR".Fault OR "P_TR".Tripped OR "XV_OUT".Fault;
+
+  // ---- start checks ----
+  #startOk := FALSE;
+  IF "G".DoseActive THEN
+    #startWhy := 4;
+  ELSIF "G".WeightBad OR #devFault THEN
+    #startWhy := 12;
+  ELSIF #p1 <> 1.0 AND #p1 <> 2.0 THEN
+    #startWhy := 13;
+  ELSE
+    #startWhy := 0;
+    #startOk := TRUE;
+  END_IF;
+
+  // ---- fault requests (state of the last tick) ----
+  #phs := "G".Ph[6].State;
+  IF #phs = 3 THEN
+    #DryAlm := FALSE;                                // the operator decides on RESTART; a new window then
+  END_IF;
+  #faultReq := FALSE;
+  #faultCause := 0;
+  IF #phs = 1 OR #phs = 4 THEN
+    IF #DryAlm THEN
+      #faultReq := TRUE;  #faultCause := 9;
+    ELSIF #devFault OR "G".WeightBad THEN
+      #faultReq := TRUE;  #faultCause := 4;
+    END_IF;
+  END_IF;
+
+  #SM(Idx := 6, StartOk := #startOk, StartWhy := #startWhy, FaultReq := #faultReq, FaultCause := #faultCause,
+      SelfStop := FALSE, RunDone := #runDone, HoldDone := #holdDone, RestartDone := #restartDone,
+      StopDone := #stopDone, AbortDone := #abortDone);
+  #phs := #SM.State;
+
+  // ---- START ----
+  IF #phs = 1 AND #stOld = 0 THEN
+    #Dest := REAL_TO_INT(#p1);
+    #WStart := #wgt;
+    #Moved := 0.0;
+    #OwnRoute := FALSE;
+    #WaitLogged := FALSE;
+    #DryAlm := FALSE;
+    #LastWork := 2;
+  END_IF;
+  #sNo := "Seq_Xfer_DB".S_NO;                         // step of the last call
+  IF #sNo >= 2 AND #sNo <= 6 THEN
+    #LastWork := #sNo;
+  END_IF;
+
+  // ---- WaitRoute: take the route when it is free and the tank has room ----
+  IF #Dest = 2 THEN
+    #room := 3000.0 - "Plant".P2;
+  ELSE
+    #room := 3000.0 - "Plant".P1;
+  END_IF;
+  #routeOk := FALSE;
+  #Waiting := FALSE;
+  IF #phs = 1 AND "Seq_Xfer_DB".WaitRoute.X THEN
+    IF ("G".Route = 0 OR "G".Route = 6) AND #room >= #wgt * 1.05 THEN
+      #OwnRoute := TRUE;
+      #routeOk := TRUE;
+    ELSE
+      #Waiting := TRUE;
+      IF NOT #WaitLogged THEN
+        "LogEv"(Code := 9, Src := 6, Val := 22.0);
+        "G".Ph[6].Alarms := "G".Ph[6].Alarms + 1;
+        #WaitLogged := TRUE;
+      END_IF;
+    END_IF;
+  END_IF;
+  IF #Waiting THEN
+    "G".RouteWait := 6;
+  ELSIF "G".RouteWait = 6 THEN
+    "G".RouteWait := 0;
+  END_IF;
+
+  // ---- feedbacks ----
+  IF #Dest = 2 THEN
+    #routeOpen := "XV_P2".Opened;
+    #routeClosed := "XV_P2".Closed;
+  ELSE
+    #routeOpen := "XV_P1".Opened;
+    #routeClosed := "XV_P1".Closed;
+  END_IF;
+
+  // ---- step conditions (RUNNING only; timers frozen otherwise) ----
+  IF #phs = 1 AND "Seq_Xfer_DB".Opening.X AND #routeOpen AND "XV_OUT".Opened THEN
+    #OpenSec := #OpenSec + "G".TS;
+  ELSIF NOT "Seq_Xfer_DB".Opening.X OR NOT (#routeOpen AND "XV_OUT".Opened) THEN
+    #OpenSec := 0.0;
+  END_IF;
+  #openOk := #phs = 1 AND "Seq_Xfer_DB".Opening.X AND #OpenSec >= 5.0;
+
+  IF #phs = 1 AND "Seq_Xfer_DB".Pumping.X AND #wgt < 5.0 THEN
+    #EmptySec := #EmptySec + "G".TS;
+  ELSE
+    #EmptySec := 0.0;
+  END_IF;
+  #vesEmpty := #phs = 1 AND "Seq_Xfer_DB".Pumping.X AND #EmptySec >= 1.0;
+
+  // dry run: a 15 s window while pumping with the pump running
+  IF #phs = 1 AND "Seq_Xfer_DB".Pumping.X AND "P_TR".Running THEN
+    #DrySec := #DrySec + "G".TS;
+    IF #DrySec >= 15.0 THEN
+      IF #WRef - #wgt < 15.0 THEN
+        IF NOT #DryAlm THEN
+          "LogEv"(Code := 9, Src := 6, Val := 21.0);
+          "G".Ph[6].Alarms := "G".Ph[6].Alarms + 1;
+        END_IF;
+        #DryAlm := TRUE;
+      END_IF;
+      #WRef := #wgt;
+      #DrySec := 0.0;
+    END_IF;
+  ELSE
+    #WRef := #wgt;
+    #DrySec := 0.0;
+  END_IF;
+
+  IF #phs = 1 AND "Seq_Xfer_DB".RunOn.X THEN
+    #RunOnSec := #RunOnSec + "G".TS;
+  ELSIF NOT "Seq_Xfer_DB".RunOn.X THEN
+    #RunOnSec := 0.0;
+  END_IF;
+  #runOnOver := #phs = 1 AND "Seq_Xfer_DB".RunOn.X AND #RunOnSec >= 20.0;
+
+  #allClosed := #phs = 1 AND "Seq_Xfer_DB".Closing.X AND NOT "P_TR".Running AND "XV_OUT".Closed AND #routeClosed;
+
+  // ---- RESTART: back from Held ----
+  #backWait := FALSE;
+  #backOpen := FALSE;
+  #backClose := FALSE;
+  IF #phs = 4 AND "Seq_Xfer_DB".Held.X THEN
+    IF #LastWork = 2 THEN
+      #backWait := TRUE;
+    ELSIF #LastWork = 6 THEN
+      #backClose := TRUE;
+    ELSE
+      #backOpen := TRUE;                            // Opening, Pumping, RunOn: outlet first, then the pump
+    END_IF;
+  END_IF;
+
+  // ---- sequence ----
+  #initSq := #phs = 0 OR #phs >= 6;
+  "Seq_Xfer_DB".INIT_SQ := #initSq;
+  "Seq_Xfer_DB"(StartReq := #phs = 1 AND "Seq_Xfer_DB".Idle.X,
+                Resume := #phs >= 2 AND #phs <= 4 AND "Seq_Xfer_DB".Idle.X,
+                HoldReq := #phs = 2 OR #phs = 3,
+                RouteOk := #routeOk, OpenOk := #openOk, VesEmpty := #vesEmpty, RunOnOver := #runOnOver,
+                AllClosed := #allClosed, BackWait := #backWait, BackOpen := #backOpen, BackClose := #backClose,
+                Quit := #initSq);
+  #sNo := "Seq_Xfer_DB".S_NO;
+
+  // ---- route ownership: freed at the end, kept through a hold ----
+  IF #phs = 0 OR #phs = 5 OR #phs = 7 OR #phs = 9 OR "Seq_Xfer_DB".Finished.X THEN
+    #OwnRoute := FALSE;
+  END_IF;
+  IF #OwnRoute THEN
+    "G".Route := 6;
+  ELSIF "G".Route = 6 THEN
+    "G".Route := 0;
+  END_IF;
+
+  // ---- outputs: from the step, gated by the state ----
+  #act := #phs >= 1 AND #phs <= 4;
+  #pumpCmd := (#phs = 1 OR #phs = 4) AND ("Seq_Xfer_DB".Pumping.X OR "Seq_Xfer_DB".RunOn.X);
+  #valveCmd := #act AND #OwnRoute AND ("Seq_Xfer_DB".Opening.X OR "Seq_Xfer_DB".Pumping.X OR "Seq_Xfer_DB".RunOn.X
+               OR (("Seq_Xfer_DB".Held.X OR "Seq_Xfer_DB".Closing.X) AND "P_TR".Running));   // close after the pump stopped
+  "G".XferPump := #pumpCmd;
+  "G".XferOutlet := #valveCmd;
+  "G".RouteP1 := #valveCmd AND #Dest = 1;
+  "G".RouteP2 := #valveCmd AND #Dest = 2;
+
+  // ---- done inputs for the next tick ----
+  #runDone := #phs = 1 AND "Seq_Xfer_DB".Finished.X;
+  #holdDone := #phs = 2 AND "Seq_Xfer_DB".Held.X AND NOT "P_TR".Running AND ("XV_OUT".Closed OR NOT #OwnRoute);
+  #restartDone := #phs = 4 AND NOT "Seq_Xfer_DB".Held.X AND NOT "Seq_Xfer_DB".Idle.X;
+  #stopDone := #phs = 6 AND NOT "P_TR".Running AND ("XV_OUT".Closed OR NOT #OwnRoute);
+  #abortDone := #phs = 8 AND NOT "P_TR".Running AND ("XV_OUT".Closed OR NOT #OwnRoute);
+
+  // ---- interface ----
+  IF #phs >= 1 AND #phs <= 4 OR #phs = 6 OR #phs = 8 THEN
+    #Moved := #WStart - #wgt;
+  END_IF;
+  IF #sNo <> #StepOld THEN
+    #StepSec := 0.0;
+    #StepOld := #sNo;
+  ELSE
+    #StepSec := #StepSec + "G".TS;
+  END_IF;
+  "G".Ph[6].StepNo := #sNo;
+  "G".Ph[6].StepSec := #StepSec;
+  "G".Ph[6].Done := #phs = 5;
+  "G".Ph[6].Target := #WStart;
+  "G".Ph[6].Actual := #Moved;
+  IF #act THEN
+    "G".Ph[6].Remain := #wgt;
+  ELSE
+    "G".Ph[6].Remain := 0.0;
+  END_IF;
+  IF #phs = 3 AND ("G".Ph[6].HoldCause = 4 OR "G".Ph[6].HoldCause = 9) THEN
+    "G".Ph[6].Decision := 3;
+  ELSE
+    "G".Ph[6].Decision := 0;
+  END_IF;
+  #stOld := #phs;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Xfer"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Xfer"
+BEGIN
+END_DATA_BLOCK

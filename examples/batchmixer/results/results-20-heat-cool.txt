@@ -1,0 +1,11 @@
+test 20 heat-cool
+stimulus: Plant.BothOpenTicks over the tests before (9..15, must not be cleared by BmHome), then a forced manual try: heating open, cooling commanded; cooling open, heating commanded
+started: 2026-12-11T05:14:55 (plant clock 150224.8 s, ended 150321.8 s)
+
+PASS ticks with heating and cooling flow together over the tests before: 0 (0)
+PASS heating open by hand (3.9 s, TCV_H 49.976 %), cooling commanded 50 %: TCV_C stays closed (0 %, ref 0)
+PASS cooling open by hand (3.7 s, TCV_C 49.972 %), heating commanded: TCV_H stays closed (0 %) or the steam shut-off stays closed (Closed True)
+PASS the refused manual commands logged (code 7): 3 event(s)
+PASS ticks with heating and cooling flow together during the manual try: 0 (0)
+
+verdict: PASS (5 of 5 checks passed)

@@ -1,0 +1,276 @@
+// The ONE state model of every phase and of the procedure (ISA-88 spirit; README.md "Phases and the state model").
+// Multi-instance SM in each phase FB. Works on "G".Ph[Idx]: reads and clears the commands, writes State, Active,
+// HoldCause, AckNeeded, Refused, RefCnt, Holds, HoldSec, Alarms, OpActs, IngAlarm. Logs every state change (1),
+// every refused command (2), every hold cause (3), an -ing limit (4), a fault alarm (9) and a power-back (16).
+// Priority ABORT > STOP > HOLD > RESTART / START / RESET; only the highest command of a tick is taken.
+// Command codes for Refused: 1 START 2 HOLD 3 RESTART 4 STOP 5 ABORT 6 RESET.
+// State and counters are VAR RETAIN; first tick after a CPU start: RUNNING / HOLDING / RESTARTING -> HELD
+// (cause 7), STOPPING -> STOPPED, ABORTING -> ABORTED.
+FUNCTION_BLOCK "FB_PhaseState"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      Idx : Int := 1;            // phase index 1..8
+      StartOk : Bool;            // the phase's own start checks passed
+      StartWhy : Int;            // why code when not (0 is taken as 14)
+      FaultReq : Bool;           // acting logic asks for a hold (RUNNING / RESTARTING -> HOLDING)
+      FaultCause : Int;
+      SelfStop : Bool;           // acting logic asks for an orderly stop
+      RunDone : Bool;            // RUNNING -> COMPLETE
+      HoldDone : Bool;           // HOLDING -> HELD
+      RestartDone : Bool;        // RESTARTING -> RUNNING
+      StopDone : Bool;           // STOPPING -> STOPPED
+      AbortDone : Bool;          // ABORTING -> ABORTED
+   END_VAR
+   VAR_OUTPUT
+      State : Int;
+      Entered : Bool;            // the state changed in this call
+      PowerBack : Bool;          // first call after a CPU start that put an active phase to HELD
+   END_VAR
+   VAR RETAIN
+      st : Int;
+      cause : Int;
+      ackN : Bool;
+      holds : Int;
+      hSec : Real;
+      alarms : Int;
+      opActs : Int;
+      refd : Int;
+      refN : Int;
+      ingT : Real;
+      ingA : Bool;
+   END_VAR
+   VAR
+      started : Bool;            // FALSE in the first call after a CPU start or a download
+   END_VAR
+   VAR_TEMP
+      k : Int;
+      stOld : Int;
+      ts : Real;
+      cSt : Bool;
+      cHo : Bool;
+      cRe : Bool;
+      cSp : Bool;
+      cAb : Bool;
+      cRs : Bool;
+      cAk : Bool;
+      cmd : Int;
+      why : Int;
+   END_VAR
+BEGIN
+   #k := LIMIT(MN := 1, IN := #Idx, MX := 8);
+   #ts := "G".TS;
+   #PowerBack := FALSE;
+
+   // ---- counters others add to (OpActs by "Own"); after a CPU start the retained ones go back into "G" ----
+   IF #started THEN
+      #alarms := "G".Ph[#k].Alarms;
+      #opActs := "G".Ph[#k].OpActs;
+   END_IF;
+
+   // ---- read and clear the commands ----
+   #cSt := "G".Ph[#k].CmdStart;
+   #cHo := "G".Ph[#k].CmdHold;
+   #cRe := "G".Ph[#k].CmdRestart;
+   #cSp := "G".Ph[#k].CmdStop;
+   #cAb := "G".Ph[#k].CmdAbort;
+   #cRs := "G".Ph[#k].CmdReset;
+   #cAk := "G".Ph[#k].CmdAck;
+   "G".Ph[#k].CmdStart := FALSE;
+   "G".Ph[#k].CmdHold := FALSE;
+   "G".Ph[#k].CmdRestart := FALSE;
+   "G".Ph[#k].CmdStop := FALSE;
+   "G".Ph[#k].CmdAbort := FALSE;
+   "G".Ph[#k].CmdReset := FALSE;
+   "G".Ph[#k].CmdAck := FALSE;
+
+   #stOld := #st;
+
+   // ---- power back ----
+   IF NOT #started THEN
+      #started := TRUE;
+      IF #st = 1 OR #st = 2 OR #st = 4 THEN
+         #st := 3;
+         #cause := 7;
+         #ackN := TRUE;
+         #holds := #holds + 1;
+         #PowerBack := TRUE;
+         "LogEv"(Code := 16, Src := #k, Val := 3.0);
+         "LogEv"(Code := 3, Src := #k, Val := 7.0);
+      ELSIF #st = 6 THEN
+         #st := 7;
+      ELSIF #st = 8 THEN
+         #st := 9;
+      END_IF;
+   END_IF;
+
+   IF #cAk THEN
+      #ackN := FALSE;
+   END_IF;
+
+   // ---- commands, highest priority only ----
+   #cmd := 0;
+   #why := 0;
+   IF #cAb THEN
+      IF #st = 1 OR #st = 2 OR #st = 3 OR #st = 4 OR #st = 6 THEN
+         #st := 8;
+         #ackN := TRUE;
+      ELSIF #st <> 8 THEN
+         #cmd := 5;
+         #why := 1;
+      END_IF;
+   ELSIF #cSp THEN
+      IF #st >= 1 AND #st <= 4 THEN
+         #st := 6;
+      ELSE
+         #cmd := 4;
+         #why := 1;
+      END_IF;
+   ELSIF #cHo THEN
+      IF #st = 1 OR #st = 4 THEN
+         #st := 2;
+         #cause := 5;
+         #holds := #holds + 1;
+         "LogEv"(Code := 3, Src := #k, Val := 5.0);
+      ELSE
+         #cmd := 2;
+         #why := 1;
+      END_IF;
+   ELSIF #cRe THEN
+      IF #st = 3 THEN
+         #st := 4;
+      ELSE
+         #cmd := 3;
+         #why := 1;
+      END_IF;
+   ELSIF #cSt THEN
+      IF #st = 0 THEN
+         IF #StartOk THEN
+            #st := 1;
+            #cause := 0;
+            #ackN := FALSE;
+            #holds := 0;
+            #hSec := 0.0;
+            #alarms := 0;
+            #opActs := 0;
+            #ingA := FALSE;
+            "G".Ph[#k].Done := FALSE;
+         ELSE
+            #cmd := 1;
+            IF #StartWhy > 0 THEN
+               #why := #StartWhy;
+            ELSE
+               #why := 14;
+            END_IF;
+         END_IF;
+      ELSE
+         #cmd := 1;
+         #why := 1;
+      END_IF;
+   ELSIF #cRs THEN
+      IF #st = 5 OR #st = 7 OR #st = 9 THEN
+         IF #ackN THEN
+            #cmd := 6;
+            #why := 11;
+         ELSE
+            #st := 0;
+            #cause := 0;
+            #ingA := FALSE;
+         END_IF;
+      ELSE
+         #cmd := 6;
+         #why := 1;
+      END_IF;
+   END_IF;
+
+   // ---- requests of the acting logic (only when no command changed the state in this call) ----
+   IF #st = #stOld THEN
+      IF #FaultReq AND (#st = 1 OR #st = 4) THEN
+         #st := 2;
+         #cause := #FaultCause;
+         #ackN := TRUE;
+         #holds := #holds + 1;
+         #alarms := #alarms + 1;
+         "LogEv"(Code := 3, Src := #k, Val := INT_TO_REAL(#FaultCause));
+         "LogEv"(Code := 9, Src := #k, Val := INT_TO_REAL(#FaultCause));
+      ELSIF #SelfStop AND #st >= 1 AND #st <= 4 THEN
+         #st := 6;
+      END_IF;
+   END_IF;
+
+   // ---- end of the running and -ing states ----
+   IF #st = #stOld THEN
+      IF #st = 2 OR #st = 4 OR #st = 6 OR #st = 8 THEN
+         #ingT := #ingT + #ts;
+      END_IF;
+      CASE #st OF
+         1:
+            IF #RunDone THEN
+               #st := 5;
+            END_IF;
+         2:
+            IF #HoldDone THEN
+               #st := 3;
+            END_IF;
+         4:
+            IF #RestartDone THEN
+               #st := 1;
+               #cause := 0;
+            END_IF;
+         6:
+            IF #StopDone THEN
+               #st := 7;
+            END_IF;
+         8:
+            IF #AbortDone THEN
+               #st := 9;
+            END_IF;
+      END_CASE;
+      IF #st = #stOld AND #ingT >= 10.0 AND (#st = 2 OR #st = 4 OR #st = 6 OR #st = 8) THEN
+         #ingA := TRUE;
+         #alarms := #alarms + 1;
+         "LogEv"(Code := 4, Src := #k, Val := INT_TO_REAL(#st));
+         CASE #st OF
+            2:
+               #st := 3;
+            4:
+               #st := 1;
+               #cause := 0;
+            6:
+               #st := 7;
+            8:
+               #st := 9;
+         END_CASE;
+      END_IF;
+   END_IF;
+
+   // ---- bookkeeping ----
+   #Entered := #st <> #stOld;
+   IF #Entered THEN
+      #ingT := 0.0;
+      "LogEv"(Code := 1, Src := #k, Val := INT_TO_REAL(#st));
+   END_IF;
+   IF #st = 2 OR #st = 3 THEN
+      #hSec := #hSec + #ts;
+   END_IF;
+   IF #cmd > 0 THEN
+      #refd := #cmd * 100 + #why;
+      IF #refN < 32000 THEN
+         #refN := #refN + 1;
+      END_IF;
+      "LogEv"(Code := 2, Src := #k, Val := INT_TO_REAL(#refd));
+   END_IF;
+
+   #State := #st;
+   "G".Ph[#k].State := #st;
+   "G".Ph[#k].Active := #st <> 0;
+   "G".Ph[#k].HoldCause := #cause;
+   "G".Ph[#k].AckNeeded := #ackN;
+   "G".Ph[#k].Refused := #refd;
+   "G".Ph[#k].RefCnt := #refN;
+   "G".Ph[#k].Holds := #holds;
+   "G".Ph[#k].HoldSec := #hSec;
+   "G".Ph[#k].Alarms := #alarms;
+   "G".Ph[#k].OpActs := #opActs;
+   "G".Ph[#k].IngAlarm := #ingA;
+END_FUNCTION_BLOCK

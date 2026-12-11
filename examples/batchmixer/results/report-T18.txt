@@ -1,0 +1,14 @@
+Batch B20261212-008   recipe 2  version 1   size 400 kg
+start 135924 (clock 138730 s)   end 141009 (clock 139388 s)   duration 658 s   operator 1
+result complete   reason 0 (phase 0, operator reason 0)   holds 0 (0 s)
+
+step  phase      target    actual    dev       dev %    dur s    holds  hold s  alarms  op.acts
+   1  DOSE_A       360.00    360.00      0.00     0.00      122      0       0       0        0
+   2  AGITATE       30.00      0.59    -29.42   -98.05        1      0       0       0        0
+   3  DOSE_B        38.00     38.04      0.04     0.11       35      0       0       0        0
+   4  DOSE_C         2.00      2.01      0.01     0.56       33      0       0       0        0
+   5  AGITATE       60.00     60.00      0.00     0.00      300      0       0       0        0
+   6  TRANSFER     400.40    398.38     -2.02    -0.50      166      0       0       0        0
+
+consumption A 360.002 kg, B 38.042 kg, C 2.011 kg; vessel before transfer 400.408 kg
+totals since 0: A 4155.715 kg, B 1908.319 kg, C 137.411 kg, 10 batches

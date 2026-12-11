@@ -1,0 +1,13 @@
+test 10 temp-hold-soak
+stimulus: TEMP 75 degC on 600 kg already at 75 degC, soak 10 min; HOLD at soak minute 4, 2 min HELD, RESTART: soak ends 6 min after RESTART (+-10 s)
+started: 2026-12-11T03:38:00 (plant clock 34078.4 s, ended 34900.7 s)
+
+PASS ramp from the actual 75 degC: Soak after 10.9 s (< 60 s)
+PASS HOLD at soak 240.405 s (240 s + poll): state 3, step 5 (Held = 5), set value 75
+PASS 2 min HELD: soak timer frozen 240.405 -> 240.405 s, actual 74.804 (controller keeps 75)
+PASS RESTART straight back to Soak (in the band): step 3 (Soak = 3)
+PASS soak ended 358.6 s after RESTART (360 s +-10 s, poll grain about 1 s); remaining at RESTART was 359.6 s
+PASS the hold recorded: Holds 1, HoldSec 122.099
+PASS heating and cooling never together: 0 model ticks
+
+verdict: PASS (7 of 7 checks passed)

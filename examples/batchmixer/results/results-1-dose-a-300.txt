@@ -1,0 +1,12 @@
+test 1 dose-a-300
+stimulus: DOSE_A 300 kg from an empty vessel (in-flight as learned so far)
+started: 2026-12-11T03:54:22 (plant clock 53712.5 s, ended 53821.4 s)
+
+PASS START accepted: state 1 (1 RUNNING)
+PASS COMPLETE: state 5 (5)
+PASS final 300.513 kg within 300 +-1.5 (error 0.513 kg, tolerance 1.5)
+PASS COMPLETE within 150 s: 105.899 s from START (measured in the program)
+PASS no alarm: Alarms 0, alarm events 0, holds 0, pulses 0
+     in-flight after the dose 0.256 kg
+
+verdict: PASS (5 of 5 checks passed)

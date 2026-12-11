@@ -1,0 +1,42 @@
+// TRANSFER (phase 6) steps. FB_Xfer computes every condition and drives route valve, outlet and pump from the
+// step and the phase state (the steps carry no device actions). Hold: the sequence goes to Held, where FB_Xfer
+// stops the pump first and closes the outlet and route valve once the pump has stopped; RESTART goes back by
+// BackWait / BackOpen / BackClose (Opening opens again and starts the pump 5 s after both open feedbacks:
+// the reverse order). STOP / ABORT / IDLE: INIT_SQ.
+GRAPH "Seq_Xfer" 112
+IN  StartReq : Bool            // START
+IN  Resume : Bool              // phase HOLDING / HELD / RESTARTING while the sequence is in Idle (power back)
+IN  HoldReq : Bool             // phase HOLDING or HELD
+IN  RouteOk : Bool             // route taken ("G".Route = 6) and room in the product tank
+IN  OpenOk : Bool              // route valve and outlet open (feedback) for 5 s
+IN  VesEmpty : Bool            // weight < 5 kg for 1 s
+IN  RunOnOver : Bool           // 20 s run-on done
+IN  AllClosed : Bool           // pump stopped, outlet and route valve closed
+IN  BackWait : Bool            // RESTART into WaitRoute
+IN  BackOpen : Bool            // RESTART into Opening
+IN  BackClose : Bool           // RESTART into Closing
+IN  Quit : Bool                // phase IDLE / STOPPING .. ABORTED (same as INIT_SQ)
+STEP Idle
+STEP WaitRoute
+STEP Opening
+STEP Pumping
+STEP RunOn
+STEP Closing
+STEP Finished
+STEP Held
+T Idle -> WaitRoute : #StartReq
+T Idle -> Held : #Resume
+T WaitRoute -> Opening : #RouteOk
+T WaitRoute -> Held : #HoldReq
+T Opening -> Pumping : #OpenOk
+T Opening -> Held : #HoldReq
+T Pumping -> RunOn : #VesEmpty
+T Pumping -> Held : #HoldReq
+T RunOn -> Closing : #RunOnOver
+T RunOn -> Held : #HoldReq
+T Closing -> Finished : #AllClosed
+T Closing -> Held : #HoldReq
+T Finished -> Idle : #Quit
+T Held -> WaitRoute : #BackWait
+T Held -> Opening : #BackOpen
+T Held -> Closing : #BackClose

@@ -1,0 +1,167 @@
+// AGITATE (phase index 4), singleton: "Agit"(); called by FB_Unit, no parameters. Owns AG01 through "G".AgitRun /
+// "G".AgitSpd (FALSE / 0 whenever it does not act). No sequence: the phase is one step of work.
+//   P[1] speed %, 10..100, also taken while RUNNING (logged 11; out of range: logged 10, written back)
+//   P[2] time min, 0 = done as soon as at speed; read at START
+// START only with weight >= 150 kg (why 5), agitator not faulted (why 12), parameters in range (why 13).
+// Below 130 kg (impeller no longer covered with margin): SelfStop, an orderly stop, logged (9, Val 8), not a fault.
+// Agitator fault / trip while RUNNING / RESTARTING: FaultReq cause 4. HOLDING / HELD keep the speed unless the
+// agitator caused the hold (cause 4) or the CPU came back from a power loss (cause 7: outputs off, operator
+// decides). STOP / ABORT / COMPLETE: off. Done when at speed (and P[2] over); Keep: stays RUNNING with Done = 1.
+FUNCTION_BLOCK "FB_Agit"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR
+  SM : "FB_PhaseState";
+  runDone : Bool;              // computed for the next tick's state model call
+  holdDone : Bool;
+  restartDone : Bool;
+  stopDone : Bool;
+  abortDone : Bool;
+END_VAR
+VAR RETAIN
+  SpdUse : Real;               // speed set value in use, %
+  TimeMin : Real;              // P[2] taken at START
+  RunSec : Real;               // s at speed while RUNNING (the P[2] timer; frozen outside RUNNING)
+  DoneL : Bool;                // the work is done (latched until the next START)
+  LowLogged : Bool;            // the "below 130 kg" stop was logged
+  stOld : Int;                 // state of the last tick
+  StepOld : Int;
+  StepSec : Real;
+END_VAR
+VAR_TEMP
+  phs : Int;
+  cause : Int;
+  wgt : Real;
+  p1 : Real;
+  agFault : Bool;
+  atSpd : Bool;
+  runCmd : Bool;
+  startOk : Bool;
+  startWhy : Int;
+  faultReq : Bool;
+  selfStop : Bool;
+  stepNow : Int;
+END_VAR
+BEGIN
+  #wgt := "G".Weight;
+  #p1 := "G".Ph[4].P[1];
+  #agFault := "AG01".Fault OR "AG01".Tripped;
+
+  // ---- start checks (used by the state model only in IDLE) ----
+  #startOk := FALSE;
+  IF "G".WeightBad OR #wgt < 150.0 THEN
+    #startWhy := 5;
+  ELSIF #agFault THEN
+    #startWhy := 12;
+  ELSIF #p1 < 10.0 OR #p1 > 100.0 OR "G".Ph[4].P[2] < 0.0 OR "G".Ph[4].P[2] > 600.0 THEN
+    #startWhy := 13;
+  ELSE
+    #startWhy := 0;
+    #startOk := TRUE;
+  END_IF;
+
+  // ---- requests from the acting logic (state of the last tick) ----
+  #phs := "G".Ph[4].State;
+  #faultReq := (#phs = 1 OR #phs = 4) AND #agFault;
+  #selfStop := #phs >= 1 AND #phs <= 4 AND NOT "G".WeightBad AND #wgt < 130.0;
+  IF #selfStop AND NOT #LowLogged THEN
+    "LogEv"(Code := 9, Src := 4, Val := 8.0);
+    #LowLogged := TRUE;
+  END_IF;
+
+  #SM(Idx := 4, StartOk := #startOk, StartWhy := #startWhy, FaultReq := #faultReq, FaultCause := 4,
+      SelfStop := #selfStop, RunDone := #runDone, HoldDone := #holdDone, RestartDone := #restartDone,
+      StopDone := #stopDone, AbortDone := #abortDone);
+  #phs := #SM.State;
+  #cause := "G".Ph[4].HoldCause;
+
+  // ---- START ----
+  IF #phs = 1 AND #stOld = 0 THEN
+    #SpdUse := #p1;
+    #TimeMin := "G".Ph[4].P[2];
+    #RunSec := 0.0;
+    #DoneL := FALSE;
+    #LowLogged := FALSE;
+  END_IF;
+
+  // ---- new speed while RUNNING ----
+  IF #phs = 1 AND #p1 <> #SpdUse THEN
+    IF #p1 >= 10.0 AND #p1 <= 100.0 THEN
+      #SpdUse := #p1;
+      "LogEv"(Code := 11, Src := 4, Val := #p1);
+    ELSE
+      "LogEv"(Code := 10, Src := 4, Val := #p1);
+      "G".Ph[4].P[1] := #SpdUse;
+    END_IF;
+  END_IF;
+
+  // ---- command ----
+  IF #phs = 1 OR #phs = 4 THEN
+    #runCmd := TRUE;
+  ELSIF #phs = 2 OR #phs = 3 THEN
+    #runCmd := #cause <> 4 AND #cause <> 7;
+  ELSE
+    #runCmd := FALSE;
+  END_IF;
+  "G".AgitRun := #runCmd;
+  IF #runCmd THEN
+    "G".AgitSpd := #SpdUse;
+  ELSE
+    "G".AgitSpd := 0.0;
+  END_IF;
+
+  // ---- work ----
+  #atSpd := "AG01".Running AND "AG01".Spd >= #SpdUse - 2.0;
+  IF #phs = 1 AND #atSpd THEN
+    #RunSec := #RunSec + "G".TS;
+  END_IF;
+  IF #phs = 1 AND #atSpd AND (#TimeMin <= 0.0 OR #RunSec >= #TimeMin * 60.0) THEN
+    #DoneL := TRUE;
+  END_IF;
+
+  // ---- done inputs for the next tick ----
+  #runDone := #phs = 1 AND #DoneL AND NOT "G".Ph[4].Keep;
+  #holdDone := #phs = 2;
+  #restartDone := #phs = 4 AND "AG01".Running;
+  #stopDone := #phs = 6 AND NOT "AG01".Running;
+  #abortDone := #phs = 8 AND NOT "AG01".Running;
+
+  // ---- interface ----
+  IF #phs = 0 THEN
+    #stepNow := 0;
+  ELSIF #DoneL THEN
+    #stepNow := 3;
+  ELSIF #atSpd THEN
+    #stepNow := 2;
+  ELSE
+    #stepNow := 1;
+  END_IF;
+  IF #stepNow <> #StepOld THEN
+    #StepSec := 0.0;
+    #StepOld := #stepNow;
+  ELSE
+    #StepSec := #StepSec + "G".TS;
+  END_IF;
+  "G".Ph[4].StepNo := #stepNow;
+  "G".Ph[4].StepSec := #StepSec;
+  "G".Ph[4].Done := #DoneL AND #phs >= 1 AND #phs <= 5;
+  "G".Ph[4].Target := #SpdUse;
+  "G".Ph[4].Actual := "AG01".Spd;
+  IF #TimeMin > 0.0 AND NOT #DoneL AND #phs >= 1 AND #phs <= 4 THEN
+    "G".Ph[4].Remain := MAX(IN1 := 0.0, IN2 := #TimeMin * 60.0 - #RunSec);
+  ELSE
+    "G".Ph[4].Remain := 0.0;
+  END_IF;
+  IF #phs = 3 AND #cause = 4 THEN
+    "G".Ph[4].Decision := 3;
+  ELSE
+    "G".Ph[4].Decision := 0;
+  END_IF;
+  #stOld := #phs;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Agit"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Agit"
+BEGIN
+END_DATA_BLOCK

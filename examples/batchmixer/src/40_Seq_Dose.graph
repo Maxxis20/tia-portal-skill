@@ -1,0 +1,65 @@
+// Dosing by weight, ONE sequence for every material (valves coarse + fine, or a pump at two speeds).
+// Every condition is a Bool computed in FB_Dose from the step number of the last tick, the phase state and the
+// weight; the sequence only keeps the step. Commands to the devices are FB_Dose outputs (gated by RUNNING),
+// never step actions. STOP / ABORT / RESET: INIT_SQ (FB_Dose.InitSq) puts it back to Idle.
+// Step numbers (S_NO): 1 Idle 2 Check 3 Tare 4 Coarse 5 Fine 6 Settle 7 Verify 8 Pulse 9 Decide 10 Done
+// 11 Held 12 ReSettle.
+GRAPH "Seq_Dose" 110
+IN  Go : Bool                  // RUNNING after START
+IN  Resume : Bool              // power back: the phase is HELD while the sequence starts in Idle
+IN  Checked : Bool             // dosing devices proven closed, outlet closed
+IN  Tared : Bool               // weight stable within 0.5 kg for 3 s: tare taken
+IN  CoarseEnd : Bool           // net >= target - pre-act
+IN  FineEnd : Bool             // net >= target - in-flight
+IN  Settled : Bool             // 3 s settled, final net taken
+IN  InTol : Bool               // final within tolerance
+IN  NeedPulse : Bool           // under tolerance, fewer than 3 pulses given
+IN  NeedDec : Bool             // under after 3 pulses, or over: operator decision
+IN  PulseEnd : Bool            // 1 s fine pulse over
+IN  AccDec : Bool              // operator accepted the decision
+IN  HoldReq : Bool             // phase HOLDING / HELD
+IN  ReGo : Bool                // RESTARTING, tare taken
+IN  ReCheck : Bool             // RESTARTING, tare not yet taken
+IN  AccHeld : Bool             // RESTARTING after "accept as is" in a held fault (decision 3)
+IN  ToCoarse : Bool            // re-settled 3 s, remainder >= pre-act
+IN  ToFine : Bool              // re-settled 3 s, remainder < pre-act
+IN  Quit : Bool                // phase back to IDLE
+STEP Idle
+STEP Check
+STEP Tare
+STEP Coarse
+STEP Fine
+STEP Settle
+STEP Verify
+STEP Pulse
+STEP Decide
+STEP Done
+STEP Held
+STEP ReSettle
+T Idle -> Check : #Go
+T Idle -> Held : #Resume
+T Check -> Tare : #Checked
+T Check -> Held : #HoldReq
+T Tare -> Coarse : #Tared
+T Tare -> Held : #HoldReq
+T Coarse -> Fine : #CoarseEnd
+T Coarse -> Held : #HoldReq
+T Fine -> Settle : #FineEnd
+T Fine -> Held : #HoldReq
+T Settle -> Verify : #Settled
+T Settle -> Held : #HoldReq
+T Verify -> Pulse : #NeedPulse
+T Verify -> Decide : #NeedDec
+T Verify -> Done : #InTol
+T Verify -> Held : #HoldReq
+T Pulse -> Settle : #PulseEnd
+T Pulse -> Held : #HoldReq
+T Decide -> Done : #AccDec
+T Decide -> Held : #HoldReq
+T Done -> Idle : #Quit
+T Held -> ReSettle : #ReGo
+T Held -> Check : #ReCheck
+T Held -> Done : #AccHeld
+T ReSettle -> Coarse : #ToCoarse
+T ReSettle -> Fine : #ToFine
+T ReSettle -> Held : #HoldReq

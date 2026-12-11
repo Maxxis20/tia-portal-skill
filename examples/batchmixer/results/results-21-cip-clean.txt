@@ -1,0 +1,16 @@
+test 21 cip-clean
+stimulus: CIP (no acid) on the empty vessel sets clean with a time stamp; batch START refused when not clean and after expiry (CleanHrs shortened to 0.002 h for the test, restored to 24)
+started: 2026-12-11T03:42:22 (plant clock 39315.1 s, ended 41532.4 s)
+
+PASS clean flag expired 4.5 s after CleanHrs 0.002 h (7.2 s)
+PASS not clean: batch START refused, state 0, Refused 114 (why 9 not clean, or 14 start checks)
+PASS CIP RUNNING, route 7 (7)
+PASS pre-rinse and caustic done after 27.3 min (5 + 15 min + heating of the return: 20..35 min), return up to 74.9 degC (>= 72)
+PASS CIP COMPLETE after 36.6 min in all, holds 0
+PASS clean set: Clean True, CleanAt 41521.4 s at clock 41521.5 s (within 5 s), logged 14: 1
+PASS route freed: Route 0, outlet closed False, pumps False/False
+PASS clean expired 4.8 s after CleanHrs 0.002 h, logged 15: 1
+PASS expired: batch START refused, state 0, Refused 114 (why 9 not clean, or 14 start checks)
+PASS CleanHrs restored: 24
+
+verdict: PASS (10 of 10 checks passed)

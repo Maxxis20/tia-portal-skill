@@ -1,0 +1,550 @@
+// Batch mixer plant model (field side of the devices and the model test inputs). One call per
+// 100 ms tick from FB_Unit, before the analog devices; it reads the device outputs of the last tick by name
+// ("XV_A1".Out, "AG01".SpdRef ...) and gives the field side as members <TAG>_ZSO / _ZSC / _Run / _Ovl / _Drv /
+// _Spd / _Pos / _mA. Contents and temperatures are VAR RETAIN.
+// Valve fault kinds (<TAG>_Stuck): 0 none; 1 stuck closed and 2 stuck open = the plug is stuck, the actuator and
+// its limit switches follow the command (the case "valve open with feedback but no flow"); 3 stem stuck at
+// <TAG>_StuckPos %, neither limit switch made; 4 partly blocked: flow x <TAG>_Block, limits normal.
+// Position valves (TCV_C, TCV_H): 1 / 2 / 3 = stem stuck at 0 / 100 / StuckPos % (the feedback shows it), 4 blocked.
+
+// approximately normal random number, standard deviation 1 (sum of three uniforms of a xorshift generator)
+FUNCTION "PlRnd" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_IN_OUT
+      Seed : DWord;
+   END_VAR
+   VAR_TEMP
+      i : Int;
+      u : Real;
+   END_VAR
+BEGIN
+   #u := 0.0;
+   FOR #i := 1 TO 3 DO
+      #Seed := #Seed XOR SHL(IN := #Seed, N := 13);
+      #Seed := #Seed XOR SHR(IN := #Seed, N := 17);
+      #Seed := #Seed XOR SHL(IN := #Seed, N := 5);
+      #u := #u + DINT_TO_REAL(DWORD_TO_DINT(#Seed AND 16#00FFFFFF)) / 16777216.0;
+   END_FOR;
+   #PlRnd := (#u - 1.5) * 2.0;
+END_FUNCTION
+
+// on / off valve: actuator first order, limit switches at 95 % / 5 %, plug flow fraction
+FUNCTION_BLOCK "FB_SimVlv"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Cmd : Bool;                // solenoid energised = open (fail closed)
+      Tau : Real := 1.0;         // s
+      Stuck : Int;
+      StuckPos : Real;           // %
+      BlockF : Real := 0.3;
+      TS : Real := 0.1;
+   END_VAR
+   VAR_OUTPUT
+      ZSO : Bool;
+      ZSC : Bool;
+      Flow : Real;               // 0..1
+      Act : Real;                // actuator position 0..1
+   END_VAR
+   VAR_TEMP
+      tgt : Real;
+   END_VAR
+BEGIN
+   IF #Cmd THEN
+      #tgt := 1.0;
+   ELSE
+      #tgt := 0.0;
+   END_IF;
+   IF #Stuck = 3 THEN
+      #Act := LIMIT(MN := 0.0, IN := #StuckPos / 100.0, MX := 1.0);
+      #ZSO := FALSE;
+      #ZSC := FALSE;
+   ELSE
+      #Act := #Act + (#tgt - #Act) * LIMIT(MN := 0.0, IN := #TS / MAX(IN1 := #Tau, IN2 := 0.01), MX := 1.0);
+      #ZSO := #Act >= 0.95;
+      #ZSC := #Act <= 0.05;
+   END_IF;
+   CASE #Stuck OF
+      1:
+         #Flow := 0.0;
+      2:
+         #Flow := 1.0;
+      4:
+         #Flow := #Act * #BlockF;
+   ELSE
+      IF #ZSC THEN
+         #Flow := 0.0;            // closed limit switch made = plug on its seat (else the last 5 % of travel would
+      ELSE                        // still pass while the valve already reports closed)
+         #Flow := #Act;
+      END_IF;
+   END_CASE;
+END_FUNCTION_BLOCK
+
+// control valve with positioner: position lag, feedback in %
+FUNCTION_BLOCK "FB_SimPos"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Cmd : Real;                // %, positioner signal
+      Tau : Real := 2.0;
+      Stuck : Int;
+      StuckPos : Real;
+      BlockF : Real := 0.3;
+      TS : Real := 0.1;
+   END_VAR
+   VAR_OUTPUT
+      Pos : Real;                // %
+      Flow : Real;               // 0..1
+   END_VAR
+BEGIN
+   CASE #Stuck OF
+      1:
+         #Pos := 0.0;
+      2:
+         #Pos := 100.0;
+      3:
+         #Pos := LIMIT(MN := 0.0, IN := #StuckPos, MX := 100.0);
+   ELSE
+      #Pos := #Pos + (LIMIT(MN := 0.0, IN := #Cmd, MX := 100.0) - #Pos) * LIMIT(MN := 0.0, IN := #TS / MAX(IN1 := #Tau, IN2 := 0.01), MX := 1.0);
+   END_CASE;
+   IF #Stuck = 4 THEN
+      #Flow := #Pos / 100.0 * #BlockF;
+   ELSE
+      #Flow := #Pos / 100.0;
+   END_IF;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "FB_Plant"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      // ---- test inputs (written by tests) ----
+      WJump : Real;              // kg added to the load cell signal
+      AgTrip : Bool;             // agitator drive trips
+      RetBlocked : Bool;         // CIP return blocked
+      Disturb : Real;            // kW taken from the vessel
+      ClrModel : Bool;           // pulse: pipes empty, jacket and sensors settled at the vessel temperature
+      XV_A1_Stuck : Int;
+      XV_A1_StuckPos : Real;
+      XV_A1_Block : Real := 0.3;
+      XV_A2_Stuck : Int;
+      XV_A2_StuckPos : Real;
+      XV_A2_Block : Real := 0.3;
+      XV_B1_Stuck : Int;
+      XV_B1_StuckPos : Real;
+      XV_B1_Block : Real := 0.3;
+      XV_B2_Stuck : Int;
+      XV_B2_StuckPos : Real;
+      XV_B2_Block : Real := 0.3;
+      XV_ST_Stuck : Int;
+      XV_ST_StuckPos : Real;
+      XV_ST_Block : Real := 0.3;
+      XV_P1_Stuck : Int;
+      XV_P1_StuckPos : Real;
+      XV_P1_Block : Real := 0.3;
+      XV_P2_Stuck : Int;
+      XV_P2_StuckPos : Real;
+      XV_P2_Block : Real := 0.3;
+      XV_OUT_Stuck : Int;
+      XV_OUT_StuckPos : Real;
+      XV_OUT_Block : Real := 0.3;
+      XV_CR_Stuck : Int;
+      XV_CR_StuckPos : Real;
+      XV_CR_Block : Real := 0.3;
+      XV_CS_Stuck : Int;
+      XV_CS_StuckPos : Real;
+      XV_CS_Block : Real := 0.3;
+      TCV_C_Stuck : Int;
+      TCV_C_StuckPos : Real;
+      TCV_C_Block : Real := 0.3;
+      TCV_H_Stuck : Int;
+      TCV_H_StuckPos : Real;
+      TCV_H_Block : Real := 0.3;
+   END_VAR
+   VAR_OUTPUT
+      // ---- field side of the devices ----
+      XV_A1_ZSO : Bool;
+      XV_A1_ZSC : Bool;
+      XV_A2_ZSO : Bool;
+      XV_A2_ZSC : Bool;
+      XV_B1_ZSO : Bool;
+      XV_B1_ZSC : Bool;
+      XV_B2_ZSO : Bool;
+      XV_B2_ZSC : Bool;
+      XV_ST_ZSO : Bool;
+      XV_ST_ZSC : Bool;
+      XV_P1_ZSO : Bool;
+      XV_P1_ZSC : Bool;
+      XV_P2_ZSO : Bool;
+      XV_P2_ZSC : Bool;
+      XV_OUT_ZSO : Bool;
+      XV_OUT_ZSC : Bool;
+      XV_CR_ZSO : Bool;
+      XV_CR_ZSC : Bool;
+      XV_CS_ZSO : Bool;
+      XV_CS_ZSC : Bool;
+      TCV_C_Pos : Real;
+      TCV_H_Pos : Real;
+      P_C_Run : Bool;
+      P_C_Ovl : Bool := TRUE;    // overload relay OK
+      P_C_Drv : Bool := TRUE;    // drive OK
+      P_C_Spd : Real;
+      AG01_Run : Bool;
+      AG01_Ovl : Bool := TRUE;
+      AG01_Drv : Bool := TRUE;
+      AG01_Spd : Real;
+      P_TR_Run : Bool;
+      P_TR_Ovl : Bool := TRUE;
+      P_CR_Run : Bool;
+      P_CR_Ovl : Bool := TRUE;
+      P_CS_Run : Bool;
+      P_CS_Ovl : Bool := TRUE;
+      WT01_mA : Real;
+      TT01_mA : Real;
+      CT01_mA : Real;
+      TT02_mA : Real;
+      LT_A_mA : Real;
+      LT_B_mA : Real;
+      LT_C_mA : Real;
+      // ---- flows and states shown / used by tests ----
+      FlowA : Real;              // kg/s leaving tank A
+      FlowB : Real;
+      FlowC : Real;
+      XferFlow : Real;           // kg/s vessel -> product tank
+      CipSupFlow : Real;         // kg/s CIP supply (FQ_CS)
+      CipRetFlow : Real;
+      Qh : Real;                 // kW into the vessel from the jacket (heating)
+      Qc : Real;                 // kW out (cooling)
+      Vh : Real;                 // heating fraction 0..1 (shut-off x control valve)
+      Vc : Real;                 // cooling fraction 0..1
+      SupT : Real;               // CIP supply temperature, degC
+      RetT : Real;               // CIP return temperature at the sensor
+      RetCond : Real;            // return conductivity at the sensor, mS/cm
+      WtRaw : Real;              // load cell signal, kg
+   END_VAR
+   VAR RETAIN
+      StockA : Real := 4000.0;   // kg in raw tank A
+      StockB : Real := 4000.0;
+      StockC : Real := 150.0;
+      Vessel : Real;             // kg in the vessel
+      VesselT : Real := 20.0;    // degC
+      P1 : Real;                 // kg in product tank P1
+      P2 : Real;
+      BothOpenTicks : DInt;      // ticks with heating > 2 % and cooling > 2 % of the model's valves: must stay 0
+      tv : LReal := 20.0;        // vessel temperature (integrator)
+      tvOld : Real := 20.0;      // VesselT as written last tick (a test write is taken over)
+      qhJ : LReal;               // jacket, first order 60 s
+      qcJ : LReal;
+      tSens : LReal := 20.0;     // TT01 sensor, first order 15 s
+      cVes : Real := 0.1;        // conductivity of the vessel content, mS/cm
+      supTl : LReal := 20.0;
+      retTl : LReal := 20.0;
+      condS : LReal := 0.1;
+      pipeA : Array[0..14] of Real;   // pipe delay 1.5 s, kg per tick
+      pipeB : Array[0..14] of Real;
+      pipeC : Array[0..14] of Real;
+      pPtr : Int;
+      dlC : Array[0..19] of Real;     // return transport delay 20 s, one sample per second
+      dlT : Array[0..19] of Real;
+      dPtr : Int;
+      dSub : Int;
+   END_VAR
+   VAR
+      vA1 : "FB_SimVlv";
+      vA2 : "FB_SimVlv";
+      vB1 : "FB_SimVlv";
+      vB2 : "FB_SimVlv";
+      vST : "FB_SimVlv";
+      vP1 : "FB_SimVlv";
+      vP2 : "FB_SimVlv";
+      vOUT : "FB_SimVlv";
+      vCR : "FB_SimVlv";
+      vCS : "FB_SimVlv";
+      pC : "FB_SimPos";
+      pH : "FB_SimPos";
+      seed : DWord := 16#2545F491;
+      spdC : Real;
+      spdA : Real;
+   END_VAR
+   VAR_TEMP
+      ts : Real;
+      i : Int;
+      dm : Real;
+      landA : Real;
+      landB : Real;
+      landC : Real;
+      cv : LReal;
+      tIn : LReal;
+      agit : Real;
+      aFac : LReal;
+      qhI : LReal;
+      qcI : LReal;
+      loss : LReal;
+      route : Real;
+      medC : Real;
+      supTgt : Real;
+      cOut : Real;
+      tOut : Real;
+      noise : Real;
+   END_VAR
+BEGIN
+   #ts := "G".TS;
+   IF #ts <= 0.0 THEN
+      #ts := 0.1;
+   END_IF;
+
+   // a test wrote the vessel temperature: take it over
+   IF #VesselT <> #tvOld THEN
+      #tv := REAL_TO_LREAL(#VesselT);
+   END_IF;
+   IF #ClrModel THEN
+      FOR #i := 0 TO 14 DO
+         #pipeA[#i] := 0.0;
+         #pipeB[#i] := 0.0;
+         #pipeC[#i] := 0.0;
+      END_FOR;
+      FOR #i := 0 TO 19 DO
+         #dlC[#i] := 0.1;
+         #dlT[#i] := 20.0;
+      END_FOR;
+      #qhJ := 0.0;
+      #qcJ := 0.0;
+      #tv := REAL_TO_LREAL(#VesselT);
+      #tSens := #tv;
+      #cVes := 0.1;
+      #condS := 0.1;
+      #supTl := 20.0;
+      #retTl := 20.0;
+      #ClrModel := FALSE;
+   END_IF;
+
+   // ---- valves ----
+   #vA1(Cmd := "XV_A1".Out, Tau := 1.0, Stuck := #XV_A1_Stuck, StuckPos := #XV_A1_StuckPos, BlockF := #XV_A1_Block, TS := #ts);
+   #vA2(Cmd := "XV_A2".Out, Tau := 0.5, Stuck := #XV_A2_Stuck, StuckPos := #XV_A2_StuckPos, BlockF := #XV_A2_Block, TS := #ts);
+   #vB1(Cmd := "XV_B1".Out, Tau := 1.0, Stuck := #XV_B1_Stuck, StuckPos := #XV_B1_StuckPos, BlockF := #XV_B1_Block, TS := #ts);
+   #vB2(Cmd := "XV_B2".Out, Tau := 0.5, Stuck := #XV_B2_Stuck, StuckPos := #XV_B2_StuckPos, BlockF := #XV_B2_Block, TS := #ts);
+   #vST(Cmd := "XV_ST".Out, Tau := 1.0, Stuck := #XV_ST_Stuck, StuckPos := #XV_ST_StuckPos, BlockF := #XV_ST_Block, TS := #ts);
+   #vP1(Cmd := "XV_P1".Out, Tau := 1.0, Stuck := #XV_P1_Stuck, StuckPos := #XV_P1_StuckPos, BlockF := #XV_P1_Block, TS := #ts);
+   #vP2(Cmd := "XV_P2".Out, Tau := 1.0, Stuck := #XV_P2_Stuck, StuckPos := #XV_P2_StuckPos, BlockF := #XV_P2_Block, TS := #ts);
+   #vOUT(Cmd := "XV_OUT".Out, Tau := 1.0, Stuck := #XV_OUT_Stuck, StuckPos := #XV_OUT_StuckPos, BlockF := #XV_OUT_Block, TS := #ts);
+   #vCR(Cmd := "XV_CR".Out, Tau := 1.0, Stuck := #XV_CR_Stuck, StuckPos := #XV_CR_StuckPos, BlockF := #XV_CR_Block, TS := #ts);
+   #vCS(Cmd := "XV_CS".Out, Tau := 1.0, Stuck := #XV_CS_Stuck, StuckPos := #XV_CS_StuckPos, BlockF := #XV_CS_Block, TS := #ts);
+   #pC(Cmd := "TCV_C".Out, Tau := 2.0, Stuck := #TCV_C_Stuck, StuckPos := #TCV_C_StuckPos, BlockF := #TCV_C_Block, TS := #ts);
+   #pH(Cmd := "TCV_H".Out, Tau := 2.0, Stuck := #TCV_H_Stuck, StuckPos := #TCV_H_StuckPos, BlockF := #TCV_H_Block, TS := #ts);
+   #XV_A1_ZSO := #vA1.ZSO;
+   #XV_A1_ZSC := #vA1.ZSC;
+   #XV_A2_ZSO := #vA2.ZSO;
+   #XV_A2_ZSC := #vA2.ZSC;
+   #XV_B1_ZSO := #vB1.ZSO;
+   #XV_B1_ZSC := #vB1.ZSC;
+   #XV_B2_ZSO := #vB2.ZSO;
+   #XV_B2_ZSC := #vB2.ZSC;
+   #XV_ST_ZSO := #vST.ZSO;
+   #XV_ST_ZSC := #vST.ZSC;
+   #XV_P1_ZSO := #vP1.ZSO;
+   #XV_P1_ZSC := #vP1.ZSC;
+   #XV_P2_ZSO := #vP2.ZSO;
+   #XV_P2_ZSC := #vP2.ZSC;
+   #XV_OUT_ZSO := #vOUT.ZSO;
+   #XV_OUT_ZSC := #vOUT.ZSC;
+   #XV_CR_ZSO := #vCR.ZSO;
+   #XV_CR_ZSC := #vCR.ZSC;
+   #XV_CS_ZSO := #vCS.ZSO;
+   #XV_CS_ZSC := #vCS.ZSC;
+   #TCV_C_Pos := #pC.Pos;
+   #TCV_H_Pos := #pH.Pos;
+
+   // ---- drives: feedback at once (faster than the library's supervision), speed lags ----
+   #AG01_Drv := NOT #AgTrip;
+   #AG01_Ovl := TRUE;
+   #AG01_Run := "AG01".Out AND NOT #AgTrip;
+   IF #AG01_Run THEN
+      #spdA := #spdA + ("AG01".SpdRef - #spdA) * #ts / 1.0;
+   ELSE
+      #spdA := #spdA - #spdA * #ts / 1.0;
+   END_IF;
+   IF #spdA < 0.05 THEN
+      #spdA := 0.0;
+   END_IF;
+   #AG01_Spd := #spdA;
+   #P_C_Run := "P_C".Out;
+   #P_C_Ovl := TRUE;
+   #P_C_Drv := TRUE;
+   IF #P_C_Run THEN
+      #spdC := #spdC + ("P_C".SpdRef - #spdC) * #ts / 0.2;
+   ELSE
+      #spdC := #spdC - #spdC * #ts / 0.2;
+   END_IF;
+   IF #spdC < 0.05 THEN
+      #spdC := 0.0;
+   END_IF;
+   #P_C_Spd := #spdC;
+   #P_TR_Run := "P_TR".Out;
+   #P_TR_Ovl := TRUE;
+   #P_CR_Run := "P_CR".Out;
+   #P_CR_Ovl := TRUE;
+   #P_CS_Run := "P_CS".Out;
+   #P_CS_Ovl := TRUE;
+   #agit := LIMIT(MN := 0.0, IN := #spdA, MX := 100.0);
+
+   // ---- raw materials: ring main (flow independent of level), zero at the heel, 3 % noise ----
+   #FlowA := (#vA1.Flow * 3.0 + #vA2.Flow * 0.4) * (1.0 + 0.03 * "PlRnd"(Seed := #seed));
+   IF #FlowA < 0.0 OR #StockA <= 50.0 THEN
+      #FlowA := 0.0;
+   END_IF;
+   #dm := MIN(IN1 := #FlowA * #ts, IN2 := MAX(IN1 := #StockA - 50.0, IN2 := 0.0));
+   #StockA := #StockA - #dm;
+   #FlowA := #dm / #ts;
+   #landA := #pipeA[#pPtr];
+   #pipeA[#pPtr] := #dm;
+
+   #FlowB := (#vB1.Flow * 2.0 + #vB2.Flow * 0.3) * (1.0 + 0.03 * "PlRnd"(Seed := #seed));
+   IF #FlowB < 0.0 OR #StockB <= 50.0 THEN
+      #FlowB := 0.0;
+   END_IF;
+   #dm := MIN(IN1 := #FlowB * #ts, IN2 := MAX(IN1 := #StockB - 50.0, IN2 := 0.0));
+   #StockB := #StockB - #dm;
+   #FlowB := #dm / #ts;
+   #landB := #pipeB[#pPtr];
+   #pipeB[#pPtr] := #dm;
+
+   #FlowC := 0.2 * #spdC / 100.0 * (1.0 + 0.03 * "PlRnd"(Seed := #seed));
+   IF #FlowC < 0.0 OR #StockC <= 5.0 THEN
+      #FlowC := 0.0;
+   END_IF;
+   #dm := MIN(IN1 := #FlowC * #ts, IN2 := MAX(IN1 := #StockC - 5.0, IN2 := 0.0));
+   #StockC := #StockC - #dm;
+   #FlowC := #dm / #ts;
+   #landC := #pipeC[#pPtr];
+   #pipeC[#pPtr] := #dm;
+   #pPtr := #pPtr + 1;
+   IF #pPtr > 14 THEN
+      #pPtr := 0;
+   END_IF;
+
+   // material lands at 20 degC: (steel + content) heat capacity mixing
+   #dm := #landA + #landB + #landC;
+   IF #dm > 0.0 THEN
+      #cv := REAL_TO_LREAL(#Vessel) * 3.9 + 150.0;
+      #tv := (#cv * #tv + REAL_TO_LREAL(#dm) * 3.9 * 20.0) / (#cv + REAL_TO_LREAL(#dm) * 3.9);
+      #cVes := (#cVes * #Vessel + 0.1 * #dm) / (#Vessel + #dm);
+      #Vessel := #Vessel + #dm;
+   END_IF;
+
+   // ---- transfer: outlet, pump, a route; 2 kg heel stays ----
+   #route := MAX(IN1 := #vP1.Flow, IN2 := #vP2.Flow);
+   IF #P_TR_Run AND #Vessel > 2.0 THEN
+      #XferFlow := 3.0 * MIN(IN1 := #vOUT.Flow, IN2 := #route);
+   ELSE
+      #XferFlow := 0.0;
+   END_IF;
+   #dm := MIN(IN1 := #XferFlow * #ts, IN2 := MAX(IN1 := #Vessel - 2.0, IN2 := 0.0));
+   #XferFlow := #dm / #ts;
+   #Vessel := #Vessel - #dm;
+   IF #vP1.Flow >= #vP2.Flow THEN
+      #P1 := #P1 + #dm;
+   ELSE
+      #P2 := #P2 + #dm;
+   END_IF;
+
+   // ---- CIP supply (skid medium and temperature) and return ----
+   CASE "G".CipMedium OF
+      2:
+         #medC := 75.0;
+      3:
+         #medC := 50.0;
+   ELSE
+      #medC := 0.1;
+   END_CASE;
+   #supTgt := MAX(IN1 := "G".CipTempSp, IN2 := 20.0);
+   #supTl := #supTl + (REAL_TO_LREAL(#supTgt) - #supTl) * REAL_TO_LREAL(#ts) / 120.0;
+   #SupT := LREAL_TO_REAL(#supTl);
+   IF #P_CS_Run THEN
+      #CipSupFlow := 2.0 * #vCS.Flow;
+   ELSE
+      #CipSupFlow := 0.0;
+   END_IF;
+   #dm := #CipSupFlow * #ts;
+   IF #dm > 0.0 THEN
+      #cv := REAL_TO_LREAL(#Vessel) * 3.9 + 150.0;
+      #tIn := #supTl;
+      #tv := (#cv * #tv + REAL_TO_LREAL(#dm) * 3.9 * #tIn) / (#cv + REAL_TO_LREAL(#dm) * 3.9);
+      #cVes := (#cVes * #Vessel + #medC * #dm) / (#Vessel + #dm);
+      #Vessel := #Vessel + #dm;
+   END_IF;
+   IF #P_CR_Run AND NOT #RetBlocked THEN
+      #CipRetFlow := 2.2 * MIN(IN1 := #vOUT.Flow, IN2 := #vCR.Flow);
+   ELSE
+      #CipRetFlow := 0.0;
+   END_IF;
+   #dm := MIN(IN1 := #CipRetFlow * #ts, IN2 := MAX(IN1 := #Vessel, IN2 := 0.0));
+   #CipRetFlow := #dm / #ts;
+   #Vessel := #Vessel - #dm;
+
+   // return line: 20 s transport delay (1 s samples), then the sensors (first order 45 s) while it flows
+   #dSub := #dSub + 1;
+   IF #dSub >= 10 THEN
+      #dSub := 0;
+      #dlC[#dPtr] := #cVes;
+      #dlT[#dPtr] := LREAL_TO_REAL(#tv);
+      #dPtr := #dPtr + 1;
+      IF #dPtr > 19 THEN
+         #dPtr := 0;
+      END_IF;
+   END_IF;
+   #cOut := #dlC[#dPtr];          // oldest sample: 20 s ago
+   #tOut := #dlT[#dPtr];
+   IF #CipRetFlow > 0.1 THEN
+      #condS := #condS + (REAL_TO_LREAL(#cOut) - #condS) * REAL_TO_LREAL(#ts) / 45.0;
+      #retTl := #retTl + (REAL_TO_LREAL(#tOut) - #retTl) * REAL_TO_LREAL(#ts) / 45.0;
+   ELSE
+      #retTl := #retTl + (20.0 - #retTl) * REAL_TO_LREAL(#ts) / 600.0;
+   END_IF;
+   #RetCond := LREAL_TO_REAL(#condS);
+   #RetT := LREAL_TO_REAL(#retTl);
+
+   // ---- heat balance: (m 3.9 + 150) dT/dt = Qh - Qc - 0.02 (T - 20) - Disturb ----
+   #Vh := #vST.Flow * #pH.Flow;
+   #Vc := #pC.Flow;
+   #aFac := 0.4 + 0.6 * REAL_TO_LREAL(#agit) / 100.0;
+   #qhI := REAL_TO_LREAL(#Vh) * 1.2 * (140.0 - #tv) * #aFac;
+   IF #qhI < 0.0 THEN
+      #qhI := 0.0;
+   END_IF;
+   #qcI := REAL_TO_LREAL(#Vc) * 2.0 * (#tv - 12.0) * #aFac;
+   IF #qcI < 0.0 THEN
+      #qcI := 0.0;
+   END_IF;
+   #qhJ := #qhJ + (#qhI - #qhJ) * REAL_TO_LREAL(#ts) / 60.0;
+   #qcJ := #qcJ + (#qcI - #qcJ) * REAL_TO_LREAL(#ts) / 60.0;
+   #loss := 0.02 * (#tv - 20.0);
+   #cv := REAL_TO_LREAL(#Vessel) * 3.9 + 150.0;
+   #tv := #tv + (#qhJ - #qcJ - #loss - REAL_TO_LREAL(#Disturb)) * REAL_TO_LREAL(#ts) / #cv;
+   #Qh := LREAL_TO_REAL(#qhJ);
+   #Qc := LREAL_TO_REAL(#qcJ);
+   IF #Vh > 0.02 AND #Vc > 0.02 THEN
+      #BothOpenTicks := #BothOpenTicks + 1;
+   END_IF;
+   #VesselT := LREAL_TO_REAL(#tv);
+   #tvOld := #VesselT;
+   #tSens := #tSens + (#tv - #tSens) * REAL_TO_LREAL(#ts) / 15.0;
+
+   // ---- transmitters, 4..20 mA ----
+   #noise := "PlRnd"(Seed := #seed) * (0.1 + 0.3 * #agit / 100.0);
+   #WtRaw := #Vessel + #noise + #WJump;
+   #WT01_mA := 4.0 + 16.0 * #WtRaw / 1500.0;
+   #TT01_mA := 4.0 + 16.0 * LREAL_TO_REAL(#tSens) / 150.0;
+   #CT01_mA := 4.0 + 16.0 * #RetCond / 100.0;
+   #TT02_mA := 4.0 + 16.0 * #RetT / 100.0;
+   #LT_A_mA := 4.0 + 16.0 * #StockA / 5500.0;
+   #LT_B_mA := 4.0 + 16.0 * #StockB / 5500.0;
+   #LT_C_mA := 4.0 + 16.0 * #StockC / 200.0;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Plant"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+"FB_Plant"
+BEGIN
+END_DATA_BLOCK

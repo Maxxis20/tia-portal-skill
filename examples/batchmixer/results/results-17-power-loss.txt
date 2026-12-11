@@ -1,0 +1,23 @@
+test 17 power-loss
+stimulus: BASE-SYRUP 800 kg; CPU STOP -> RUN in coarse feed of A (net > 150 kg) and in the 75 degC soak: HELD, outputs off, tare / dosed mass / soak timer / record kept; RESTART completes the batch in tolerance
+started: 2026-12-11T04:57:13 (plant clock 129080.1 s, ended 138655.8 s)
+
+PASS recipe 1 () at 800 kg loaded, start checks all passed, START taken (taken: recipe 1 size 800 kg, CrOk True; checks: 1 ok, 2 ok, 3 ok, 4 ok, 5 ok, 6 ok, 7 ok, 8 ok; all True)
+PASS power loss in dose A (net 151.547 kg, found after 47.1 s): CPU Run; procedure HELD, DOSE_A HELD (both HELD)
+PASS dosing outputs off after power back (XV_A1 / A2 / B1 / B2, P_C)
+PASS tare kept 0.014 (0.014), dosed mass kept 159.83 kg (151.547 kg, + what flowed until the stop took effect on fast time and the material in flight, within 15 kg), record open batch 7 (7)
+PASS RESTART: procedure and DOSE_A RUNNING again after 0.9 s
+PASS power loss in the soak: CPU Run; procedure HELD, TEMP HELD (both HELD); steam shut-off and heating valve off
+PASS soak timer kept: remaining 456.9 (456.9 before; within 15 s)
+PASS RESTART after the second power loss: procedure RUNNING after 1 s
+PASS batch COMPLETE, record closed 'complete' (state COMPLETE, result 1, batch no 7 = 7)
+PASS report complete: 8 of 8 step records, phases as the recipe, every step with a duration, date 20261212, start / end 112151 / 135717
+PASS step 1 DOSE_A: 520.05 kg for 520 kg, deviation 0.05 kg within +-2.6 kg
+PASS step 3 DOSE_B: 259.885 kg for 260 kg, deviation -0.115 kg within +-1.3 kg
+PASS step 4 DOSE_C: 19.96 kg for 20 kg, deviation -0.04 kg within +-0.4 kg
+PASS step 6 TEMP: 75.431 degC at the end for 75 degC (within 2 K), step 3906.16 s >= soak 600 s
+PASS step 7 TEMP: 35.332 degC at the end for 35 degC (within 2 K), step 4854.585 s >= soak 0 s
+PASS vessel after transfer 1.981 kg (< 5 kg)
+PASS duration 9499 s <= 1.3 x sum of step times 9475 s = 12318 s (rough rates, a loose bound)
+
+verdict: PASS (17 of 17 checks passed)

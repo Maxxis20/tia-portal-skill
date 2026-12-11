@@ -1,0 +1,14 @@
+test 16 scaled
+stimulus: BASE-SYRUP at 500 kg: control recipe targets 325 / 162.5 / 12.5 kg (temperatures, rates, times unscaled); run the dosing steps, then STOP
+started: 2026-12-11T04:47:05 (plant clock 116952.8 s, ended 117267 s)
+
+PASS control recipe (taken: recipe 1 size 500 kg, CrOk True): A 325 (325), B 162.5 (162.5), C 12.5 (12.5); TEMP 75 / 1 / 10 kept: 75 / 1 / 10
+PASS size 900 kg (outside 300..850) refused: refused: why 1
+PASS START taken (checks: 1 ok, 2 ok, 3 no(9), 4 ok, 5 ok, 6 no(1), 7 ok, 8 ok; all False)
+PASS dosing steps done (proc RUNNING, step 5/8 AGITATE stage 1 (phase RUNNING, target 80, actual 32.651), weight 500.414 kg, T 20 degC, clock 117261 s), then STOP: STOPPED, record closed 'stopped' (result 3)
+PASS step 1 DOSE_A: target 325 kg, actual 325.038 kg, within +-1.62 kg
+PASS step 3 DOSE_B: target 162.5 kg, actual 162.505 kg, within +-1 kg
+PASS step 4 DOSE_C: target 12.5 kg, actual 12.528 kg, within +-0.25 kg
+PASS RESET: procedure and phases IDLE (states 0 0 0 0 0 0 0 0)
+
+verdict: PASS (8 of 8 checks passed)

@@ -159,6 +159,8 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 - **proven** After a download: `UpdateTagList()`, then `TagInfos` lists `DB_Hello.Count:DInt` etc.;
   `ReadInt32('DB_Hello.Count')`, `WriteBool('DB_Hello.Enable', $false)` work in RUN (the counter climbed 521 ->
   1862 in one second and stood still after the write). Without `UpdateTagList`: "Error Code: -47, NotUpToDate".
+- **proven** (examples/batchmixer) `ReadFloat` is for `Real` only: on an `LReal` member it fails with "TypeMismatch"
+  (-29); `$sim.ReadDouble('G.Clock')` reads it. (Writing an LReal not tried.)
 - **proven** Every power-on shows a notice "You are currently working with a trial license" in a window of its own
   behind TIA; the instance stays Off (the `PowerOn` call ends with -11 Timeout or -10 ConnectionError) until OK is
   pressed, then it boots to Stop by itself. The window shows no buttons to UI Automation and does not come to the
@@ -268,6 +270,13 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   again, loads everything.
 - **proven** Every start of the runtime shows the demo-mode notice in the page; it is a page element (Close button),
   not a Windows dialog.
+- **proven** (2026-12-11) The notice reads "Error retrieving the license in WinCC Unified Runtime: Licenses are
+  missing. The software will run in demo mode" and comes about a minute after `hmi-start`. It is modal: while it is
+  up every click on the page goes nowhere (a HOLD pressed then was lost) and a screenshot shows the page dimmed.
+  After each `hmi-start` wait for it and press Close before clicking or taking pictures.
+- **proven** (2026-12-11) Moving or resizing a few items of a built screen needs no rerun of the screen's script:
+  `$s = $hmi.Screens.Find('Process'); $i = $s.ScreenItems.Find('<name>'); $i.Top = 244; $proj.Save()`, then
+  `hmi-start`. Make the same change in the generator, or its next run puts the item back.
 
 ## HMI device and runtime, by script (2026-11-27 evening)
 
@@ -354,6 +363,13 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   In the second run 38 of 67 minutes were waits for loops in real time; this is the cure.
 - **proven** helpers on the CPU's clock: `SimSpeed`, `SimWait {cond} seconds hold`, `SimSleep` (simulator host),
   `tia.sh sim-speed`. At scale 20 a load step and its return (106 s of CPU time) took 6 s.
+- **proven** (examples/batchmixer) A `SimWait { }` condition that uses a variable named `$t0`, `$el`, `$since`,
+  `$cond`, `$secs` or `$hold` reads SimWait's own local of that name ("Multiple ambiguous overloads found for
+  op_Subtraction"). Give values the condition needs `$global:` names.
+- **proven** (examples/batchmixer) A test longer than one command may run (a full batch: up to 2.5 h of plant time,
+  about 8 min at scale 20): three functions sharing `$global:` state, `<T>Start` (home state, load, start),
+  `<T>Poll` (waits about 75 s of real time, answers `running`, `held` or `done`), called until `done`, then
+  `<T>Check`.
 - **seen once** the first `load` after `sim-on` failed with "Connect to module PLC_1 failed" although the CPU
   answered; the same again worked. `TiaLoad` now tries a second time by itself.
 - **seen** after `start` / `build` TIA is in the portal view: no compile list to double-click. `ShowInEditor` of
@@ -416,6 +432,9 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 - **seen** SCL name `rEf` refused like `Dt`; `"$n: none"` is a PowerShell parse error (`"${n}: none"`).
 - **seen** `build` 3 min 36 s; screen items 0.9 s each; `tia.sh last` fetches the output of a command that
   outlived the caller's patience.
+- **seen** (2026-12-11) With the Proxmox transport a long `tia.sh run - 900 < <screen script>` ended with "guest exec
+  failed ... guest-exec-status ... timeout" while the script went on in the host and finished. Check the result
+  (`tia.sh last`, or the screen's item count) before running it again.
 - **seen** Times measured from outside at scale 20 are coarse (a poll every 0.8 CPU seconds; printing 15 values
   costs 2 to 3 CPU seconds): measure a duration in the program (a member that holds the step time) and read that.
   A check that sleeps a fixed second and then reads fails now and then under load: wait for the state instead.
@@ -521,6 +540,18 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
 - **proven** Trend time axis `OutputFormat`: only `'{T}'` gives a time (browser locale, 12 h on en-US);
   `'{t}'`, `'{HH:mm}'`, `'{0:HH:mm}'`, `'HH:mm'` print a raw number or hex. Value axis `'{F1}'` works. The "Selected
   Trend" box above the chart stays when `Legend.Visible = $false` and has no property of its own.
+- **proven** (2026-12-11, examples/batchmixer) A strip (a rectangle in the screen's colour) over that box: 52 px high
+  from the trend control's top for a trend with one pen (62 px cut the top axis label in half), 60 px for two pens
+  (at 52 a thin line of the box still shows).
+- **proven** (2026-12-11) Without logging the trend control shows only values since the runtime started (after
+  `hmi-start` it is empty) and only what it saw while its screen was open: a batch run with another screen shown
+  appears as one straight line from the last point to now. A trend that must show history needs logging tags.
+- **proven** (2026-12-11) A device view or pop-up panel drawn over the process picture: an item that lies half under
+  the panel's edge shows as a sliver beside it. Keep every item fully inside or fully outside the panel's
+  rectangle; worth a check in the screen generator.
+- **proven** (2026-12-11) A step value shown from a batch report record, for a step the procedure does not wait for
+  (an agitator that runs on into later steps), is the value at the moment the step ended (0.6 % of 30 %, deviation
+  -29 %): show "runs on" and no deviation for such steps.
 - **proven** In a screen script, an HMI tag on a PLC `TIME` (e.g. a GRAPH step's `.T`) does not read as a JS number:
   give the page a `DInt` of seconds from the PLC instead.
 - **seen** The download callback in `win/host.ps1` answers `DataBlockReinitialization` with
@@ -550,3 +581,43 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
 - **proven** A library FB with `VAR RETAIN` members, used as a multi-instance in a plain `VAR` section of another FB
   (`M1 : "LibMotor";`), keeps its retain members over CPU STOP -> RUN in the caller's data block (PLCSIM Advanced
   V21, optimized blocks; `examples/devlib` test R2).
+
+## Data types, struct arrays and GRAPH jumps (2026-12-10 night, examples/batchmixer probe)
+
+- **proven** A user data type from an SCL source (`TYPE "PStep" VERSION : 0.1 STRUCT ... END_STRUCT; END_TYPE`), used
+  as `Array[1..3] of "PStep"` in a global data block (`NON_RETAIN`, `VAR ... END_VAR`) and inside an anonymous
+  `Struct` array in an FB's `VAR RETAIN`; whole-struct assignment `#CR := #M[#Sel].S;`; nested start values in the
+  instance data block (`M[1].S[2].V[1] := 520.0;`); a `FUNCTION "LogEv" : Void` writing the global block. The
+  simulator API reads and writes the elements by name (`Rcp.M[1].S[2].V[1]`, `G.Ph[1].V[1]`); the retained counter
+  went on over CPU STOP -> RUN.
+- **proven** `graph.py` before this date made a transition a direct link only when it was the FIRST one written
+  from its step and led to the next step in the list; a step reached only through a second alternative was
+  refused by the import ("The sequencer already contains the step "Idle" without a preceding item, therefore step
+  "Two" requires a preceding step"). Now each step takes its direct link from any step written before it (the step
+  just before it if possible). The seven older sequences convert to the same XML as before.
+- **proven** `INIT_SQ` written TRUE before the call: back to step 1 from any step. A transition from the first
+  step straight into a later hold step (`T Idle -> Held : #Resume`) works. After CPU STOP -> RUN `S_NO` is 1.
+
+- **proven** (examples/batchmixer) Two declarations in one block that differ only in letter case (`holds : Int;` and
+  `holdS : Real;`) compile WITHOUT an error or warning: both names are the first variable. Symptom: a seconds
+  counter that stays at a small whole number; the simulator says "DoesNotExist" for the second name. Lint your
+  sources for it before the first build (lower-case every declared name per block, look for duplicates).
+- **proven** `tia.sh sources` after changing a block that is a MEMBER of other blocks (a state model used as a
+  multi-instance): an instance data block in another changed file is refused at import ("The interface of data type
+  FB_Dose has been changed. Block could not be compiled") because the unchanged user block is only brought up to
+  date by the compile that follows. The compile then reports 0 errors, but that data block kept its OLD start
+  values. Run `sources` a second time for that file (change it trivially: unchanged files are skipped), then load.
+  **seen** The `load sw` after it says "data blocks re-initialized" (see `StopPlcAndReinitialize` above): every
+  instance of the changed FB, retained data too, is back at its start values, and a model value a test wrote right
+  after that load was lost once. Home state before such a load, test inputs written again after it.
+- **proven** A first-order model of an on / off valve with flow = actuator position still passed flow over the last
+  5 % of travel while it reported closed, so "heating proven closed, then cooling opens" tests counted ticks with
+  both flowing. A model valve must pass nothing once its closed limit switch is made.
+- **proven** A PI following a 1 K/min heating ramp held the ramp's load in its integral part (about 65 % output) at
+  the end of the ramp and pushed the vessel 2.5 K past the set value, out of the soak band for minutes. One cycle of
+  tracking at `Kp x error` when the actual first enters the band (library PID: `TrkOn`, `TrkVal`) restarts the
+  integral part from the proportional part alone and stopped the overshoot.
+- **seen** 30 source files, 5 GRAPH sequences, 26 library devices, about 6,000 lines: 0 errors at the first build
+  when every block was written against one interface contract (one global data block for everything that crosses
+  blocks, device data blocks declared before the phases). A jacketed-vessel temperature loop tuned by the rule of
+  thumb (8 %/K, 300 s) lagged a 1 K/min ramp by 3 K; 20 %/K and 400 s kept it within 2 K.

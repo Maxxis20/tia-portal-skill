@@ -1,0 +1,113 @@
+// Shared interlock results into "G" each tick (after the analogs, before the phases and the devices), the
+// over-temperature trip (latched, independent of the controller), the clean flag expiry, and the retained
+// copies of what "G" (not retentive) must keep over a power loss: the event log ring, the clean flag and its
+// time (any outside write of "G".Clean / CleanAt, by Cip or Proc, is taken into the copy the same tick; "G" is
+// plain memory between ticks). "G".Route is never written here (the phases write it every tick). Log code 7 (a command against an interlock) is written by the generated "Own", which
+// knows every device's interlock pins.
+FUNCTION_BLOCK "FB_Ilk"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      DoseOpen : Bool;           // wired by FB_Unit: a dosing valve / pump not proven closed, or commanded
+      SetClean : Bool;           // pulse (test, commissioning): the clean flag set now
+      OtLim : Real := 95.0;      // degC, trip
+      OtRst : Real := 90.0;      // degC, the trip can be acknowledged below this
+   END_VAR
+   VAR RETAIN
+      otLatch : Bool;
+      rClean : Bool;
+      rCleanAt : LReal;
+      rCleanHrs : Real := 24.0;
+      rLogN : DInt;
+      rLog : Array[0..199] of "LogRec";
+   END_VAR
+   VAR
+      started : Bool;
+   END_VAR
+   VAR_TEMP
+      i : Int;
+      j : DInt;
+      ix : DInt;
+      s : Int;
+      da : Bool;
+   END_VAR
+BEGIN
+   // ---- first tick after a CPU start: the retained copies back into "G" ----
+   IF NOT #started THEN
+      #started := TRUE;
+      "G".Clean := #rClean;
+      "G".CleanAt := #rCleanAt;
+      "G".CleanHrs := #rCleanHrs;
+      "G".LogN := #rLogN;
+      FOR #i := 0 TO 199 DO
+         "G".Log[#i] := #rLog[#i];
+      END_FOR;
+   END_IF;
+
+   // ---- measurements ----
+   "G".Weight := "WT01".Pv;
+   "G".WeightBad := "WT01".Bad;
+
+   // ---- dosing active: a DOSE phase running, holding or restarting, or a dosing device not proven closed ----
+   #da := FALSE;
+   FOR #i := 1 TO 3 DO
+      #s := "G".Ph[#i].State;
+      IF #s = 1 OR #s = 2 OR #s = 4 THEN
+         #da := TRUE;
+      END_IF;
+   END_FOR;
+   "G".DoseActive := #da OR #DoseOpen;
+   "G".OutletClosed := "XV_OUT".Closed AND NOT "XV_OUT".Out;
+   "G".CipActive := "G".Ph[7].Active;
+   "G".BatchActive := "G".Ph[8].Active;
+
+   // heating counts as open while the shut-off and the control valve are both open (by command or feedback);
+   // from the last tick: it feeds the cooling valve's interlock of this tick
+   "G".HeatOpen := (NOT "XV_ST".Closed OR "XV_ST".Out) AND ("TCV_H".Pos > 1.0 OR "TCV_H".PosRef > 0.0);
+   "G".AgitOk20 := "AG01".Running AND "AG01".Spd >= 20.0;
+
+   // ---- over-temperature trip, latched; acknowledged on TEMP (CmdAck) or with TEMP idle, below OtRst ----
+   IF "TT01".Pv >= #OtLim AND NOT "TT01".Bad THEN
+      #otLatch := TRUE;
+   END_IF;
+   IF #otLatch AND "TT01".Pv < #OtRst AND ("G".Ph[5].CmdAck OR "G".Ph[5].State = 0) THEN
+      #otLatch := FALSE;
+   END_IF;
+   "G".OtTrip := #otLatch;
+
+   // ---- clean flag ----
+   IF #SetClean THEN
+      "G".Clean := TRUE;
+      "G".CleanAt := "G".Clock;
+      "LogEv"(Code := 14, Src := 7, Val := 0.0);
+      #SetClean := FALSE;
+   END_IF;
+   IF "G".Clean AND ("G".Clock - "G".CleanAt) > REAL_TO_LREAL("G".CleanHrs) * 3600.0 THEN
+      "G".Clean := FALSE;
+      "LogEv"(Code := 15, Src := 7, Val := 1.0);
+   END_IF;
+
+   // the active dose writes these after this block
+   "G".Net := 0.0;
+   "G".Tare := 0.0;
+
+   // ---- retained copies (events logged later in the tick are copied in the next one) ----
+   #rClean := "G".Clean;
+   #rCleanAt := "G".CleanAt;
+   #rCleanHrs := "G".CleanHrs;
+   IF "G".LogN - #rLogN > 200 THEN
+      #rLogN := "G".LogN - 200;
+   END_IF;
+   FOR #j := #rLogN TO "G".LogN - 1 DO
+      #ix := #j MOD 200;
+      #rLog[#ix] := "G".Log[#ix];
+   END_FOR;
+   #rLogN := "G".LogN;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Ilk"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+"FB_Ilk"
+BEGIN
+END_DATA_BLOCK

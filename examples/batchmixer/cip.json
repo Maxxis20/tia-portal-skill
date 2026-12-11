@@ -1,0 +1,14 @@
+{
+  "_comment": "CIP of the batch vessel. make_cip.py turns this into src/51_db_cip.scl: the start values of the instance DB \"Cip\". Times in s, temperatures degC (supply set value; return_min = the return temperature from which the step timer counts), conductivity of the return in mS/cm, max_s = time-out of a step (0 = none). Media: 1 water, 2 caustic, 3 acid.",
+  "steps": {
+    "PreRinse":   {"medium": 1, "supply_degC": 25.0, "time_s": 300.0, "max_s": 900.0},
+    "Caustic":    {"medium": 2, "supply_degC": 75.0, "time_s": 900.0, "return_min_degC": 72.0, "max_s": 3600.0},
+    "Rinse":      {"medium": 1, "supply_degC": 25.0, "min_s": 60.0, "cond_below": 0.5, "max_s": 1800.0},
+    "Acid":       {"medium": 3, "supply_degC": 60.0, "time_s": 600.0, "return_min_degC": 57.0, "max_s": 3600.0},
+    "FinalRinse": {"medium": 1, "supply_degC": 25.0, "min_s": 180.0, "cond_below": 0.2, "max_s": 1800.0},
+    "Drain":      {"time_s": 120.0}
+  },
+  "hold_repeat_s": 600.0,
+  "weight_max_kg": 50.0,
+  "clean_valid_h": 24.0
+}

@@ -1,0 +1,616 @@
+// Recipe procedure (phase index 8): instance "Proc", sequence "Seq_Proc_DB" (57_Seq_Proc.graph), called by FB_Unit
+// after the phases. Calls "Rcp" (recipes) every tick, evaluates the start checks, runs the steps of the control
+// recipe through "G".Ph[1..6] and writes the batch record into "Rep".Cur (FB_Report shifts it into the history).
+//
+// Each recipe step i goes through stage 0 -> 1 -> 2 -> 3 (RETAIN, with i, the running copy R and the timers):
+//   StLoad  stage 0: a TRANSFER step first stops what still runs (AGITATE, TEMP) and resets it; the step's phase is
+//           reset when COMPLETE / STOPPED / ABORTED; then its P[] / Keep are written (ldMode 1 start, 2 new
+//           parameters for a running AGITATE / TEMP, 3 AGITATE speed 0 = stop it, 4 nothing to do) -> stage 1
+//   StStart stage 1: CmdStart (1) or CmdStop (3) once -> stage 2; a refused START holds the procedure (cause 8),
+//           its RESTART tries again
+//   StWait  stage 2: DOSE / TRANSFER COMPLETE; AGITATE Done and its time; TEMP Done after it went 0; no wait:
+//           the phase runs -> stage 3
+//   StRec   stage 3: step record into "Rep".Cur.Stp[i], i + 1 -> stage 0
+//   StFin   stop what still runs, reset every phase; StDone: record closed "complete" -> COMPLETE.
+// The phases' P[] and Keep are written every tick from RETAIN copies while a batch is on (so they survive a power
+// loss even if "G" does not). HOLD / RESTART / STOP / ABORT go to every active phase; a phase that holds itself holds
+// the procedure (cause 6); a phase aborted by itself aborts it. RESET of the procedure acknowledges and resets the
+// phases. Power back: everything HELD (state model), the sequence back to StIdle; RESTART continues the batch.
+
+DATA_BLOCK "Seq_Proc_DB"
+{ S7_Optimized_Access := 'TRUE' }
+"Seq_Proc"
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION_BLOCK "FB_Proc"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  TankCap : Real := 3000.0;        // product tank P1 / P2 capacity, kg
+END_VAR
+VAR_OUTPUT
+  Chk : Array[1..8] of Bool;       // start checks: 1 recipe valid, 2 stock, 3 vessel empty and clean, 4 outlet closed,
+                                   // 5 destination room and route free, 6 no CIP / phase active, 7 no fault, 8 all auto
+  ChkWhy : Array[1..8] of Int;     // why code (refusal codes, see README "Phases and the state model") of a check that fails, 0 passed
+  ChkAll : Bool;
+  StepIdx : Int;                   // recipe step running (1..N; N + 1 = finishing)
+  StepN : Int;
+  StepPh : Int;                    // its phase
+  StageNo : Int;                   // 0 load, 1 loaded, 2 started, 3 done
+  BatchOn : Bool;
+  BatchNo : Int;
+  BatchDate : DInt;
+  DecPh : Int;                     // a phase waits for an operator decision ("G".DecisionPh)
+  HoldPh : Int;                    // phase behind the last hold / abort (8 = operator / procedure)
+  HoldWhy : Int;                   // its cause
+  StartRef : Bool;                 // a phase refused the START of the step
+END_VAR
+VAR RETAIN
+  bOn : Bool;                      // batch running (START .. record closed)
+  si : Int;                        // recipe step index
+  stage : Int;
+  ldMode : Int;
+  stepSec : Real;                  // s since the step was loaded
+  wSec : Real;                     // s in StWait while RUNNING
+  wTicks : Int;
+  sawLow : Bool;                   // TEMP: Done seen FALSE after the start / the new set value
+  refBase : Int;
+  stTicks : Int;
+  refused : Bool;  
+  Rc : "RcpRec";                   // running copy of the control recipe
+  shP : Array[1..6, 1..4] of Real; // P[] and Keep of phases 1..6 as written by the procedure
+  shKeep : Array[1..6] of Bool;
+  prevSt : Int;
+  rsnCause : Int;
+  rsnPh : Int;
+  rsnOp : Int;
+  bNo : Int;
+  bDate : DInt;
+  rstTicks : Int;
+  cmdTicks : Int;
+END_VAR
+VAR
+  SM : "FB_PhaseState";
+  blank : "RepRec";                // an empty record (never written)
+END_VAR
+VAR_TEMP
+  k : Int;
+  pk : Int;
+  ps : Int;
+  st : Int;
+  stBefore : Int;
+  curPh : Int;
+  curPs : Int;
+  ackIn : Bool;
+  resetIn : Bool;
+  anyRun : Bool;
+  anyHolding : Bool;
+  anyHeld : Bool;
+  anyRestarting : Bool;
+  anyStopping : Bool;
+  anyAborting : Bool;
+  anyActive : Bool;
+  selfPh : Int;
+  abortPh : Int;
+  unexpStop : Bool;
+  fReq : Bool;
+  fCause : Int;
+  runOk : Bool;
+  started : Bool;
+  finOk : Bool;
+  ready : Bool;
+  keepBusy : Bool;
+  isKeep : Bool;
+  ok : Bool;
+  recNow : Bool;
+  closeRes : Int;
+  loaded : Bool;
+  devFault : Bool;
+  allAuto : Bool;
+  dest : Int;
+  cont : Real;
+  tgt : Real;
+  act : Real;
+  ret : Int;
+  tNow : DTL;
+  dateNum : DInt;
+  hms : DInt;
+END_VAR
+BEGIN
+  // ======== 0. control recipe ========
+  "Rcp"();
+
+  // ======== 1. commands to the procedure, read before the state model takes them ========
+  #ackIn := "G".Ph[8].CmdAck;
+  #resetIn := "G".Ph[8].CmdReset;
+  #stBefore := #SM.State;
+  IF "G".Ph[8].CmdAbort AND #stBefore >= 1 AND #stBefore <= 6 THEN
+    #rsnOp := "G".Ph[8].Reason;
+    IF #rsnCause = 0 THEN
+      #rsnCause := 5;
+      #rsnPh := 8;
+    END_IF;
+  END_IF;
+  IF ("G".Ph[8].CmdHold OR "G".Ph[8].CmdStop) AND #stBefore = 1 THEN
+    #rsnCause := 5;
+    #rsnPh := 8;
+    #rsnOp := "G".Ph[8].Reason;
+  END_IF;
+
+  // ======== 2. what the phases do ========
+  #anyRun := FALSE;
+  #anyHolding := FALSE;
+  #anyHeld := FALSE;
+  #anyRestarting := FALSE;
+  #anyStopping := FALSE;
+  #anyAborting := FALSE;
+  #anyActive := FALSE;
+  #selfPh := 0;
+  #abortPh := 0;
+  FOR #k := 1 TO 6 DO
+    #ps := "G".Ph[#k].State;
+    IF #ps = 1 THEN #anyRun := TRUE; END_IF;
+    IF #ps = 2 THEN #anyHolding := TRUE; END_IF;
+    IF #ps = 3 THEN #anyHeld := TRUE; END_IF;
+    IF #ps = 4 THEN #anyRestarting := TRUE; END_IF;
+    IF #ps = 6 THEN #anyStopping := TRUE; END_IF;
+    IF #ps = 8 THEN #anyAborting := TRUE; END_IF;
+    IF #ps <> 0 THEN #anyActive := TRUE; END_IF;
+    IF (#ps = 2 OR #ps = 3) AND #selfPh = 0 THEN #selfPh := #k; END_IF;
+    IF (#ps = 8 OR #ps = 9) AND #abortPh = 0 THEN #abortPh := #k; END_IF;
+  END_FOR;
+  #curPh := 0;
+  #curPs := 0;
+  IF #si >= 1 AND #si <= #Rc.N AND #si <= 12 THEN
+    #curPh := #Rc.S[#si].Ph;
+    IF #curPh >= 1 AND #curPh <= 6 THEN
+      #curPs := "G".Ph[#curPh].State;
+    ELSE
+      #curPh := 0;
+    END_IF;
+  END_IF;
+  // the step's phase stopped without being told to
+  #unexpStop := #bOn AND "Seq_Proc_DB".StWait.X AND #stage = 2 AND (#ldMode = 1 OR #ldMode = 2)
+                AND (#curPs = 6 OR #curPs = 7);
+
+  // a phase aborted by itself (operator decision "abort" on the phase) aborts the procedure
+  IF #bOn AND #abortPh > 0 AND #stBefore >= 1 AND #stBefore <= 4 THEN
+    "G".Ph[8].CmdAbort := TRUE;
+    #rsnPh := #abortPh;
+    #rsnCause := "G".Ph[#abortPh].HoldCause;
+    #rsnOp := "G".Ph[#abortPh].Reason;
+  END_IF;
+
+  // ======== 3. start checks (tick list), continuously while a control recipe is loaded ========
+  #loaded := "Rcp".CrLoaded;
+  FOR #k := 1 TO 8 DO
+    #Chk[#k] := FALSE;
+    #ChkWhy[#k] := 0;
+  END_FOR;
+  IF #loaded THEN
+    #Chk[1] := "Rcp".CrOk;
+    IF NOT #Chk[1] THEN #ChkWhy[1] := 13; END_IF;
+    #Chk[2] := "LT_A".Pv - 50.0 >= "Rcp".NeedA * 1.05 AND "LT_B".Pv - 50.0 >= "Rcp".NeedB * 1.05
+               AND "LT_C".Pv - 5.0 >= "Rcp".NeedC * 1.05;
+    IF NOT #Chk[2] THEN #ChkWhy[2] := 2; END_IF;
+    #Chk[3] := "G".Weight < 5.0 AND NOT "G".WeightBad AND "G".Clean;
+    IF "G".Weight >= 5.0 OR "G".WeightBad THEN
+      #ChkWhy[3] := 7;
+    ELSIF NOT "G".Clean THEN
+      #ChkWhy[3] := 9;
+    END_IF;
+    #Chk[4] := "G".OutletClosed;
+    IF NOT #Chk[4] THEN #ChkWhy[4] := 3; END_IF;
+    #dest := "Rcp".CrDest;
+    IF #dest = 1 THEN
+      #cont := "Plant".P1;
+    ELSIF #dest = 2 THEN
+      #cont := "Plant".P2;
+    ELSE
+      #cont := 1.0E9;
+    END_IF;
+    #Chk[5] := #TankCap - #cont >= "Rcp".DoseSum * 1.05 AND "G".Route = 0;
+    IF NOT #Chk[5] THEN #ChkWhy[5] := 6; END_IF;
+    #Chk[6] := NOT "G".CipActive AND NOT #anyActive AND NOT "G".Ph[7].Active;
+    IF "G".CipActive OR "G".Ph[7].Active THEN
+      #ChkWhy[6] := 8;
+    ELSIF #anyActive THEN
+      #ChkWhy[6] := 1;
+    END_IF;
+    #devFault := "XV_A1".Fault OR "XV_A2".Fault OR "XV_B1".Fault OR "XV_B2".Fault OR "P_C".Fault OR "P_C".Tripped
+                 OR "AG01".Fault OR "AG01".Tripped OR "TCV_C".Fault OR "XV_ST".Fault OR "TCV_H".Fault
+                 OR "XV_P1".Fault OR "XV_P2".Fault OR "XV_OUT".Fault OR "P_TR".Fault OR "P_TR".Tripped
+                 OR "XV_CR".Fault OR "P_CR".Fault OR "P_CR".Tripped OR "XV_CS".Fault OR "P_CS".Fault OR "P_CS".Tripped
+                 OR "WT01".Bad OR "TT01".Bad OR "G".OtTrip;
+    #Chk[7] := NOT #devFault;
+    IF #devFault THEN #ChkWhy[7] := 12; END_IF;
+    #allAuto := "XV_A1".Mode = 2 AND "XV_A2".Mode = 2 AND "XV_B1".Mode = 2 AND "XV_B2".Mode = 2 AND "P_C".Mode = 2
+                AND "AG01".Mode = 2 AND "TCV_C".Mode = 2 AND "XV_ST".Mode = 2 AND "TCV_H".Mode = 2
+                AND "XV_P1".Mode = 2 AND "XV_P2".Mode = 2 AND "XV_OUT".Mode = 2 AND "P_TR".Mode = 2
+                AND "XV_CR".Mode = 2 AND "P_CR".Mode = 2 AND "XV_CS".Mode = 2 AND "P_CS".Mode = 2;
+    #Chk[8] := #allAuto;
+    IF NOT #allAuto THEN #ChkWhy[8] := 12; END_IF;
+  END_IF;
+  #ChkAll := #loaded AND #Chk[1] AND #Chk[2] AND #Chk[3] AND #Chk[4] AND #Chk[5] AND #Chk[6] AND #Chk[7] AND #Chk[8];
+
+  // ======== 4. the state model ========
+  #fReq := FALSE;
+  #fCause := 0;
+  IF #bOn AND #stBefore = 1 THEN
+    IF #selfPh > 0 THEN
+      #fReq := TRUE;
+      #fCause := 6;
+      #rsnPh := #selfPh;
+      #rsnCause := "G".Ph[#selfPh].HoldCause;
+    ELSIF #refused OR #unexpStop THEN
+      #fReq := TRUE;
+      #fCause := 8;
+      #rsnPh := #curPh;
+      #rsnCause := 8;
+    END_IF;
+  END_IF;
+  #SM(Idx := 8,
+      StartOk := #ChkAll,
+      StartWhy := 14,
+      FaultReq := #fReq,
+      FaultCause := #fCause,
+      SelfStop := FALSE,
+      RunDone := "Seq_Proc_DB".StDone.X AND NOT #bOn,
+      HoldDone := NOT (#anyRun OR #anyHolding OR #anyRestarting),
+      RestartDone := NOT (#anyHeld OR #anyHolding OR #anyRestarting),
+      StopDone := NOT (#anyRun OR #anyHolding OR #anyHeld OR #anyRestarting OR #anyStopping OR #anyAborting),
+      AbortDone := NOT (#anyRun OR #anyHolding OR #anyHeld OR #anyRestarting OR #anyStopping OR #anyAborting));
+  #st := #SM.State;
+  IF #SM.PowerBack THEN
+    #rsnCause := 7;
+    #rsnPh := 8;
+  END_IF;
+
+  // ======== 5. START: running copy, batch number, record opened, clean flag used ========
+  IF #st = 1 AND #prevSt = 0 THEN
+    #Rc := "Rcp".CR;
+    #bOn := TRUE;
+    #si := 1;
+    #curPh := 0;                     // computed above from the LAST batch's step pointer: no step work in this tick
+    #curPs := 0;                     // (after a stopped batch the first step's parameters went to the wrong phase)
+    #stage := 0;
+    #ldMode := 0;
+    #stepSec := 0.0;
+    #refused := FALSE;
+    #rsnCause := 0;
+    #rsnPh := 0;
+    #rsnOp := 0;
+    FOR #k := 1 TO 6 DO
+      #shKeep[#k] := FALSE;
+      FOR #pk := 1 TO 4 DO
+        #shP[#k, #pk] := 0.0;
+      END_FOR;
+    END_FOR;
+    #ret := RD_LOC_T(OUT => #tNow);
+    #dateNum := UINT_TO_DINT(#tNow.YEAR) * 10000 + USINT_TO_DINT(#tNow.MONTH) * 100 + USINT_TO_DINT(#tNow.DAY);
+    #hms := USINT_TO_DINT(#tNow.HOUR) * 10000 + USINT_TO_DINT(#tNow.MINUTE) * 100 + USINT_TO_DINT(#tNow.SECOND);
+    IF #dateNum = "Rep".LastDate THEN
+      #bNo := "Rep".LastNo + 1;
+    ELSE
+      #bNo := 1;
+    END_IF;
+    #bDate := #dateNum;
+    "Rep".LastDate := #dateNum;
+    "Rep".LastNo := #bNo;
+    "Rep".Cur := #blank;
+    "Rep".Cur.BDate := #dateNum;
+    "Rep".Cur.BNo := #bNo;
+    "Rep".Cur.RcpId := #Rc.Id;
+    "Rep".Cur.RcpVer := #Rc.Ver;
+    "Rep".Cur.Size := #Rc.Size;
+    "Rep".Cur.StartSec := LREAL_TO_DINT("G".Clock);
+    "Rep".Cur.StartHms := #hms;
+    "Rep".Cur.UserId := "Rcp".UserId;
+    "Rep".Cur.Result := 0;
+    "G".Clean := FALSE;
+    "LogEv"(Code := 15, Src := 8, Val := 0.0);
+    "LogEv"(Code := 12, Src := 8, Val := INT_TO_REAL(#bNo));
+  END_IF;
+  IF #st = 1 AND #prevSt = 4 THEN       // back to RUNNING after a RESTART: the old cause is history
+    #rsnCause := 0;
+    #rsnPh := 0;
+    #rsnOp := 0;
+  END_IF;
+
+  // ======== 6. HOLD / RESTART / STOP / ABORT to the phases; acknowledge / reset after the end ========
+  #cmdTicks := #cmdTicks + 1;
+  IF #cmdTicks >= 10 OR #SM.Entered THEN #cmdTicks := 0; END_IF;
+  IF #bOn THEN
+    IF #st = 4 AND #refused THEN        // RESTART: try the refused START again
+      #refused := FALSE;
+      IF #stage = 2 AND #ldMode = 1 AND #curPs = 0 THEN #stage := 1; END_IF;
+    END_IF;
+    FOR #k := 1 TO 6 DO
+      #ps := "G".Ph[#k].State;
+      IF (#st = 2 OR #st = 3) AND (#ps = 1 OR #ps = 4) THEN
+        "G".Ph[#k].CmdHold := TRUE;
+      ELSIF #st = 4 AND #ps = 3 AND #cmdTicks = 0 AND "G".Ph[#k].Decision <> 1 AND "G".Ph[#k].Decision <> 2 THEN
+        "G".Ph[#k].CmdRestart := TRUE;
+      ELSIF #st = 6 AND #ps >= 1 AND #ps <= 4 THEN
+        "G".Ph[#k].CmdStop := TRUE;
+      ELSIF #st = 8 AND ((#ps >= 1 AND #ps <= 4) OR #ps = 6) THEN
+        "G".Ph[#k].CmdAbort := TRUE;
+      END_IF;
+    END_FOR;
+  END_IF;
+  IF #resetIn AND (#stBefore = 5 OR #stBefore = 7 OR #stBefore = 9) THEN
+    #rstTicks := 30;                     // 3 s: acknowledge, then reset every finished phase
+  END_IF;
+  IF #rstTicks > 0 OR #ackIn THEN
+    IF #rstTicks > 0 THEN #rstTicks := #rstTicks - 1; END_IF;
+    FOR #k := 1 TO 6 DO
+      #ps := "G".Ph[#k].State;
+      IF "G".Ph[#k].AckNeeded THEN
+        "G".Ph[#k].CmdAck := TRUE;
+      ELSIF #rstTicks > 0 AND (#ps = 5 OR #ps = 7 OR #ps = 9) THEN
+        "G".Ph[#k].CmdReset := TRUE;
+      END_IF;
+    END_FOR;
+  END_IF;
+
+  // ======== 7. the sequence ========
+  #runOk := #st = 1 AND #bOn;
+  #started := FALSE;
+  IF #stage >= 2 THEN
+    IF #ldMode = 1 THEN
+      #started := #curPs <> 0 OR #stage >= 3;
+    ELSE
+      #started := TRUE;
+    END_IF;
+  END_IF;
+  #finOk := NOT #anyActive;
+  "Seq_Proc_DB".INIT_SQ := #SM.PowerBack OR ((#st = 0 OR #st = 7 OR #st = 9) AND NOT "Seq_Proc_DB".StIdle.X);
+  "Seq_Proc_DB"(cGo := #runOk AND #si <= #Rc.N,
+                cGoFin := #runOk AND #si > #Rc.N,
+                cLoad := #runOk AND #stage >= 1,
+                cStarted := #runOk AND #started,
+                cStepOk := #runOk AND #stage >= 3,
+                cMore := #runOk AND #stage = 0 AND #si <= #Rc.N,
+                cNoMore := #runOk AND #stage = 0 AND #si > #Rc.N,
+                cFin := #runOk AND #finOk,
+                cBack := #st = 0);
+
+  // ======== 8. the work of the active step (only while RUNNING) ========
+  #recNow := FALSE;
+  #closeRes := 0;
+  IF #runOk THEN
+    IF "Seq_Proc_DB".StLoad.X AND #stage = 0 AND #curPh > 0 THEN
+      #keepBusy := FALSE;
+      IF #curPh = 6 THEN                 // before the transfer: stop what still runs
+        FOR #k := 4 TO 5 DO
+          #ps := "G".Ph[#k].State;
+          #shKeep[#k] := FALSE;
+          IF #ps >= 1 AND #ps <= 4 THEN
+            "G".Ph[#k].CmdStop := TRUE;
+            #keepBusy := TRUE;
+          ELSIF #ps = 5 OR #ps = 7 OR #ps = 9 THEN
+            IF "G".Ph[#k].AckNeeded THEN
+              "G".Ph[#k].CmdAck := TRUE;
+            ELSE
+              "G".Ph[#k].CmdReset := TRUE;
+            END_IF;
+            #keepBusy := TRUE;
+          ELSIF #ps <> 0 THEN
+            #keepBusy := TRUE;
+          END_IF;
+        END_FOR;
+      END_IF;
+      IF NOT #keepBusy THEN
+        #isKeep := #curPh = 4 OR #curPh = 5;
+        #ready := FALSE;
+        IF #curPs = 5 OR #curPs = 7 OR #curPs = 9 THEN          // finished from its last use: reset first
+          IF "G".Ph[#curPh].AckNeeded THEN
+            "G".Ph[#curPh].CmdAck := TRUE;
+          ELSE
+            "G".Ph[#curPh].CmdReset := TRUE;
+          END_IF;
+        ELSIF #curPs = 0 THEN
+          IF #curPh = 4 AND #Rc.S[#si].V[1] < 0.5 THEN
+            #ldMode := 4;                                         // speed 0, agitator not running: nothing to do
+          ELSE
+            #ldMode := 1;
+            FOR #pk := 1 TO 4 DO
+              #shP[#curPh, #pk] := #Rc.S[#si].V[#pk];
+            END_FOR;
+            #shKeep[#curPh] := #isKeep;
+          END_IF;
+          #ready := TRUE;
+        ELSIF #isKeep AND #curPs = 1 THEN
+          IF #curPh = 4 AND #Rc.S[#si].V[1] < 0.5 THEN
+            #ldMode := 3;                                         // speed 0: stop the agitator
+          ELSE
+            #ldMode := 2;                                         // new parameters for the running phase
+            FOR #pk := 1 TO 4 DO
+              #shP[#curPh, #pk] := #Rc.S[#si].V[#pk];
+            END_FOR;
+            #shKeep[#curPh] := TRUE;
+          END_IF;
+          #ready := TRUE;
+        END_IF;                                                   // else: wait (a -ing state, or HELD)
+        IF #ready THEN
+          #stage := 1;
+          IF #curPh = 6 THEN "Rep".Cur.MassPre := "G".Weight; END_IF;
+        END_IF;
+      END_IF;
+
+    ELSIF "Seq_Proc_DB".StStart.X AND #curPh > 0 THEN
+      IF #stage = 1 THEN
+        IF #ldMode = 1 THEN
+          "G".Ph[#curPh].CmdStart := TRUE;
+          #refBase := "G".Ph[#curPh].RefCnt;
+        ELSIF #ldMode = 3 THEN
+          "G".Ph[#curPh].CmdStop := TRUE;
+          #shKeep[#curPh] := FALSE;
+        END_IF;
+        #stage := 2;
+        #stTicks := 0;
+        #wTicks := 0;
+        #wSec := 0.0;
+        #sawLow := FALSE;
+      ELSIF #stage = 2 AND #ldMode = 1 AND #curPs = 0 THEN
+        #stTicks := #stTicks + 1;
+        IF "G".Ph[#curPh].RefCnt <> #refBase OR #stTicks > 30 THEN #refused := TRUE; END_IF;
+      END_IF;
+
+    ELSIF "Seq_Proc_DB".StWait.X AND #stage = 2 AND #curPh > 0 THEN
+      IF #wTicks < 1000 THEN #wTicks := #wTicks + 1; END_IF;   // capped: an Int of 100 ms ticks wraps after 3276 s
+      #wSec := #wSec + "G".TS;
+      #ok := FALSE;
+      IF #ldMode = 1 OR #ldMode = 2 THEN
+        IF NOT #Rc.S[#si].Wt THEN
+          #ok := #wTicks >= 3 AND (#curPs = 1 OR #curPs = 5);
+        ELSIF #curPh = 4 THEN
+          #ok := #wTicks >= 3 AND "G".Ph[4].Done AND #wSec >= #Rc.S[#si].V[2] * 60.0;
+        ELSIF #curPh = 5 THEN
+          IF NOT "G".Ph[5].Done THEN #sawLow := TRUE; END_IF;
+          #ok := #wTicks >= 3 AND #sawLow AND "G".Ph[5].Done;
+        ELSE
+          #ok := #curPs = 5;                                      // DOSE, TRANSFER: COMPLETE
+        END_IF;
+      ELSIF #ldMode = 3 THEN
+        #ok := #curPs = 7 OR #curPs = 0;
+      ELSE
+        #ok := TRUE;
+      END_IF;
+      IF #ok THEN #stage := 3; END_IF;
+
+    ELSIF "Seq_Proc_DB".StRec.X AND #stage = 3 THEN
+      #recNow := TRUE;
+
+    ELSIF "Seq_Proc_DB".StFin.X THEN
+      FOR #k := 1 TO 6 DO
+        #ps := "G".Ph[#k].State;
+        #shKeep[#k] := FALSE;
+        IF #ps >= 1 AND #ps <= 4 THEN
+          "G".Ph[#k].CmdStop := TRUE;
+        ELSIF #ps = 5 OR #ps = 7 OR #ps = 9 THEN
+          IF "G".Ph[#k].AckNeeded THEN
+            "G".Ph[#k].CmdAck := TRUE;
+          ELSE
+            "G".Ph[#k].CmdReset := TRUE;
+          END_IF;
+        END_IF;
+      END_FOR;
+
+    ELSIF "Seq_Proc_DB".StDone.X THEN
+      #closeRes := 1;
+    END_IF;
+  END_IF;
+
+  // step timer (holds included)
+  IF #bOn AND #st >= 1 AND #st <= 4 AND #si <= #Rc.N THEN
+    #stepSec := #stepSec + "G".TS;
+  END_IF;
+
+  // ======== 9. batch end by STOP / ABORT ========
+  IF #bOn AND #st = 7 THEN #closeRes := 3; END_IF;
+  IF #bOn AND #st = 9 THEN #closeRes := 2; END_IF;
+  IF #closeRes >= 2 AND #stage >= 2 THEN #recNow := TRUE; END_IF;       // the step that was running, as far as it got
+
+  // ======== 10. step record ========
+  IF #recNow AND #si >= 1 AND #si <= #Rc.N AND #si <= 12 THEN
+    #k := #Rc.S[#si].Ph;
+    #tgt := #Rc.S[#si].V[1];
+    #act := 0.0;
+    "Rep".Cur.Stp[#si].Ph := #k;
+    IF #k >= 1 AND #k <= 6 THEN
+      IF #ldMode = 1 OR #ldMode = 2 THEN
+        #tgt := "G".Ph[#k].Target;
+      END_IF;
+      #act := "G".Ph[#k].Actual;
+      "Rep".Cur.Stp[#si].Holds := "G".Ph[#k].Holds;
+      "Rep".Cur.Stp[#si].HoldSec := "G".Ph[#k].HoldSec;
+      "Rep".Cur.Stp[#si].Alarms := "G".Ph[#k].Alarms;
+      "Rep".Cur.Stp[#si].OpActs := "G".Ph[#k].OpActs;
+    END_IF;
+    "Rep".Cur.Stp[#si].Target := #tgt;
+    "Rep".Cur.Stp[#si].Actual := #act;
+    "Rep".Cur.Stp[#si].DevKg := #act - #tgt;
+    IF ABS(#tgt) > 0.001 THEN
+      "Rep".Cur.Stp[#si].DevPct := (#act - #tgt) / #tgt * 100.0;
+    ELSE
+      "Rep".Cur.Stp[#si].DevPct := 0.0;
+    END_IF;
+    "Rep".Cur.Stp[#si].Dur := #stepSec;
+    IF "Rep".Cur.NSteps < #si THEN "Rep".Cur.NSteps := #si; END_IF;
+    IF #stage >= 3 AND #closeRes = 0 THEN                // a finished step: on to the next
+      #si := #si + 1;
+      #stage := 0;
+      #ldMode := 0;
+      #stepSec := 0.0;
+    END_IF;
+  END_IF;
+
+  // ======== 11. close the record ========
+  IF #closeRes > 0 THEN
+    #ret := RD_LOC_T(OUT => #tNow);
+    "Rep".Cur.Result := #closeRes;
+    IF #closeRes > 1 THEN
+      "Rep".Cur.Reason := #rsnCause;
+      "Rep".Cur.ReasonPh := #rsnPh;
+      "Rep".Cur.ReasonOp := #rsnOp;
+    END_IF;
+    "Rep".Cur.EndSec := LREAL_TO_DINT("G".Clock);
+    "Rep".Cur.EndHms := USINT_TO_DINT(#tNow.HOUR) * 10000 + USINT_TO_DINT(#tNow.MINUTE) * 100 + USINT_TO_DINT(#tNow.SECOND);
+    "Rep".Cur.Holds := "G".Ph[8].Holds;
+    "Rep".Cur.HoldSec := "G".Ph[8].HoldSec;
+    "Rep".CloseReq := TRUE;
+    "LogEv"(Code := 13, Src := 8, Val := INT_TO_REAL(#closeRes));
+    #bOn := FALSE;
+    #stage := 0;
+    #ldMode := 0;
+    FOR #k := 1 TO 6 DO
+      #shKeep[#k] := FALSE;
+    END_FOR;
+  END_IF;
+
+  // ======== 12. parameters to the phases, the procedure's own interface ========
+  IF #bOn THEN
+    FOR #k := 1 TO 6 DO
+      FOR #pk := 1 TO 4 DO
+        "G".Ph[#k].P[#pk] := #shP[#k, #pk];
+      END_FOR;
+      "G".Ph[#k].Keep := #shKeep[#k];
+    END_FOR;
+    "G".Ph[8].P[1] := INT_TO_REAL(#Rc.Id);
+    "G".Ph[8].P[2] := #Rc.Size;
+  ELSE
+    "G".Ph[8].P[1] := INT_TO_REAL("Rcp".CR.Id);
+    "G".Ph[8].P[2] := "Rcp".CR.Size;
+  END_IF;
+  "G".Ph[8].StepNo := "Seq_Proc_DB".S_NO;
+  "G".Ph[8].StepSec := #stepSec;
+  "G".Ph[8].Target := INT_TO_REAL(#Rc.N);
+  "G".Ph[8].Actual := INT_TO_REAL(#si);
+  "G".Ph[8].Remain := INT_TO_REAL(#Rc.N - #si + 1);
+  IF #bOn THEN
+    "G".Ph[8].Done := FALSE;
+  ELSE
+    "G".Ph[8].Done := #st = 5;
+  END_IF;
+
+  #StepIdx := #si;
+  #StepN := #Rc.N;
+  #StepPh := #curPh;
+  #StageNo := #stage;
+  #BatchOn := #bOn;
+  #BatchNo := #bNo;
+  #BatchDate := #bDate;
+  #DecPh := "G".DecisionPh;
+  #HoldPh := #rsnPh;
+  #HoldWhy := #rsnCause;
+  #StartRef := #refused;
+  #prevSt := #st;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Proc"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Proc"
+BEGIN
+END_DATA_BLOCK

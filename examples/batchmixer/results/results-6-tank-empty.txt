@@ -1,0 +1,8 @@
+test 6 tank-empty
+stimulus: DOSE_A 300 kg, tank A emptied to 60 kg (heel 50) in coarse feed; then START with 200 kg stock
+started: 2026-12-10T23:27:39 (plant clock 1363 s, ended 1400 s)
+
+PASS HELD (13 s), cause 2 (2 no flow), decision 3 (3) offered, DecisionPh 1 (1)
+PASS stock 174.177 kg (needs 50 + 315): START refused, state 0 (0), Refused 102 (102 = START, stock too low)
+
+verdict: PASS (2 of 2 checks passed)

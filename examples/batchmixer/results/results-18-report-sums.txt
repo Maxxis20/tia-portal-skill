@@ -1,0 +1,11 @@
+test 18 report-sums
+stimulus: LIGHT-BLEND 400 kg: doses per material = batch consumption = increase of the totals = raw tank drop (1 %, at least 0.2 kg); vessel before transfer = sum of doses (+-2 kg); checks evaluated again on the same finished batch after the limit for the small dose was set
+started: 2026-12-11T05:06:12 (plant clock 139776.1 s, ended 139780.6 s)
+
+PASS batch COMPLETE, result 1
+PASS A: step doses 360 = consumption 360.002 = totals added 360 = raw tank drop 360.22 kg (1 %, at least 0.2 kg: the scale's noise is 0.1 to 0.3 kg)
+PASS B: step doses 38.04 = consumption 38.042 = totals added 38.04 = raw tank drop 38.11 kg (1 %, at least 0.2 kg: the scale's noise is 0.1 to 0.3 kg)
+PASS C: step doses 2.01 = consumption 2.011 = totals added 2.01 = raw tank drop 2.07 kg (1 %, at least 0.2 kg: the scale's noise is 0.1 to 0.3 kg)
+PASS vessel before transfer 400.408 kg = sum of doses 400.06 kg (+-2 kg)
+
+verdict: PASS (5 of 5 checks passed)
