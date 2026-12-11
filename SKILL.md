@@ -62,6 +62,9 @@ scripts/tia.sh stop                       # both hosts (the simulated CPU powers
   `tia.sh status`, look, ask again. Never send the same thing twice blindly (a second `build` is a second project).
 - Output is text: compile and load results as a tree (state, counts, then every line that is not a success, with
   block and line number), errors as `ERROR <type>: <message>`.
+- A source that fails at import is named in a line `source <file>: ...` BEFORE the compile tree, and the compile
+  then shows only a late symptom (`Tag "Unit" not defined` for an error two files earlier). With many warnings the
+  line scrolls away: `tia.sh sources <folder> > log 2>&1; grep '^source' log` first, the tree second.
 - When something hangs, a dialog is waiting on the screen. `scripts/vm.sh shot` gives a screenshot path (Read it),
   `scripts/tia.sh dialog list` the windows, `dialog press "<title part>" "<button>"` answers one.
 - `build`, `sources`, `load`, `hmi` and `hmi-start` may take up to five minutes at worst (usually one; a
@@ -129,7 +132,7 @@ file (recipes, devices): generate that data block from JSON.
 
 Local variables carry `#`, global blocks quotes. A function returns through its own name with `#`:
 `FUNCTION "FC_Curve" : Real` ... `#FC_Curve := ...;` (`"FC_Curve" := ...` is "Invalid assignment"). Real literals need the point (`0.0`). `LIMIT(MN:=, IN:=, MX:=)`,
-`ABS`, `SQRT` exist. Names of data types and keywords cannot be variable names, in any case of letters: `Dt` / `dt`
+`ABS`, `SQRT` exist. A String parameter of a function (FC) takes no length (`Msg : String;`; `String[40]` there is "Please remove the length specification" and the whole file makes no block; fine in data types, data blocks and FB statics). Names of data types and keywords cannot be variable names, in any case of letters: `Dt` / `dt`
 (DATE_AND_TIME), `n`, `nT`, `fb`, `ovl` and `rEf` / `ref` (REF) were refused ("The specified value "Dt" is invalid", and the whole source then makes no block); use `dT_s`, `cnt`, `effRot`. Names are not case sensitive, and two declarations that differ only in letter case (`holds`, `holdS`) are ONE variable without any error or warning: look for such pairs before the first build. A counter of 100 ms ticks in an `Int` wraps to negative after 3276 s without an error (a step that waited on `ticks >= 3` ended only after 6553 s): count seconds in a `Real` / `LReal`, use `DInt`, or stop counting at a cap. Warnings "might not be initialized" for outputs that keep their value are harmless. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
 reads or writes in one instance data block: its members are then `Block.Member` for the simulator and
 `"Block".Member` for the HMI.
@@ -302,6 +305,11 @@ T Running -> Idle : NOT #Start OR #Trip             // alternatives with OR
 - A condition is contacts and compares of one variable with a literal, joined by AND, alternatives by OR; any
   number of transitions may leave a step (four seen). No brackets, no compare of two variables, no `ABS`, no time
   from a variable, no action at step entry: compute such a condition in SCL and pass it in as a Bool.
+- A state model (many wait states, commands): keep only the states in GRAPH with no actions, pass each command
+  as a Bool that is true for ONE cycle (a level walks on through every following step that has a true
+  transition), read `S_NO` in SCL. `S_NO` unchanged in the cycle after the pulse = the command has no transition
+  in that state: "rejected" without a second copy of the table. 17 steps, 46 transitions, five alternatives out
+  of one step: `examples/packml`.
 - Step order: every step but the first needs one transition from a step written BEFORE it in the list (its direct
   link; all other transitions into it become jumps). A hold step that many steps lead to, and a step that only a
   second or third alternative reaches, are fine that way; `graph.py` says which step lacks one.
@@ -371,7 +379,9 @@ that limit. A test that is itself longer (a whole batch: 2.5 h of plant time, 8 
 sharing `$global:` state: `...Start` (home state, start), `...Poll` (waits about a minute, answers `running`, `held`
 or `done` with a status line; call it until `done`), `...Check` (the checks and the result file). A test's home
 state must reset everything the plant keeps (contents of every tank, fault inputs, counters): a counter that sums
-over tests is zeroed after a test whose set-up was wrong, and the tests it covers are run again.
+over tests is zeroed after a test whose set-up was wrong, and the tests it covers are run again. A check tied to
+a plant time ("after 60 min: 14 580 bottles") reads late by the poll grain: compare against a value computed from
+the time the program itself reports (run time x rate).
 
 **Run tests on fast time.** `tia.sh sim-speed 20` makes the simulated CPU's clock, timers and control loops run
 twenty times as fast as the wall clock (proven at 10, 20 and 50: a loop that settles in 110 s settles in 6 s of
@@ -546,6 +556,11 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
 - About a minute after each `hmi-start` (trial licences) the page shows a modal "Licenses are missing ... demo
   mode" notice: until its Close is pressed every click on the page is lost and screenshots are dimmed. Wait for
   it and close it before clicking or taking pictures.
+- **After a change of a block's interface** (`sources`, `load`) the running panel shows stale values of that
+  block's data (plausible, not hatched) while other blocks are live: `tia.sh hmi-start` again before looking.
+- A screen timer may also set a rectangle's `FillLevel` and `Width`: a bar chart from an array, a sorted Pareto
+  chart (the script sorts, writes text and width per row). A button has `Down` and `Up` events besides `Tapped`
+  (hold-to-run; set without error, not pressed here). `examples/packml`.
 - A field that is hatched and shows 0 has no data from the CPU: `tia.sh hmi-state` must say "S7 driver running:
   True"; else the three causes in `reference/findings.md`, "WinCC Unified".
 

@@ -1,0 +1,32 @@
+// Line control: start downstream to upstream, run, run-out, stop. The sequence only keeps the step; FB_Line
+// computes every condition (gated by the step it was in, so a condition goes false once the step has changed),
+// gives the machine commands by step and keeps the index of the machine being started (StartIdx, NM down to 1).
+// Steps (S_NO): 1 Idle  2 Preparing  3 StartNext  4 WaitNext  5 SourceOn  6 Running  7 RunningOut  8 Stopping
+// Stop now and emergency stop put the sequence back to Idle (INIT_SQ).
+GRAPH "Seq_Line" 121
+IN  cGo          : Bool     // start request (operator or changeover) and the line is idle
+IN  cAllIdle     : Bool     // every machine in Idle (Reset given to those in Stopped / Complete)
+IN  cTaken       : Bool     // the machine being started has left Idle
+IN  cNext        : Bool     // it is in Execute or Suspended-starved for 2 s, more machines to start
+IN  cLast        : Bool     // the same for the first machine of the line: the source is next
+IN  cSrc         : Bool     // source switched on
+IN  cRunOut      : Bool     // run-out requested
+IN  cAllComplete : Bool     // every machine Complete
+IN  cAllStopped  : Bool     // every machine Stopped
+STEP Idle
+STEP Preparing
+STEP StartNext
+STEP WaitNext
+STEP SourceOn
+STEP Running
+STEP RunningOut
+STEP Stopping
+T Idle -> Preparing : #cGo
+T Preparing -> StartNext : #cAllIdle
+T StartNext -> WaitNext : #cTaken
+T WaitNext -> StartNext : #cNext
+T WaitNext -> SourceOn : #cLast
+T SourceOn -> Running : #cSrc
+T Running -> RunningOut : #cRunOut
+T RunningOut -> Stopping : #cAllComplete
+T Stopping -> Idle : #cAllStopped

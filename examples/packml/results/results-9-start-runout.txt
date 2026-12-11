@@ -1,0 +1,16 @@
+test 9 start-runout
+stimulus: line start: PACKER, LABELLER, CAPPER, FILLER, source, each once the one after it is in Execute or Suspended-starved, 2 s apart; after 3 min of running a run-out ends with every machine Complete, every buffer and machine empty, then Stopped
+started: 2026-12-11T14:40:45 (plant clock 6648.4 s, ended 6997.6 s)
+
+     home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00 home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0
+PASS line Running after 22.6 s (sequence step 6, 6)
+PASS start order PACKER 6651 s, LABELLER 6656, CAPPER 6662, FILLER 6667, source 6672 (Starting entered, plant clock)
+PASS gaps 5 / 6 / 5 / 5 s: each >= 4 s (Starting 3 s, then 2 s apart; the log has 1 s grain)
+     after 3 min of running: states 6 6 6 6
+PASS every machine Complete in the run-out: FILLER 6906 s, CAPPER 6919, LABELLER 6926, PACKER 6938 (plant clock, -1 not seen)
+PASS Complete front to back: 6906 <= 6919 <= 6926 <= 6938
+PASS empty after the run-out: buffers 0 / 0 / 0 / 0, inside 0 / 0 / 0 / 0
+PASS then Stopped: states 2 2 2 2 (all 2), line step 1 (1); the run-out took 1.3 min
+PASS every bottle from the source packed or rejected: 1101 = 1094 + 7; balance 0, ticks with the balance off 0
+
+verdict: PASS (8 of 8 checks passed)

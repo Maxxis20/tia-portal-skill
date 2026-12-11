@@ -1,0 +1,222 @@
+// OEE of one machine (member Oee of FB_Machine) or of the line (in FB_Line). Called once per 100 ms tick.
+// Counts only while Count (Production mode). Planned production time = time outside planned downtime; run time =
+// time in Execute outside planned downtime. A = run / planned, P = total / (run x Ideal), Q = good / total,
+// OEE = A x P x Q, for the shift and for the running hour (hours counted from Reset, 0..7).
+// Tot and Good are the caller's shift counts: only their increase while Count is booked here.
+// Pareto: seconds outside Execute per stop reason (slots: 0 other, 1 starved, 2 blocked, 3..9 reasons 10..16,
+// 10 operator hold 20, 11 changeover 30, 12 no order 31 and break 32); Top / TopSec: the three largest.
+FUNCTION_BLOCK "FB_Oee"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      Count : Bool;              // Production mode: book time and counts
+      InExec : Bool;             // in Execute
+      PlanDown : Bool;           // planned downtime now
+      Reason : DInt;             // stop reason now (planned reason while PlanDown)
+      ExitUnpl : Bool;           // one tick: left Execute to Holding, Suspending, Aborting or Stopping, unplanned
+      Tot : DInt;                // shift count, all bottles
+      Good : DInt;               // shift count, good bottles
+      Ideal : Real;              // ideal rate, bottles/min
+      Reset : Bool;              // new shift: everything to 0
+   END_VAR
+   VAR_OUTPUT
+      ShiftSec : LReal;          // s counted in this shift (Production mode)
+      PlanSec : LReal;           // planned production time, s
+      RunSec : LReal;            // run time, s
+      A : Real;
+      P : Real;
+      Q : Real;
+      OEE : Real;
+      HrA : Real;                // the same for the running hour
+      HrP : Real;
+      HrQ : Real;
+      HrOEE : Real;
+      ReasonSec : Array[0..12] of Real;
+      Stops : DInt;              // unplanned exits from Execute
+      Mtbs : Real;               // mean time between stops, min of run time
+      HrCnt : Array[0..7] of DInt;   // good bottles per hour of the shift
+      HrIdx : Int;               // running hour 0..7
+      Top : Array[0..2] of Int;      // stop reason numbers, -1 none
+      TopSec : Array[0..2] of Real;
+      TotCnt : DInt;             // bottles booked in this shift
+      GoodCnt : DInt;
+   END_VAR
+   VAR
+      hrSec : LReal;             // s into the running hour
+      hPlan : LReal;
+      hRun : LReal;
+      hTot : DInt;
+      hGood : DInt;
+      totOld : DInt;
+      goodOld : DInt;
+      synced : Bool;
+   END_VAR
+   VAR_TEMP
+      dTot : DInt;
+      dGood : DInt;
+      slot : Int;
+      k : Int;
+      j : Int;
+      best : Int;
+      bestSec : Real;
+      used : Array[0..12] of Bool;
+      runMin : LReal;
+   END_VAR
+   VAR CONSTANT
+      TICK : LReal := 0.1;
+   END_VAR
+BEGIN
+   // ---- new shift ----
+   IF #Reset OR NOT #synced THEN
+      #ShiftSec := 0.0;
+      #PlanSec := 0.0;
+      #RunSec := 0.0;
+      FOR #k := 0 TO 12 DO
+         #ReasonSec[#k] := 0.0;
+      END_FOR;
+      FOR #k := 0 TO 7 DO
+         #HrCnt[#k] := 0;
+      END_FOR;
+      #Stops := 0;
+      #HrIdx := 0;
+      #hrSec := 0.0;
+      #hPlan := 0.0;
+      #hRun := 0.0;
+      #hTot := 0;
+      #hGood := 0;
+      #TotCnt := 0;
+      #GoodCnt := 0;
+      #totOld := #Tot;
+      #goodOld := #Good;
+      #synced := TRUE;
+   END_IF;
+
+   // ---- counts: only the increase; a drop (counter reset by the caller) resynchronises ----
+   #dTot := #Tot - #totOld;
+   #dGood := #Good - #goodOld;
+   IF #dTot < 0 OR #dGood < 0 THEN
+      #dTot := 0;
+      #dGood := 0;
+   END_IF;
+   #totOld := #Tot;
+   #goodOld := #Good;
+   IF NOT #Count THEN
+      #dTot := 0;
+      #dGood := 0;
+   END_IF;
+
+   // ---- the running hour (from Reset) ----
+   #hrSec := #hrSec + #TICK;
+   IF #hrSec >= 3600.0 THEN
+      #hrSec := #hrSec - 3600.0;
+      IF #HrIdx < 7 THEN
+         #HrIdx := #HrIdx + 1;
+      END_IF;
+      #hPlan := 0.0;
+      #hRun := 0.0;
+      #hTot := 0;
+      #hGood := 0;
+   END_IF;
+
+   // ---- time and counts ----
+   IF #Count THEN
+      #ShiftSec := #ShiftSec + #TICK;
+      IF NOT #PlanDown THEN
+         #PlanSec := #PlanSec + #TICK;
+         #hPlan := #hPlan + #TICK;
+         IF #InExec THEN
+            #RunSec := #RunSec + #TICK;
+            #hRun := #hRun + #TICK;
+         END_IF;
+      END_IF;
+      IF NOT #InExec THEN
+         CASE DINT_TO_INT(#Reason) OF
+            1: #slot := 1;
+            2: #slot := 2;
+            10..16: #slot := DINT_TO_INT(#Reason) - 7;
+            20: #slot := 10;
+            30: #slot := 11;
+            31, 32: #slot := 12;
+         ELSE
+            #slot := 0;
+         END_CASE;
+         #ReasonSec[#slot] := #ReasonSec[#slot] + LREAL_TO_REAL(#TICK);
+      END_IF;
+      IF #ExitUnpl THEN
+         #Stops := #Stops + 1;
+      END_IF;
+   END_IF;
+   #TotCnt := #TotCnt + #dTot;
+   #GoodCnt := #GoodCnt + #dGood;
+   #hTot := #hTot + #dTot;
+   #hGood := #hGood + #dGood;
+   #HrCnt[#HrIdx] := #HrCnt[#HrIdx] + #dGood;
+
+   // ---- figures ----
+   #A := 0.0;
+   #P := 0.0;
+   #Q := 0.0;
+   IF #PlanSec >= 1.0 THEN
+      #A := LREAL_TO_REAL(#RunSec / #PlanSec);
+   END_IF;
+   #runMin := #RunSec / 60.0;
+   IF #runMin > 0.001 AND #Ideal > 0.0 THEN
+      #P := LREAL_TO_REAL(DINT_TO_LREAL(#TotCnt) / (#runMin * REAL_TO_LREAL(#Ideal)));
+   END_IF;
+   IF #TotCnt > 0 THEN
+      #Q := DINT_TO_REAL(#GoodCnt) / DINT_TO_REAL(#TotCnt);
+   END_IF;
+   #OEE := #A * #P * #Q;
+
+   #HrA := 0.0;
+   #HrP := 0.0;
+   #HrQ := 0.0;
+   IF #hPlan >= 1.0 THEN
+      #HrA := LREAL_TO_REAL(#hRun / #hPlan);
+   END_IF;
+   IF #hRun > 0.06 AND #Ideal > 0.0 THEN
+      #HrP := LREAL_TO_REAL(DINT_TO_LREAL(#hTot) / (#hRun / 60.0 * REAL_TO_LREAL(#Ideal)));
+   END_IF;
+   IF #hTot > 0 THEN
+      #HrQ := DINT_TO_REAL(#hGood) / DINT_TO_REAL(#hTot);
+   END_IF;
+   #HrOEE := #HrA * #HrP * #HrQ;
+
+   IF #Stops > 0 THEN
+      #Mtbs := LREAL_TO_REAL(#runMin) / DINT_TO_REAL(#Stops);
+   ELSE
+      #Mtbs := LREAL_TO_REAL(#runMin);
+   END_IF;
+
+   // ---- Pareto: the three largest reasons ----
+   FOR #k := 0 TO 12 DO
+      #used[#k] := FALSE;
+   END_FOR;
+   FOR #j := 0 TO 2 DO
+      #best := -1;
+      #bestSec := 0.0;
+      FOR #k := 0 TO 12 DO
+         IF NOT #used[#k] AND #ReasonSec[#k] > #bestSec THEN
+            #best := #k;
+            #bestSec := #ReasonSec[#k];
+         END_IF;
+      END_FOR;
+      IF #best >= 0 THEN
+         #used[#best] := TRUE;
+         CASE #best OF
+            0: #Top[#j] := 0;
+            1: #Top[#j] := 1;
+            2: #Top[#j] := 2;
+            3..9: #Top[#j] := #best + 7;
+            10: #Top[#j] := 20;
+            11: #Top[#j] := 30;
+         ELSE
+            #Top[#j] := 31;
+         END_CASE;
+         #TopSec[#j] := #bestSec;
+      ELSE
+         #Top[#j] := -1;
+         #TopSec[#j] := 0.0;
+      END_IF;
+   END_FOR;
+END_FUNCTION_BLOCK

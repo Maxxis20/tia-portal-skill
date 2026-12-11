@@ -1,0 +1,18 @@
+// Changeover to the next product, only from a stopped line. The sequence only keeps the step; FB_Line computes
+// the conditions and does the work of each step (product load, format change start, restart of the line).
+// Steps (S_NO): 1 Idle  2 Loading  3 FmtChange  4 Restarting
+GRAPH "Seq_Chg" 122
+IN  cChg       : Bool     // changeover accepted: every machine Stopped, a valid product number
+IN  cLoaded    : Bool     // the product's parameters are in use
+IN  cBad       : Bool     // the product could not be loaded
+IN  cFmtDone   : Bool     // every machine format ready
+IN  cRestarted : Bool     // the line is running again (or gave up starting)
+STEP Idle
+STEP Loading
+STEP FmtChange
+STEP Restarting
+T Idle -> Loading : #cChg
+T Loading -> FmtChange : #cLoaded
+T Loading -> Idle : #cBad
+T FmtChange -> Restarting : #cFmtDone
+T Restarting -> Idle : #cRestarted

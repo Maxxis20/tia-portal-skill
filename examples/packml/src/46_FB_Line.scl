@@ -1,0 +1,491 @@
+// Bottling line: line control. One call per 100 ms tick from the unit block, after the machines.
+// Sequence "Seq_Line" (44_Seq_Line.graph): start downstream to upstream (the last machine first, each next one
+// once the one after it is in Execute or Suspended-starved, 2 s apart, then the source), run, run-out (source
+// off, every machine completes once its infeed is empty and the one before it is Complete), then Stop to all.
+// Sequence "Seq_Chg" (45_Seq_Chg.graph): changeover to the next product, only from a stopped line.
+// Commands to machine i go out as "G".Mx[i].LnCmd for one tick (cleared here in the next tick); a command that
+// the machine has not taken after 1 s is given again. Operator and test inputs are pulses the block clears.
+// Line state (a summary, not a PackML state of its own): Aborted (9) if any machine is Aborted; Held (11) if any
+// is Holding or Held; else the filler's Execute (6) or Suspended (5); Stopped (2), Idle (4), Complete (17) when
+// every machine is; else 0 "changing". Line counts and line OEE at the labeller's output.
+// Line events in "G".Log (code 8, A): 1 start (B 0 accepted, B 1 source on), 2 run-out, 3 stop, 4 emergency
+// stop, 5 changeover start (B product), 6 changeover refused (B product), 7 changeover done (B product).
+
+DATA_BLOCK "Seq_Line_DB"
+{ S7_Optimized_Access := 'TRUE' }
+"Seq_Line"
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "Seq_Chg_DB"
+{ S7_Optimized_Access := 'TRUE' }
+"Seq_Chg"
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION_BLOCK "FB_Line"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      OpStart : Bool;              // pulse: start the line
+      OpRunOut : Bool;             // pulse: run out (while running)
+      OpStop : Bool;               // pulse: Stop to every machine now, buffers stay
+      OpEstop : Bool;              // pulse: emergency stop, Abort to every machine
+      OpReset : Bool;              // pulse: after an emergency stop, Clear and Reset every machine (line idle)
+      OpChange : Bool;             // pulse: changeover to NextProd (only from a stopped line)
+      NextProd : DInt := 1;        // product id for the next changeover
+      NoOrder : Bool;              // no production order: planned downtime (reason 31)
+      OpShiftReset : Bool;         // pulse: line OEE and its hour counts to 0 (a shift change does the same)
+      ForceProd : DInt;            // bench and tests: load this product now without a changeover (pulse, cleared)
+   END_VAR
+   VAR_OUTPUT
+      LineState : Int;             // summary state, PackML number; 0 changing
+      Good : DInt;                 // good bottles at the labeller's output, this shift
+      Total : DInt;                // all bottles at the labeller's output, this shift
+      SeqStep : Int;               // Seq_Line step: 1 Idle 2 Preparing 3 StartNext 4 WaitNext 5 SourceOn 6 Running 7 RunningOut 8 Stopping
+      ChgStep : Int;               // Seq_Chg step: 1 Idle 2 Loading 3 FmtChange 4 Restarting
+      StartIdx : Int;              // machine being started (0 none)
+      Refused : DInt;              // changeovers refused
+      LoadProd : DInt;             // one tick: the unit block loads this product's parameters into "G".Prod
+      ChgBusy : Bool;              // changeover in progress (planned downtime, reason 30)
+      SrcCmd : Bool;               // source on
+      StopBusy : Bool;             // Stop or Abort to all in progress
+      ResetBusy : Bool;            // Clear / Reset to all in progress
+   END_VAR
+   VAR
+      LineOee : "FB_Oee";          // OEE of the line (ideal rate = line rate of the product)
+      lastCmd : Array[1..8] of Int;
+      cmdAge : Array[1..8] of Real;   // s since the last command to machine i
+      rdySec : Real;               // s the machine being started is in Execute or Suspended-starved
+      estopSec : Real;             // s left to give Abort
+      stopSec : Real;              // s left to give Stop
+      rstSec : Real;               // s left to give Clear / Reset
+      runOutReq : Bool;
+      chgStart : Bool;             // the changeover asks the line to start
+      loadSec : Real;
+      fmtSec : Real;
+      fmtSeen : Bool;              // a machine was seen not format ready after the format change started
+      restSec : Real;
+      wasExec : Bool;
+   END_VAR
+   VAR_TEMP
+      i : Int;
+      nm : Int;
+      k : Int;
+      bi : Int;
+      fil : Int;
+      lab : Int;
+      sNo : Int;
+      sNew : Int;
+      cNo : Int;
+      cNew : Int;
+      want : Int;
+      st : DInt;
+      allIdle : Bool;
+      allStopped : Bool;
+      allComplete : Bool;
+      allStopLike : Bool;
+      allAbortLike : Bool;
+      allFmt : Bool;
+      anyFmtLow : Bool;
+      anyAborted : Bool;
+      anyHeld : Bool;
+      stopLike : Bool;
+      kReady : Bool;
+      goReq : Bool;
+      chgReq : Bool;
+      estopNow : Bool;
+      stopNow : Bool;
+      initL : Bool;
+      cGo : Bool;
+      cAllIdle : Bool;
+      cTaken : Bool;
+      cNext : Bool;
+      cLast : Bool;
+      cSrc : Bool;
+      cRunOut : Bool;
+      cAllComplete : Bool;
+      cAllStopped : Bool;
+      cChg : Bool;
+      cLoaded : Bool;
+      cBad : Bool;
+      cFmtDone : Bool;
+      cRestarted : Bool;
+      lineExec : Bool;
+      exitUnpl : Bool;
+      pDown : Bool;
+      reasonL : DInt;
+   END_VAR
+   VAR CONSTANT
+      TICK : Real := 0.1;          // s
+      RESEND : Real := 1.0;        // s, a command not taken is given again
+      GAP : Real := 2.0;           // s between two machine starts
+   END_VAR
+BEGIN
+   #nm := "G".NM;
+   IF #nm < 0 THEN
+      #nm := 0;
+   ELSIF #nm > 8 THEN
+      #nm := 8;
+   END_IF;
+
+   // ---- last tick's commands end ----
+   FOR #i := 1 TO 8 DO
+      IF #cmdAge[#i] < 100.0 THEN
+         #cmdAge[#i] := #cmdAge[#i] + #TICK;
+      END_IF;
+   END_FOR;
+   FOR #i := 1 TO #nm DO
+      "G".Mx[#i].LnCmd := 0;
+   END_FOR;
+
+   // ---- what the machines do ----
+   #allIdle := #nm > 0;
+   #allStopped := #nm > 0;
+   #allComplete := #nm > 0;
+   #allStopLike := TRUE;
+   #allAbortLike := TRUE;
+   #allFmt := TRUE;
+   #anyFmtLow := FALSE;
+   #anyAborted := FALSE;
+   #anyHeld := FALSE;
+   #fil := 0;
+   #lab := 0;
+   FOR #i := 1 TO #nm DO
+      #st := "G".Mx[#i].St;
+      #allIdle := #allIdle AND #st = 4;
+      #allStopped := #allStopped AND #st = 2;
+      #allComplete := #allComplete AND #st = 17;
+      #allStopLike := #allStopLike AND (#st = 2 OR #st = 7 OR #st = 8 OR #st = 9 OR #st = 1);
+      #allAbortLike := #allAbortLike AND (#st = 8 OR #st = 9);
+      #allFmt := #allFmt AND "G".Mx[#i].FmtReady;
+      #anyFmtLow := #anyFmtLow OR NOT "G".Mx[#i].FmtReady;
+      #anyAborted := #anyAborted OR #st = 9;
+      #anyHeld := #anyHeld OR #st = 10 OR #st = 11;
+      IF "G".Mx[#i].Kind = 1 AND #fil = 0 THEN
+         #fil := #i;
+      END_IF;
+      IF "G".Mx[#i].Kind = 3 AND #lab = 0 THEN
+         #lab := #i;
+      END_IF;
+   END_FOR;
+   IF #fil = 0 THEN
+      #fil := 1;
+   END_IF;
+   IF #lab = 0 THEN
+      #lab := #nm;
+      IF #lab < 1 THEN
+         #lab := 1;
+      END_IF;
+   END_IF;
+
+   #sNo := "Seq_Line_DB".S_NO;
+   #cNo := "Seq_Chg_DB".S_NO;
+   #k := #StartIdx;
+
+   // ---- operator inputs (pulses) ----
+   #estopNow := #OpEstop;
+   #stopNow := #OpStop AND NOT #OpEstop;
+   #chgReq := #OpChange;
+   #goReq := (#OpStart AND #cNo = 1) OR #chgStart;
+   IF #estopNow THEN
+      #estopSec := 10.0;
+      #stopSec := 0.0;
+      #rstSec := 0.0;
+      "LogEv"(Src := 0, Code := 8, A := 4, B := 0);
+   ELSIF #stopNow THEN
+      #stopSec := 10.0;
+      #rstSec := 0.0;
+      "LogEv"(Src := 0, Code := 8, A := 3, B := 0);
+   END_IF;
+   IF #OpReset AND NOT #estopNow AND NOT #stopNow AND #sNo = 1 THEN
+      #rstSec := 60.0;
+   END_IF;
+   IF #OpRunOut AND #sNo = 6 THEN
+      #runOutReq := TRUE;
+   END_IF;
+   #OpStart := FALSE;
+   #OpRunOut := FALSE;
+   #OpStop := FALSE;
+   #OpEstop := FALSE;
+   #OpReset := FALSE;
+   #OpChange := FALSE;
+
+   IF #estopSec > 0.0 THEN
+      #estopSec := #estopSec - #TICK;
+      IF #allAbortLike THEN
+         #estopSec := 0.0;
+      END_IF;
+   END_IF;
+   IF #stopSec > 0.0 THEN
+      #stopSec := #stopSec - #TICK;
+      IF #allStopLike THEN
+         #stopSec := 0.0;
+      END_IF;
+   END_IF;
+   IF #rstSec > 0.0 THEN
+      #rstSec := #rstSec - #TICK;
+      IF #allIdle THEN
+         #rstSec := 0.0;
+      END_IF;
+   END_IF;
+   #StopBusy := #estopSec > 0.0 OR #stopSec > 0.0;
+   #ResetBusy := #rstSec > 0.0;
+   #initL := #estopNow OR #stopNow;
+
+   // ---- line sequence ----
+   #kReady := FALSE;
+   IF #k >= 1 AND #k <= #nm THEN
+      #st := "G".Mx[#k].St;
+      #kReady := #st = 6 OR ((#st = 5 OR #st = 13) AND "G".Mx[#k].Starved);
+   END_IF;
+   IF #sNo = 4 AND #kReady THEN
+      #rdySec := #rdySec + #TICK;
+   ELSE
+      #rdySec := 0.0;
+   END_IF;
+   #cGo := #sNo = 1 AND #goReq AND #nm > 0 AND NOT #initL AND NOT #StopBusy;
+   #cAllIdle := #sNo = 2 AND #allIdle;
+   #cTaken := FALSE;
+   IF #sNo = 3 AND #k >= 1 AND #k <= #nm THEN
+      #st := "G".Mx[#k].St;
+      #cTaken := #st = 3 OR #st = 6 OR #st = 5 OR #st = 13 OR #st = 14;
+   END_IF;
+   #cNext := #sNo = 4 AND #rdySec >= #GAP AND #k > 1;
+   #cLast := #sNo = 4 AND #rdySec >= #GAP AND #k <= 1;
+   #cSrc := #sNo = 5;
+   #cRunOut := #sNo = 6 AND #runOutReq;
+   #cAllComplete := #sNo = 7 AND #allComplete;
+   #cAllStopped := #sNo = 8 AND #allStopped;
+
+   "Seq_Line_DB".INIT_SQ := #initL;
+   "Seq_Line_DB"(cGo := #cGo,
+                 cAllIdle := #cAllIdle,
+                 cTaken := #cTaken,
+                 cNext := #cNext,
+                 cLast := #cLast,
+                 cSrc := #cSrc,
+                 cRunOut := #cRunOut,
+                 cAllComplete := #cAllComplete,
+                 cAllStopped := #cAllStopped);
+   #sNew := "Seq_Line_DB".S_NO;
+
+   IF #sNew <> #sNo THEN
+      CASE #sNew OF
+         2:
+            "LogEv"(Src := 0, Code := 8, A := 1, B := 0);
+         3:
+            IF #sNo = 2 THEN
+               #k := #nm;              // the last machine of the line first
+            ELSE
+               #k := #k - 1;
+            END_IF;
+         5:
+            "LogEv"(Src := 0, Code := 8, A := 1, B := 1);
+         7:
+            "LogEv"(Src := 0, Code := 8, A := 2, B := 0);
+      END_CASE;
+   END_IF;
+   IF #sNew = 1 THEN
+      #k := 0;
+   END_IF;
+   IF #sNew <> 1 THEN
+      #chgStart := FALSE;              // the line took the changeover's start
+   END_IF;
+   #runOutReq := #runOutReq AND #sNew = 6;
+   #StartIdx := #k;
+   #SeqStep := #sNew;
+   #SrcCmd := #sNew = 5 OR #sNew = 6;
+   "G".SrcCmd := #SrcCmd;
+
+   // ---- run-out: RunOut to all; UpDone when everything before the machine is finished and empty ----
+   FOR #i := 1 TO #nm DO
+      "G".Mx[#i].RunOut := #sNew = 7;
+      IF #i = 1 THEN
+         #bi := "G".Mx[1].BufIn;
+         IF #bi >= 0 AND #bi <= 7 THEN
+            "G".Mx[1].UpDone := #sNew = 7 AND NOT "G".SrcRun AND "G".Buf[#bi].Cnt = 0;
+         ELSE
+            "G".Mx[1].UpDone := #sNew = 7 AND NOT "G".SrcRun;
+         END_IF;
+      ELSE
+         "G".Mx[#i].UpDone := #sNew = 7 AND "G".Mx[#i - 1].St = 17;
+      END_IF;
+   END_FOR;
+
+   // ---- changeover sequence ----
+   IF #chgReq THEN
+      IF #cNo = 1 AND #sNo = 1 AND #allStopped AND NOT #StopBusy AND #NextProd >= 1 AND #NextProd <= 8 THEN
+         #cChg := TRUE;
+      ELSE
+         #cChg := FALSE;
+         #Refused := #Refused + 1;
+         "LogEv"(Src := 0, Code := 8, A := 6, B := #NextProd);
+      END_IF;
+   ELSE
+      #cChg := FALSE;
+   END_IF;
+   IF #cNo = 2 THEN
+      #loadSec := #loadSec + #TICK;
+   ELSE
+      #loadSec := 0.0;
+   END_IF;
+   IF #cNo = 3 THEN
+      #fmtSec := #fmtSec + #TICK;
+      IF #anyFmtLow THEN
+         #fmtSeen := TRUE;
+      END_IF;
+   ELSE
+      #fmtSec := 0.0;
+      #fmtSeen := FALSE;
+   END_IF;
+   IF #cNo = 4 THEN
+      #restSec := #restSec + #TICK;
+   ELSE
+      #restSec := 0.0;
+   END_IF;
+   #cLoaded := #cNo = 2 AND #loadSec >= 0.3 AND "G".Prod.Id = #NextProd;
+   #cBad := #cNo = 2 AND #loadSec >= 3.0 AND "G".Prod.Id <> #NextProd;
+   #cFmtDone := #cNo = 3 AND #allFmt AND (#fmtSeen OR #fmtSec >= 5.0);
+   #cRestarted := #cNo = 4 AND ((#restSec >= 1.0 AND #sNo = 6) OR #restSec >= 300.0);
+
+   "Seq_Chg_DB".INIT_SQ := #initL;
+   "Seq_Chg_DB"(cChg := #cChg,
+                cLoaded := #cLoaded,
+                cBad := #cBad,
+                cFmtDone := #cFmtDone,
+                cRestarted := #cRestarted);
+   #cNew := "Seq_Chg_DB".S_NO;
+
+   #LoadProd := 0;
+   "G".FmtStart := FALSE;
+   IF #ForceProd > 0 THEN
+      #LoadProd := #ForceProd;
+      #ForceProd := 0;
+   END_IF;
+   IF #cNew <> #cNo THEN
+      CASE #cNew OF
+         1:
+            IF #cNo = 4 THEN
+               "LogEv"(Src := 0, Code := 8, A := 7, B := "G".Prod.Id);
+            ELSIF #cNo = 2 THEN
+               #Refused := #Refused + 1;
+               "LogEv"(Src := 0, Code := 8, A := 6, B := #NextProd);
+            END_IF;
+         2:
+            #LoadProd := #NextProd;
+            "LogEv"(Src := 0, Code := 8, A := 5, B := #NextProd);
+         3:
+            "G".FmtStart := TRUE;
+         4:
+            #chgStart := TRUE;
+      END_CASE;
+   END_IF;
+   IF #cNew <> 4 THEN
+      #chgStart := FALSE;
+   END_IF;
+   #ChgStep := #cNew;
+   #ChgBusy := #cNew >= 2;
+
+   // ---- commands to the machines (one tick each, again after RESEND while not taken) ----
+   FOR #i := 1 TO #nm DO
+      #st := "G".Mx[#i].St;
+      #stopLike := #st = 2 OR #st = 7 OR #st = 8 OR #st = 9 OR #st = 1;
+      #want := 0;
+      IF #estopSec > 0.0 THEN
+         IF NOT (#st = 8 OR #st = 9) THEN
+            #want := 8;                // Abort
+         END_IF;
+      ELSIF #stopSec > 0.0 THEN
+         IF NOT #stopLike THEN
+            #want := 3;                // Stop
+         END_IF;
+      ELSIF #rstSec > 0.0 THEN
+         IF #st = 9 THEN
+            #want := 9;                // Clear
+         ELSIF #st = 2 THEN
+            #want := 1;                // Reset
+         END_IF;
+      ELSIF #sNew = 2 THEN
+         IF #st = 2 OR #st = 17 THEN
+            #want := 1;                // Reset
+         END_IF;
+      ELSIF #sNew = 3 THEN
+         IF #i = #StartIdx AND #st = 4 THEN
+            #want := 2;                // Start
+         END_IF;
+      ELSIF #sNew = 8 THEN
+         IF NOT #stopLike THEN
+            #want := 3;                // Stop
+         END_IF;
+      END_IF;
+      IF #want <> 0 THEN
+         IF #want <> #lastCmd[#i] OR #cmdAge[#i] >= #RESEND THEN
+            "G".Mx[#i].LnCmd := #want;
+            #lastCmd[#i] := #want;
+            #cmdAge[#i] := 0.0;
+         END_IF;
+      ELSE
+         #lastCmd[#i] := 0;
+      END_IF;
+   END_FOR;
+
+   // ---- line state ----
+   IF #nm = 0 THEN
+      #LineState := 0;
+   ELSIF #anyAborted THEN
+      #LineState := 9;
+   ELSIF #anyHeld THEN
+      #LineState := 11;
+   ELSIF "G".Mx[#fil].St = 6 THEN
+      #LineState := 6;
+   ELSIF "G".Mx[#fil].St = 5 THEN
+      #LineState := 5;
+   ELSIF #allStopped THEN
+      #LineState := 2;
+   ELSIF #allIdle THEN
+      #LineState := 4;
+   ELSIF #allComplete THEN
+      #LineState := 17;
+   ELSE
+      #LineState := 0;
+   END_IF;
+
+   // ---- line counts and OEE at the labeller's output ----
+   #Total := "G".Mx[#lab].Proc;
+   #Good := "G".Mx[#lab].Proc - "G".Mx[#lab].Def;
+   #lineExec := #LineState = 6;
+   #pDown := "G".Mx[#fil].PlanDown;
+   #exitUnpl := #wasExec AND NOT #lineExec AND NOT #pDown AND #sNew <> 7 AND #sNew <> 8;
+   #wasExec := #lineExec;
+   #reasonL := 0;
+   IF #pDown THEN
+      #reasonL := "G".Mx[#fil].PlanReason;
+   ELSE
+      FOR #i := 1 TO #nm DO
+         #st := "G".Mx[#i].St;
+         IF #reasonL = 0 AND (#st = 8 OR #st = 9 OR #st = 10 OR #st = 11) THEN
+            #reasonL := "G".Mx[#i].Reason;
+         END_IF;
+      END_FOR;
+      IF #reasonL = 0 THEN
+         #reasonL := "G".Mx[#fil].Reason;
+      END_IF;
+   END_IF;
+   #LineOee(Count := "G".Mx[#lab].Mode = 1,
+            InExec := #lineExec,
+            PlanDown := #pDown,
+            Reason := #reasonL,
+            ExitUnpl := #exitUnpl,
+            Tot := #Total,
+            Good := #Good,
+            Ideal := "G".Prod.Rate,
+            Reset := "G".Mx[#fil].ShiftReset OR #OpShiftReset);
+   #OpShiftReset := FALSE;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Line"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Line"
+BEGIN
+END_DATA_BLOCK

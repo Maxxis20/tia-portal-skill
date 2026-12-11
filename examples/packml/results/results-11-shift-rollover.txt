@@ -1,0 +1,12 @@
+test 11 shift-rollover
+stimulus: FILLER producing; shift clock set to 13:58; two closes by hand make earlier records; at 14:00 the shift closes by itself: record of shift 1 at 14:00, counters and OEE reset, the earlier records moved down and kept
+started: 2026-12-11T13:50:29 (plant clock 5709 s, ended 5832.7 s)
+
+     bench: FILLER state 6 after 3.6 s, sink buffer 1, C0 64 bottles (home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00 home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0)
+PASS shift clock 13:58 (50281 s), shift 1 (13:58, 1)
+PASS roll-over 10.2 s after 13:59:50: shift 2 (2); record shift 1 closed at 1400, FILLER total 588, good 588 (1, 1400)
+PASS the record holds the shift's count: FILLER total 588 >= 538 read 10 s before
+PASS counters reset: FILLER processed this shift 538 -> 2, OEE shift time 0.5 s (< 10); lifetime total kept 6273 -> 6326
+PASS earlier records kept and moved down: records 2 -> 3, close times 5714 / 5711 now at places 1 / 2: 5714 / 5711
+
+verdict: PASS (5 of 5 checks passed)

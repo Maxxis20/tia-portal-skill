@@ -1,0 +1,211 @@
+// Bottling line: shared types, the global data block "G" and the event log function.
+// Blocks exchange data only through "G": the plant model, the line control and the shift block read and write
+// "G".Mx[i] (machine i in line order) and "G".Buf[b] (buffer b); the generated unit block copies between "G",
+// the machine instances and the devices. "G" is rebuilt every tick and is not retentive.
+
+TYPE "PackAlarm"
+VERSION : 0.1
+   STRUCT
+      ID : DInt;                 // 0 = free slot; alarms: the stop reason, warnings: 101 label reel low, 102 count mismatch
+      Value : DInt;              // the PackML state when it was raised
+      Message : String[40];
+      DateTime : DTL;            // local time when it was raised
+   END_STRUCT;
+END_TYPE
+
+TYPE "PackProduct"
+VERSION : 0.1
+   STRUCT
+      ProductID : DInt;
+   END_STRUCT;
+END_TYPE
+
+// PackTags, a reduced set in the style of the PackML standard (one per machine: member PT of the machine block).
+TYPE "PackTags"
+VERSION : 0.1
+   STRUCT
+      Command : Struct
+         CntrlCmd : DInt;                // 1 Reset 2 Start 3 Stop 4 Hold 5 Unhold 6 Suspend 7 Unsuspend 8 Abort 9 Clear
+         UnitMode : DInt := 1;           // 1 Production 2 Maintenance 3 Manual
+         Product : Array[0..0] of "PackProduct";
+         MachSpeed : Real;               // bottles/min, 0 = no limit of the operator
+         CmdChangeRequest : Bool;        // TRUE: take CntrlCmd (the machine clears it)
+         UnitModeChangeRequest : Bool;   // TRUE: take UnitMode (the machine clears it)
+      END_STRUCT;
+      Status : Struct
+         StateCurrent : DInt := 2;       // PackML state number
+         UnitModeCurrent : DInt := 1;
+         CurMachSpeed : Real;            // bottles/min, from the drive
+         MachSpeed : Real;               // set value in use, bottles/min
+         EquipmentInterlock : Struct
+            Starved : Bool;
+            Blocked : Bool;
+         END_STRUCT;
+      END_STRUCT;
+      Admin : Struct
+         ProdProcessedCount : DInt;      // this shift
+         ProdDefectiveCount : DInt;      // this shift
+         StopReason : Struct
+            ID : DInt;                   // first-out reason, captured on leaving Execute
+         END_STRUCT;
+         MachDesignSpeed : Real;         // bottles/min for the product in use
+         Alarm : Array[0..7] of "PackAlarm";
+         Warning : Array[0..7] of "PackAlarm";
+      END_STRUCT;
+   END_STRUCT;
+END_TYPE
+
+// One machine as the rest of the program sees it: "G".Mx[i].
+TYPE "MxIf"
+VERSION : 0.1
+   STRUCT
+      // from machines.json (the unit block writes them every tick)
+      Kind : Int;                // 1 fill 2 cap 3 label 4 pack
+      BufIn : Int;               // infeed buffer index
+      BufOut : Int;              // outfeed buffer index, -1 none
+      WipCap : DInt;             // bottles inside the machine
+      SpdFactor : Real;          // design speed = SpdFactor x line rate
+      PRej : Real;               // reject probability per bottle
+      MtbfMin : Real;
+      MttrMin : Real;
+      Seed : DInt;
+      // line control -> machine
+      LnCmd : Int;               // one tick: CntrlCmd 1..9 from the line, 0 none
+      RunOut : Bool;             // the line is running out
+      UpDone : Bool;             // everything before this machine is finished and empty
+      PlanDown : Bool;           // planned downtime now (break, changeover, no order)
+      PlanReason : DInt;         // 30 changeover, 31 no order, 32 break
+      ShiftReset : Bool;         // one tick: close the shift counters
+      // machine -> all (the unit block copies them after the machine call)
+      St : DInt;                 // PackML state
+      Mode : DInt;               // unit mode
+      Starved : Bool;
+      Blocked : Bool;
+      Reason : DInt;             // stop reason
+      SpdSet : Real;             // bottles/min
+      SpdAct : Real;
+      Design : Real;
+      Proc : DInt;               // processed this shift
+      Def : DInt;                // defective this shift
+      Drain : Bool;              // discharge without intake (run-out, everything before is done)
+      RunCmd : Bool;             // the machine wants its main drive running
+      ConvCmd : Bool;            // the machine wants its infeed conveyor running
+      UpOut : Int;               // bottles put into this machine's infeed this tick (upstream discharge or source)
+      // devices -> plant: what the field really does
+      DrvRun : Bool;
+      DrvSpd : Real;             // % of design speed
+      ConvRun : Bool;
+      RefIn : Real;              // main drive speed reference, %
+      ConvRefIn : Real;          // infeed conveyor speed reference, %
+      // plant -> machine (sensors, per tick)
+      PeIn : Int;                // bottles entered this tick
+      PeOut : Int;               // bottles discharged good this tick
+      RejNow : Int;              // bottles rejected at the discharge this tick
+      Missed : Int;              // filler: pockets without a bottle this tick
+      FmtReady : Bool;           // format parts changed
+      // plant -> devices
+      DrvOk : Bool;
+      DrvFb : Bool;
+      DrvSpdFb : Real;
+      ConvFb : Bool;
+      ConvSpdFb : Real;
+      // plant -> unit block: the model's technician, one tick each
+      TechReset : Bool;          // drive reset and Unhold
+      TechReel : Bool;           // label reel replaced
+      // machine OEE for the shift record (the unit block copies them)
+      OA : Real;
+      OP : Real;
+      OQ : Real;
+      OO : Real;
+      Top : Array[0..2] of Int;        // the three largest stop reasons of the shift, -1 none
+      TopSec : Array[0..2] of Real;    // their seconds
+   END_STRUCT;
+END_TYPE
+
+TYPE "BufIf"
+VERSION : 0.1
+   STRUCT
+      Cnt : DInt;                // bottles on the conveyor
+      Cap : DInt;                // capacity, bottles
+      Fill : Real;               // %
+   END_STRUCT;
+END_TYPE
+
+TYPE "ProdPar"
+VERSION : 0.1
+   STRUCT
+      Id : DInt;                 // 1 A, 2 B, 3 C
+      FillT : Real;              // fill time per valve, s
+      Rate : Real;               // line rate, bottles/min
+      CaseSz : DInt;             // bottles per case
+      Vol : Real;                // litres
+   END_STRUCT;
+END_TYPE
+
+TYPE "LogRec"
+VERSION : 0.1
+   STRUCT
+      Sec : DInt;                // "G".Clock, s
+      Src : Int;                 // 0 line, 1..8 machine
+      Code : Int;
+      A : DInt;
+      B : DInt;
+   END_STRUCT;
+END_TYPE
+
+DATA_BLOCK "G"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+   VAR
+      Clock : LReal;             // plant clock, s
+      ClockR : Real;             // the same as Real
+      NM : Int;                  // machines
+      NB : Int;                  // buffers
+      Mx : Array[1..8] of "MxIf";
+      Buf : Array[0..7] of "BufIf";
+      Prod : "ProdPar";          // product in use
+      ReelSize : DInt := 3000;   // labels per reel
+      Log : Array[0..199] of "LogRec";   // ring of events
+      LogN : DInt;               // events written, next index = LogN MOD 200
+      SrcCmd : Bool;             // source on (line control)
+      SrcFed : DInt;             // bottles from the source since the last model clear
+      SrcRun : Bool;             // source feeding now
+      FmtStart : Bool;           // one tick: start the format change
+      FillOpen : Bool;           // filler bowl: product valve open feedback (unit block, from the valve device)
+      FillMa : Real := 4.0;      // filler bowl: level transmitter signal, mA (plant model)
+      FillZso : Bool;            // product valve limit switch open (plant model)
+      FillZsc : Bool := TRUE;    // product valve limit switch closed (plant model)
+      FillCmd : Bool;            // product valve output to the field (unit block, from the valve device)
+   END_VAR
+BEGIN
+END_DATA_BLOCK
+
+// Appends one event to the ring "G".Log.
+// Codes: 1 state change (A from, B to), 2 command rejected (A command, B state), 3 mode change (A mode),
+// 4 mode change refused (A mode, B state), 5 stop reason (A), 6 alarm (A id), 7 warning (A id), 8 line event,
+// 9 technician action (A 1 reset, 2 reel).
+FUNCTION "LogEv" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Src : Int;
+      Code : Int;
+      A : DInt;
+      B : DInt;
+   END_VAR
+   VAR_TEMP
+      ix : DInt;
+   END_VAR
+BEGIN
+   #ix := "G".LogN MOD 200;
+   IF #ix < 0 THEN
+      #ix := 0;
+   END_IF;
+   "G".Log[#ix].Sec := LREAL_TO_DINT("G".Clock);
+   "G".Log[#ix].Src := #Src;
+   "G".Log[#ix].Code := #Code;
+   "G".Log[#ix].A := #A;
+   "G".Log[#ix].B := #B;
+   "G".LogN := "G".LogN + 1;
+END_FUNCTION

@@ -14,6 +14,13 @@ __pycache__/
 !examples/batchmixer/shots/report.png
 !examples/batchmixer/shots/sequence_held.png
 !examples/batchmixer/shots/transfer.png
+!examples/packml/shots/alarms.png
+!examples/packml/shots/line.png
+!examples/packml/shots/line_held_starved.png
+!examples/packml/shots/machine_filler_held.png
+!examples/packml/shots/machine_labeller.png
+!examples/packml/shots/oee.png
+!examples/packml/shots/shift.png
 !examples/confroom/shots/floor.png
 !examples/confroom/shots/room_CR101.png
 !examples/confroom/shots/room_CR105.png

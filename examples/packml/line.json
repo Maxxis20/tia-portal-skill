@@ -1,0 +1,12 @@
+{
+  "comment": "Buffers (conveyors) in line order, capacity in bottles; each is the infeed of the machine after it. reel_size: labels per reel. acting_s: time of each acting state on the bench, s.",
+  "buffers": [
+    {"id": "C0", "cap": 200, "desc": "infeed of the filler"},
+    {"id": "C1", "cap": 300, "desc": "accumulation, filler to capper"},
+    {"id": "C2", "cap": 150, "desc": "capper to labeller"},
+    {"id": "C3", "cap": 300, "desc": "outfeed, labeller to packer"}
+  ],
+  "reel_size": 3000,
+  "acting_s": {"Clearing": 2.0, "Starting": 3.0, "Stopping": 3.0, "Aborting": 1.0, "Holding": 2.0,
+               "Unholding": 2.0, "Suspending": 1.0, "Unsuspending": 2.0, "Resetting": 2.0, "Completing": 2.0}
+}

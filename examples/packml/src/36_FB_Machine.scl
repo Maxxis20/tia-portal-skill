@@ -1,0 +1,934 @@
+// One MACHINE of the bottling line: PackML core around the state sequence Seq_PackML, PackTags, counters, unit
+// modes, speed trim (V-profile), own Suspend / Unsuspend and Hold causes, jam and count-mismatch checks, OEE.
+// The kind-specific Execute parts (fill, cap, label, pack) are small blocks of their own, members of FB_Machine.
+// Called once per 100 ms tick by the unit block, before its Seq_PackML instance.
+//
+// Commands: an operator or a test writes PT.Command.CntrlCmd and then PT.Command.CmdChangeRequest := TRUE; the
+// line control passes LnCmd; the machine's own logic adds Hold / Unhold / Suspend / Unsuspend. One command per
+// tick (Abort > Stop > Hold > own > line > operator) goes to the sequence as a one-hot Bool for ONE tick. Whether
+// the command is allowed in the state is decided by the sequence alone (its transitions are the state table): if
+// the step number did not change by the next tick, the command is counted and logged as rejected.
+
+// Puts an alarm or warning into the first free slot of a PackTags list; returns TRUE when it was not there yet.
+FUNCTION "PackAlmSet" : Bool
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Id : DInt;
+      Value : DInt;              // PackML state
+      Msg : String;
+   END_VAR
+   VAR_IN_OUT
+      Slots : Array[0..7] of "PackAlarm";
+   END_VAR
+   VAR_TEMP
+      k : Int;
+      free : Int;
+      rc : Int;
+      tNow : DTL;
+   END_VAR
+BEGIN
+   #PackAlmSet := FALSE;
+   #free := -1;
+   FOR #k := 0 TO 7 DO
+      IF #Slots[#k].ID = #Id THEN
+         RETURN;                 // already in the list
+      END_IF;
+      IF #Slots[#k].ID = 0 AND #free < 0 THEN
+         #free := #k;
+      END_IF;
+   END_FOR;
+   IF #free < 0 THEN
+      RETURN;                    // list full
+   END_IF;
+   #rc := RD_LOC_T(OUT => #tNow);
+   #Slots[#free].ID := #Id;
+   #Slots[#free].Value := #Value;
+   #Slots[#free].Message := #Msg;
+   #Slots[#free].DateTime := #tNow;
+   #PackAlmSet := TRUE;
+END_FUNCTION
+
+// FILLER part: fill count (no bottle, no fill: only bottles that pass the filler count), missed pockets, short
+// fills in a row (the rejects at the filler's discharge) -> Hold reason 10, bowl valve two-point 60 / 80 %.
+FUNCTION_BLOCK "FB_ExecFill"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      PeIn : Int;                // bottles entered this tick
+      PeOut : Int;               // bottles discharged good this tick
+      RejNow : Int;              // bottles rejected at the discharge this tick (short fills)
+      Missed : Int;              // pockets without a bottle this tick
+      InExec : Bool;
+      BowlLvl : Real;            // filler bowl level, %
+   END_VAR
+   VAR_OUTPUT
+      HoldReq : Bool;            // one tick: ask for Hold
+      HoldReason : DInt;         // cause active now (10), 0 none
+      WarnId : DInt;             // warning active now, 0 none
+      FillValve : Bool;          // product valve to the bowl
+   END_VAR
+   VAR_IN_OUT
+      FillCnt : DInt;
+      MissedCnt : DInt;
+      RejRow : Int;              // short fills in a row
+   END_VAR
+   VAR
+      latched : Bool;            // Hold asked for this run of rejects
+   END_VAR
+   VAR CONSTANT
+      ROW_MAX : Int := 5;        // short fills in a row -> Hold (this example's choice)
+   END_VAR
+BEGIN
+   #FillCnt := #FillCnt + INT_TO_DINT(#PeOut + #RejNow);
+   #MissedCnt := #MissedCnt + INT_TO_DINT(#Missed);
+   // rejects in a row: a good bottle ends the row (within one tick the good bottles are taken as first)
+   IF #PeOut > 0 THEN
+      #RejRow := #RejNow;
+   ELSIF #RejRow < 30000 THEN
+      #RejRow := #RejRow + #RejNow;
+   END_IF;
+   #HoldReq := FALSE;
+   #HoldReason := 0;
+   IF #RejRow >= #ROW_MAX THEN
+      #HoldReason := 10;
+      IF NOT #latched AND #InExec THEN
+         #HoldReq := TRUE;
+         #latched := TRUE;
+      END_IF;
+   ELSE
+      #latched := FALSE;
+   END_IF;
+   #WarnId := 0;
+   IF #BowlLvl < 60.0 THEN
+      #FillValve := TRUE;
+   ELSIF #BowlLvl > 80.0 THEN
+      #FillValve := FALSE;
+   END_IF;
+END_FUNCTION_BLOCK
+
+// CAPPER part: torque out of window = reject at the discharge; 3 in a row -> Hold reason 11.
+FUNCTION_BLOCK "FB_ExecCap"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      PeIn : Int;
+      PeOut : Int;
+      RejNow : Int;              // torque rejects this tick
+      Missed : Int;
+      InExec : Bool;
+   END_VAR
+   VAR_OUTPUT
+      HoldReq : Bool;
+      HoldReason : DInt;         // 11 while the row is at its limit
+      WarnId : DInt;
+   END_VAR
+   VAR_IN_OUT
+      RejRow : Int;
+   END_VAR
+   VAR
+      latched : Bool;
+   END_VAR
+   VAR CONSTANT
+      ROW_MAX : Int := 3;
+   END_VAR
+BEGIN
+   IF #PeOut > 0 THEN
+      #RejRow := #RejNow;
+   ELSIF #RejRow < 30000 THEN
+      #RejRow := #RejRow + #RejNow;
+   END_IF;
+   #HoldReq := FALSE;
+   #HoldReason := 0;
+   IF #RejRow >= #ROW_MAX THEN
+      #HoldReason := 11;
+      IF NOT #latched AND #InExec THEN
+         #HoldReq := TRUE;
+         #latched := TRUE;
+      END_IF;
+   ELSE
+      #latched := FALSE;
+   END_IF;
+   #WarnId := 0;
+END_FUNCTION_BLOCK
+
+// LABELLER part: one label per bottle through the machine, counted down from the reel; below 5 % warning 101;
+// reel empty -> Hold reason 12 (operator call "replace label reel"); ReelReplaced fills the reel.
+// Vision rejects (at the discharge) 5 in a row -> Hold reason 13.
+FUNCTION_BLOCK "FB_ExecLabel"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      PeIn : Int;
+      PeOut : Int;
+      RejNow : Int;              // vision rejects this tick
+      Missed : Int;
+      InExec : Bool;
+      ReelSize : DInt;           // labels on a new reel
+      ReelReplaced : Bool;       // one tick: a new reel is in
+   END_VAR
+   VAR_OUTPUT
+      HoldReq : Bool;
+      HoldReason : DInt;         // 12 reel empty, 13 vision row at its limit
+      WarnId : DInt;             // 101 reel below 5 %
+   END_VAR
+   VAR_IN_OUT
+      Labels : DInt;             // labels left on the reel
+      RejRow : Int;
+   END_VAR
+   VAR
+      ready : Bool;              // the reel was filled once
+      latchRow : Bool;
+      latchReel : Bool;
+   END_VAR
+   VAR CONSTANT
+      ROW_MAX : Int := 5;
+   END_VAR
+BEGIN
+   IF NOT #ready OR #ReelReplaced THEN
+      #Labels := #ReelSize;
+      #ready := TRUE;
+   END_IF;
+   #Labels := #Labels - INT_TO_DINT(#PeOut + #RejNow);
+   IF #Labels < 0 THEN
+      #Labels := 0;
+   END_IF;
+   IF #PeOut > 0 THEN
+      #RejRow := #RejNow;
+   ELSIF #RejRow < 30000 THEN
+      #RejRow := #RejRow + #RejNow;
+   END_IF;
+   #HoldReq := FALSE;
+   #HoldReason := 0;
+   IF #Labels <= 0 THEN
+      #HoldReason := 12;
+      IF NOT #latchReel AND #InExec THEN
+         #HoldReq := TRUE;
+         #latchReel := TRUE;
+      END_IF;
+   ELSE
+      #latchReel := FALSE;
+   END_IF;
+   IF #RejRow >= #ROW_MAX THEN
+      IF #HoldReason = 0 THEN
+         #HoldReason := 13;
+      END_IF;
+      IF NOT #latchRow AND #InExec AND NOT #HoldReq THEN
+         #HoldReq := TRUE;
+         #HoldReason := 13;
+         #latchRow := TRUE;
+      END_IF;
+   ELSE
+      #latchRow := FALSE;
+   END_IF;
+   #WarnId := 0;
+   IF #Labels * 20 < #ReelSize THEN
+      #WarnId := 101;
+   END_IF;
+END_FUNCTION_BLOCK
+
+// PACKER part (case packer placeholder): good bottles grouped into cases of CaseSz.
+FUNCTION_BLOCK "FB_ExecPack"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      PeIn : Int;
+      PeOut : Int;               // bottles packed this tick
+      RejNow : Int;
+      Missed : Int;
+      InExec : Bool;
+      CaseSz : DInt;             // bottles per case
+   END_VAR
+   VAR_OUTPUT
+      HoldReq : Bool;
+      HoldReason : DInt;
+      WarnId : DInt;
+   END_VAR
+   VAR_IN_OUT
+      Cases : DInt;
+      CaseFill : DInt;           // bottles in the open case
+   END_VAR
+BEGIN
+   #CaseFill := #CaseFill + INT_TO_DINT(#PeOut);
+   IF #CaseSz > 0 THEN
+      #Cases := #Cases + #CaseFill / #CaseSz;
+      #CaseFill := #CaseFill MOD #CaseSz;
+   END_IF;
+   #HoldReq := FALSE;
+   #HoldReason := 0;
+   #WarnId := 0;
+END_FUNCTION_BLOCK
+
+// The MACHINE. Step numbers of Seq_PackML (input SNo): 1 Stopped, 2 Resetting, 3 Idle, 4 Starting, 5 Execute,
+// 6 Completing, 7 Complete, 8 Holding, 9 Held, 10 Unholding, 11 Suspending, 12 Suspended, 13 Unsuspending,
+// 14 Stopping, 15 Aborting, 16 Aborted, 17 Clearing. PT.Status.StateCurrent gives the PackML number.
+FUNCTION_BLOCK "FB_Machine"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      Idx : Int;                 // index in the line, 1..8 (log source)
+      Kind : Int;                // 1 fill 2 cap 3 label 4 pack
+      SNo : Int;                 // active step of the machine's Seq_PackML instance
+      LnCmd : Int;               // command of the line control this tick, 0 none
+      RunOut : Bool;             // the line is running out
+      UpDone : Bool;             // everything before this machine is finished and empty
+      PlanDown : Bool;           // planned downtime now
+      PlanReason : DInt;         // its reason (30 changeover, 31 no order, 32 break)
+      ShiftReset : Bool;         // one tick: shift change, counters to 0
+      PeIn : Int;                // bottles entered this tick
+      PeOut : Int;               // bottles discharged good this tick
+      RejNow : Int;              // bottles rejected at the discharge this tick
+      Missed : Int;              // filler: pockets without a bottle this tick
+      FmtReady : Bool;           // format parts changed
+      InCnt : DInt;              // bottles on the infeed conveyor
+      InCap : DInt;
+      OutCnt : DInt;             // bottles on the outfeed conveyor
+      OutCap : DInt;             // 0 = no outfeed conveyor
+      UpOut : Int;               // bottles put onto the infeed conveyor this tick (upstream discharge or source)
+      Rate : Real;               // line rate of the product, bottles/min
+      FillT : Real;              // fill time per valve, s
+      CaseSz : DInt;
+      SpdFactor : Real;          // design speed = SpdFactor x Rate
+      DrvFault : Bool;           // main drive faulted or tripped
+      DrvSpd : Real;             // main drive actual speed, % of design
+      BowlLvl : Real;            // filler bowl level, %
+      ReelSize : DInt;           // labels per reel
+      // operator and test inputs (not wired; the block clears the pulses)
+      Couple : Bool := TRUE;     // line coupling: own Suspend / Unsuspend and speed trim
+      Jog : Bool;                // Manual mode: the drive runs while TRUE
+      ReelReplaced : Bool;       // pulse: a new label reel is in
+      OpShiftReset : Bool;       // pulse: shift counters and OEE to 0
+      TstHoldDone : Bool;        // test: acting states never complete
+      TstDone : Bool;            // test, pulse: state-complete now (also in Execute)
+      TstRejRow : Int;           // test: the next N bottles at the discharge are rejected
+      TstRejEvery : Int;         // test: every Nth bottle at the discharge is rejected, 0 off
+      TAct : Array[1..17] of Real;   // time of each acting state by PackML state number, s
+   END_VAR
+   VAR_OUTPUT
+      cReset : Bool;             // one-hot command to the sequence, one tick
+      cStart : Bool;
+      cStop : Bool;
+      cHold : Bool;
+      cUnhold : Bool;
+      cSuspend : Bool;
+      cUnsuspend : Bool;
+      cAbort : Bool;
+      cClear : Bool;
+      tDone : Bool;              // state-complete of the acting state
+      RunCmd : Bool;             // main drive run request
+      ConvCmd : Bool;            // infeed conveyor run request
+      Drain : Bool;              // discharge without intake (run-out, everything before is done)
+      SpdPct : Real;             // main drive speed request, % of design
+      FillValve : Bool;          // filler: product valve to the bowl
+   END_VAR
+   VAR
+      PT : "PackTags";
+      Oee : "FB_Oee";
+      Fill : "FB_ExecFill";
+      Cap : "FB_ExecCap";
+      Lab : "FB_ExecLabel";
+      Pack : "FB_ExecPack";
+      RejCmdCnt : DInt;          // commands rejected by the state model
+      RejCmdLast : DInt;         // the last rejected command
+      RejCmdState : DInt;        // the PackML state it came in
+      ModeRefCnt : DInt;         // mode changes refused
+      StateSec : Real;           // s in the current state
+      SuspCnt : DInt;            // Suspends since the last Reset
+      Labels : DInt;             // labeller: labels on the reel
+      Cases : DInt;              // packer: cases
+      CaseFill : DInt;           // packer: bottles in the open case
+      FillCnt : DInt;            // filler: bottles filled
+      MissedCnt : DInt;          // filler: pockets without a bottle
+      RejRow : Int;              // rejects in a row at the discharge
+      JamSec : Real;             // s without a bottle through the infeed exit while it holds bottles
+      MismatchAlm : Bool;        // count mismatch on the infeed conveyor (warning 102)
+      MmDiff : DInt;             // count difference of the last 10 s window
+      Inside : DInt;             // bottles inside the machine (in minus out)
+      SuspWhy : DInt;            // 1 starved, 2 blocked, 0 other: why the machine is suspended
+      Band : Int;                // speed band of the trim
+      CmdLast : Int;             // command given in the last tick (0 none)
+      ready : Bool;
+      snoOld : Int;
+      stOld : Int;
+      snoCmd : Int;              // step when the last command was given
+      whyLast : DInt;            // reason that came with it
+      stvSec : Real;             // starved timer
+      blkSec : Real;             // blocked timer
+      emptySec : Real;           // run-out: s with nothing coming in and nothing inside
+      kPend : Bool;              // Hold asked for by the kind part
+      kWhy : DInt;
+      mmSec : Real;              // count mismatch window
+      mmSum : DInt;
+      mm0 : DInt;
+      AlmOn : Array[10..16] of Bool;     // TRUE while PT.Admin.Alarm holds this id (one Bool per alarm for an alarm list)
+      WarnOn : Array[101..102] of Bool;  // TRUE while PT.Admin.Warning holds this id
+   END_VAR
+   VAR RETAIN
+      ProdProcessedTotal : DInt; // never reset
+      ProdDefectiveTotal : DInt;
+   END_VAR
+   VAR_TEMP
+      sn : Int;                  // step number 1..17
+      stCur : Int;               // PackML state number
+      mode : DInt;
+      cpl : Bool;                // coupled: Production and Couple
+      inExec : Bool;
+      opC : Int;
+      lnC : Int;
+      ownC : Int;
+      ownWhy : DInt;
+      cmd : Int;
+      why : DInt;
+      des : Real;                // design speed, bottles/min
+      spTrim : Real;
+      sp : Real;
+      fIn : Real;                // infeed fill, %
+      fOut : Real;               // outfeed fill, %
+      natural : Bool;            // state-complete condition of the state
+      drvStop : Bool;
+      exitUnpl : Bool;
+      shiftRst : Bool;
+      kReq : Bool;
+      kRsn : DInt;
+      kWarn : DInt;
+      k : Int;
+      idv : DInt;
+      gone : Bool;
+      newAl : Bool;
+      oeeRsn : DInt;
+   END_VAR
+   VAR CONSTANT
+      TICK : Real := 0.1;
+   END_VAR
+BEGIN
+   // step of the sequence; 0 before its first call = Stopped
+   #sn := #SNo;
+   IF #sn < 1 OR #sn > 17 THEN
+      #sn := 1;
+   END_IF;
+
+   // ================= state from the sequence =================
+   CASE #sn OF
+      1: #stCur := 2;
+      2: #stCur := 15;
+      3: #stCur := 4;
+      4: #stCur := 3;
+      5: #stCur := 6;
+      6: #stCur := 16;
+      7: #stCur := 17;
+      8: #stCur := 10;
+      9: #stCur := 11;
+      10: #stCur := 12;
+      11: #stCur := 13;
+      12: #stCur := 5;
+      13: #stCur := 14;
+      14: #stCur := 7;
+      15: #stCur := 8;
+      16: #stCur := 9;
+      17: #stCur := 1;
+   ELSE
+      #stCur := 2;
+   END_CASE;
+   IF NOT #ready THEN
+      #ready := TRUE;
+      #snoOld := #sn;
+      #stOld := #stCur;
+      #mm0 := #InCnt;
+      IF #PT.Status.UnitModeCurrent < 1 OR #PT.Status.UnitModeCurrent > 3 THEN
+         #PT.Status.UnitModeCurrent := 1;
+      END_IF;
+   END_IF;
+   #PT.Status.StateCurrent := INT_TO_DINT(#stCur);
+   #inExec := #sn = 5;
+
+   // ================= unit mode: taken only in Stopped or Aborted =================
+   IF #PT.Command.UnitModeChangeRequest THEN
+      #PT.Command.UnitModeChangeRequest := FALSE;
+      IF #PT.Command.UnitMode >= 1 AND #PT.Command.UnitMode <= 3 AND (#sn = 1 OR #sn = 16) THEN
+         IF #PT.Command.UnitMode <> #PT.Status.UnitModeCurrent THEN
+            #PT.Status.UnitModeCurrent := #PT.Command.UnitMode;
+            "LogEv"(Src := #Idx, Code := 3, A := #PT.Command.UnitMode, B := 0);
+         END_IF;
+      ELSE
+         #ModeRefCnt := #ModeRefCnt + 1;
+         "LogEv"(Src := #Idx, Code := 4, A := #PT.Command.UnitMode, B := INT_TO_DINT(#stCur));
+      END_IF;
+   END_IF;
+   #mode := #PT.Status.UnitModeCurrent;
+   #cpl := #Couple AND #mode = 1;
+
+   // ================= state change (the sequence moved in the last tick) =================
+   #exitUnpl := FALSE;
+   IF #sn <> #snoOld THEN
+      "LogEv"(Src := #Idx, Code := 1, A := INT_TO_DINT(#stOld), B := INT_TO_DINT(#stCur));
+      #StateSec := 0.0;
+      IF #snoOld = 5 THEN
+         // leaving Execute: first-out stop reason (the reason of the command that ended it; 0 at state-complete)
+         IF #CmdLast <> 0 THEN
+            #PT.Admin.StopReason.ID := #whyLast;
+         ELSE
+            #PT.Admin.StopReason.ID := 0;
+         END_IF;
+         IF #PT.Admin.StopReason.ID = 0 AND #PlanDown THEN
+            #PT.Admin.StopReason.ID := #PlanReason;
+         END_IF;
+         IF #PT.Admin.StopReason.ID <> 0 THEN
+            "LogEv"(Src := #Idx, Code := 5, A := #PT.Admin.StopReason.ID, B := 0);
+         END_IF;
+         #exitUnpl := NOT #PlanDown AND (#sn = 8 OR #sn = 11 OR #sn = 14 OR #sn = 15);
+      END_IF;
+      IF #sn = 5 THEN
+         #PT.Admin.StopReason.ID := 0;
+         #SuspWhy := 0;
+      END_IF;
+      IF #sn = 11 THEN
+         #SuspCnt := #SuspCnt + 1;
+         IF #CmdLast = 6 THEN
+            #SuspWhy := #whyLast;
+         ELSE
+            #SuspWhy := 0;
+         END_IF;
+      END_IF;
+      IF #sn = 2 THEN
+         #SuspCnt := 0;
+      END_IF;
+      IF #sn = 15 THEN
+         IF "PackAlmSet"(Id := 16, Value := INT_TO_DINT(#stCur), Msg := 'Emergency stop (Abort)', Slots := #PT.Admin.Alarm) THEN
+            "LogEv"(Src := #Idx, Code := 6, A := 16, B := 0);
+         END_IF;
+      END_IF;
+   END_IF;
+
+   // ================= result of the command of the last tick =================
+   IF #CmdLast <> 0 THEN
+      IF #sn = #snoCmd THEN
+         #RejCmdCnt := #RejCmdCnt + 1;
+         #RejCmdLast := INT_TO_DINT(#CmdLast);
+         #RejCmdState := INT_TO_DINT(#stCur);
+         "LogEv"(Src := #Idx, Code := 2, A := INT_TO_DINT(#CmdLast), B := INT_TO_DINT(#stCur));
+      END_IF;
+      #CmdLast := 0;
+   END_IF;
+   #snoOld := #sn;
+   #stOld := #stCur;
+   #StateSec := #StateSec + #TICK;
+
+   // ================= one-tick outputs off =================
+   #cReset := FALSE;
+   #cStart := FALSE;
+   #cStop := FALSE;
+   #cHold := FALSE;
+   #cUnhold := FALSE;
+   #cSuspend := FALSE;
+   #cUnsuspend := FALSE;
+   #cAbort := FALSE;
+   #cClear := FALSE;
+   #tDone := FALSE;
+
+   // ================= design speed, conveyor fill =================
+   IF #Kind = 1 AND #FillT > 0.0 THEN
+      #des := 24.0 * 60.0 / (#FillT + 2.0);          // 24 valves, fill time + 2.0 s handling
+   ELSE
+      #des := #SpdFactor * #Rate;
+   END_IF;
+   IF #des < 1.0 THEN
+      #des := 1.0;
+   END_IF;
+   #PT.Admin.MachDesignSpeed := #des;
+   #fIn := 0.0;
+   IF #InCap > 0 THEN
+      #fIn := DINT_TO_REAL(#InCnt) * 100.0 / DINT_TO_REAL(#InCap);
+   END_IF;
+   #fOut := 0.0;
+   IF #OutCap > 0 THEN
+      #fOut := DINT_TO_REAL(#OutCnt) * 100.0 / DINT_TO_REAL(#OutCap);
+   END_IF;
+   #Drain := #RunOut AND #UpDone;
+
+   // ================= counts =================
+   #shiftRst := #ShiftReset OR #OpShiftReset;
+   #OpShiftReset := FALSE;
+   IF #shiftRst THEN
+      #PT.Admin.ProdProcessedCount := 0;
+      #PT.Admin.ProdDefectiveCount := 0;
+   END_IF;
+   #PT.Admin.ProdProcessedCount := #PT.Admin.ProdProcessedCount + INT_TO_DINT(#PeOut + #RejNow);
+   #PT.Admin.ProdDefectiveCount := #PT.Admin.ProdDefectiveCount + INT_TO_DINT(#RejNow);
+   #ProdProcessedTotal := #ProdProcessedTotal + INT_TO_DINT(#PeOut + #RejNow);
+   #ProdDefectiveTotal := #ProdDefectiveTotal + INT_TO_DINT(#RejNow);
+   #Inside := #Inside + INT_TO_DINT(#PeIn) - INT_TO_DINT(#PeOut + #RejNow);
+   IF #Inside < 0 THEN
+      #Inside := 0;
+   END_IF;
+
+   // ================= the kind part =================
+   #kReq := FALSE;
+   #kRsn := 0;
+   #kWarn := 0;
+   #FillValve := FALSE;
+   CASE #Kind OF
+      1:
+         #Fill(PeIn := #PeIn, PeOut := #PeOut, RejNow := #RejNow, Missed := #Missed, InExec := #inExec,
+               BowlLvl := #BowlLvl, FillCnt := #FillCnt, MissedCnt := #MissedCnt, RejRow := #RejRow);
+         #kReq := #Fill.HoldReq;
+         #kRsn := #Fill.HoldReason;
+         #kWarn := #Fill.WarnId;
+         #FillValve := #Fill.FillValve;
+      2:
+         #Cap(PeIn := #PeIn, PeOut := #PeOut, RejNow := #RejNow, Missed := #Missed, InExec := #inExec,
+              RejRow := #RejRow);
+         #kReq := #Cap.HoldReq;
+         #kRsn := #Cap.HoldReason;
+         #kWarn := #Cap.WarnId;
+      3:
+         #Lab(PeIn := #PeIn, PeOut := #PeOut, RejNow := #RejNow, Missed := #Missed, InExec := #inExec,
+              ReelSize := #ReelSize, ReelReplaced := #ReelReplaced, Labels := #Labels, RejRow := #RejRow);
+         #kReq := #Lab.HoldReq;
+         #kRsn := #Lab.HoldReason;
+         #kWarn := #Lab.WarnId;
+      4:
+         #Pack(PeIn := #PeIn, PeOut := #PeOut, RejNow := #RejNow, Missed := #Missed, InExec := #inExec,
+               CaseSz := #CaseSz, Cases := #Cases, CaseFill := #CaseFill);
+         #kReq := #Pack.HoldReq;
+         #kRsn := #Pack.HoldReason;
+         #kWarn := #Pack.WarnId;
+   END_CASE;
+   #ReelReplaced := FALSE;
+   IF #kReq THEN
+      #kPend := TRUE;
+      #kWhy := #kRsn;
+   END_IF;
+   IF NOT #inExec THEN
+      #kPend := FALSE;
+   END_IF;
+
+   // ================= jam: no bottle through the infeed exit for 3 s while it holds bottles =================
+   IF #inExec AND #DrvSpd > 5.0 AND #InCnt > 0 AND #PeIn = 0 AND (#OutCap = 0 OR #OutCnt < #OutCap) THEN
+      #JamSec := #JamSec + #TICK;
+   ELSE
+      #JamSec := 0.0;
+   END_IF;
+
+   // ================= count mismatch: in minus out minus change of the infeed over 10 s =================
+   #mmSum := #mmSum + INT_TO_DINT(#UpOut) - INT_TO_DINT(#PeIn);
+   #mmSec := #mmSec + #TICK;
+   IF #mmSec >= 10.0 THEN
+      #MmDiff := #mmSum - (#InCnt - #mm0);
+      IF ABS(#MmDiff) > 3 THEN
+         IF NOT #MismatchAlm THEN
+            #MismatchAlm := TRUE;
+         END_IF;
+      ELSIF #inExec THEN
+         #MismatchAlm := FALSE;
+      END_IF;
+      #mmSec := 0.0;
+      #mmSum := 0;
+      #mm0 := #InCnt;
+   END_IF;
+
+   // ================= starved / blocked (Production and coupled only) =================
+   IF #inExec AND #cpl AND NOT #Drain AND #InCnt <= 2 THEN
+      #stvSec := #stvSec + #TICK;
+   ELSE
+      #stvSec := 0.0;
+   END_IF;
+   IF #inExec AND #cpl AND #OutCap > 0 AND #fOut > 95.0 THEN
+      #blkSec := #blkSec + #TICK;
+   ELSE
+      #blkSec := 0.0;
+   END_IF;
+   #PT.Status.EquipmentInterlock.Starved := (#stvSec > 0.0) OR (#SuspWhy = 1 AND (#sn = 11 OR #sn = 12 OR #sn = 13));
+   #PT.Status.EquipmentInterlock.Blocked := (#blkSec > 0.0) OR (#SuspWhy = 2 AND (#sn = 11 OR #sn = 12 OR #sn = 13));
+
+   // ================= own commands =================
+   #ownC := 0;
+   #ownWhy := 0;
+   IF #inExec AND #mode <> 3 THEN
+      IF #DrvFault THEN
+         #ownC := 4;
+         #ownWhy := 15;
+      ELSIF #kPend THEN
+         #ownC := 4;
+         #ownWhy := #kWhy;
+      ELSIF #JamSec >= 3.0 THEN
+         #ownC := 4;
+         #ownWhy := 14;
+      ELSIF #blkSec >= 2.0 THEN
+         #ownC := 6;
+         #ownWhy := 2;
+      ELSIF #stvSec >= 3.0 THEN
+         #ownC := 6;
+         #ownWhy := 1;
+      END_IF;
+   ELSIF #sn = 12 AND #cpl THEN
+      // Suspended: back when the cause is gone (starved: above 10 % or draining; blocked: below 70 %)
+      IF (#SuspWhy = 1 AND (#fIn > 10.0 OR #Drain)) OR (#SuspWhy = 2 AND #fOut < 70.0) THEN
+         #ownC := 7;
+      END_IF;
+   ELSIF #sn = 9 AND #PT.Admin.StopReason.ID = 12 AND #Labels > 0 THEN
+      // Held for the label reel: a new reel is in, the machine unholds itself
+      #ownC := 5;
+   END_IF;
+
+   // ================= one command per tick =================
+   #opC := 0;
+   IF #PT.Command.CmdChangeRequest THEN
+      #opC := DINT_TO_INT(#PT.Command.CntrlCmd);
+      IF #opC < 1 OR #opC > 9 THEN
+         // not a command number: rejected at once
+         #PT.Command.CmdChangeRequest := FALSE;
+         #RejCmdCnt := #RejCmdCnt + 1;
+         #RejCmdLast := #PT.Command.CntrlCmd;
+         #RejCmdState := INT_TO_DINT(#stCur);
+         "LogEv"(Src := #Idx, Code := 2, A := #PT.Command.CntrlCmd, B := INT_TO_DINT(#stCur));
+         #opC := 0;
+      END_IF;
+   END_IF;
+   #lnC := #LnCmd;
+   IF #lnC < 1 OR #lnC > 9 THEN
+      #lnC := 0;
+   END_IF;
+   #cmd := 0;
+   #why := 0;
+   IF #opC = 8 OR #lnC = 8 THEN
+      #cmd := 8;
+      #why := 16;
+   ELSIF #opC = 3 OR #lnC = 3 THEN
+      #cmd := 3;
+   ELSIF #ownC = 4 THEN
+      #cmd := 4;
+      #why := #ownWhy;
+   ELSIF #opC = 4 OR #lnC = 4 THEN
+      #cmd := 4;
+      #why := 20;
+   ELSIF #ownC <> 0 THEN
+      #cmd := #ownC;
+      #why := #ownWhy;
+   ELSIF #lnC <> 0 THEN
+      #cmd := #lnC;
+   ELSIF #opC <> 0 THEN
+      #cmd := #opC;
+   END_IF;
+   IF #opC <> 0 AND #cmd = #opC THEN
+      #PT.Command.CmdChangeRequest := FALSE;     // taken; an operator command that lost waits for the next tick
+   END_IF;
+   // Held by a drive fault: Unhold only once the drive is healthy again
+   IF #cmd = 5 AND #sn = 9 AND #PT.Admin.StopReason.ID = 15 AND #DrvFault THEN
+      #RejCmdCnt := #RejCmdCnt + 1;
+      #RejCmdLast := 5;
+      #RejCmdState := INT_TO_DINT(#stCur);
+      "LogEv"(Src := #Idx, Code := 2, A := 5, B := INT_TO_DINT(#stCur));
+      #cmd := 0;
+   END_IF;
+   CASE #cmd OF
+      1: #cReset := TRUE;
+      2: #cStart := TRUE;
+      3: #cStop := TRUE;
+      4: #cHold := TRUE;
+      5: #cUnhold := TRUE;
+      6: #cSuspend := TRUE;
+      7: #cUnsuspend := TRUE;
+      8: #cAbort := TRUE;
+      9: #cClear := TRUE;
+   END_CASE;
+   IF #cmd <> 0 THEN
+      #CmdLast := #cmd;
+      #snoCmd := #sn;
+      #whyLast := #why;
+      IF #cmd = 4 AND #why >= 10 AND #why <= 15 AND #inExec THEN
+         CASE DINT_TO_INT(#why) OF
+            10: #newAl := "PackAlmSet"(Id := 10, Value := INT_TO_DINT(#stCur), Msg := 'Short fill, 5 in a row', Slots := #PT.Admin.Alarm);
+            11: #newAl := "PackAlmSet"(Id := 11, Value := INT_TO_DINT(#stCur), Msg := 'Capper torque, 3 in a row', Slots := #PT.Admin.Alarm);
+            12: #newAl := "PackAlmSet"(Id := 12, Value := INT_TO_DINT(#stCur), Msg := 'Replace label reel', Slots := #PT.Admin.Alarm);
+            13: #newAl := "PackAlmSet"(Id := 13, Value := INT_TO_DINT(#stCur), Msg := 'Vision reject, 5 in a row', Slots := #PT.Admin.Alarm);
+            14: #newAl := "PackAlmSet"(Id := 14, Value := INT_TO_DINT(#stCur), Msg := 'Jam at the infeed', Slots := #PT.Admin.Alarm);
+         ELSE
+            #newAl := "PackAlmSet"(Id := 15, Value := INT_TO_DINT(#stCur), Msg := 'Machine fault (drive)', Slots := #PT.Admin.Alarm);
+         END_CASE;
+         IF #newAl THEN
+            "LogEv"(Src := #Idx, Code := 6, A := #why, B := 0);
+         END_IF;
+      END_IF;
+   END_IF;
+
+   // ================= state-complete =================
+   #drvStop := #DrvSpd < 2.0;
+   IF #inExec AND #RunOut AND #UpDone AND #InCnt = 0 AND #Inside = 0 AND #PeIn = 0 THEN
+      #emptySec := #emptySec + #TICK;
+   ELSE
+      #emptySec := 0.0;
+   END_IF;
+   CASE #sn OF
+      2, 4, 6, 10, 13, 17:                         // Resetting, Starting, Completing, Unholding, Unsuspending, Clearing
+         #natural := #StateSec >= #TAct[#stCur];
+      8, 11, 14, 15:                               // Holding, Suspending, Stopping, Aborting: drive stopped
+         #natural := #StateSec >= #TAct[#stCur] AND #drvStop;
+      5:                                           // Execute: run-out done, infeed empty, nothing inside
+         #natural := #emptySec >= 2.0;
+   ELSE
+      #natural := FALSE;
+   END_CASE;
+   IF #cmd = 0 THEN
+      #tDone := (#natural AND NOT #TstHoldDone) OR #TstDone;
+      #TstDone := FALSE;
+   END_IF;
+
+   // ================= drives and speed =================
+   CASE #sn OF
+      4, 5, 6, 10, 13:                             // Starting, Execute, Completing, Unholding, Unsuspending
+         #RunCmd := TRUE;
+      ELSE
+         #RunCmd := FALSE;
+   END_CASE;
+   CASE #sn OF
+      1, 2, 3, 7, 14, 15, 16, 17:                  // Stopped, Resetting, Idle, Complete, Stopping, Aborting, Aborted, Clearing
+         #ConvCmd := FALSE;
+   ELSE
+      #ConvCmd := TRUE;
+   END_CASE;
+
+   // speed trim, V-profile bands with 5 % hysteresis
+   #spTrim := #des;
+   IF #cpl THEN
+      IF #Kind = 1 THEN
+         // the filler by its outfeed: below 80 % R, from 80 % 0.9 R
+         IF #Band = 0 AND #fOut >= 80.0 THEN
+            #Band := 1;
+         ELSIF #Band <> 0 AND #fOut < 75.0 THEN
+            #Band := 0;
+         END_IF;
+         IF #Band = 0 THEN
+            #spTrim := #Rate;
+         ELSE
+            #spTrim := 0.9 * #Rate;
+         END_IF;
+      ELSE
+         // the others by their infeed: below 20 % 0.9 R, 20..50 % R, above 50 % their V-speed
+         IF #Band < 2 AND #fIn > 50.0 THEN
+            #Band := 2;
+         ELSIF #Band = 0 AND #fIn >= 20.0 THEN
+            #Band := 1;
+         ELSIF #Band = 2 AND #fIn < 45.0 THEN
+            #Band := 1;
+         ELSIF #Band = 1 AND #fIn < 15.0 THEN
+            #Band := 0;
+         END_IF;
+         IF #Band = 2 THEN
+            #spTrim := #des;
+         ELSIF #Band = 1 THEN
+            #spTrim := #Rate;
+         ELSE
+            #spTrim := 0.9 * #Rate;
+         END_IF;
+      END_IF;
+   END_IF;
+   #sp := #spTrim;
+   IF #PT.Command.MachSpeed > 0.0 AND #PT.Command.MachSpeed < #sp THEN
+      #sp := #PT.Command.MachSpeed;
+   END_IF;
+   IF #mode = 2 THEN
+      IF #sp > 0.3 * #des THEN
+         #sp := 0.3 * #des;
+      END_IF;
+   ELSE
+      #sp := LIMIT(MN := 0.5 * #des, IN := #sp, MX := #des);
+   END_IF;
+   #PT.Status.MachSpeed := #sp;
+   #SpdPct := 100.0 * #sp / #des;
+   IF #mode = 3 THEN
+      // Manual: hold-to-run jog at 20 % of design, the state stays where it is
+      #RunCmd := #Jog;
+      #ConvCmd := #Jog;
+      #SpdPct := 20.0;
+      #PT.Status.MachSpeed := 0.2 * #des;
+   END_IF;
+   #PT.Status.CurMachSpeed := #DrvSpd / 100.0 * #des;
+
+   // ================= stop reason in planned downtime =================
+   IF NOT #inExec AND #PT.Admin.StopReason.ID = 0 AND #PlanDown AND #PlanReason <> 0 THEN
+      #PT.Admin.StopReason.ID := #PlanReason;
+      "LogEv"(Src := #Idx, Code := 5, A := #PlanReason, B := 0);
+   END_IF;
+
+   // ================= warnings; alarms and warnings clear when the cause is gone, in Execute =================
+   IF #kWarn <> 0 THEN
+      IF "PackAlmSet"(Id := #kWarn, Value := INT_TO_DINT(#stCur), Msg := 'Label reel below 5 %', Slots := #PT.Admin.Warning) THEN
+         "LogEv"(Src := #Idx, Code := 7, A := #kWarn, B := 0);
+      END_IF;
+   END_IF;
+   IF #MismatchAlm THEN
+      IF "PackAlmSet"(Id := 102, Value := INT_TO_DINT(#stCur), Msg := 'Count mismatch on the infeed', Slots := #PT.Admin.Warning) THEN
+         "LogEv"(Src := #Idx, Code := 7, A := 102, B := 0);
+      END_IF;
+   END_IF;
+   IF #inExec THEN
+      FOR #k := 0 TO 7 DO
+         #idv := #PT.Admin.Alarm[#k].ID;
+         IF #idv <> 0 THEN
+            CASE DINT_TO_INT(#idv) OF
+               10, 11, 13:
+                  #gone := #kRsn <> #idv;
+               12:
+                  #gone := #Labels > 0;
+               14:
+                  #gone := #JamSec < 3.0;
+               15:
+                  #gone := NOT #DrvFault;
+            ELSE
+               #gone := TRUE;
+            END_CASE;
+            IF #gone THEN
+               #PT.Admin.Alarm[#k].ID := 0;
+               #PT.Admin.Alarm[#k].Value := 0;
+               #PT.Admin.Alarm[#k].Message := '';
+            END_IF;
+         END_IF;
+         #idv := #PT.Admin.Warning[#k].ID;
+         IF #idv <> 0 THEN
+            IF #idv = 102 THEN
+               #gone := NOT #MismatchAlm;
+            ELSE
+               #gone := #kWarn <> #idv;
+            END_IF;
+            IF #gone THEN
+               #PT.Admin.Warning[#k].ID := 0;
+               #PT.Admin.Warning[#k].Value := 0;
+               #PT.Admin.Warning[#k].Message := '';
+            END_IF;
+         END_IF;
+      END_FOR;
+   END_IF;
+
+   // ================= OEE (Production mode only) =================
+   IF #PlanDown THEN
+      #oeeRsn := #PlanReason;
+   ELSE
+      #oeeRsn := #PT.Admin.StopReason.ID;
+   END_IF;
+   #Oee(Count := #mode = 1,
+        InExec := #inExec,
+        PlanDown := #PlanDown,
+        Reason := #oeeRsn,
+        ExitUnpl := #exitUnpl,
+        Tot := #PT.Admin.ProdProcessedCount,
+        Good := #PT.Admin.ProdProcessedCount - #PT.Admin.ProdDefectiveCount,
+        Ideal := #des,
+        Reset := #shiftRst);
+
+   // one Bool per alarm and warning id, for an alarm list
+   FOR #k := 10 TO 16 DO
+      #AlmOn[#k] := FALSE;
+   END_FOR;
+   #WarnOn[101] := FALSE;
+   #WarnOn[102] := FALSE;
+   FOR #k := 0 TO 7 DO
+      #idv := #PT.Admin.Alarm[#k].ID;
+      IF #idv >= 10 AND #idv <= 16 THEN
+         #AlmOn[DINT_TO_INT(#idv)] := TRUE;
+      END_IF;
+      #idv := #PT.Admin.Warning[#k].ID;
+      IF #idv >= 101 AND #idv <= 102 THEN
+         #WarnOn[DINT_TO_INT(#idv)] := TRUE;
+      END_IF;
+   END_FOR;
+END_FUNCTION_BLOCK

@@ -1,0 +1,13 @@
+test 4 blocked-chain
+stimulus: line running; PACKER Hold: C3 fills, LABELLER, CAPPER, FILLER go Suspended-blocked in that order and the source stops; Unhold: every machine back in Execute within 120 s; no bottle lost
+started: 2026-12-11T13:48:59 (plant clock 3908.5 s, ended 4095.4 s)
+
+     line up: Running after 23 s, every machine in Execute 32.9 s later, states 6 6 6 6 (home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00 home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0)
+PASS line running before the hold: states 6 6 6 6 (all 6)
+PASS PACKER Held after 2.3 s: state 11 (11), reason 20 (20)
+PASS FILLER, CAPPER, LABELLER Suspended blocked after 124.5 s (state/blocked/reason 5/True/2, 5/True/2, 5/True/2; want 5/True/2), source off True; fill C0..C3 95.5 / 98.3333 / 100 / 98.6667 %
+PASS Suspending in the order LABELLER 3963 s, CAPPER 3988 s, FILLER 4036 s (plant clock)
+PASS Unhold: every machine in Execute 46 s after the Unhold (<= 120 s), still 3 s later True; states 6 6 6 6
+PASS no bottle lost: balance 0, ticks with the balance off during the test 0
+
+verdict: PASS (6 of 6 checks passed)

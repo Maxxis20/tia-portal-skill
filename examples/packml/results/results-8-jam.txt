@@ -1,0 +1,10 @@
+test 8 jam
+stimulus: line running; the exit of C2 (the LABELLER infeed) blocked: LABELLER Held, reason 14, within 5 s; bottle count unchanged
+started: 2026-12-11T13:49:32 (plant clock 4577.8 s, ended 4587.7 s)
+
+     line up: Running after 23.1 s, every machine in Execute 32.3 s later, states 6 6 6 6 (home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00 home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0)
+PASS LABELLER Holding 3.3 s after the jam (3 s without a bottle; 2.5 .. 6 s with the read cost), now state 11 (11), reason 14 (14)
+PASS C2 keeps its bottles while jammed: 49 -> 68
+PASS bottle count unchanged: balance 0, ticks with the balance off 0
+
+verdict: PASS (3 of 3 checks passed)

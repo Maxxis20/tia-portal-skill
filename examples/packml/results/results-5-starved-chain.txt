@@ -1,0 +1,12 @@
+test 5 starved-chain
+stimulus: line running; source cut: the machines go Suspended-starved front to back, at most one Suspend per machine; no bottle lost
+started: 2026-12-11T13:49:16 (plant clock 4264.6 s, ended 4331.2 s)
+
+     line up: Running after 23.2 s, every machine in Execute 32.3 s later, states 6 6 6 6 (home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00 home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0)
+PASS line running before the cut: states 6 6 6 6 (all 6)
+PASS every machine Suspended starved 47.4 s after the cut (state/starved/reason 5/True/1, 5/True/1, 5/True/1, 5/True/1; want 5/True/1)
+PASS Suspending front to back: FILLER 4284 s, CAPPER 4297 s, LABELLER 4302 s, PACKER 4311 s
+PASS Suspends per machine 1 / 1 / 1 / 1 (each at most 1)
+PASS no bottle lost: balance 0, ticks with the balance off 0
+
+verdict: PASS (5 of 5 checks passed)

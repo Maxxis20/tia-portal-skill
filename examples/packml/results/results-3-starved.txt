@@ -1,0 +1,15 @@
+test 3 starved
+stimulus: FILLER in Production, coupled, source feeding C0, C1 = sink: source cut -> Suspended (reason 1), no fills meanwhile, source back -> Execute, no bottle lost; Abort, Clear, Reset, Start
+started: 2026-12-11T13:48:13 (plant clock 3005.8 s, ended 3165.2 s)
+
+PASS running: Execute (3.9 s), C0 110 bottles, drive 100 %, filled 1142
+PASS source cut: C0 at most 2 bottles after 21.9 s; Suspended 4.8 s later (about 5 s: 3 s starved, then Suspending and the drive ramp; reads from outside add about 1 s)
+PASS stop reason 1 (1 starved), Starved True, Suspends 1 (1)
+PASS interlock: fill count 1253 -> 1253 over 10 s Suspended, state Suspended(5)
+PASS source back: Execute after 5.4 s (C0 37), stop reason 0 (0); no bottle lost: balance 0, ticks with a balance error 0 -> 0
+PASS Abort from Execute: Aborted (2.8 s), stop reason 16 (16)
+PASS Clear: Stopped (2.2 s)
+PASS Reset: Idle (2.9 s)
+PASS Start: Execute (3.3 s), drive 100 %, balance 0
+
+verdict: PASS (9 of 9 checks passed)

@@ -1,0 +1,171 @@
+test 1 state-table
+stimulus: FILLER alone (outfeed C1 = sink, no source, Couple FALSE): from each of the 17 states each of the 9 commands (153 cases, TstHoldDone holds the acting states), then state-complete from each acting state
+started: 2026-12-11T13:45:58 (plant clock 292.1 s, ended 1029.7 s)
+
+     rejected count at start 0
+PASS Stopped(2)           Start     -> Stopped(2)           expected unchanged, rejected count +1
+PASS Stopped(2)           Stop      -> Stopped(2)           expected unchanged, rejected count +1
+PASS Stopped(2)           Hold      -> Stopped(2)           expected unchanged, rejected count +1
+PASS Stopped(2)           Unhold    -> Stopped(2)           expected unchanged, rejected count +1
+PASS Stopped(2)           Suspend   -> Stopped(2)           expected unchanged, rejected count +1
+PASS Stopped(2)           Unsuspend -> Stopped(2)           expected unchanged, rejected count +1
+PASS Stopped(2)           Clear     -> Stopped(2)           expected unchanged, rejected count +1
+PASS Stopped(2)           Reset     -> Resetting(15)        expected Resetting(15), rejected count +0
+PASS Stopped(2)           Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Resetting(15)        Reset     -> Resetting(15)        expected unchanged, rejected count +1
+PASS Resetting(15)        Start     -> Resetting(15)        expected unchanged, rejected count +1
+PASS Resetting(15)        Hold      -> Resetting(15)        expected unchanged, rejected count +1
+PASS Resetting(15)        Unhold    -> Resetting(15)        expected unchanged, rejected count +1
+PASS Resetting(15)        Suspend   -> Resetting(15)        expected unchanged, rejected count +1
+PASS Resetting(15)        Unsuspend -> Resetting(15)        expected unchanged, rejected count +1
+PASS Resetting(15)        Clear     -> Resetting(15)        expected unchanged, rejected count +1
+PASS Resetting(15)        Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Resetting(15)        Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Idle(4)              Reset     -> Idle(4)              expected unchanged, rejected count +1
+PASS Idle(4)              Hold      -> Idle(4)              expected unchanged, rejected count +1
+PASS Idle(4)              Unhold    -> Idle(4)              expected unchanged, rejected count +1
+PASS Idle(4)              Suspend   -> Idle(4)              expected unchanged, rejected count +1
+PASS Idle(4)              Unsuspend -> Idle(4)              expected unchanged, rejected count +1
+PASS Idle(4)              Clear     -> Idle(4)              expected unchanged, rejected count +1
+PASS Idle(4)              Start     -> Starting(3)          expected Starting(3), rejected count +0
+PASS Idle(4)              Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Idle(4)              Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Starting(3)          Reset     -> Starting(3)          expected unchanged, rejected count +1
+PASS Starting(3)          Start     -> Starting(3)          expected unchanged, rejected count +1
+PASS Starting(3)          Hold      -> Starting(3)          expected unchanged, rejected count +1
+PASS Starting(3)          Unhold    -> Starting(3)          expected unchanged, rejected count +1
+PASS Starting(3)          Suspend   -> Starting(3)          expected unchanged, rejected count +1
+PASS Starting(3)          Unsuspend -> Starting(3)          expected unchanged, rejected count +1
+PASS Starting(3)          Clear     -> Starting(3)          expected unchanged, rejected count +1
+PASS Starting(3)          Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Starting(3)          Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Execute(6)           Reset     -> Execute(6)           expected unchanged, rejected count +1
+PASS Execute(6)           Start     -> Execute(6)           expected unchanged, rejected count +1
+PASS Execute(6)           Unhold    -> Execute(6)           expected unchanged, rejected count +1
+PASS Execute(6)           Unsuspend -> Execute(6)           expected unchanged, rejected count +1
+PASS Execute(6)           Clear     -> Execute(6)           expected unchanged, rejected count +1
+PASS Execute(6)           Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Execute(6)           Hold      -> Holding(10)          expected Holding(10), rejected count +0
+PASS Execute(6)           Suspend   -> Suspending(13)       expected Suspending(13), rejected count +0
+PASS Execute(6)           Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Completing(16)       Reset     -> Completing(16)       expected unchanged, rejected count +1
+PASS Completing(16)       Start     -> Completing(16)       expected unchanged, rejected count +1
+PASS Completing(16)       Hold      -> Completing(16)       expected unchanged, rejected count +1
+PASS Completing(16)       Unhold    -> Completing(16)       expected unchanged, rejected count +1
+PASS Completing(16)       Suspend   -> Completing(16)       expected unchanged, rejected count +1
+PASS Completing(16)       Unsuspend -> Completing(16)       expected unchanged, rejected count +1
+PASS Completing(16)       Clear     -> Completing(16)       expected unchanged, rejected count +1
+PASS Completing(16)       Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Completing(16)       Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Complete(17)         Start     -> Complete(17)         expected unchanged, rejected count +1
+PASS Complete(17)         Hold      -> Complete(17)         expected unchanged, rejected count +1
+PASS Complete(17)         Unhold    -> Complete(17)         expected unchanged, rejected count +1
+PASS Complete(17)         Suspend   -> Complete(17)         expected unchanged, rejected count +1
+PASS Complete(17)         Unsuspend -> Complete(17)         expected unchanged, rejected count +1
+PASS Complete(17)         Clear     -> Complete(17)         expected unchanged, rejected count +1
+PASS Complete(17)         Reset     -> Resetting(15)        expected Resetting(15), rejected count +0
+PASS Complete(17)         Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Complete(17)         Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Holding(10)          Reset     -> Holding(10)          expected unchanged, rejected count +1
+PASS Holding(10)          Start     -> Holding(10)          expected unchanged, rejected count +1
+PASS Holding(10)          Hold      -> Holding(10)          expected unchanged, rejected count +1
+PASS Holding(10)          Unhold    -> Holding(10)          expected unchanged, rejected count +1
+PASS Holding(10)          Suspend   -> Holding(10)          expected unchanged, rejected count +1
+PASS Holding(10)          Unsuspend -> Holding(10)          expected unchanged, rejected count +1
+PASS Holding(10)          Clear     -> Holding(10)          expected unchanged, rejected count +1
+PASS Holding(10)          Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Holding(10)          Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Held(11)             Reset     -> Held(11)             expected unchanged, rejected count +1
+PASS Held(11)             Start     -> Held(11)             expected unchanged, rejected count +1
+PASS Held(11)             Hold      -> Held(11)             expected unchanged, rejected count +1
+PASS Held(11)             Suspend   -> Held(11)             expected unchanged, rejected count +1
+PASS Held(11)             Unsuspend -> Held(11)             expected unchanged, rejected count +1
+PASS Held(11)             Clear     -> Held(11)             expected unchanged, rejected count +1
+PASS Held(11)             Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Held(11)             Unhold    -> Unholding(12)        expected Unholding(12), rejected count +0
+PASS Held(11)             Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Unholding(12)        Reset     -> Unholding(12)        expected unchanged, rejected count +1
+PASS Unholding(12)        Start     -> Unholding(12)        expected unchanged, rejected count +1
+PASS Unholding(12)        Hold      -> Unholding(12)        expected unchanged, rejected count +1
+PASS Unholding(12)        Unhold    -> Unholding(12)        expected unchanged, rejected count +1
+PASS Unholding(12)        Suspend   -> Unholding(12)        expected unchanged, rejected count +1
+PASS Unholding(12)        Unsuspend -> Unholding(12)        expected unchanged, rejected count +1
+PASS Unholding(12)        Clear     -> Unholding(12)        expected unchanged, rejected count +1
+PASS Unholding(12)        Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Unholding(12)        Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Suspending(13)       Reset     -> Suspending(13)       expected unchanged, rejected count +1
+PASS Suspending(13)       Start     -> Suspending(13)       expected unchanged, rejected count +1
+PASS Suspending(13)       Hold      -> Suspending(13)       expected unchanged, rejected count +1
+PASS Suspending(13)       Unhold    -> Suspending(13)       expected unchanged, rejected count +1
+PASS Suspending(13)       Suspend   -> Suspending(13)       expected unchanged, rejected count +1
+PASS Suspending(13)       Unsuspend -> Suspending(13)       expected unchanged, rejected count +1
+PASS Suspending(13)       Clear     -> Suspending(13)       expected unchanged, rejected count +1
+PASS Suspending(13)       Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Suspending(13)       Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Suspended(5)         Reset     -> Suspended(5)         expected unchanged, rejected count +1
+PASS Suspended(5)         Start     -> Suspended(5)         expected unchanged, rejected count +1
+PASS Suspended(5)         Hold      -> Suspended(5)         expected unchanged, rejected count +1
+PASS Suspended(5)         Unhold    -> Suspended(5)         expected unchanged, rejected count +1
+PASS Suspended(5)         Suspend   -> Suspended(5)         expected unchanged, rejected count +1
+PASS Suspended(5)         Clear     -> Suspended(5)         expected unchanged, rejected count +1
+PASS Suspended(5)         Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Suspended(5)         Unsuspend -> Unsuspending(14)     expected Unsuspending(14), rejected count +0
+PASS Suspended(5)         Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Unsuspending(14)     Reset     -> Unsuspending(14)     expected unchanged, rejected count +1
+PASS Unsuspending(14)     Start     -> Unsuspending(14)     expected unchanged, rejected count +1
+PASS Unsuspending(14)     Hold      -> Unsuspending(14)     expected unchanged, rejected count +1
+PASS Unsuspending(14)     Unhold    -> Unsuspending(14)     expected unchanged, rejected count +1
+PASS Unsuspending(14)     Suspend   -> Unsuspending(14)     expected unchanged, rejected count +1
+PASS Unsuspending(14)     Unsuspend -> Unsuspending(14)     expected unchanged, rejected count +1
+PASS Unsuspending(14)     Clear     -> Unsuspending(14)     expected unchanged, rejected count +1
+PASS Unsuspending(14)     Stop      -> Stopping(7)          expected Stopping(7), rejected count +0
+PASS Unsuspending(14)     Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Stopping(7)          Reset     -> Stopping(7)          expected unchanged, rejected count +1
+PASS Stopping(7)          Start     -> Stopping(7)          expected unchanged, rejected count +1
+PASS Stopping(7)          Stop      -> Stopping(7)          expected unchanged, rejected count +1
+PASS Stopping(7)          Hold      -> Stopping(7)          expected unchanged, rejected count +1
+PASS Stopping(7)          Unhold    -> Stopping(7)          expected unchanged, rejected count +1
+PASS Stopping(7)          Suspend   -> Stopping(7)          expected unchanged, rejected count +1
+PASS Stopping(7)          Unsuspend -> Stopping(7)          expected unchanged, rejected count +1
+PASS Stopping(7)          Clear     -> Stopping(7)          expected unchanged, rejected count +1
+PASS Stopping(7)          Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+PASS Aborting(8)          Reset     -> Aborting(8)          expected unchanged, rejected count +1
+PASS Aborting(8)          Start     -> Aborting(8)          expected unchanged, rejected count +1
+PASS Aborting(8)          Stop      -> Aborting(8)          expected unchanged, rejected count +1
+PASS Aborting(8)          Hold      -> Aborting(8)          expected unchanged, rejected count +1
+PASS Aborting(8)          Unhold    -> Aborting(8)          expected unchanged, rejected count +1
+PASS Aborting(8)          Suspend   -> Aborting(8)          expected unchanged, rejected count +1
+PASS Aborting(8)          Unsuspend -> Aborting(8)          expected unchanged, rejected count +1
+PASS Aborting(8)          Abort     -> Aborting(8)          expected unchanged, rejected count +1
+PASS Aborting(8)          Clear     -> Aborting(8)          expected unchanged, rejected count +1
+PASS Aborted(9)           Reset     -> Aborted(9)           expected unchanged, rejected count +1
+PASS Aborted(9)           Start     -> Aborted(9)           expected unchanged, rejected count +1
+PASS Aborted(9)           Stop      -> Aborted(9)           expected unchanged, rejected count +1
+PASS Aborted(9)           Hold      -> Aborted(9)           expected unchanged, rejected count +1
+PASS Aborted(9)           Unhold    -> Aborted(9)           expected unchanged, rejected count +1
+PASS Aborted(9)           Suspend   -> Aborted(9)           expected unchanged, rejected count +1
+PASS Aborted(9)           Unsuspend -> Aborted(9)           expected unchanged, rejected count +1
+PASS Aborted(9)           Abort     -> Aborted(9)           expected unchanged, rejected count +1
+PASS Aborted(9)           Clear     -> Clearing(1)          expected Clearing(1), rejected count +0
+PASS Clearing(1)          Reset     -> Clearing(1)          expected unchanged, rejected count +1
+PASS Clearing(1)          Start     -> Clearing(1)          expected unchanged, rejected count +1
+PASS Clearing(1)          Stop      -> Clearing(1)          expected unchanged, rejected count +1
+PASS Clearing(1)          Hold      -> Clearing(1)          expected unchanged, rejected count +1
+PASS Clearing(1)          Unhold    -> Clearing(1)          expected unchanged, rejected count +1
+PASS Clearing(1)          Suspend   -> Clearing(1)          expected unchanged, rejected count +1
+PASS Clearing(1)          Unsuspend -> Clearing(1)          expected unchanged, rejected count +1
+PASS Clearing(1)          Clear     -> Clearing(1)          expected unchanged, rejected count +1
+PASS Clearing(1)          Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
+     state-complete, TstHoldDone off:
+PASS SC Resetting(15)        -> Idle(4)      after 2.4 s from the step (acting time 2 s; expected about 2 .. 6 s)
+PASS SC Starting(3)          -> Execute(6)   after 4.2 s from the step (acting time 3 s; expected about 3 .. 7 s)
+PASS SC Completing(16)       -> Complete(17) after 2.6 s from the step (acting time 2 s; expected about 2 .. 6 s)
+PASS SC Holding(10)          -> Held(11)     after 2.6 s from the step (acting time 2 s; expected about 2 .. 6 s)
+PASS SC Unholding(12)        -> Execute(6)   after 2.6 s from the step (acting time 2 s; expected about 2 .. 6 s)
+PASS SC Suspending(13)       -> Suspended(5) after 2.6 s from the step (acting time 1 s; expected about 1 .. 5 s)
+PASS SC Unsuspending(14)     -> Execute(6)   after 2.6 s from the step (acting time 2 s; expected about 2 .. 6 s)
+PASS SC Stopping(7)          -> Stopped(2)   after 3.6 s from the step (acting time 3 s; expected about 3 .. 7 s)
+PASS SC Aborting(8)          -> Aborted(9)   after 3.2 s from the step (acting time 1 s; expected about 1 .. 5 s)
+PASS SC Clearing(1)          -> Stopped(2)   after 2.5 s from the step (acting time 2 s; expected about 2 .. 6 s)
+
+verdict: PASS (163 of 163 checks passed)

@@ -621,3 +621,24 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
   when every block was written against one interface contract (one global data block for everything that crosses
   blocks, device data blocks declared before the phases). A jacketed-vessel temperature loop tuned by the rule of
   thumb (8 %/K, 300 s) lagged a 1 K/min ramp by 3 K; 20 %/K and 400 s kept it within 2 K.
+
+## From the bottling line (examples/packml, 2026-12-11)
+
+- **proven** A String parameter of a function: `Msg : String[40]` in `VAR_INPUT` of an FC is refused at import
+  ("Interface: Please remove the length specification. It is not necessary at this location"); `Msg : String;`
+  works. The file then makes no block and later files fail with "Could not find type ...".
+- **proven** Compile and run: DTL and `String[40]` inside a data type; `Array[0..0] of "<type>"`; `RD_LOC_T` inside
+  a function; start values in `BEGIN` of a global data block; `LInt` arithmetic for a seeded random generator; a
+  function with an `IN_OUT` array of a data type called inside an `IF`; members named `Fill`, `Cap`, `Pack`;
+  simulator reads of multi-instance members (`FILLER.Oee.A`, `Line.LineOee.Top[1]`, `...Alarm[0].DateTime.YEAR`
+  as `ReadUInt16`); a `FOR` with a `DInt` counter.
+- **proven** GRAPH: 17 steps, 46 transitions, five alternatives out of one step, no actions. A command input held
+  as a level walks through several steps; one-cycle pulses.
+- **proven** WinCC Unified: after an interface change of an FB and a load, the running panel shows stale values of
+  that FB's instance DB until the panel is compiled and loaded again (`hmi-start`). A screen timer sets
+  `FillLevel` and `Width` of rectangles (bar charts). HMI tags on elements of `Array[10..16] of Bool` as discrete
+  alarm triggers. **seen** button events `Down`, `Up` exist (set, not pressed).
+- **seen** A `tia.sh sim` call in a shell loop once returned the output of an old TIA host command (a compile tree
+  of another project) instead of its own; the project and the CPU were untouched and the repeat was right.
+- **seen** The motor library's `MaxStarts` default (six per hour) would stop a machine that suspends and resumes
+  often: the bottling line sets 0 on its drives.

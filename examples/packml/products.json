@@ -1,0 +1,8 @@
+{
+  "comment": "Formats. fill_s: fill time per valve, s; rate: line rate R, bottles/min; case: bottles per case; vol: litres.",
+  "products": [
+    {"id": 1, "name": "A", "vol": 0.33, "fill_s": 2.8, "rate": 300.0, "case": 24},
+    {"id": 2, "name": "B", "vol": 0.5,  "fill_s": 4.0, "rate": 240.0, "case": 24},
+    {"id": 3, "name": "C", "vol": 1.0,  "fill_s": 7.6, "rate": 150.0, "case": 12}
+  ]
+}

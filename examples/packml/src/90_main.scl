@@ -1,0 +1,7 @@
+// Main: the bottling line (plant model, machines, line control, shift, devices), every 100 ms of the CPU clock
+// (gate inside FB_Unit).
+ORGANIZATION_BLOCK "Main"
+{ S7_Optimized_Access := 'TRUE' }
+BEGIN
+  "Unit"();
+END_ORGANIZATION_BLOCK

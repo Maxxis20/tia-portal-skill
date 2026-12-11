@@ -1,0 +1,17 @@
+test 12 changeover
+stimulus: changeover A -> C: refused while the line runs; from a stopped line product C loads (speeds, fill time, case size), the format change takes 10 min, the line starts again; the time is booked as planned downtime (reason 30), not as an availability loss
+started: 2026-12-11T13:50:38 (plant clock 5897 s, ended 6623.7 s)
+
+     home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:01 home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0
+PASS while running (line step 6 after 23.5 s): refused, Refused 0 -> 1, product 1 (1), changeover step 1 (1)
+PASS Stop now: every machine Stopped after 4 s
+PASS from Stopped: accepted, format change running after 0 s; product 3, fill 7.6 s, rate 150 bpm, case 12 (3, 7.6, 150, 12)
+PASS planned downtime on every machine: True/30, True/30, True/30, True/30 (True/30)
+PASS changeover done 10.4 min after the request (format change 10 min + start of the line), line step 6 (6)
+PASS design speeds for product C: 150 / 165 / 172.5 / 180 bpm (150 / 165 / 172.5 / 180)
+PASS case size in use 12 (12)
+PASS booked as planned downtime: FILLER planned time +1.2 s over the 625 s changeover (<= 30 s), changeover reason time +621.4 s (>= 590 s)
+PASS no availability loss from it: FILLER A 0.0856 before, 0.1096 after (not lower by more than 0.02)
+PASS line events logged: 6 3 5 1 1 7 (6 refused, 5 changeover start, 7 changeover done among them)
+
+verdict: PASS (10 of 10 checks passed)

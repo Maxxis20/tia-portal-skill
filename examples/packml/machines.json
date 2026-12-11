@@ -1,0 +1,9 @@
+{
+  "comment": "The line in order, first = index 1. kind: fill, cap, label or pack. buf_in / buf_out: buffer ids of line.json (buf_out null: the machine packs into cases). speed_factor x line rate = design speed. wip: bottles inside the machine. mtbf_min / mttr_min: random faults (exponential). p_reject: per bottle. seed: of the machine's random generator.",
+  "machines": [
+    {"id": "FILLER",   "kind": "fill",  "buf_in": "C0", "buf_out": "C1", "speed_factor": 1.00, "wip": 24, "mtbf_min": 45.0, "mttr_min": 3.0, "p_reject": 0.001, "seed": 1101},
+    {"id": "CAPPER",   "kind": "cap",   "buf_in": "C1", "buf_out": "C2", "speed_factor": 1.10, "wip": 6,  "mtbf_min": 60.0, "mttr_min": 2.0, "p_reject": 0.002, "seed": 2203},
+    {"id": "LABELLER", "kind": "label", "buf_in": "C2", "buf_out": "C3", "speed_factor": 1.15, "wip": 8,  "mtbf_min": 40.0, "mttr_min": 2.0, "p_reject": 0.003, "seed": 3307},
+    {"id": "PACKER",   "kind": "pack",  "buf_in": "C3", "buf_out": null, "speed_factor": 1.20, "wip": 0,  "mtbf_min": 30.0, "mttr_min": 3.0, "p_reject": 0.0,   "seed": 4409}
+  ]
+}

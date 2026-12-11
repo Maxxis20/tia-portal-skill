@@ -1,0 +1,80 @@
+// PackML state model of one machine (the state table in README.md). The sequence only keeps the state: every condition is
+// a Bool from FB_Machine (one-hot commands for one tick, StDone = state-complete); no actions.
+// Steps (S_NO) and PackML StateCurrent:
+// 1 Stopped=2  2 Resetting=15  3 Idle=4  4 Starting=3  5 Execute=6  6 Completing=16  7 Complete=17  8 Holding=10  9 Held=11
+// 10 Unholding=12  11 Suspending=13  12 Suspended=5  13 Unsuspending=14  14 Stopping=7  15 Aborting=8  16 Aborted=9  17 Clearing=1
+// A command not listed for a step has no transition there: the state stays, FB_Machine logs it as rejected.
+GRAPH "Seq_PackML" 120
+IN  CmdReset     : Bool     // command Reset, one tick
+IN  CmdStart     : Bool     // command Start, one tick
+IN  CmdStop      : Bool     // command Stop, one tick
+IN  CmdHold      : Bool     // command Hold, one tick
+IN  CmdUnhold    : Bool     // command Unhold, one tick
+IN  CmdSuspend   : Bool     // command Suspend, one tick
+IN  CmdUnsuspend : Bool     // command Unsuspend, one tick
+IN  CmdAbort     : Bool     // command Abort, one tick
+IN  CmdClear     : Bool     // command Clear, one tick
+IN  StDone       : Bool     // state-complete of the acting state
+STEP Stopped
+STEP Resetting
+STEP Idle
+STEP Starting
+STEP Execute
+STEP Completing
+STEP Complete
+STEP Holding
+STEP Held
+STEP Unholding
+STEP Suspending
+STEP Suspended
+STEP Unsuspending
+STEP Stopping
+STEP Aborting
+STEP Aborted
+STEP Clearing
+T Stopped -> Aborting : #CmdAbort
+T Stopped -> Resetting : #CmdReset
+T Resetting -> Aborting : #CmdAbort
+T Resetting -> Stopping : #CmdStop
+T Resetting -> Idle : #StDone
+T Idle -> Aborting : #CmdAbort
+T Idle -> Stopping : #CmdStop
+T Idle -> Starting : #CmdStart
+T Starting -> Aborting : #CmdAbort
+T Starting -> Stopping : #CmdStop
+T Starting -> Execute : #StDone
+T Execute -> Aborting : #CmdAbort
+T Execute -> Stopping : #CmdStop
+T Execute -> Holding : #CmdHold
+T Execute -> Suspending : #CmdSuspend
+T Execute -> Completing : #StDone
+T Completing -> Aborting : #CmdAbort
+T Completing -> Stopping : #CmdStop
+T Completing -> Complete : #StDone
+T Complete -> Aborting : #CmdAbort
+T Complete -> Stopping : #CmdStop
+T Complete -> Resetting : #CmdReset
+T Holding -> Aborting : #CmdAbort
+T Holding -> Stopping : #CmdStop
+T Holding -> Held : #StDone
+T Held -> Aborting : #CmdAbort
+T Held -> Stopping : #CmdStop
+T Held -> Unholding : #CmdUnhold
+T Unholding -> Aborting : #CmdAbort
+T Unholding -> Stopping : #CmdStop
+T Unholding -> Execute : #StDone
+T Suspending -> Aborting : #CmdAbort
+T Suspending -> Stopping : #CmdStop
+T Suspending -> Suspended : #StDone
+T Suspended -> Aborting : #CmdAbort
+T Suspended -> Stopping : #CmdStop
+T Suspended -> Unsuspending : #CmdUnsuspend
+T Unsuspending -> Aborting : #CmdAbort
+T Unsuspending -> Stopping : #CmdStop
+T Unsuspending -> Execute : #StDone
+T Stopping -> Aborting : #CmdAbort
+T Stopping -> Stopped : #StDone
+T Aborting -> Aborted : #StDone
+T Aborted -> Clearing : #CmdClear
+T Clearing -> Aborting : #CmdAbort
+T Clearing -> Stopped : #StDone

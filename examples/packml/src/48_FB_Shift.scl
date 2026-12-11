@@ -1,0 +1,197 @@
+// Bottling line: shift clock, breaks, planned downtime and shift records. One call per 100 ms tick from the unit
+// block, after the line control.
+// Shift clock = CPU local time (RD_LOC_T) + OfsSec. Shifts 1 06-14, 2 14-22, 3 22-06; a 30 min break 4 h into
+// each shift (10:00, 18:00, 02:00). Planned downtime of every machine: changeover (reason 30) before no order (31)
+// before the break (32). At a change of shift (or OpClose) the shift closes into Rec[0] (Rec[1..5] keep the five
+// before it, newest first: two days) and every machine gets ShiftReset for one tick: the shift counters and the
+// OEE start again.
+
+// one machine (or the line) in a shift record
+TYPE "ShiftKpi"
+VERSION : 0.1
+   STRUCT
+      Total : DInt;                    // bottles processed
+      Good : DInt;
+      A : Real;
+      P : Real;
+      Q : Real;
+      OEE : Real;
+      Top : Array[0..2] of Int;        // the three largest stop reasons, -1 none
+      TopSec : Array[0..2] of Real;    // their seconds
+   END_STRUCT;
+END_TYPE
+
+TYPE "ShiftRec"
+VERSION : 0.1
+   STRUCT
+      ShiftNo : Int;                   // 1, 2, 3; 0 = empty record
+      DateNum : DInt;                  // CPU date at the close, yyyymmdd
+      CloseHm : Int;                   // shift clock at the close, hhmm
+      CloseSec : DInt;                 // plant clock at the close, s
+      Kpi : Array[0..8] of "ShiftKpi"; // 0 the line, 1..8 machine i
+   END_STRUCT;
+END_TYPE
+
+FUNCTION_BLOCK "FB_Shift"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      OfsSec : DInt;                   // s added to the CPU's local time (tests, bench)
+      OpClose : Bool;                  // pulse: close the shift now
+   END_VAR
+   VAR_OUTPUT
+      Hour : Int;
+      Minute : Int;
+      Second : Int;
+      SecOfDay : DInt;                 // shift clock, s since midnight
+      ShiftNo : Int;
+      Break : Bool;
+      PlanDown : Bool;
+      PlanReason : DInt;
+      NRec : Int;                      // records kept (0..6)
+      Closed : DInt;                   // shifts closed since the start
+   END_VAR
+   VAR RETAIN
+      Rec : Array[0..5] of "ShiftRec";
+      nStored : Int;
+   END_VAR
+   VAR
+      shiftOld : Int;
+      started : Bool;
+   END_VAR
+   VAR_TEMP
+      tNow : DTL;
+      rc : Int;
+      sod : DInt;
+      into : DInt;
+      i : Int;
+      j : Int;
+      nm : Int;
+      doClose : Bool;
+      chg : Bool;
+      noOrd : Bool;
+   END_VAR
+BEGIN
+   #nm := "G".NM;
+   IF #nm < 0 THEN
+      #nm := 0;
+   ELSIF #nm > 8 THEN
+      #nm := 8;
+   END_IF;
+
+   // ---- shift clock ----
+   #rc := RD_LOC_T(OUT => #tNow);
+   #sod := USINT_TO_DINT(#tNow.HOUR) * 3600 + USINT_TO_DINT(#tNow.MINUTE) * 60 + USINT_TO_DINT(#tNow.SECOND);
+   #sod := (#sod + (#OfsSec MOD 86400)) MOD 86400;
+   IF #sod < 0 THEN
+      #sod := #sod + 86400;
+   END_IF;
+   #SecOfDay := #sod;
+   #Hour := DINT_TO_INT(#sod / 3600);
+   #Minute := DINT_TO_INT((#sod MOD 3600) / 60);
+   #Second := DINT_TO_INT(#sod MOD 60);
+   IF #sod >= 21600 AND #sod < 50400 THEN
+      #ShiftNo := 1;
+      #into := #sod - 21600;
+   ELSIF #sod >= 50400 AND #sod < 79200 THEN
+      #ShiftNo := 2;
+      #into := #sod - 50400;
+   ELSE
+      #ShiftNo := 3;
+      IF #sod >= 79200 THEN
+         #into := #sod - 79200;
+      ELSE
+         #into := #sod + 86400 - 79200;
+      END_IF;
+   END_IF;
+   #Break := #into >= 14400 AND #into < 16200;
+
+   // ---- planned downtime of every machine ----
+   #chg := "Line".ChgBusy;
+   #noOrd := "Line".NoOrder;
+   #PlanDown := #chg OR #noOrd OR #Break;
+   IF #chg THEN
+      #PlanReason := 30;
+   ELSIF #noOrd THEN
+      #PlanReason := 31;
+   ELSIF #Break THEN
+      #PlanReason := 32;
+   ELSE
+      #PlanReason := 0;
+   END_IF;
+   FOR #i := 1 TO #nm DO
+      "G".Mx[#i].PlanDown := #PlanDown;
+      "G".Mx[#i].PlanReason := #PlanReason;
+      "G".Mx[#i].ShiftReset := FALSE;
+   END_FOR;
+
+   // ---- close the shift ----
+   IF NOT #started THEN
+      #shiftOld := #ShiftNo;
+      #started := TRUE;
+   END_IF;
+   #doClose := #OpClose OR #ShiftNo <> #shiftOld;
+   #OpClose := FALSE;
+   IF #doClose THEN
+      FOR #j := 5 TO 1 BY -1 DO
+         #Rec[#j] := #Rec[#j - 1];
+      END_FOR;
+      #Rec[0].ShiftNo := #shiftOld;
+      #Rec[0].DateNum := UINT_TO_DINT(#tNow.YEAR) * 10000 + USINT_TO_DINT(#tNow.MONTH) * 100 + USINT_TO_DINT(#tNow.DAY);
+      #Rec[0].CloseHm := #Hour * 100 + #Minute;
+      #Rec[0].CloseSec := LREAL_TO_DINT("G".Clock);
+      // the line
+      #Rec[0].Kpi[0].Total := "Line".Total;
+      #Rec[0].Kpi[0].Good := "Line".Good;
+      #Rec[0].Kpi[0].A := "Line".LineOee.A;
+      #Rec[0].Kpi[0].P := "Line".LineOee.P;
+      #Rec[0].Kpi[0].Q := "Line".LineOee.Q;
+      #Rec[0].Kpi[0].OEE := "Line".LineOee.OEE;
+      FOR #j := 0 TO 2 DO
+         #Rec[0].Kpi[0].Top[#j] := "Line".LineOee.Top[#j];
+         #Rec[0].Kpi[0].TopSec[#j] := "Line".LineOee.TopSec[#j];
+      END_FOR;
+      // the machines
+      FOR #i := 1 TO 8 DO
+         IF #i <= #nm THEN
+            #Rec[0].Kpi[#i].Total := "G".Mx[#i].Proc;
+            #Rec[0].Kpi[#i].Good := "G".Mx[#i].Proc - "G".Mx[#i].Def;
+            #Rec[0].Kpi[#i].A := "G".Mx[#i].OA;
+            #Rec[0].Kpi[#i].P := "G".Mx[#i].OP;
+            #Rec[0].Kpi[#i].Q := "G".Mx[#i].OQ;
+            #Rec[0].Kpi[#i].OEE := "G".Mx[#i].OO;
+            FOR #j := 0 TO 2 DO
+               #Rec[0].Kpi[#i].Top[#j] := "G".Mx[#i].Top[#j];
+               #Rec[0].Kpi[#i].TopSec[#j] := "G".Mx[#i].TopSec[#j];
+            END_FOR;
+         ELSE
+            #Rec[0].Kpi[#i].Total := 0;
+            #Rec[0].Kpi[#i].Good := 0;
+            #Rec[0].Kpi[#i].A := 0.0;
+            #Rec[0].Kpi[#i].P := 0.0;
+            #Rec[0].Kpi[#i].Q := 0.0;
+            #Rec[0].Kpi[#i].OEE := 0.0;
+            FOR #j := 0 TO 2 DO
+               #Rec[0].Kpi[#i].Top[#j] := -1;
+               #Rec[0].Kpi[#i].TopSec[#j] := 0.0;
+            END_FOR;
+         END_IF;
+      END_FOR;
+      IF #nStored < 6 THEN
+         #nStored := #nStored + 1;
+      END_IF;
+      #Closed := #Closed + 1;
+      FOR #i := 1 TO #nm DO
+         "G".Mx[#i].ShiftReset := TRUE;
+      END_FOR;
+      "LogEv"(Src := 0, Code := 8, A := 8, B := #shiftOld);
+   END_IF;
+   #shiftOld := #ShiftNo;
+   #NRec := #nStored;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Shift"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Shift"
+BEGIN
+END_DATA_BLOCK

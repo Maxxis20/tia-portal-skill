@@ -1,0 +1,467 @@
+// Bottling line: plant model (no I/O). One call per 100 ms tick from the unit block, before the machines.
+// It reads what the field did in the last tick through "G" (drive running and speed, conveyor running, the
+// machine's run command, buffer contents) and gives the machine sensors of this tick (bottles in, out good,
+// rejected, missed pockets), the drive feedbacks, the filler bowl signals and the format change.
+// Bottles are whole numbers (DInt) moved with a fractional carry (LReal); they move only from one count to
+// another (source -> buffer -> machine inside -> buffer ... -> packed, or -> rejects, or -> sink), so
+// Balance = bottles from the source - (buffers + inside + rejects + packed + sink) is 0 at every tick.
+
+// Uniform random number in (0, 1): minimal standard generator (Park-Miller, multiplier 48271) in LInt arithmetic,
+// no overflow. State 1 .. 2147483646; any other value starts the generator again from 12345.
+FUNCTION "PlRnd01" : LReal
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_IN_OUT
+      State : DInt;
+   END_VAR
+   VAR_TEMP
+      x : LInt;
+   END_VAR
+BEGIN
+   #x := DINT_TO_LINT(#State);
+   IF #x <= 0 OR #x >= LINT#2147483647 THEN
+      #x := LINT#12345;
+   END_IF;
+   #x := (#x * LINT#48271) MOD LINT#2147483647;
+   #State := LINT_TO_DINT(#x);
+   #PlRnd01 := LINT_TO_LREAL(#x) / 2147483647.0;
+END_FUNCTION
+
+FUNCTION_BLOCK "FB_Plant"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      SrcCut : Bool;                     // test: the source delivers nothing
+      SrcForce : Bool;                   // test, single-machine bench: source on without the line control
+      RandOn : Bool;                     // random drive faults from MTBF / MTTR (exponential, seeded)
+      AutoRepair : Bool;                 // the model's technician: drive reset and Unhold, label reel change
+      TstFault : Array[1..8] of Bool;    // test: drive fault of machine i while set
+      JamBuf : Array[0..7] of Bool;      // test: the exit of buffer b passes no bottle
+      SinkBuf : Int := -1;               // bench: this buffer is emptied into SinkCnt every tick (-1 none)
+      FmtSec : Real := 600.0;            // s, format parts change (changeover)
+      TstClear : Bool;                   // pulse: empty the line, counts and carries to 0, generators re-seeded
+      RejForce : Array[1..8] of Int;     // the next N bottles discharged by machine i are rejected (counts down)
+      RejEvery : Array[1..8] of Int;     // every Nth bottle discharged by machine i is rejected, 0 off
+   END_VAR
+   VAR_OUTPUT
+      Wip : Array[1..8] of DInt;         // bottles inside machine i
+      Rejects : DInt;                    // all rejected bottles
+      Packed : DInt;                     // bottles packed into cases (last machine)
+      SinkCnt : DInt;                    // bottles taken by the bench sink
+      Balance : DInt;                    // source - (buffers + inside + rejects + packed + sink): always 0
+      BalanceBad : DInt;                 // ticks with Balance <> 0
+      OutM : Array[1..8] of DInt;        // bottles discharged by machine i (good + rejected)
+      RejM : Array[1..8] of DInt;        // bottles rejected by machine i
+      MissM : Array[1..8] of DInt;       // filler: missed pockets
+      FltOn : Array[1..8] of Bool;       // random fault active
+      FaultCnt : Array[1..8] of DInt;    // random faults so far
+      FltNext : Array[1..8] of Real;     // s of Execute left until the next random fault
+      FltLeft : Array[1..8] of Real;     // s left of the active random fault
+      TechResets : DInt;                 // technician: drive resets given
+      TechReels : DInt;                  // technician: label reels changed
+      SrcOn : Bool;                      // source feeding
+      BowlLvl : Real := 70.0;            // filler bowl level, %
+      ValvePos : Real;                   // filler product valve, 0 closed .. 1 open
+      FmtLeft : Real;                    // s left of the format change
+      FmtBusy : Bool;
+   END_VAR
+   VAR
+      carry : Array[1..8] of LReal;      // fractional bottle moves of machine i
+      srcCarry : LReal;
+      srcLatch : Bool;                   // source hysteresis: on below 80 % of its buffer, off above 95 %
+      rng : Array[1..8] of DInt;         // generator state per machine
+      fltArm : Array[1..8] of Bool;      // FltNext drawn
+      okSec : Array[1..8] of Real;       // s the drive is healthy while the machine is held for a drive fault
+      reelSec : Array[1..8] of Real;     // s the machine is held for an empty label reel
+      spdFb : Array[1..8] of Real;       // main drive speed, %
+      convSpd : Array[1..8] of Real;     // infeed conveyor speed, %
+      fmtOld : Bool;
+   END_VAR
+   VAR_TEMP
+      i : Int;
+      b : Int;
+      bi : Int;
+      bo : Int;
+      kind : Int;
+      nm : Int;
+      filler : Int;
+      moves : DInt;
+      want : DInt;
+      avail : DInt;
+      room : DInt;
+      inN : DInt;
+      outN : DInt;
+      good : DInt;
+      rej : DInt;
+      missed : DInt;
+      j : DInt;
+      fills : DInt;
+      tot : DInt;
+      put : Array[0..7] of DInt;         // bottles put into buffer b in this tick
+      s : DInt;
+      u : LReal;
+      flow : LReal;
+      isRej : Bool;
+      drvOk : Bool;
+      fillPct : Real;
+   END_VAR
+   VAR CONSTANT
+      TICK : Real := 0.1;                // s, one model step
+      TICKL : LReal := 0.1;
+      LAG : Real := 0.5;                 // s, drive speed feedback lag
+   END_VAR
+BEGIN
+   #nm := "G".NM;
+   IF #nm < 0 THEN
+      #nm := 0;
+   ELSIF #nm > 8 THEN
+      #nm := 8;
+   END_IF;
+   FOR #b := 0 TO 7 DO
+      #put[#b] := 0;
+   END_FOR;
+
+   // ---- clear the model ----
+   IF #TstClear THEN
+      FOR #b := 0 TO 7 DO
+         "G".Buf[#b].Cnt := 0;
+         "G".Buf[#b].Fill := 0.0;
+      END_FOR;
+      FOR #i := 1 TO 8 DO
+         #Wip[#i] := 0;
+         #carry[#i] := 0.0;
+         #rng[#i] := 0;
+         #OutM[#i] := 0;
+         #RejM[#i] := 0;
+         #MissM[#i] := 0;
+         #FltOn[#i] := FALSE;
+         #fltArm[#i] := FALSE;
+         #FaultCnt[#i] := 0;
+         #FltNext[#i] := 0.0;
+         #FltLeft[#i] := 0.0;
+         #okSec[#i] := 0.0;
+         #reelSec[#i] := 0.0;
+      END_FOR;
+      #Rejects := 0;
+      #Packed := 0;
+      #SinkCnt := 0;
+      #BalanceBad := 0;
+      #TechResets := 0;
+      #TechReels := 0;
+      #srcCarry := 0.0;
+      #srcLatch := FALSE;
+      "G".SrcFed := 0;
+      #TstClear := FALSE;
+   END_IF;
+
+   // ---- generators: seeded from machines.json (once the unit block has written the seeds) ----
+   FOR #i := 1 TO #nm DO
+      IF #rng[#i] <= 0 AND "G".Mx[#i].Seed > 0 THEN
+         #rng[#i] := "G".Mx[#i].Seed;
+      END_IF;
+   END_FOR;
+
+   // ---- source: feeds the infeed buffer of the first machine at 1.20 x line rate ----
+   #SrcOn := FALSE;
+   IF #nm >= 1 THEN
+      #b := "G".Mx[1].BufIn;
+      IF #b >= 0 AND #b <= 7 AND "G".Buf[#b].Cap > 0 THEN
+         #fillPct := DINT_TO_REAL("G".Buf[#b].Cnt) * 100.0 / DINT_TO_REAL("G".Buf[#b].Cap);
+         IF #fillPct < 80.0 THEN
+            #srcLatch := TRUE;
+         ELSIF #fillPct > 95.0 THEN
+            #srcLatch := FALSE;
+         END_IF;
+         #SrcOn := ("G".SrcCmd OR #SrcForce) AND NOT #SrcCut AND #srcLatch;
+         IF #SrcOn THEN
+            #srcCarry := #srcCarry + REAL_TO_LREAL(1.2 * "G".Prod.Rate / 60.0) * #TICKL;
+            #moves := LREAL_TO_DINT(#srcCarry);
+            IF DINT_TO_LREAL(#moves) > #srcCarry THEN
+               #moves := #moves - 1;
+            END_IF;
+            IF #moves < 0 THEN
+               #moves := 0;
+            END_IF;
+            #srcCarry := #srcCarry - DINT_TO_LREAL(#moves);
+            #room := "G".Buf[#b].Cap - "G".Buf[#b].Cnt;
+            IF #room < 0 THEN
+               #room := 0;
+            END_IF;
+            #moves := MIN(IN1 := #moves, IN2 := #room);
+            "G".Buf[#b].Cnt := "G".Buf[#b].Cnt + #moves;
+            "G".SrcFed := "G".SrcFed + #moves;
+            #put[#b] := #put[#b] + #moves;
+         ELSE
+            #srcCarry := 0.0;
+         END_IF;
+      END_IF;
+   END_IF;
+   "G".SrcRun := #SrcOn;
+
+   // ---- machines in line order ----
+   #filler := 0;
+   #fills := 0;
+   FOR #i := 1 TO #nm DO
+      #bi := "G".Mx[#i].BufIn;
+      #bo := "G".Mx[#i].BufOut;
+      #kind := "G".Mx[#i].Kind;
+      IF #kind = 1 AND #filler = 0 THEN
+         #filler := #i;
+      END_IF;
+      #inN := 0;
+      #good := 0;
+      #rej := 0;
+      #missed := 0;
+      #moves := 0;
+
+      // bottle moves of this tick: speed / 60 x tick, with carry
+      IF "G".Mx[#i].DrvRun AND "G".Mx[#i].DrvSpd > 0.0 AND "G".Mx[#i].Design > 0.0 THEN
+         #carry[#i] := #carry[#i] + REAL_TO_LREAL("G".Mx[#i].DrvSpd / 100.0 * "G".Mx[#i].Design / 60.0) * #TICKL;
+         #moves := LREAL_TO_DINT(#carry[#i]);
+         IF DINT_TO_LREAL(#moves) > #carry[#i] THEN
+            #moves := #moves - 1;
+         END_IF;
+         IF #moves < 0 THEN
+            #moves := 0;
+         END_IF;
+         #carry[#i] := #carry[#i] - DINT_TO_LREAL(#moves);
+      ELSE
+         #carry[#i] := 0.0;
+      END_IF;
+
+      IF #moves > 0 THEN
+         // intake from the infeed buffer: conveyor running, exit not jammed, room inside
+         IF "G".Mx[#i].WipCap > 0 THEN
+            #want := MIN(IN1 := #moves, IN2 := "G".Mx[#i].WipCap - #Wip[#i]);
+         ELSE
+            #want := #moves;           // no inside store: passes straight through
+         END_IF;
+         IF #want < 0 THEN
+            #want := 0;
+         END_IF;
+         #avail := 0;
+         IF #bi >= 0 AND #bi <= 7 THEN
+            IF "G".Mx[#i].ConvRun AND NOT #JamBuf[#bi] THEN
+               #avail := "G".Buf[#bi].Cnt;
+            END_IF;
+         END_IF;
+         #inN := MIN(IN1 := #want, IN2 := #avail);
+         IF #inN > 0 THEN
+            "G".Buf[#bi].Cnt := "G".Buf[#bi].Cnt - #inN;
+            #Wip[#i] := #Wip[#i] + #inN;
+         END_IF;
+         IF #kind = 1 THEN
+            #missed := #want - #inN;   // a pocket without a bottle: no fill
+            #fills := #fills + #inN;
+         END_IF;
+
+         // discharge: when the machine is full (or drains on a run-out), limited by room in the outfeed
+         IF #Wip[#i] >= "G".Mx[#i].WipCap OR "G".Mx[#i].Drain THEN
+            IF #bo >= 0 AND #bo <= 7 THEN
+               #room := "G".Buf[#bo].Cap - "G".Buf[#bo].Cnt;
+               IF #room < 0 THEN
+                  #room := 0;
+               END_IF;
+            ELSE
+               #room := #moves;        // the last machine packs into cases: no outfeed limit
+            END_IF;
+            #outN := MIN(IN1 := #moves, IN2 := MIN(IN1 := #Wip[#i], IN2 := #room));
+            FOR #j := 1 TO #outN DO
+               #isRej := FALSE;
+               IF #RejForce[#i] > 0 THEN
+                  #isRej := TRUE;
+                  #RejForce[#i] := #RejForce[#i] - 1;
+               ELSIF #RejEvery[#i] > 0 THEN
+                  #isRej := ((#OutM[#i] + 1) MOD INT_TO_DINT(#RejEvery[#i])) = 0;
+               ELSIF "G".Mx[#i].PRej > 0.0 THEN
+                  #s := #rng[#i];
+                  #u := "PlRnd01"(State := #s);
+                  #rng[#i] := #s;
+                  #isRej := #u < REAL_TO_LREAL("G".Mx[#i].PRej);
+               END_IF;
+               #OutM[#i] := #OutM[#i] + 1;
+               IF #isRej THEN
+                  #rej := #rej + 1;
+               ELSE
+                  #good := #good + 1;
+               END_IF;
+            END_FOR;
+            IF #outN > 0 THEN
+               #Wip[#i] := #Wip[#i] - #outN;
+               #Rejects := #Rejects + #rej;
+               #RejM[#i] := #RejM[#i] + #rej;
+               IF #bo >= 0 AND #bo <= 7 THEN
+                  "G".Buf[#bo].Cnt := "G".Buf[#bo].Cnt + #good;
+                  #put[#bo] := #put[#bo] + #good;
+               ELSE
+                  #Packed := #Packed + #good;
+               END_IF;
+            END_IF;
+         END_IF;
+      END_IF;
+      #MissM[#i] := #MissM[#i] + #missed;
+      "G".Mx[#i].PeIn := DINT_TO_INT(#inN);
+      "G".Mx[#i].PeOut := DINT_TO_INT(#good);
+      "G".Mx[#i].RejNow := DINT_TO_INT(#rej);
+      "G".Mx[#i].Missed := DINT_TO_INT(#missed);
+   END_FOR;
+
+   // ---- bench sink ----
+   IF #SinkBuf >= 0 AND #SinkBuf <= 7 THEN
+      #SinkCnt := #SinkCnt + "G".Buf[#SinkBuf].Cnt;
+      "G".Buf[#SinkBuf].Cnt := 0;
+   END_IF;
+
+   // ---- bottles put into each machine's infeed this tick (for the machine's count check) ----
+   FOR #i := 1 TO #nm DO
+      #bi := "G".Mx[#i].BufIn;
+      IF #bi >= 0 AND #bi <= 7 THEN
+         "G".Mx[#i].UpOut := DINT_TO_INT(#put[#bi]);
+      ELSE
+         "G".Mx[#i].UpOut := 0;
+      END_IF;
+   END_FOR;
+
+   // ---- drives, random faults, technician ----
+   FOR #i := 1 TO #nm DO
+      IF #RandOn THEN
+         IF NOT #fltArm[#i] THEN
+            #s := #rng[#i];
+            #u := "PlRnd01"(State := #s);
+            #rng[#i] := #s;
+            #FltNext[#i] := LREAL_TO_REAL(-LN(#u) * REAL_TO_LREAL("G".Mx[#i].MtbfMin) * 60.0);
+            #fltArm[#i] := TRUE;
+         END_IF;
+         IF #FltOn[#i] THEN
+            #FltLeft[#i] := #FltLeft[#i] - #TICK;
+            IF #FltLeft[#i] <= 0.0 THEN
+               #FltOn[#i] := FALSE;
+               #FltLeft[#i] := 0.0;
+               #fltArm[#i] := FALSE;    // next time to fault drawn in the next tick
+            END_IF;
+         ELSIF "G".Mx[#i].St = 6 THEN   // time to the next fault counts in Execute only
+            #FltNext[#i] := #FltNext[#i] - #TICK;
+            IF #FltNext[#i] <= 0.0 THEN
+               #FltOn[#i] := TRUE;
+               #FaultCnt[#i] := #FaultCnt[#i] + 1;
+               #s := #rng[#i];
+               #u := "PlRnd01"(State := #s);
+               #rng[#i] := #s;
+               #FltLeft[#i] := LREAL_TO_REAL(-LN(#u) * REAL_TO_LREAL("G".Mx[#i].MttrMin) * 60.0);
+               IF #FltLeft[#i] < 1.0 THEN
+                  #FltLeft[#i] := 1.0;
+               END_IF;
+            END_IF;
+         END_IF;
+      ELSE
+         #FltOn[#i] := FALSE;
+         #fltArm[#i] := FALSE;
+         #FltLeft[#i] := 0.0;
+      END_IF;
+
+      #drvOk := NOT (#TstFault[#i] OR #FltOn[#i]);
+      "G".Mx[#i].DrvOk := #drvOk;
+      // the drive runs when it is told to (run command of the last tick) and is healthy
+      "G".Mx[#i].DrvFb := "G".Mx[#i].RunCmd AND #drvOk;
+      IF "G".Mx[#i].DrvFb THEN
+         #spdFb[#i] := #spdFb[#i] + ("G".Mx[#i].RefIn - #spdFb[#i]) * #TICK / #LAG;
+      ELSE
+         #spdFb[#i] := #spdFb[#i] - #spdFb[#i] * #TICK / #LAG;
+      END_IF;
+      IF #spdFb[#i] < 0.01 THEN
+         #spdFb[#i] := 0.0;
+      END_IF;
+      "G".Mx[#i].DrvSpdFb := #spdFb[#i];
+      "G".Mx[#i].ConvFb := "G".Mx[#i].ConvCmd;
+      IF "G".Mx[#i].ConvCmd THEN
+         #convSpd[#i] := #convSpd[#i] + ("G".Mx[#i].ConvRefIn - #convSpd[#i]) * #TICK / #LAG;
+      ELSE
+         #convSpd[#i] := #convSpd[#i] - #convSpd[#i] * #TICK / #LAG;
+      END_IF;
+      IF #convSpd[#i] < 0.01 THEN
+         #convSpd[#i] := 0.0;
+      END_IF;
+      "G".Mx[#i].ConvSpdFb := #convSpd[#i];
+
+      // technician: 1 s after the drive is healthy again, reset it and unhold (again every 10 s while held)
+      "G".Mx[#i].TechReset := FALSE;
+      "G".Mx[#i].TechReel := FALSE;
+      IF #AutoRepair AND "G".Mx[#i].St = 11 AND "G".Mx[#i].Reason = 15 AND #drvOk THEN
+         #okSec[#i] := #okSec[#i] + #TICK;
+         IF #okSec[#i] >= 1.0 THEN
+            "G".Mx[#i].TechReset := TRUE;
+            #TechResets := #TechResets + 1;
+            "LogEv"(Src := #i, Code := 9, A := 1, B := 0);
+            #okSec[#i] := -9.0;
+         END_IF;
+      ELSE
+         #okSec[#i] := 0.0;
+      END_IF;
+      // technician: 60 s after the label reel ran out, a new reel (again every 60 s while held)
+      IF #AutoRepair AND "G".Mx[#i].St = 11 AND "G".Mx[#i].Reason = 12 THEN
+         #reelSec[#i] := #reelSec[#i] + #TICK;
+         IF #reelSec[#i] >= 60.0 THEN
+            "G".Mx[#i].TechReel := TRUE;
+            #TechReels := #TechReels + 1;
+            "LogEv"(Src := #i, Code := 9, A := 2, B := 0);
+            #reelSec[#i] := 0.0;
+         END_IF;
+      ELSE
+         #reelSec[#i] := 0.0;
+      END_IF;
+   END_FOR;
+
+   // ---- filler bowl: product valve travel 1 s, level + 4 %/s while open, - 0.02 % per fill ----
+   IF "G".FillCmd THEN
+      #ValvePos := #ValvePos + #TICK;
+   ELSE
+      #ValvePos := #ValvePos - #TICK;
+   END_IF;
+   #ValvePos := LIMIT(MN := 0.0, IN := #ValvePos, MX := 1.0);
+   "G".FillZso := #ValvePos >= 0.99;
+   "G".FillZsc := #ValvePos <= 0.01;
+   #BowlLvl := #BowlLvl + 4.0 * #ValvePos * #TICK - 0.02 * DINT_TO_REAL(#fills);
+   #BowlLvl := LIMIT(MN := 0.0, IN := #BowlLvl, MX := 100.0);
+   "G".FillMa := 4.0 + 0.16 * #BowlLvl;
+
+   // ---- format change (changeover): FmtStart pulse, FmtSec later every machine is format ready ----
+   IF "G".FmtStart AND NOT #fmtOld THEN
+      #FmtBusy := TRUE;
+      #FmtLeft := #FmtSec;
+   END_IF;
+   #fmtOld := "G".FmtStart;
+   IF #FmtBusy THEN
+      #FmtLeft := #FmtLeft - #TICK;
+      IF #FmtLeft <= 0.0 THEN
+         #FmtLeft := 0.0;
+         #FmtBusy := FALSE;
+      END_IF;
+   END_IF;
+   FOR #i := 1 TO #nm DO
+      "G".Mx[#i].FmtReady := NOT #FmtBusy;
+   END_FOR;
+
+   // ---- buffer fill and the balance ----
+   #tot := #Rejects + #Packed + #SinkCnt;
+   FOR #b := 0 TO 7 DO
+      IF "G".Buf[#b].Cap > 0 THEN
+         "G".Buf[#b].Fill := DINT_TO_REAL("G".Buf[#b].Cnt) * 100.0 / DINT_TO_REAL("G".Buf[#b].Cap);
+      ELSE
+         "G".Buf[#b].Fill := 0.0;
+      END_IF;
+      #tot := #tot + "G".Buf[#b].Cnt;
+   END_FOR;
+   FOR #i := 1 TO 8 DO
+      #tot := #tot + #Wip[#i];
+   END_FOR;
+   #Balance := "G".SrcFed - #tot;
+   IF #Balance <> 0 THEN
+      #BalanceBad := #BalanceBad + 1;
+   END_IF;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "Plant"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Plant"
+BEGIN
+END_DATA_BLOCK

@@ -1,0 +1,15 @@
+test 2 modes
+stimulus: FILLER: mode change refused outside Stopped / Aborted; Maintenance caps the speed at 30 % of design, no Suspend, nothing to OEE; Manual jog
+started: 2026-12-11T13:46:40 (plant clock 1136.8 s, ended 1316.3 s)
+
+PASS Idle: Maintenance refused: mode 1 (1), refused count +1, log code 4: 1
+PASS Execute: Manual refused: mode 1 (1), state Execute(6)
+PASS Aborted: Maintenance taken: mode 2 (2)
+PASS Stopped: Production taken (1), then Maintenance taken (2)
+PASS Maintenance in Execute (3.9 s): set 90, actual 90 bottles/min, drive request 30 % (design 300; at most 30 %: 90)
+PASS Maintenance, infeed empty (113.4 s) for 8 s: state Execute(6) (no Suspend: Execute 6), Suspends 0
+PASS nothing to OEE: processed 0 -> 182, OEE total 0 -> 0, OEE shift time 24.6 -> 24.6 s
+PASS Manual (3): Jog -> drive on True at 20 % (20), state Stopped(2) (Stopped); Jog off -> drive on False
+PASS back to Production: mode 1
+
+verdict: PASS (9 of 9 checks passed)

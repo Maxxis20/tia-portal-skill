@@ -1,0 +1,9 @@
+test 7 consecutive-rejects
+stimulus: line running; 4 vision rejects in a row at the LABELLER: nothing happens; then 5 in a row: LABELLER Held, reason 13, alarm
+started: 2026-12-11T13:49:56 (plant clock 5052.3 s, ended 5064.3 s)
+
+     line up: Running after 22.6 s, every machine in Execute 33.7 s later, states 6 6 6 6 (home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00 home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0)
+PASS 4 in a row: 4 rejected (>= 4) after 1.1 s; LABELLER state 6 (6), Holding 0 times (0), reason 0
+PASS 5 in a row: LABELLER Held after 2.4 s (state 11, 11), reason 13, StopReason.ID 13 (13), alarm slots with ID 13: 1 (>= 1)
+
+verdict: PASS (2 of 2 checks passed)

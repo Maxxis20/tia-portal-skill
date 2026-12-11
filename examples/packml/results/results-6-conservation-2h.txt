@@ -1,0 +1,12 @@
+test 6 conservation-2h
+stimulus: 2 h of the line running with random drive faults (MTBF / MTTR, exponential, seeded) and the model technician; the balance source - (buffers + inside + rejects + packed) is read every plant minute and must be 0; the model also counts every tick where it is not
+started: 2026-12-11T13:57:51 (plant clock 14548.6 s, ended 21824.2 s)
+
+     home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00 home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0
+PASS line Running after 23.2 s: states 6 5 5 5
+PASS balance at every plant minute: 120 minutes read (>= 120), 0 not 0, largest |balance| 0
+PASS balance at every tick (counted in the model): 0 ticks off
+PASS random faults happened: per machine 0 / 0 / 1 / 2 (sum > 0); technician resets 2, label reels 10, operator unholds 0
+PASS line stopped, counted by hand: source 32881 = buffers 167+211+150+0 + inside 23+6+7+0 + rejects 175 + packed 32142 + sink 0 = 32881
+
+verdict: PASS (5 of 5 checks passed)
