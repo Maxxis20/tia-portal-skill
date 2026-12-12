@@ -1,0 +1,441 @@
+// PUMP unit type: ONE type for all nine pumps ("S<n>P<p>", start values from stations.json). Around the library
+// drive LibMotorVsd (member Drv: mode, start / stop, feedback supervision, overload trip, speed reference and ramp);
+// this block adds what a sewage pump needs: protection (thermal auto reset and lockout, dry run, seal leak),
+// start limits (10 per rolling hour, minimum run and rest), the anti-ragging cycle (sequence Seq_Rag, one instance
+// per pump, called after this block with the transition Bools), counters, capacity statistics and the alarms.
+// All times on the model clock "G".Dts. The fixed-speed pump uses the same drive type with its speed held at 100 %
+// (a soft starter has no speed; its "drive OK" is the starter's ready contact) and has no reverse.
+FUNCTION_BLOCK "FB_Pump"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      // ---- data (stations.json) ----
+      IsVsd : Bool := TRUE;
+      QNom : Real := 34.7;       // l/s, one pump alone at 100 % (until the baseline is measured)
+      INom : Real := 22.9;       // A at that point (baseline current)
+      MaxStarts : Int := 10;     // per rolling hour (15 kW submersible, rule of thumb; data sheet rules)
+      StartWin : Real := 3600.0;
+      MinRun : Real := 120.0;    // s
+      MinRest : Real := 180.0;   // s (motor cooling)
+      ThAutoReset : Real := 900.0;   // s after the contact clears
+      ThTrips : Int := 3;        // trips in ThWin -> lockout
+      ThWin : Real := 86400.0;
+      DryCurRel : Real := 50.0;  // % of the expected current
+      DryTime : Real := 10.0;
+      DryRetry : Real := 600.0;
+      DryFaults : Int := 3;
+      RagFlowRel : Real := 50.0; // % of baseline flow
+      RagTime : Real := 30.0;
+      RagSpd : Real := 95.0;
+      RagCurRel : Real := 80.0;  // % of baseline current (a rag loads the impeller)
+      RagRest : Real := 15.0;
+      RagRevT : Real := 10.0;
+      RagRevSpd : Real := 30.0;
+      RagFlushT : Real := 60.0;
+      RagMax : Int := 3;         // cycles in RagWin, then blocked
+      RagWin : Real := 1800.0;
+      CapT1 : Real := 15.0;      // capacity window after a single-pump start, s
+      CapT2 : Real := 60.0;
+      CapWarn : Real := 15.0;    // % below baseline
+      CapAlm : Real := 25.0;
+      Dly : Array[1..10] of Real := [2.0, 2.0, 2.0, 2.0, 0.0, 0.0, 2.0, 0.0, 60.0, 2.0];
+      Prio : Array[1..10] of Int := [2, 2, 2, 2, 2, 3, 3, 3, 3, 2];
+      // ---- every tick from the station (FB_Station.Cmd[p]) and the field (model) ----
+      Cm : "PumpCmd";
+      RunFb : Bool;
+      SpdFb : Real;
+      Amps : Real;
+      KwIn : Real;
+      ThermOk : Bool := TRUE;
+      SealOk : Bool := TRUE;
+      DrvOk : Bool := TRUE;
+      SNo : Int := 1;            // Seq_Rag step of the last tick
+      // ---- operator (pulses, cleared here) ----
+      OpReset : Bool;            // clears lockout, blocked, dry-run fault, trips (if the cause is gone)
+   END_VAR
+   VAR_OUTPUT
+      St : "PumpSt";
+      Out : Bool;                // run command to the drive
+      SpdRef : Real;             // speed reference to the drive, %
+      Rev : Bool;                // reverse command (VSD only)
+      // transitions of Seq_Rag
+      tDetect : Bool;
+      tGiveUp : Bool;
+      tStopped : Bool;
+      tRestDone : Bool;
+      tRestFixed : Bool;
+      tRevDone : Bool;
+      tFlushDone : Bool;
+      tAbort : Bool;
+      tReset : Bool;
+      SeqSec : DInt;             // s in the anti-ragging step (model clock)
+      SeqStep : Int;             // = SNo
+      PState : Int;              // 0 stopped 1 running 2 fault 3 blocked 4 thermal wait 5 thermal lockout 6 dry-run wait
+                                 // 7 dry-run fault 8 anti-ragging 9 resting 10 start limit 11 off 12 manual 13 no supply
+      Alm : Array[1..10] of Bool;  // 1 fault 2 blocked 3 thermal lockout 4 thermal trip 5 capacity -25 % 6 capacity -15 %
+                                   // 7 seal leak 8 dry-run stop 9 too many starts 10 dry-run fault
+      AlmCnt : Int;
+      // counters
+      RunHrs : Real;
+      RunHrsToday : Real;
+      Starts : DInt;
+      StartsHour : Int;
+      StartsToday : Int;
+      VolTotal : Real;           // m3
+      VolToday : Real;
+      KwhTotal : Real;
+      KwhToday : Real;
+      RagCycles : Int;           // in the last 30 min
+      RagTotal : DInt;
+      ThTripsWin : Int;          // thermal trips in the last 24 h
+      DryCnt : Int;
+      DryWaitS : Real;           // s left of the dry-run retry wait
+      ThWaitS : Real;            // s left of the thermal auto reset
+      CapLast : Real;            // l/s last measurement
+      CapMean : Real;            // l/s mean of the last 10
+      CapBase : Real;            // l/s baseline (median of the first 10), 0 = not yet
+      CapPct : Real;             // mean / baseline %
+      CapN : Int;                // measurements taken
+      CapHist : Array[1..10] of Real;   // newest first
+      ThLock : Bool;
+      DryFault : Bool;
+      Blocked : Bool;
+      Resting : Bool;
+      RestS : Real;              // s since the last stop
+   END_VAR
+   VAR
+      Drv : "LibMotorVsd";
+      init : Bool;
+      clk : LReal;               // own clock, model s
+      cmd : Bool;
+      fbOld : Bool;
+      runS : Real;
+      fullS : Real;
+      seqS : Real;
+      snoOld : Int;
+      stT : Array[1..32] of LReal;   // start times, newest first
+      thT : Array[1..8] of LReal;    // thermal trip times
+      ragT : Array[1..8] of LReal;   // anti-ragging cycle start times
+      faultOld : Bool;
+      thClearS : Real;
+      dryS : Real;
+      dryWait : Bool;
+      ragS : Real;
+      capOk : Bool;
+      l15 : Real;
+      qinStart : Real;
+      capFirst : Array[1..10] of Real;
+      sorted : Array[1..10] of Real;
+      almT : Array[1..10] of Real;
+      raw : Array[1..10] of Bool;
+      wasFull : Bool;
+   END_VAR
+   VAR_TEMP
+      tdt : Real;
+      i : Int;
+      j : Int;
+      hard : Bool;
+      want : Bool;
+      spd : Real;
+      expI : Real;
+      nRel : Real;
+      flowOk : Bool;
+      tmp : Real;
+      cnt : Int;
+      started : Bool;
+      sum : Real;
+      ragStep : Bool;
+      base : Real;
+   END_VAR
+BEGIN
+   #tdt := "G".Dts;
+   IF NOT #init THEN
+      FOR #i := 1 TO 32 DO #stT[#i] := -1.0E9; END_FOR;
+      FOR #i := 1 TO 8 DO #thT[#i] := -1.0E9; #ragT[#i] := -1.0E9; END_FOR;
+      #RestS := 1.0E6;
+      #init := TRUE;
+   END_IF;
+   #clk := #clk + REAL_TO_LREAL(#tdt);
+   #nRel := #SpdFb / 100.0;
+   IF #CapBase > 0.1 THEN #base := #CapBase; ELSE #base := #QNom; END_IF;
+
+   // ---- operator reset ----
+   #tReset := FALSE;
+   IF #OpReset THEN
+      #ThLock := FALSE;
+      #DryFault := FALSE; #DryCnt := 0; #dryWait := FALSE; #DryWaitS := 0.0;
+      FOR #i := 1 TO 8 DO #thT[#i] := -1.0E9; #ragT[#i] := -1.0E9; END_FOR;
+      #tReset := TRUE;
+      #Drv.OpReset := TRUE;
+      #OpReset := FALSE;
+   END_IF;
+
+   // ---- thermal: count trips (overload fault code 4 of the drive), auto reset 15 min after the contact clears ----
+   IF #Drv.Fault AND #Drv.FaultCode = 4 AND NOT #faultOld THEN
+      FOR #i := 8 TO 2 BY -1 DO #thT[#i] := #thT[#i - 1]; END_FOR;
+      #thT[1] := #clk;
+   END_IF;
+   #faultOld := #Drv.Fault AND #Drv.FaultCode = 4;
+   #cnt := 0;
+   FOR #i := 1 TO 8 DO
+      IF #clk - #thT[#i] < REAL_TO_LREAL(#ThWin) THEN #cnt := #cnt + 1; END_IF;
+   END_FOR;
+   #ThTripsWin := #cnt;
+   IF #cnt >= #ThTrips THEN #ThLock := TRUE; END_IF;
+   IF #faultOld AND #ThermOk AND NOT #ThLock THEN
+      #thClearS := #thClearS + #tdt;
+      #ThWaitS := MAX(IN1 := 0.0, IN2 := #ThAutoReset - #thClearS);
+      IF #thClearS >= #ThAutoReset THEN
+         #Drv.OpReset := TRUE;
+         #thClearS := 0.0;
+      END_IF;
+   ELSE
+      #thClearS := 0.0;
+      IF #faultOld THEN #ThWaitS := #ThAutoReset; ELSE #ThWaitS := 0.0; END_IF;
+   END_IF;
+
+   // ---- availability ----
+   #ragStep := #SNo >= 2 AND #SNo <= 6;
+   #Blocked := #SNo = 7;
+   #St.Auto := #Drv.Mode = 2;
+   #St.Avail := #St.Auto AND NOT #Drv.Fault AND NOT #Drv.Tripped AND NOT #ThLock AND NOT #DryFault AND NOT #dryWait
+                AND NOT #Blocked;
+   #Resting := NOT #Drv.Running AND #RestS < #MinRest;
+   #cnt := 0;
+   FOR #i := 1 TO 32 DO
+      IF #clk - #stT[#i] < REAL_TO_LREAL(#StartWin) THEN #cnt := #cnt + 1; END_IF;
+   END_FOR;
+   #StartsHour := #cnt;
+   #St.AtLimit := #MaxStarts > 0 AND #cnt >= #MaxStarts;
+   #St.StartOk := #St.Avail AND NOT #Resting AND (NOT #St.AtLimit OR #Cm.Override);
+
+   // ---- run command ----
+   #hard := NOT #Cm.PowerOk OR NOT #St.Avail OR #Cm.LowFloat;     // low float: wired stop in every mode
+   IF #hard THEN
+      #want := FALSE;
+   ELSIF #SNo = 2 OR #SNo = 3 OR #SNo = 5 THEN
+      #want := FALSE;                                       // anti-ragging: stop, rest, stop after reverse
+   ELSIF #SNo = 4 OR #SNo = 6 THEN
+      #want := TRUE;                                        // reverse, forward flush
+   ELSIF #cmd THEN
+      #want := #Cm.Req OR (#runS < #MinRun AND NOT #Cm.PdRun);   // minimum run (not after a pump-down)
+   ELSE
+      #want := #Cm.Req AND #St.StartOk;
+   END_IF;
+   #cmd := #want;
+   #Rev := #SNo = 4 AND #IsVsd;
+   IF #Rev THEN
+      #spd := #RagRevSpd;
+   ELSIF #SNo = 6 OR NOT #IsVsd OR #Cm.PdRun THEN
+      #spd := 100.0;
+   ELSE
+      #spd := #Cm.Spd;
+   END_IF;
+
+   // ---- the library drive (Auto: AutoCmd / AutoSpd; Man and Off from the operator through Drv.Op...) ----
+   #Drv.MaxStarts := 0;                     // the start limit is this block's (model clock, override)
+   #Drv.RampUp := 10.0 * "G".Warp;          // 0..100 % in 10 s of model time
+   #Drv.RampDn := 10.0 * "G".Warp;
+   #Drv.SpdMin := 20.0;
+   #Drv(AutoCmd := #cmd,
+        RunFb := #RunFb,
+        OvlOk := #ThermOk,
+        PrcIlk1 := NOT #Cm.LowFloat,
+        AutoSpd := #spd,
+        SpdFb := #SpdFb,
+        DrvOk := #DrvOk);
+   #Out := #Drv.Out;
+   IF #IsVsd THEN
+      #SpdRef := #Drv.SpdRef;
+   ELSIF #Drv.Out THEN
+      #SpdRef := 100.0;
+   ELSE
+      #SpdRef := 0.0;
+   END_IF;
+
+   // ---- run / rest times, starts ----
+   #started := #RunFb AND NOT #fbOld;
+   IF #started THEN
+      FOR #i := 32 TO 2 BY -1 DO #stT[#i] := #stT[#i - 1]; END_FOR;
+      #stT[1] := #clk;
+      #Starts := #Starts + 1;
+      #StartsToday := #StartsToday + 1;
+      #runS := 0.0; #fullS := 0.0;
+      #qinStart := #Cm.QinEst;
+      #capOk := #Cm.Alone AND #Cm.LevelOk;
+   END_IF;
+   IF #RunFb THEN
+      #runS := #runS + #tdt;
+      #RestS := 0.0;
+      #RunHrs := #RunHrs + #tdt / 3600.0;
+      #RunHrsToday := #RunHrsToday + #tdt / 3600.0;
+      IF #SpdFb >= 99.0 THEN #fullS := #fullS + #tdt; END_IF;
+   ELSE
+      IF #fbOld AND #runS >= 60.0 AND NOT #dryWait THEN #DryCnt := 0; END_IF;   // a normal run ended
+      #runS := 0.0; #fullS := 0.0;
+      #RestS := #RestS + #tdt;
+   END_IF;
+   #fbOld := #RunFb;
+
+   // ---- flow share, volume, energy ----
+   IF #RunFb AND NOT #Rev AND #Cm.SumShare > 0.01 THEN
+      #St.FlowShare := #Cm.Meter * #base * #nRel / #Cm.SumShare;
+   ELSE
+      #St.FlowShare := 0.0;
+   END_IF;
+   #VolTotal := #VolTotal + #St.FlowShare * #tdt / 1000.0;
+   #VolToday := #VolToday + #St.FlowShare * #tdt / 1000.0;
+   #KwhTotal := #KwhTotal + #KwIn * #tdt / 3600.0;
+   #KwhToday := #KwhToday + #KwIn * #tdt / 3600.0;
+
+   // ---- expected current at this speed, dry run ----
+   #expI := #INom * #nRel * #nRel * #nRel;
+   IF #expI > 0.1 THEN #St.CurRel := #Amps / #expI * 100.0; ELSE #St.CurRel := 100.0; END_IF;
+   // dry running needs water near the intake and the pump on its own: a pump in parallel with others on the
+   // common main can sit at shut-off (check valve shut, low current) with plenty of water; that is not air
+   IF #RunFb AND NOT #Rev AND NOT #Cm.PdRun AND #SpdFb >= #Cm.NMin - 1.0 AND #St.CurRel < #DryCurRel
+      AND #Cm.Alone AND (#Cm.Level < #Cm.DryBelow OR NOT #Cm.LevelOk) THEN
+      #dryS := #dryS + #tdt;
+   ELSE
+      #dryS := 0.0;
+   END_IF;
+   IF (#dryS >= #DryTime OR (#Cm.LowFloat AND NOT #Cm.Backup AND #fbOld)) AND NOT #dryWait THEN
+      #dryWait := TRUE;
+      #DryWaitS := #DryRetry;
+      #DryCnt := #DryCnt + 1;
+      #dryS := 0.0;
+      IF #DryCnt >= #DryFaults THEN #DryFault := TRUE; END_IF;
+   END_IF;
+   IF #dryWait THEN
+      #DryWaitS := #DryWaitS - #tdt;
+      IF #DryWaitS <= 0.0 THEN #dryWait := FALSE; #DryWaitS := 0.0; END_IF;
+   END_IF;
+
+   // ---- capacity: flow = A x level drop rate 15..60 s after a single-pump start + inflow before the start ----
+   IF #RunFb AND #capOk THEN
+      IF NOT (#Cm.Alone AND #Cm.LevelOk AND NOT #Rev) OR (#runS >= #CapT1 AND #SpdFb < 99.0 AND #IsVsd) THEN   // speed checked after the ramp
+         #capOk := FALSE;
+      ELSIF #runS >= #CapT1 AND #runS - #tdt < #CapT1 THEN
+         #l15 := #Cm.Level;
+      ELSIF #runS >= #CapT2 AND #runS - #tdt < #CapT2 THEN
+         #CapLast := #Cm.Area * (#l15 - #Cm.Level) / (#CapT2 - #CapT1) * 1000.0 + #qinStart;
+         #capOk := FALSE;
+         FOR #i := 10 TO 2 BY -1 DO #CapHist[#i] := #CapHist[#i - 1]; END_FOR;
+         #CapHist[1] := #CapLast;
+         #CapN := #CapN + 1;
+         IF #CapN <= 10 THEN
+            #capFirst[#CapN] := #CapLast;
+         END_IF;
+         IF #CapN = 10 THEN                      // baseline = median of the first 10
+            #sorted := #capFirst;
+            FOR #i := 1 TO 9 DO
+               FOR #j := 1 TO 10 - #i DO
+                  IF #sorted[#j] > #sorted[#j + 1] THEN
+                     #tmp := #sorted[#j]; #sorted[#j] := #sorted[#j + 1]; #sorted[#j + 1] := #tmp;
+                  END_IF;
+               END_FOR;
+            END_FOR;
+            #CapBase := 0.5 * (#sorted[5] + #sorted[6]);
+         END_IF;
+         #sum := 0.0; #cnt := 0;
+         FOR #i := 1 TO 10 DO
+            IF #i <= #CapN THEN #sum := #sum + #CapHist[#i]; #cnt := #cnt + 1; END_IF;
+         END_FOR;
+         IF #cnt > 0 THEN #CapMean := #sum / INT_TO_REAL(#cnt); END_IF;
+      END_IF;
+   ELSIF NOT #RunFb THEN
+      #capOk := FALSE;
+   END_IF;
+   IF #CapBase > 0.1 THEN #CapPct := #CapMean / #CapBase * 100.0; ELSE #CapPct := 100.0; END_IF;
+
+   // ---- anti-ragging: transitions of Seq_Rag (step of the last tick) ----
+   IF #SNo <> #snoOld THEN #seqS := 0.0; ELSE #seqS := #seqS + #tdt; END_IF;
+   #snoOld := #SNo;
+   #SeqSec := REAL_TO_DINT(#seqS);
+   #SeqStep := #SNo;
+   #flowOk := #St.FlowShare >= #RagFlowRel / 100.0 * #base;
+   IF #SNo = 1 AND #RunFb AND NOT #Rev AND #SpdFb >= #RagSpd AND NOT #flowOk AND #Amps >= #RagCurRel / 100.0 * #INom THEN
+      #ragS := #ragS + #tdt;
+   ELSE
+      #ragS := 0.0;
+   END_IF;
+   #cnt := 0;
+   FOR #i := 1 TO 8 DO
+      IF #clk - #ragT[#i] < REAL_TO_LREAL(#RagWin) THEN #cnt := #cnt + 1; END_IF;
+   END_FOR;
+   #RagCycles := #cnt;
+   #tAbort := #ragStep AND (NOT #St.Auto OR NOT #Cm.Req OR #hard);
+   #tDetect := #ragS >= #RagTime AND #cnt < #RagMax AND NOT #tAbort;
+   #tGiveUp := #ragS >= #RagTime AND #cnt >= #RagMax;
+   IF #tDetect THEN
+      FOR #i := 8 TO 2 BY -1 DO #ragT[#i] := #ragT[#i - 1]; END_FOR;
+      #ragT[1] := #clk;
+      #RagTotal := #RagTotal + 1;
+      #ragS := 0.0;
+   END_IF;
+   IF #tGiveUp THEN #ragS := 0.0; END_IF;
+   #tStopped := NOT #RunFb;
+   #tRestDone := #SNo = 3 AND #seqS >= #RagRest AND #IsVsd AND NOT #tAbort;
+   #tRestFixed := #SNo = 3 AND #seqS >= #RagRest AND NOT #IsVsd AND NOT #tAbort;
+   #tRevDone := #SNo = 4 AND #seqS >= #RagRevT;
+   #tFlushDone := #SNo = 6 AND #seqS >= #RagFlushT;
+
+   // ---- state for the HMI ----
+   IF #St.Auto = FALSE AND #Drv.Mode = 0 THEN #PState := 11;
+   ELSIF #ThLock THEN #PState := 5;
+   ELSIF #DryFault THEN #PState := 7;
+   ELSIF #Blocked THEN #PState := 3;
+   ELSIF #Drv.Fault AND #Drv.FaultCode = 4 THEN #PState := 4;
+   ELSIF #Drv.Fault OR #Drv.Tripped THEN #PState := 2;
+   ELSIF #ragStep THEN #PState := 8;
+   ELSIF #dryWait THEN #PState := 6;
+   ELSIF #Drv.Mode = 1 OR #Drv.Mode = 3 THEN #PState := 12;
+   ELSIF #RunFb THEN #PState := 1;
+   ELSIF NOT #Cm.PowerOk THEN #PState := 13;
+   ELSIF #St.AtLimit THEN #PState := 10;
+   ELSIF #Resting THEN #PState := 9;
+   ELSE #PState := 0;
+   END_IF;
+
+   // ---- alarms (delay on the model clock) ----
+   #raw[1] := #Drv.Fault AND #Drv.FaultCode <> 4;
+   #raw[2] := #Blocked;
+   #raw[3] := #ThLock;
+   #raw[4] := #Drv.Fault AND #Drv.FaultCode = 4 AND NOT #ThLock;
+   #raw[5] := #CapBase > 0.1 AND #CapPct <= 100.0 - #CapAlm;
+   #raw[6] := #CapBase > 0.1 AND #CapPct <= 100.0 - #CapWarn AND NOT #raw[5];
+   #raw[7] := NOT #SealOk;
+   #raw[8] := #dryWait;
+   #raw[9] := #St.AtLimit;
+   #raw[10] := #DryFault;
+   #cnt := 0;
+   #St.MaxPrio := 0;
+   FOR #i := 1 TO 10 DO
+      IF #raw[#i] THEN #almT[#i] := #almT[#i] + #tdt; ELSE #almT[#i] := 0.0; END_IF;
+      #Alm[#i] := #raw[#i] AND #almT[#i] >= #Dly[#i];
+      IF #Alm[#i] THEN
+         #cnt := #cnt + 1;
+         IF #St.MaxPrio = 0 OR #Prio[#i] < #St.MaxPrio THEN #St.MaxPrio := #Prio[#i]; END_IF;
+      END_IF;
+   END_FOR;
+   #AlmCnt := #cnt;
+
+   // ---- daily ----
+   IF "G".NewDay THEN
+      #StartsToday := 0; #RunHrsToday := 0.0; #VolToday := 0.0; #KwhToday := 0.0;
+   END_IF;
+
+   // ---- status to the station ----
+   #St.Running := #RunFb;
+   #St.RagBusy := #ragStep;
+   #St.InUse := #cmd OR #RunFb OR #ragStep;
+   #St.Full := #RunFb AND (#SpdFb >= 99.0 OR NOT #IsVsd);
+   #St.FullSec := #fullS;
+   #St.RunSec := #runS;
+   #St.IsVsd := #IsVsd;
+   #St.Spd := #SpdFb;
+   #St.Cur := #Amps;
+   #St.Kw := #KwIn;
+   #St.RunHrs := #RunHrs;
+   #St.CapBase := #base;
+END_FUNCTION_BLOCK

@@ -1,0 +1,69 @@
+// Float backup timer of ONE station: the step time of Seq_Float on the model clock, from nothing but the floats'
+// sequence. With Seq_Float this is the backup circuit: it never reads the transmitter or the station logic
+// (on a real station a relay circuit outside the PLC; here in the same CPU, see README "Deviations").
+FUNCTION_BLOCK "FB_FloatBk"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      SNo : Int := 1;            // Seq_Float step of the last tick (1 Off 2 One 3 Two)
+      T2Set : Real := 120.0;     // s in One before the second pump
+   END_VAR
+   VAR_OUTPUT
+      Wait2 : Bool;
+      StepSec : DInt;
+   END_VAR
+   VAR
+      sec : Real;
+      old : Int;
+   END_VAR
+BEGIN
+   IF #SNo <> #old THEN #sec := 0.0; ELSE #sec := #sec + "G".Dts; END_IF;
+   #old := #SNo;
+   #Wait2 := #SNo = 2 AND #sec >= #T2Set;
+   #StepSec := REAL_TO_DINT(#sec);
+END_FUNCTION_BLOCK
+
+// Telemetry of ONE station to the overview ("Net"): sends its record on change and as a 60 s heartbeat, unless
+// the link is cut ("Net".Cut[Id], a test input). The overview side ages every record and marks it stale after
+// 180 s. The station's own control never waits for it (local first).
+FUNCTION_BLOCK "FB_Tlm"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Id : Int := 1;
+      Rec : "TlmRec";
+      Heartbeat : Real := 60.0;
+      StaleT : Real := 180.0;
+      LvlDead : Real := 0.05;    // m, a level change that is sent at once
+   END_VAR
+   VAR_OUTPUT
+      Sent : DInt;
+   END_VAR
+   VAR
+      last : "TlmRec";
+      since : Real;
+      seq : DInt;
+   END_VAR
+   VAR_TEMP
+      chg : Bool;
+   END_VAR
+BEGIN
+   #since := #since + "G".Dts;
+   #chg := ABS(#Rec.Level - #last.Level) >= #LvlDead OR #Rec.State <> #last.State OR #Rec.Pumps <> #last.Pumps
+           OR #Rec.RunMask <> #last.RunMask OR #Rec.HiAlm <> #last.HiAlm OR #Rec.Hold <> #last.Hold
+           OR #Rec.AlmCnt <> #last.AlmCnt OR #Rec.MaxPrio <> #last.MaxPrio;
+   IF (#chg OR #since >= #Heartbeat) AND NOT "Net".Cut[#Id] THEN
+      #seq := #seq + 1;
+      #last := #Rec;
+      "Net".Rx[#Id] := #Rec;
+      "Net".Rx[#Id].Seq := #seq;
+      "Net".Rx[#Id].SentS := "G".Clock;
+      "Net".Age[#Id] := 0.0;
+      "Net".Msgs[#Id] := "Net".Msgs[#Id] + 1;
+      #since := 0.0;
+      #Sent := #seq;
+   ELSE
+      "Net".Age[#Id] := "Net".Age[#Id] + "G".Dts;
+   END_IF;
+   "Net".Stale[#Id] := "Net".Age[#Id] >= #StaleT;
+END_FUNCTION_BLOCK

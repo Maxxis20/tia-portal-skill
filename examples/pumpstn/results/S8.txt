@@ -1,0 +1,16 @@
+test S8 mains-failure
+stimulus: pump running, level set to 1.0 m and inflow 36 l/s, mains failure; mains back after 20 min (Warp 1)
+started: 2026-12-12T13:39:55
+model time: 4183255.92 .. 4184583.355 s (span 1327.4 s = 0.37 h, model day 48)
+warp: 10, 1 model s per CPU s, x sim-speed 20
+
+     home: idle after 0 s, rested after 134.9 s (model), clock 4183252.9 s (tod 36053.9 s), S1 level 1.256 m, inflow 20 l/s, S1 pumps 1/0/0, S2 0.7077 m, S3 0.8604 m, pumps not ready: , 
+PASS pumps stop at the mains failure: 1 running before, none 0.2 s after it
+     generator ready 60 s after the loss (model: 60 s)
+PASS first pump (P2) on the generator 120.4 s after the loss (>= 120 = generator ready at 60 s + 60 s stable supply, <= 135)
+PASS at most one pump on the generator: most running 1, most allowed 1 (gen_max_pumps 1)
+     at the mains return: level 1.6847 m, pumps wanted 2
+PASS mains back: the transfer stops the pumps (0.3 s after the return)
+PASS staggered restart after the return (loop: done): P3 at 60.4 s, P1 at 90.6 s (first >= 60 s: 60 s stable mains counted from the return, the 2 s switch-over inside it; next >= 30 s later)
+
+verdict: PASS (5 of 5 checks passed)

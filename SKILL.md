@@ -133,7 +133,8 @@ file (recipes, devices): generate that data block from JSON.
 Local variables carry `#`, global blocks quotes. A function returns through its own name with `#`:
 `FUNCTION "FC_Curve" : Real` ... `#FC_Curve := ...;` (`"FC_Curve" := ...` is "Invalid assignment"). Real literals need the point (`0.0`). `LIMIT(MN:=, IN:=, MX:=)`,
 `ABS`, `SQRT` exist. A String parameter of a function (FC) takes no length (`Msg : String;`; `String[40]` there is "Please remove the length specification" and the whole file makes no block; fine in data types, data blocks and FB statics). Names of data types and keywords cannot be variable names, in any case of letters: `Dt` / `dt`
-(DATE_AND_TIME), `n`, `nT`, `fb`, `ovl` and `rEf` / `ref` (REF) were refused ("The specified value "Dt" is invalid", and the whole source then makes no block); use `dT_s`, `cnt`, `effRot`. Names are not case sensitive, and two declarations that differ only in letter case (`holds`, `holdS`) are ONE variable without any error or warning: look for such pairs before the first build. A counter of 100 ms ticks in an `Int` wraps to negative after 3276 s without an error (a step that waited on `ticks >= 3` ended only after 6553 s): count seconds in a `Real` / `LReal`, use `DInt`, or stop counting at a cap. Warnings "might not be initialized" for outputs that keep their value are harmless. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
+(DATE_AND_TIME), `n`, `nT`, `fb`, `ovl` and `rEf` / `ref` (REF) were refused ("The specified value "Dt" is invalid", and the whole source then makes no block); use `dT_s`, `cnt`, `effRot`. Also kept away from (not proven to fail, cheap to avoid): `Tod` (TIME_OF_DAY), `T2`
+(a timer operand), one-letter names. Names are not case sensitive, and two declarations that differ only in letter case (`holds`, `holdS`) are ONE variable without any error or warning: look for such pairs before the first build. A counter of 100 ms ticks in an `Int` wraps to negative after 3276 s without an error (a step that waited on `ticks >= 3` ended only after 6553 s): count seconds in a `Real` / `LReal`, use `DInt`, or stop counting at a cap. Warnings "might not be initialized" for outputs that keep their value are harmless. `RUNTIME` gives nonsense on the first call: limit it. Keep everything an operator or a test
 reads or writes in one instance data block: its members are then `Block.Member` for the simulator and
 `"Block".Member` for the HMI.
 
@@ -318,7 +319,10 @@ T Running -> Idle : NOT #Start OR #Trip             // alternatives with OR
   the sequence is in its first step again while `VAR RETAIN` data of the calling block is kept: give the first step
   a transition on a `Resume` Bool into the hold step when the unit must come back held.
 - A comment starts with `//` (`#` is the mark of a local variable).
-- A worked example with tests and screen: `examples/pump-sequence`.
+- A worked example with tests and screen: `examples/pump-sequence`. Many instances: `examples/pumpstn` (21 GRAPH
+  data blocks of five types, generated per pump and per station; each owner computes exclusive transition Bools).
+- The owner reads `S_NO` of the last tick, so a command tied to a step follows it one tick later. What must act in
+  the step's first tick (100 % when storm mode starts) is computed from the transition's own condition in SCL.
 - Not in the text form yet: simultaneous branches. Cause-effect matrix (CEM) blocks cannot be imported or
   exported at all.
 
@@ -365,7 +369,10 @@ the state several readings in a row: a value may only be passing through), read 
 PASS or FAIL with the numbers. Each test writes its own start state: values survive from the test before. A
 control loop with a dead band rests anywhere inside it: "at the set value" is within the dead band plus a little.
 Only what a command leaves on the pipeline comes back: `Write-Host` and `Out-Host` lines are lost, so end a loop
-line with a plain string. Numbers come with a decimal point. Do not give your own functions one- or two-letter
+line with a plain string. Numbers come with a decimal point. A read is not atomic with the program cycle: after a write, two reads of different blocks can straddle a tick
+(the model's feedback read before the tick, the program's command after it). Wait for a tick counter of the
+program to advance by two before reading the effect of a write, and read a step-synchronous value from the block
+that owns it rather than from the GRAPH data block's `S_NO`. Do not give your own functions one- or two-letter
 names, nor a name that is a PowerShell alias (`compare`, `diff`, `sleep`, `sort`, `select`, `where`, `measure`,
 `kill`, `type`, `write`, `echo`, `set`, `start`, `r`, `h`, `rm`, `ls`, `ps`, `sc` ...): the alias wins over the
 function and the call does something else. Give them a prefix of your own (`DhCompare`). In .NET calls say the type
@@ -409,6 +416,13 @@ in one command of a minute or two. One read from outside costs about 40 ms of re
 of CPU time: measure durations in the program (a stopwatch on the CPU clock), or run a short window ("no alarm
 after 1.5 s") at scale 1. `tia.sh sim-speed 1` before pictures of the page and at the end. A real CPU
 has no such switch.
+
+**A time-warp of the program's own** on top of it, for days of plant time (`examples/pumpstn`: 7 model days in
+39 minutes): one global `"G".Dts` = CPU seconds of the tick x `"G".Warp`, used by every timer of the program and
+by the plant model; Warp 10 x sim-speed 20 = 200x. What does not follow it by itself: the library blocks' own
+`RUNTIME` timers (write `RampUp` x Warp, `FiltT` / Warp, PID `Ti` / Warp each tick) and every GRAPH step time `.T`
+(CPU time: keep step times in SCL on the model clock and hand GRAPH Bools). A model step of `0.1 s x Warp` must
+stay small against the tolerances tested (Warp 10: 1 s steps for +-0.02 m on a level).
 
 **Durations and the clock.** The simulator's `SystemTime` is not the CPU's time base: at scale 20, 60.4 s of
 `RUNTIME` were 59.1 s of `SystemTime`, so a delay timed by `SystemTime` reads about 2 % short. Give a delay check a
@@ -583,6 +597,9 @@ Things without an interface. Do them with `scripts/vm.sh shot` (look) and `scrip
   The double-click may take ten seconds to open the page (do not click on: look again first). The same page from
   the project tree: click the panel, `keys {RIGHT}` opens it, double-click "Runtime settings".
 - **The browser's first-run pages** and "which app opens https" at the first `hmi-start`.
+- **"Openness access"** question after TIA Portal was started fresh (a VM restart): it belongs to the TIA window,
+  so `tia.sh dialog press` does not find it; click Yes on the screenshot. The host that waited may have timed out:
+  `tia.sh start` again (attaches) and click Yes once more.
 - The runtime page shows "Licenses are missing ... demo mode" with a Close button at each start, sometimes
   minutes after the page came up. It lies over the page and takes the next click: before a click on the page
   take a screenshot, close the notice if it is there, then click, and check the effect on the CPU.

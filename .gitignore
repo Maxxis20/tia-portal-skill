@@ -35,3 +35,12 @@ __pycache__/
 !examples/devlib/shots/ov1_letters.png
 !examples/devlib/shots/ov2_LT01_bad.png
 !examples/devlib/shots/ov2_letters_P02_fault.png
+!examples/pumpstn/shots/alarms.png
+!examples/pumpstn/shots/kpi.png
+!examples/pumpstn/shots/network.png
+!examples/pumpstn/shots/pump-s1p1.png
+!examples/pumpstn/shots/pump-s2p3-thermal.png
+!examples/pumpstn/shots/station1.png
+!examples/pumpstn/shots/station2.png
+!examples/pumpstn/shots/styles.png
+!examples/pumpstn/shots/trends.png

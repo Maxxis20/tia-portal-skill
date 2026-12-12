@@ -1,0 +1,18 @@
+// Daily pump-down of ONE station (one instance per station, "S<n>_Pd"): at 03:00 (low inflow) one pump at
+// 100 % to the snore level, or until its current drops below 70 % of baseline for 5 s, at most 180 s.
+// Steps (S_NO): 1 Idle 2 Start 3 Down 4 Stop. Conditions are Bools from FB_Station (model clock).
+GRAPH "Seq_PDown" 122
+IN  Go : Bool                  // 03:00 or operator, station free, a pump ready
+IN  AtSpeed : Bool             // the chosen pump runs at 100 %
+IN  StartFail : Bool           // 30 s without reaching full speed, or abort
+IN  Ended : Bool               // snore level, low current 5 s, 180 s, or abort (reason in FB_Station.PdEnd)
+IN  Stopped : Bool             // pump stopped, or 10 s
+STEP Idle
+STEP Start
+STEP Down
+STEP Stop
+T Idle -> Start : #Go
+T Start -> Down : #AtSpeed
+T Start -> Stop : #StartFail
+T Down -> Stop : #Ended
+T Stop -> Idle : #Stopped

@@ -1,0 +1,33 @@
+// Anti-ragging cycle of ONE pump (one instance per pump, "S<n>P<p>_Rag"). Every condition is a Bool computed in
+// FB_Pump on the model clock ("G".Dt) from the step of the last tick; the sequence keeps the step, FB_Pump turns
+// the step into drive commands. Steps (S_NO): 1 Normal 2 Stopping 3 Rest 4 Reverse 5 RevStop 6 Flush 7 Blocked.
+GRAPH "Seq_Rag" 120
+IN  Detect : Bool              // blockage: flow < 50 % of baseline 30 s at speed >= 95 %, current >= 80 %
+IN  GiveUp : Bool              // blockage again with 3 cycles in the last 30 min
+IN  Stopped : Bool             // drive stopped (no run feedback)
+IN  RestDone : Bool            // 15 s rest, VSD pump
+IN  RestFixed : Bool           // 15 s rest, fixed-speed pump (restart, no reverse)
+IN  RevDone : Bool             // 10 s reverse at 30 %
+IN  FlushDone : Bool           // 60 s forward at 100 %
+IN  Abort : Bool               // not Auto, request off, no supply, fault, lockout
+IN  Reset : Bool               // operator reset of "blocked"
+STEP Normal
+STEP Stopping
+STEP Rest
+STEP Reverse
+STEP RevStop
+STEP Flush
+STEP Blocked
+T Normal -> Stopping : #Detect
+T Normal -> Blocked : #GiveUp
+T Stopping -> Rest : #Stopped
+T Stopping -> Normal : #Abort
+T Rest -> Reverse : #RestDone
+T Rest -> Flush : #RestFixed
+T Rest -> Normal : #Abort
+T Reverse -> RevStop : #RevDone
+T Reverse -> Normal : #Abort
+T RevStop -> Flush : #Stopped
+T RevStop -> Normal : #Abort
+T Flush -> Normal : #FlushDone OR #Abort
+T Blocked -> Normal : #Reset

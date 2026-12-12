@@ -1,0 +1,118 @@
+// Wastewater pumping stations: shared types, the time base "G" and the telemetry data block "Net".
+// "G" is the one time base of the program and the plant model: every timer of the station and pump logic and
+// the model integrate "G".Dts = CPU seconds since the last tick x "G".Warp. Warp 1 = real time; the tests also
+// speed up the simulated CPU itself (sim-speed), which multiplies on top of it.
+
+TYPE "PumpSt"
+VERSION : 0.1
+   STRUCT
+      Auto : Bool;         // pump in Auto
+      Avail : Bool;        // Auto and healthy: no fault, lockout, blocked, dry-run wait, thermal trip
+      StartOk : Bool;      // Avail and not resting (min rest) and not at the start limit (unless override)
+      AtLimit : Bool;      // start limit reached (10 per rolling hour)
+      Running : Bool;      // run feedback
+      InUse : Bool;        // running, or held by its minimum run, or in an anti-ragging cycle
+      RagBusy : Bool;      // anti-ragging cycle active (the station keeps it counted, does not start another)
+      Full : Bool;         // running at >= 99 % (fixed pump: running)
+      FullSec : Real;      // s at full speed since this start
+      RunSec : Real;       // s since this start (0 when stopped)
+      IsVsd : Bool;
+      Spd : Real;          // % actual
+      Cur : Real;          // A
+      CurRel : Real;       // % of the expected current at this speed (baseline x n^3)
+      Kw : Real;
+      RunHrs : Real;       // h, total
+      CapBase : Real;      // l/s, baseline capacity (nominal until 10 measurements)
+      FlowShare : Real;    // l/s of the meter given to this pump
+      MaxPrio : Int;       // highest active alarm priority of this pump, 0 none
+   END_STRUCT;
+END_TYPE
+
+TYPE "PumpCmd"
+VERSION : 0.1
+   STRUCT
+      Req : Bool;          // station wants this pump running
+      Spd : Real;          // shared VSD speed, %
+      Override : Bool;     // level above the high alarm: start limit does not hold
+      PowerOk : Bool;      // supply present for the drives
+      LowFloat : Bool;     // low float made (water below 0.30 m): wired stop in every mode
+      Backup : Bool;       // float backup is driving (low float is its normal stop, not a dry run)
+      Alone : Bool;        // the only pump in use of the station
+      Level : Real;        // m (transmitter, for the capacity measurement)
+      LevelOk : Bool;
+      QinEst : Real;       // l/s, inflow estimate (frozen by the pump at its start)
+      Area : Real;         // m2
+      Meter : Real;        // l/s, rising main meter
+      NMin : Real;         // %, minimum speed
+      SumShare : Real;     // sum of CapBase x n of the running pumps (meter split)
+      PdRun : Bool;
+      DryBelow : Real;     // m, the low-current dry-run check works below this level (the duty start)        // pump-down: hold 100 %, no min-current dry-run check below the stop level
+   END_STRUCT;
+END_TYPE
+
+TYPE "OvfRec"
+VERSION : 0.1
+   STRUCT
+      StartS : LReal;      // model clock s
+      EndS : LReal;
+      DurS : Real;
+      Vol : Real;          // m3 (Francis weir from the level)
+      NoLevel : Bool;      // transmitter failed during the event: duration only
+   END_STRUCT;
+END_TYPE
+
+TYPE "TlmRec"
+VERSION : 0.1
+   STRUCT
+      Level : Real;
+      State : Int;         // station state code (FB_Station.State)
+      Pumps : Int;         // pumps running
+      RunMask : Int;       // bit 0..2 = pump 1..3 running
+      Flow : Real;         // l/s
+      Press : Real;        // kPa
+      HiAlm : Bool;        // high level alarm active (the upstream station's hold reads this)
+      Hold : Bool;         // this station holds back for its downstream
+      AlmCnt : Int;        // active alarms
+      MaxPrio : Int;       // highest active priority, 0 none
+      VolToday : Real;     // m3
+      KwhToday : Real;
+      Seq : DInt;          // message number
+      SentS : LReal;       // model clock at sending
+   END_STRUCT;
+END_TYPE
+
+DATA_BLOCK "G"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+   VAR
+      Warp : Real := 1.0;        // model time per CPU second (1..60), operator / test set value
+      Dts : Real;                 // model seconds of this tick
+      Tick : Bool;               // this cycle is a tick (every 100 ms of CPU time)
+      Clock : LReal := 28800.0;  // model clock, s since day 0 00:00 (starts day 0 08:00)
+      ClockR : Real;             // the same as Real (HMI)
+      TodS : Real;                // s since midnight
+      Hour : Int;
+      Minute : Int;
+      Day : DInt;
+      NewDay : Bool;             // one tick at midnight
+      SetClock : LReal;          // test: write the wanted clock, then SetClockCmd := TRUE
+      SetClockCmd : Bool;
+      Ticks : DInt;
+   END_VAR
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "Net"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+   VAR
+      Rx : Array[1..3] of "TlmRec";   // what the overview received from each station
+      Age : Array[1..3] of Real;      // s since the last message
+      Stale : Array[1..3] of Bool;    // no message for 180 s
+      Cut : Array[1..3] of Bool;      // test: link of that station cut
+      Msgs : Array[1..3] of DInt;     // messages received
+   END_VAR
+BEGIN
+END_DATA_BLOCK

@@ -1,0 +1,13 @@
+test S7 capacity-warning
+stimulus: Pump02 capacity statistics cleared (CapN 0, a new baseline), inflow 12 l/s: 10 single-pump measurements make the baseline; then rag r = 0.4 on Pump02 (not sticky)
+started: 2026-12-12T13:46:29
+model time: 4442460.439 .. 4481132.695 s (span 38672.3 s = 10.74 h, model day 51)
+warp: 10 model s per CPU s, x sim-speed 20
+
+     home: idle after 0 s, rested after 163.7 s (model), clock 4442455.2 s (tod 36056.4 s), S1 level 0.7263 m, inflow 12 l/s, S1 pumps 0/0/0, S2 1.0342 m, S3 0.9735 m, pumps not ready: , 
+     Pump02 measurements (b = before the rag, r = with it; number: l/s): b1:34.9 b2:34.8 b3:35.3 b4:35.4 b5:34.8 b6:35.2 b7:34.9 b8:35.4 b9:35.3 b10:34.8 r11:28.2 r12:28.3 r13:28.5 r14:28.1 r15:28.5 r16:28.2 r17:28.3 r18:28.0
+PASS baseline from the first 10 measurements: CapBase 35.0528 l/s (nominal 34.74 l/s: one pump alone at 100 %)
+PASS capacity warning at Pump02 start 8 after the rag (within 10), after 8 measurements with the rag, CapPct 84.457 % (warning 15 % below: True, alarm 25 % below: False)
+PASS no anti-ragging: cycles 0 (0), samples outside Normal 0 (0)
+
+verdict: PASS (3 of 3 checks passed)

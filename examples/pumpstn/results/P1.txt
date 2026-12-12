@@ -1,0 +1,18 @@
+test P1 one-pump-levels
+stimulus: dry-weather inflow (diurnal curve from 10:00), two pump cycles on Station 1; the level at each switch point read on the model truth with Warp 0.5 near it
+started: 2026-12-12T13:33:43
+model time: 3319228.558 .. 3320561.1 s (span 1332.5 s = 0.37 h, model day 38)
+warp: 10, 0.5 model s per CPU s, x sim-speed 20
+
+     home: idle after 0 s, rested after 155 s (model), clock 3319227 s (tod 36027 s), S1 level 0.7651 m, inflow 13.9924 l/s, S1 pumps 0/0/0, S2 0.6631 m, S3 0.9161 m, pumps not ready: , 
+PASS two pump cycles in 1329.5 s of model time (loop: done)
+PASS start P1 at 1.201..1.201 m (t 232.6..232.6 s): start at 1.20 +- 0.02 m
+PASS start P2 at 1.201..1.201 m (t 949.6..949.7 s): start at 1.20 +- 0.02 m
+PASS stop P1 at 0.599..0.600 m (t 622..622.1 s): stop at 0.60 +- 0.02 m
+PASS stop P2 at 0.599..0.600 m (t 1329.3..1329.4 s): stop at 0.60 +- 0.02 m
+PASS one pump: at most 1 running at a time
+PASS shared VSD speed never below n_min 83.997 %: lowest 83.997 % in 658 samples with a pump running
+PASS drive speed feedback never below n_min (from 15 s after a start; the 0 -> 100 % ramp of 10 s excluded): lowest 83.997 %
+     n_min 83.997 % from Q_min 21.9911 l/s (0.7 m/s in a 0.20 m main) at the 0.60 m stop level, plus 2 %: the program gives 82.0 + 2 = 84.0 %; the task says 'about 82 %' (read there as before the margin)
+
+verdict: PASS (8 of 8 checks passed)

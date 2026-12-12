@@ -642,3 +642,22 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
   of another project) instead of its own; the project and the CPU were untouched and the repeat was right.
 - **seen** The motor library's `MaxStarts` default (six per hour) would stop a machine that suspends and resumes
   often: the bottling line sets 0 on its drives.
+
+## From the pumping stations (examples/pumpstn, 2026-12-12)
+
+- **proven** 3,600 lines of SCL in 13 sources plus five GRAPH sequences (21 instance data blocks, generated):
+  0 errors at the first build. 60 blocks, CPU 1511-1 at sim-speed 20 with a 100 ms tick: no cycle problem.
+- **proven** Nested start values of multi-instance members in a generated instance DB: `Drv.OpMode := 2;` (a
+  LibMotorVsd member) and `LIC.OpMode := 2;` (LibPid) start in Auto after a download. Array start values in a
+  declaration with square brackets: `HF : Array[0..23] of Real := [0.60, 0.45, ...];`.
+- **seen** A changed struct type used as an FB input re-initialised every instance DB of the FBs that use it on
+  `load sw`; the start values of generated instance DBs whose source was not re-imported were right (read back).
+- **proven** Simulator reads are not atomic with the cycle: right after writing a thermal trip into the model,
+  the model's run feedback still read True and the pump's command already False (two reads straddling a tick).
+  Waiting for the program's tick counter to advance by two fixed the test.
+- **proven** A program time-warp (`"G".Warp`) times sim-speed 20: Warp 10 for level tolerances of 2 cm, Warp 60
+  for 7 days (S10 in 39 min). Library ramps, filters and PID integral time scaled per tick by the warp.
+- **seen** The "Openness access" question after a fresh TIA start is inside the TIA window (`dialog press` does
+  not find it); the first host timed out, `tia.sh start` again attached after a second Yes.
+- **seen** WinCC Unified: 689 HMI tags and 129 discrete alarms generated in five commands (33..77 s each),
+  six screens with 74..303 items (24..83 s per part); compile reported "used tags 137" of 818 configured.

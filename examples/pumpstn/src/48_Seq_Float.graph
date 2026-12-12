@@ -1,0 +1,20 @@
+// Float backup of ONE station (one instance per station, "S<n>_Flt"): sees the two floats and nothing else (on a
+// real station a relay circuit outside the PLC). High float: one pump at 100 %; still high after 120 s: a second
+// pump; low float: all stop. Wait2 is its step time on the model clock, made by FB_FloatBk from the floats only.
+// Steps (S_NO): 1 Off 2 One 3 Two.
+GRAPH "Seq_Float" 124
+IN  HF : Bool                  // high float made
+IN  LF : Bool                  // low float made (water below 0.30 m)
+IN  Wait2 : Bool                  // 120 s in step One
+OUT Run1 : Bool
+OUT Run2 : Bool
+STEP Off
+STEP One
+  N #Run1
+STEP Two
+  N #Run1
+  N #Run2
+T Off -> One : #HF AND NOT #LF
+T One -> Two : #HF AND #Wait2
+T One -> Off : #LF
+T Two -> Off : #LF

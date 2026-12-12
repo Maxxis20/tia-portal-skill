@@ -1,0 +1,15 @@
+test P2 anti-ragging
+stimulus: rag r = 1.0 sticky on Pump01 (the next duty pump), Station 1 inflow 14 l/s steady, Warp 2 throughout
+started: 2026-12-12T13:34:16
+model time: 3405644.016 .. 3406091.355 s (span 447.3 s = 0.12 h, model day 39)
+warp: 2 model s per CPU s, x sim-speed 20
+
+     home: idle after 0 s, rested after 131.8 s (model), clock 3405643 s (tod 36043.2 s), S1 level 1.1065 m, inflow 14 l/s, S1 pumps 0/0/0, S2 0.6675 m, S3 0.9291 m, pumps not ready: , 
+     anti-ragging steps of Pump01 (step@s; 1 Normal 2 Stopping 3 Rest 4 Reverse 5 RevStop 6 Flush 7 Blocked): 2@89 3@90 4@105 5@115 6@116 1@176 2@206 3@207 4@222 5@232 6@233 1@293 2@323 3@323 4@339 5@349 6@349 1@410 7@440
+PASS blocked (step 7) reached (loop: done) 350.4 s after the first detection (3 cycles within 30 min: <= 1800 s)
+PASS anti-ragging cycles before the block: 3 counted (RagTotal), 3 in the last 30 min at the block (3 and 3; the 4th detection blocks)
+PASS every cycle reversed: 3 reverse steps seen (3); speed / reverse samples 6.1352%/True 10.1607%/True 14.3544%/True 18.2616%/True 22.3847%/True 26.4463%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 6.1314%/True 10.2951%/True 14.3893%/True 18.4675%/True 22.542%/True 26.6894%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 8.2816%/True 14.7674%/True 18.5772%/True 22.6994%/True 26.721%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True (30 % reverse, ramp from 0)
+PASS fault 'blocked': PState 3 (3), pump alarm 2 True
+PASS next pump P2 runs 0.5732 s after the block (Pump01 SeqSec 1 s in Blocked - P2 RunSec 0.4268 s; <= 30 s), found after 0.2 s
+
+verdict: PASS (5 of 5 checks passed)

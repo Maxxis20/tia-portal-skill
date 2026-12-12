@@ -1,0 +1,16 @@
+test S5 storm-overflow
+stimulus: storm on Station 1 (+45 l/s: 20 min up, 60 min hold, 60 min down) on the diurnal inflow from 10:00; overflow log against the model truth
+started: 2026-12-12T13:43:55
+model time: 4356054.79 .. 4363666.852 s (span 7612.1 s = 2.11 h, model day 50)
+warp: 10, 1 model s per CPU s, x sim-speed 20
+
+     home: idle after 1 s, rested after 137.2 s (model), clock 4356051.7 s (tod 36051.7 s), S1 level 0.9283 m, inflow 13.9853 l/s, S1 pumps 0/0/0, S2 0.6805 m, S3 0.7081 m, pumps not ready: , 
+PASS storm mode at true level 2.3192 m, 289.3 s after all three pumps first ran (5 min rising with all running above 1.80 m)
+PASS storm mode: all three pumps at 100 % in 1857 of 1857 samples; storm alarm True
+     highest true level 2.7349 m; overflow alarm seen True
+PASS overflow logged: 1 event(s)
+PASS start logged 1724.1 s, model (water over the crest) 1722.9..1723.2 s: off by at most 1.2 s (<= 60)
+PASS end logged 5728.9 s, model 5753.8..5754.2 s: off by at most 25.3 s (<= 60; the sensor sits 5 mm above the crest)
+PASS volume logged 40.82 m3 against the model 40.821 m3: 0 % (within 20 %); duration 4004.7 s; flagged 'no level' False (False)
+
+verdict: PASS (6 of 6 checks passed)

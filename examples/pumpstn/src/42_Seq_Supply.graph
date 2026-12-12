@@ -1,0 +1,30 @@
+// Supply change-over of ONE station (one instance per station, "S<n>_Sup"): mains failure, generator, staggered
+// restart, transfer back to the mains. Conditions are Bools from FB_Station (model clock). FB_Station gives the
+// pumps allowed per step. Steps (S_NO): 1 Normal 2 NoSupply 3 Stabilise 4 Release 5 Generator 6 Transfer.
+GRAPH "Seq_Supply" 121
+IN  Lost : Bool                // Normal: mains lost
+IN  SupplyOn : Bool            // mains or generator ready
+IN  NoPower : Bool             // neither mains nor generator
+IN  Stable : Bool              // the supply has been present 60 s
+IN  AllOnMains : Bool          // Release on the mains: all pumps released
+IN  AllOnGen : Bool            // Release on the generator: gen_max_pumps released
+IN  RelLost : Bool             // Release: the source it started on went away
+IN  MainsBack : Bool           // on the generator: mains returned
+IN  Moved : Bool               // Transfer: pumps stopped and the switch has moved (2 s)
+STEP Normal
+STEP NoSupply
+STEP Stabilise
+STEP Release
+STEP Generator
+STEP Transfer
+T Normal -> NoSupply : #Lost
+T NoSupply -> Stabilise : #SupplyOn
+T Stabilise -> NoSupply : #NoPower
+T Stabilise -> Release : #Stable
+T Release -> Normal : #AllOnMains
+T Release -> Generator : #AllOnGen
+T Release -> NoSupply : #RelLost
+T Release -> Transfer : #MainsBack
+T Generator -> Transfer : #MainsBack
+T Generator -> NoSupply : #NoPower
+T Transfer -> Stabilise : #Moved

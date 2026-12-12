@@ -1,0 +1,17 @@
+test S6 inflow-estimate-day-totals
+stimulus: 4 h of dry weather from 22:00 (diurnal inflow), Warp 10 (1 s model step: the 5 s samples of the regression stay 5 s apart); inflow estimate against the model, daily totals at midnight
+started: 2026-12-12T13:44:58
+model time: 4399257.098 .. 4414054.397 s (span 14797.3 s = 4.11 h, model day 50)
+warp: 10, 1 model s per CPU s, x sim-speed 20
+
+     home: idle after 15.4 s, rested after 176.7 s (model), clock 4399254 s (tod 79255 s), S1 level 0.9182 m, inflow 8.9771 l/s, S1 pumps 0/0/0, S2 0.9378 m, S3 0.7032 m, pumps not ready: , S3 float backup ended by a forced low float
+PASS inflow estimate in steady samples (no pump start / stop and no speed phase change in the 120 s window + 5 s): 500 of 500 within 10 % or 0.5 l/s of the model; largest error 0.45 l/s (7.66 vs 7.21 l/s)
+     all samples with InflowOk (also inside the 120 s after a pump start / stop, where the regression window spans the change): 804 of 925 within tolerance
+     last read before midnight 0.6 s before it, first after 2.3 s after it (3 s apart, at most 0.143 m3 pumped between)
+PASS day rolled: day 50 -> 51
+PASS m3: today 675.1021 before midnight -> yesterday 675.1021 (difference 0 within 0 .. 0.143), today restarted at 0
+PASS kWh: today 82.4552 -> yesterday 82.4552, today restarted at 0; kWh/m3 yesterday 0.1221
+PASS inflow m3: today 479.1587 -> yesterday 479.1614; starts: today 37 -> yesterday 37 (+0..1), today 0; run hours today 0
+     pumped 22:00 .. 24:00 by the meter 55.342 m3, model truth since 22:00 55.343 m3 (read just after midnight)
+
+verdict: PASS (5 of 5 checks passed)

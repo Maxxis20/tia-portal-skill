@@ -1,0 +1,18 @@
+test N1 link-loss
+stimulus: Station 1's link to the overview cut for 30 min (inflow 20 l/s): local control at the same levels, overview stale and alarm within 180 s, values back within 60 s
+started: 2026-12-12T13:37:50
+model time: 4010460.034 .. 4012280.426 s (span 1820.4 s = 0.51 h, model day 46)
+warp: 10, 0.5, 1 model s per CPU s, x sim-speed 20
+
+     home: idle after 1 s, rested after 0 s (model), clock 4010455.9 s (tod 36055.9 s), S1 level 0.849 m, inflow 20 l/s, S1 pumps 0/0/0, S2 0.9901 m, S3 0.7002 m, pumps not ready: , 
+     start P1 at 1.201..1.202 m (t 128.1..128.2 s)
+     stop P1 at 0.600..0.600 m (t 1082.2..1082.3 s)
+     start P2 at 1.201..1.202 m (t 1307.8..1307.9 s)
+PASS local control went on during the cut: 2 starts, 1 stops
+PASS same levels as without the cut: every start at 1.20 +- 0.02 m, every stop at 0.60 +- 0.02 m (events above)
+PASS no message reached the overview during the cut: 0 (0)
+PASS overview stale 178 s after the cut (from Net.Age: last message before the cut + 180 s; <= 180)
+PASS communication-loss alarm (station alarm 10) between 177.9 and 178 s after the cut (<= 180)
+PASS values back 0.3 s after the link returned (<= 60): overview level 0.8192 m, station 0.8192 m, messages +2
+
+verdict: PASS (6 of 6 checks passed)

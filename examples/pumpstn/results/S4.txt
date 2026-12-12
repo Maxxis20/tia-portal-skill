@@ -1,0 +1,17 @@
+test S4 transmitter-faults
+stimulus: a) transmitter signal 3.0 mA: fault, float backup for 2 h; b) transmitter frozen at 1.0 m: fault by the high float, float backup for 2 h (diurnal inflow)
+started: 2026-12-12T14:12:17
+model time: 5392858.422 .. 5408714.421 s (span 15856 s = 4.4 h, model day 62)
+warp: 10, 0.5, 1 model s per CPU s, x sim-speed 20
+
+     home: idle after 1 s, rested after 0 s (model), clock 5392853.2 s (tod 36054.3 s), S1 level 0.9327 m, inflow 13.9846 l/s, S1 pumps 0/0/0, S2 0.9611 m, S3 0.9444 m, pumps not ready: , 
+PASS a) 3.0 mA: transmitter fault LtCode 1 (1 signal) 9.9..10 s after the signal went bad (task 10 s)
+     a) the program: alarm delay 10 s counted from LT.Bad, which the library sets after its own 0.5 s CPU-time debounce (0.25 model s at Warp 0.5): design value about 10.3 s
+PASS a) 2 h on the float backup: true level 0.2999 .. 2.312 m in 4530 samples (task 0.30 .. 2.40; the low float switches only below 0.30, so down to 0.295 = one model step is taken as 0.30), 4 pump starts
+     a) samples with a pump running: 1629 under float backup, 4 without (normal control is off while the transmitter is bad)
+PASS b) frozen at 1.0 m: fault LtCode 3 (3 = contradiction: high float with the transmitter below 2.0 m) 936 s after the freeze at true level 2.3031 m, high float True, float backup True
+PASS b) 2 h after the fault: true level 0.2999 .. 2.3106 m in 4348 samples (0.30 .. 2.40 as in a), 5 pump starts
+     b) samples with a pump running: 1429 under float backup, 4 without
+     dry-run counters after the test (a float backup that ends at the low float may be counted as a dry run): P1 DryCnt 0 PState 0; P2 DryCnt 0 PState 0; P3 DryCnt 0 PState 0
+
+verdict: PASS (4 of 4 checks passed)

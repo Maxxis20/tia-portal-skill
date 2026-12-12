@@ -1,0 +1,19 @@
+test P3 thermal-seal
+stimulus: Pump01: thermal trip while running, auto reset, 2nd and 3rd trip (lockout), operator reset; then seal leak (warning only), inflow 14 l/s
+started: 2026-12-12T13:34:31
+model time: 3492056.321 .. 3495105.101 s (span 3048.8 s = 0.85 h, model day 40)
+warp: 10, 2, 1 model s per CPU s, x sim-speed 20
+
+     home: idle after 0 s, rested after 136 s (model), clock 3492053.2 s (tod 36053.2 s), S1 level 1.2513 m, inflow 14 l/s, S1 pumps 1/0/0, S2 0.7003 m, S3 0.7507 m, pumps not ready: , 
+PASS trip 1 while running (ran after 4.1 s): first reads 0.8 s after the trip: run feedback False, run command False (both False = stopped at once); PState 4 after 0.2 s; trips in 24 h 1 (1)
+     station after the trip: pumps P2 running, level 1.2279 m
+PASS auto reset 899.8..899.9 s after the contact cleared (15 min = 900 s, +- 5 s)
+PASS trip 2 (pump running before: False): PState 4 after 0 s, trips in 24 h 2 (2), lockout False (False)
+PASS auto reset again 900.2..921.5 s after the contact cleared (900 +- 5 s)
+PASS trip 3 (pump running before: False): lockout PState 5 after 0.4 s, trips in 24 h 3 (3), alarm 'thermal lockout' after 1.8 s (2 s delay)
+PASS contact cleared: no auto reset from the lockout within 1200 s (left PState 5 after: -1, -1 = never); PState 5
+PASS operator reset: PState 0 after 0.2 s, available True, ThLock False, trips in 24 h 0 (history cleared)
+PASS seal leak: alarm 'seal leak' after 1.9 s (2 s delay), pump priority 3 (3), PState 0 (0 / 1 / 9 / 10, no fault), available True, drive fault False
+PASS with the seal leak on, Pump01 started as duty 2 s after the level was set to 1.25 m (station idle after 1.1 s); seal alarm still True
+
+verdict: PASS (9 of 9 checks passed)

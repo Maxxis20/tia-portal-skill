@@ -1,0 +1,40 @@
+// Speed phase of the VSD pumps of ONE station (one instance per station, "S<n>_Spd"): the running VSD pumps
+// share one speed, and this sequence says where it comes from. Each transition is one Bool from FB_Station,
+// made mutually exclusive there (priority: no VSD running > forced > new start > hold > flush > control).
+// Steps (S_NO): 1 None 2 Full (100 % for 60 s after a start) 3 Ctrl (PI level controller) 4 Flush (100 % 180 s)
+// 5 Forced (100 %: storm, float backup, pump-down) 6 HeldMin (n_min: downstream hold).
+GRAPH "Seq_Speed" 123
+IN  NoneRun : Bool
+IN  ToFull : Bool
+IN  ToCtrl : Bool
+IN  ToFlush : Bool
+IN  ToForced : Bool
+IN  ToHeld : Bool
+STEP None
+STEP Full
+STEP Ctrl
+STEP Flush
+STEP Forced
+STEP HeldMin
+T None -> Forced : #ToForced
+T None -> Full : #ToFull
+T Full -> None : #NoneRun
+T Full -> Forced : #ToForced
+T Full -> Flush : #ToFlush
+T Full -> HeldMin : #ToHeld
+T Full -> Ctrl : #ToCtrl
+T Ctrl -> None : #NoneRun
+T Ctrl -> Forced : #ToForced
+T Ctrl -> Full : #ToFull
+T Ctrl -> HeldMin : #ToHeld
+T Flush -> None : #NoneRun
+T Flush -> Forced : #ToForced
+T Flush -> Full : #ToFull
+T Flush -> Ctrl : #ToCtrl
+T Forced -> None : #NoneRun
+T Forced -> Full : #ToFull
+T Forced -> Ctrl : #ToCtrl
+T HeldMin -> None : #NoneRun
+T HeldMin -> Forced : #ToForced
+T HeldMin -> Full : #ToFull
+T HeldMin -> Ctrl : #ToCtrl

@@ -1,0 +1,717 @@
+// STATION unit type: ONE type for every station ("S<n>", start values from stations.json). Level transmitter
+// (LibAnalog member LT) and level controller (LibPid member LIC) from the device library; duty / assist with
+// staggered starts and stops, alternation, VSD speed, transmitter supervision and float backup hand-over, storm
+// mode, downstream hold, inflow estimate, overflow log, daily totals and the station alarms. The step-wise parts
+// are GRAPH sequences, one instance each per station, called right after this block with the transition Bools
+// computed here from the step of the last tick: Seq_Supply (supply change-over), Seq_PDown (daily pump-down),
+// Seq_Speed (VSD speed phase); Seq_Float (float backup) sees only the floats. Times on the model clock "G".Dts.
+FUNCTION_BLOCK "FB_Station"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      // ---- station data (stations.json) ----
+      Id : Int := 1;
+      Down : Int := 0;           // downstream station id, 0 = treatment plant
+      Area : Real := 7.5;        // m2
+      Zout : Real := 14.0;       // m
+      Kmain : Real := 0.008;     // m per (l/s)^2
+      H0 : Real := 30.0;         // m
+      Acurve : Real := 0.006;
+      MainD : Real := 0.20;      // m, rising main inner diameter
+      GenMax : Int := 1;         // pumps on the generator
+      // ---- operator set values (levels from the floor, m) ----
+      LvlStop : Real := 0.60;
+      LvlVsd : Real := 0.90;
+      LvlDuty : Real := 1.20;
+      LvlAssist : Real := 1.50;
+      LvlAssist2 : Real := 1.80;
+      LvlHigh : Real := 2.10;
+      LvlHold : Real := 1.80;    // duty start while the downstream station is full
+      LvlSnore : Real := 0.35;
+      LvlCrest : Real := 2.70;
+      CrestW : Real := 1.0;
+      LvlContra : Real := 2.0;   // high float made while the transmitter reads below this: contradiction
+      StagOn : Real := 10.0;     // s between starts
+      StagOff : Real := 5.0;     // s between stops (less surge)
+      AssistDly : Real := 60.0;  // s at 100 % of the duty pump before an assist
+      FullT : Real := 60.0;      // s at 100 % after a start (check valve, air, capacity measurement)
+      KpM : Real := 200.0;       // %/m
+      TiS : Real := 600.0;       // s
+      VelMin : Real := 0.7;      // m/s self-cleansing velocity
+      NMarg : Real := 2.0;       // % added to the computed minimum speed
+      FlushH : Real := 6.0;      // h of VSD running below FlushBelow
+      FlushBelow : Real := 90.0;
+      FlushT : Real := 180.0;
+      PdHour : Real := 3.0;
+      PdMax : Real := 180.0;
+      PdCurRel : Real := 70.0;
+      PdCurT : Real := 5.0;
+      StormT : Real := 300.0;
+      OvfOn : Real := 10.0;
+      OvfOff : Real := 60.0;
+      PwrStable : Real := 60.0;
+      PwrStag : Real := 30.0;
+      TransferGap : Real := 2.0;
+      FrozenM : Real := 0.005;
+      FrozenT : Real := 600.0;
+      HoldStale : Real := 300.0;
+      AltHours : Bool;           // alternation: FALSE next pump on every start, TRUE fewest run hours
+      Dly : Array[1..16] of Real := [0.0, 30.0, 0.0, 5.0, 10.0, 0.0, 0.0, 10.0, 300.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+      Prio : Array[1..16] of Int := [1, 1, 1, 1, 2, 2, 2, 2, 1, 2, 2, 2, 3, 3, 3, 3];
+      // ---- every tick: pumps, field, sequences, telemetry ----
+      P : Array[1..3] of "PumpSt";
+      mA : Real;
+      HighFloat : Bool;
+      LowFloat : Bool;
+      OvfSensor : Bool;
+      Meter : Real;
+      Press : Real;
+      Mains : Bool := TRUE;
+      GenReady : Bool;
+      Powered : Bool := TRUE;
+      SnoSup : Int := 1;
+      SnoPd : Int := 1;
+      SnoSpd : Int := 1;
+      SnoFlt : Int := 1;
+      DnHiAlm : Bool;            // downstream station in high-level alarm (from the overview)
+      DnAge : Real;              // s since its last message
+      ComStale : Bool;           // this station's telemetry is stale at the overview
+      // ---- operator (pulses, cleared here) ----
+      OpPdNow : Bool;
+      OpReset : Bool;            // transmitter faults (frozen, contradiction), storm, after the cause is gone
+   END_VAR
+   VAR_OUTPUT
+      Cmd : Array[1..3] of "PumpCmd";
+      Level : Real;
+      LevelOk : Bool;
+      NMin : Real;               // %, computed
+      QMin : Real;               // l/s, self-cleansing flow
+      Speed : Real;              // %, shared VSD speed
+      NWant : Int;               // pumps wanted by the level (or backup / storm)
+      NAllowed : Int;            // pumps the supply allows
+      NRun : Int;
+      Lead : Int;                // duty pump
+      ReqMask : Int;             // bit 0..2: pump 1..3 requested
+      State : Int;               // 0 idle 1 pumping 2 storm 3 float backup 4 pump-down 5 no supply 6 hold 7 no pump
+      Inflow : Real;             // l/s estimate
+      InflowOk : Bool;
+      Slope : Real;              // m/s level trend (regression)
+      Storm : Bool;
+      Hold : Bool;
+      Backup : Bool;
+      LtFault : Bool;
+      LtCode : Int;              // 0 ok 1 signal 2 frozen 3 contradiction
+      FlushAccH : Real;          // h of low-speed VSD running since the last flush
+      FlushDue : Bool;
+      Flushes : DInt;
+      PdReq : Bool;
+      PdPump : Int;
+      PdEnd : Int;               // how the last pump-down ended: 1 snore level 2 low current 3 time 4 abort 5 start failed
+      PdLevel : Real;            // level at its end
+      PdCount : DInt;
+      // transitions
+      tLost : Bool;
+      tSupplyOn : Bool;
+      tNoPower : Bool;
+      tStable : Bool;
+      tAllOnMains : Bool;
+      tAllOnGen : Bool;
+      tRelLost : Bool;
+      tMainsBack : Bool;
+      tMoved : Bool;
+      tPdGo : Bool;
+      tPdAtSpeed : Bool;
+      tPdStartFail : Bool;
+      tPdEnded : Bool;
+      tPdStopped : Bool;
+      tNoneRun : Bool;
+      tToFull : Bool;
+      tToCtrl : Bool;
+      tToFlush : Bool;
+      tToForced : Bool;
+      tToHeld : Bool;
+      SupSec : DInt;             // s in the step, model clock (HMI)
+      PdSec : DInt;
+      SpdSec : DInt;
+      // overflow
+      OvfActive : Bool;
+      OvfVolNow : Real;          // m3 of the running event
+      OvfStart : LReal;
+      OvfCount : DInt;
+      OvfToday : Int;
+      Ovf : Array[1..8] of "OvfRec";   // newest first
+      // totals
+      VolToday : Real;
+      VolYday : Real;
+      KwhToday : Real;
+      KwhYday : Real;
+      KwhM3Today : Real;
+      KwhM3Yday : Real;
+      InToday : Real;            // m3 inflow (estimate)
+      InYday : Real;
+      RunHToday : Real;
+      StartsToday : Int;
+      StartsYday : Int;
+      VolTot : Real;             // since TotReset
+      KwhTot : Real;
+      KwhM3Tot : Real;
+      // alarms
+      Alm : Array[1..16] of Bool;   // 1 overflow 2 high level 3 high float 4 no pump available 5 transmitter signal
+                                    // 6 transmitter frozen 7 contradiction 8 mains failure 9 mains failure without
+                                    // generator 10 communication loss 11 storm 12 float backup 13 downstream hold
+      AlmCnt : Int;              // station + pumps
+      MaxPrio : Int;             // station + pumps, 0 none
+      HiAlm : Bool;
+      Tlm : "TlmRec";
+   END_VAR
+   VAR
+      LT : "LibAnalog";
+      LIC : "LibPid";
+      init : Bool;
+      clk : LReal;
+      reqOld : Array[1..3] of Bool;
+      runOld : Array[1..3] of Bool;
+      startOrd : Array[1..3] of DInt;   // order of the requests (for the stop order)
+      ordN : DInt;
+      onS : Real;                // s since the last added pump
+      offS : Real;               // s since the last dropped pump
+      leadOld : Int := 3;
+      frzRef : Real;
+      frzS : Real;
+      conS : Real;
+      frozen : Bool;
+      contra : Bool;
+      smpS : Real;
+      smpL : Array[0..24] of Real;
+      smpQ : Array[0..24] of Real;
+      smpN : Int;
+      smpIx : Int;
+      stormS : Real;
+      supS : Real;
+      stabS : Real;
+      srcOld : Int;
+      relCnt : Int;
+      relS : Real;
+      relOnMains : Bool;
+      pdS : Real;
+      pdCurS : Real;
+      pdReqS : Real;
+      todOld : Real;
+      spdS : Real;
+      snoSupOld : Int;
+      snoPdOld : Int;
+      snoSpdOld : Int;
+      ovfOnS : Real;
+      ovfOffS : Real;
+      ovfVol : Real;
+      ovfNoL : Bool;
+      almT : Array[1..16] of Real;
+      raw : Array[1..16] of Bool;
+      TotReset : Bool;
+      holdOff : Bool;
+      nRunOld : Int;
+      bkOffS : Real;           // test: zero VolTot / KwhTot
+   END_VAR
+   VAR_TEMP
+      tdt : Real;
+      i : Int;
+      kk : Int;
+      nReq : Int;
+      best : Int;
+      bestH : Real;
+      nInUse : Int;
+      nAvail : Int;
+      nAvailRun : Int;
+      want : Int;
+      eff : Int;
+      vsdRun : Bool;
+      newStart : Bool;
+      force : Bool;
+      fullDone : Bool;
+      src : Int;
+      qm : Real;
+      sx : Real;
+      sy : Real;
+      sxx : Real;
+      sxy : Real;
+      x : Real;
+      y : Real;
+      nS : Real;
+      qmean : Real;
+      share : Real;
+      startDuty : Real;
+      pdAbort : Bool;
+      todNow : Real;
+      over : Real;
+      dropIx : Int;
+      dropOrd : DInt;
+      pdActive : Bool;
+      kw : Real;
+      lvlSafe : Bool;
+      freeOk : Bool;
+      leadFull : Bool;
+      cnt : Int;
+      req : Array[1..3] of Bool;
+      bitv : Int;
+   END_VAR
+BEGIN
+   #tdt := "G".Dts;
+   #clk := #clk + REAL_TO_LREAL(#tdt);
+   IF NOT #init THEN
+      #Lead := 1;
+      #init := TRUE;
+   END_IF;
+
+   // ---- minimum speed from the self-cleansing velocity: Qmin = v pi D^2 / 4, then n where one pump gives Qmin
+   //      at the stop level: H0 n^2 = (Zout - Lstop) + (k + a) Qmin^2, plus the margin ----
+   #QMin := #VelMin * 3.14159265 * #MainD * #MainD / 4.0 * 1000.0;
+   #NMin := SQRT(MAX(IN1 := 0.0, IN2 := (#Zout - #LvlStop + (#Kmain + #Acurve) * #QMin * #QMin) / #H0)) * 100.0 + #NMarg;
+   #NMin := LIMIT(MN := 20.0, IN := #NMin, MX := 100.0);
+
+   // ---- level transmitter 4..20 mA = 0..4 m (library ANALOG; NAMUR NE 43 bad limits) ----
+   #LT.RawLo := 4.0; #LT.RawHi := 20.0; #LT.EuLo := 0.0; #LT.EuHi := 4.0;
+   #LT.BadLo := 3.6; #LT.BadHi := 21.0;
+   #LT.FiltT := 1.0 / MAX(IN1 := 1.0, IN2 := "G".Warp);      // 1 s of model time
+   #LT.LimHH := 2.30; #LT.LimH := #LvlHigh; #LT.LimL := #LvlStop; #LT.LimLL := 0.30; #LT.Hyst := 0.02;
+   #LT(Raw := #mA);
+   #Level := #LT.Pv;
+
+   // ---- transmitter supervision: signal (LT.Bad), frozen, contradiction with the high float ----
+   #nAvail := 0; #nInUse := 0; #NRun := 0; #nAvailRun := 0; #leadFull := FALSE;
+   FOR #i := 1 TO 3 DO
+      IF #P[#i].Avail THEN #nAvail := #nAvail + 1; END_IF;
+      IF #P[#i].InUse THEN #nInUse := #nInUse + 1; END_IF;
+      IF #P[#i].Running THEN #NRun := #NRun + 1; END_IF;
+      IF #P[#i].Avail AND #P[#i].Running THEN #nAvailRun := #nAvailRun + 1; END_IF;
+   END_FOR;
+   #nReq := 0;
+   FOR #i := 1 TO 3 DO
+      IF #P[#i].Full THEN #nReq := #nReq + 1; END_IF;
+   END_FOR;
+   IF #nReq > 0 AND NOT #OvfSensor AND NOT #LT.Bad THEN
+      IF ABS(#Level - #frzRef) >= #FrozenM THEN
+         #frzRef := #Level; #frzS := 0.0;
+      ELSE
+         #frzS := #frzS + #tdt;
+      END_IF;
+   ELSIF ABS(#Level - #frzRef) >= #FrozenM THEN
+      #frzRef := #Level; #frzS := 0.0;
+   END_IF;
+   IF #frzS >= #FrozenT THEN #frozen := TRUE; END_IF;
+   IF #HighFloat AND #Level < #LvlContra AND NOT #LT.Bad THEN #conS := #conS + #tdt; ELSE #conS := 0.0; END_IF;
+   IF #conS >= 2.0 THEN #contra := TRUE; END_IF;
+   IF #OpReset THEN
+      IF NOT (#HighFloat AND #Level < #LvlContra) THEN #contra := FALSE; END_IF;
+      #frozen := FALSE; #frzS := 0.0; #frzRef := #Level;
+      #Storm := FALSE; #stormS := 0.0;
+   END_IF;
+   // the signal fault takes effect after its alarm delay (Dly[5], 10 s)
+   // timed from the raw signal (NAMUR NE 43 limits), not from LT.Bad: the library adds its own CPU-time debounce
+   IF #mA < #LT.BadLo OR #mA > #LT.BadHi THEN #almT[5] := #almT[5] + #tdt; ELSE #almT[5] := 0.0; END_IF;
+   IF #almT[5] >= #Dly[5] THEN
+      #LtCode := 1;
+   ELSIF #frozen THEN
+      #LtCode := 2;
+   ELSIF #contra THEN
+      #LtCode := 3;
+   ELSIF NOT #LT.Bad THEN
+      #LtCode := 0;
+   END_IF;
+   #LtFault := #LtCode <> 0;
+   #LevelOk := NOT #LtFault AND NOT #LT.Bad;
+
+   // ---- inflow estimate: A x level slope (regression over 120 s, a sample every 5 s) + meter mean ----
+   #smpS := #smpS + #tdt;
+   IF #smpS >= 5.0 THEN
+      #smpS := #smpS - 5.0;
+      IF #smpS > 5.0 THEN #smpS := 0.0; END_IF;
+      #smpIx := (#smpIx + 1) MOD 25;
+      #smpL[#smpIx] := #Level;
+      #smpQ[#smpIx] := #Meter;
+      IF #smpN < 25 THEN #smpN := #smpN + 1; END_IF;
+      IF NOT #LevelOk THEN #smpN := 0; END_IF;
+   END_IF;
+   IF #smpN >= 25 THEN
+      #sx := 0.0; #sy := 0.0; #sxx := 0.0; #sxy := 0.0; #qm := 0.0;
+      FOR #kk := 0 TO 24 DO
+         #i := (#smpIx - #kk + 25) MOD 25;
+         #x := -5.0 * INT_TO_REAL(#kk);
+         #y := #smpL[#i];
+         #sx := #sx + #x; #sy := #sy + #y; #sxx := #sxx + #x * #x; #sxy := #sxy + #x * #y;
+         #qm := #qm + #smpQ[#i];
+      END_FOR;
+      #nS := 25.0;
+      #Slope := (#nS * #sxy - #sx * #sy) / (#nS * #sxx - #sx * #sx);
+      IF #qm < 0.01 THEN
+         #Inflow := MAX(IN1 := 0.0, IN2 := #Area * #Slope * 1000.0);     // all pumps off: A x regression slope
+      ELSE
+         // pumping: meter mean (trapezoid) + A x level change over the same 120 s, a volume balance of the window
+         #qmean := (#qm - 0.5 * (#smpQ[#smpIx] + #smpQ[(#smpIx + 1) MOD 25])) / 24.0;
+         #Inflow := MAX(IN1 := 0.0, IN2 := #qmean + #Area * (#smpL[#smpIx] - #smpL[(#smpIx + 1) MOD 25]) / 120.0 * 1000.0);
+      END_IF;
+      #InflowOk := TRUE;
+   ELSE
+      #InflowOk := FALSE;
+   END_IF;
+
+   // ---- supply change-over (Seq_Supply): pumps allowed per step ----
+   IF #SnoSup <> #snoSupOld THEN #supS := 0.0; ELSE #supS := #supS + #tdt; END_IF;
+   IF #SnoSup = 4 AND #snoSupOld <> 4 THEN
+      #relCnt := 1; #relS := 0.0; #relOnMains := #Mains;
+   END_IF;
+   #snoSupOld := #SnoSup;
+   #SupSec := REAL_TO_DINT(#supS);
+   IF #Mains THEN #src := 1; ELSIF #GenReady THEN #src := 2; ELSE #src := 0; END_IF;
+   IF #src <> #srcOld OR #src = 0 THEN #stabS := 0.0; ELSE #stabS := #stabS + #tdt; END_IF;
+   #srcOld := #src;
+   IF #SnoSup = 4 THEN
+      IF #NRun > #nRunOld THEN #relS := 0.0; END_IF;   // the 30 s count from the last pump's actual start
+      #relS := #relS + #tdt;
+      IF #relS >= #PwrStag THEN #relS := 0.0; #relCnt := #relCnt + 1; END_IF;
+   END_IF;
+   #nRunOld := #NRun;
+   CASE #SnoSup OF
+      1: #NAllowed := 3;
+      4: IF #relOnMains THEN #NAllowed := MIN(IN1 := #relCnt, IN2 := 3); ELSE #NAllowed := MIN(IN1 := #relCnt, IN2 := #GenMax); END_IF;
+      5: #NAllowed := #GenMax;
+      ELSE #NAllowed := 0;
+   END_CASE;
+   #tLost := #SnoSup = 1 AND NOT #Mains;
+   #tSupplyOn := #SnoSup = 2 AND (#Mains OR #GenReady);
+   #tNoPower := (#SnoSup = 3 OR #SnoSup = 5) AND NOT #Mains AND NOT #GenReady;
+   #tStable := #SnoSup = 3 AND #src <> 0 AND #stabS >= #PwrStable;
+   #tRelLost := #SnoSup = 4 AND ((#relOnMains AND NOT #Mains) OR (NOT #Mains AND NOT #GenReady));
+   #tMainsBack := ((#SnoSup = 4 AND NOT #relOnMains) OR #SnoSup = 5) AND #Mains AND NOT #tRelLost;
+   #tAllOnMains := #SnoSup = 4 AND #relOnMains AND #Mains AND #relCnt >= 3 AND NOT #tRelLost;
+   #tAllOnGen := #SnoSup = 4 AND NOT #relOnMains AND NOT #Mains AND #relCnt >= #GenMax AND NOT #tRelLost;
+   #tMoved := #SnoSup = 6 AND #NRun = 0 AND #supS >= #TransferGap;
+
+   // ---- float backup (Seq_Float: its own block on the floats) ----
+   #Backup := #SnoFlt >= 2;
+   IF #Backup THEN #bkOffS := 0.0; ELSE #bkOffS := #bkOffS + #tdt; END_IF;
+
+   // ---- downstream hold: the next station is in high-level alarm and its data is fresh; own 2.10 m wins ----
+   IF #LevelOk AND #Level >= #LvlHigh THEN #holdOff := TRUE; END_IF;          // own safe limit wins ...
+   IF NOT #DnHiAlm OR (#LevelOk AND #Level < #LvlDuty) THEN #holdOff := FALSE; END_IF;   // ... until pumped down
+   #Hold := #Down > 0 AND #DnHiAlm AND #DnAge < #HoldStale AND NOT #holdOff AND #LevelOk;
+
+   // ---- storm: above the second assist with all available pumps running and still rising for 5 min ----
+   IF #LevelOk AND #Level > #LvlAssist2 AND #nAvailRun >= #nAvail AND #nAvail > 0 AND #Slope > 0.0 AND #InflowOk THEN
+      #stormS := #stormS + #tdt;
+   ELSIF NOT #Storm THEN
+      #stormS := 0.0;
+   END_IF;
+   IF #stormS >= #StormT THEN #Storm := TRUE; END_IF;
+   IF #Storm AND #LevelOk AND #Level < #LvlDuty THEN #Storm := FALSE; #stormS := 0.0; END_IF;
+
+   // ---- pump-down request: 03:00 of the model clock, or the operator; lapses after an hour ----
+   #todNow := "G".TodS;
+   IF (#todOld < #PdHour * 3600.0 AND #todNow >= #PdHour * 3600.0 AND #todNow - #todOld < 600.0) OR #OpPdNow THEN  // a jump of the clock is no crossing
+      #PdReq := TRUE; #pdReqS := 0.0;
+   END_IF;
+   #todOld := #todNow;
+   #OpPdNow := FALSE;
+   IF #PdReq THEN
+      #pdReqS := #pdReqS + #tdt;
+      IF #pdReqS > 3600.0 THEN #PdReq := FALSE; END_IF;
+   END_IF;
+   IF #SnoPd <> #snoPdOld THEN #pdS := 0.0; ELSE #pdS := #pdS + #tdt; END_IF;
+   #snoPdOld := #SnoPd;
+   #PdSec := REAL_TO_DINT(#pdS);
+   #pdActive := #SnoPd = 2 OR #SnoPd = 3;
+
+   // ---- pumps wanted ----
+   IF #Hold THEN #startDuty := #LvlHold; ELSE #startDuty := #LvlDuty; END_IF;
+   #want := #NWant;
+   IF #Lead >= 1 AND #Lead <= 3 THEN
+      #leadFull := #P[#Lead].Running AND #P[#Lead].FullSec >= #AssistDly;
+   END_IF;
+   IF NOT #LevelOk THEN
+      #want := 0;                                 // the float backup alone (below)
+   ELSIF #Storm THEN
+      #want := 3;
+   ELSE
+      IF #want = 0 AND #Level >= #startDuty THEN #want := 1; END_IF;
+      IF #want = 1 AND NOT #Hold AND #Level >= #LvlAssist AND #leadFull THEN #want := 2; END_IF;
+      IF #want = 2 AND NOT #Hold AND #Level >= #LvlAssist2 THEN #want := 3; END_IF;
+      IF #Hold AND #want > 1 THEN #want := 1; END_IF;
+      IF #Level <= #LvlStop THEN #want := 0; END_IF;
+      IF #SnoSpd = 4 AND #want = 0 AND #Level > #LvlSnore THEN #want := 1; END_IF;   // a flush runs its 180 s
+   END_IF;
+   IF #Backup THEN
+      #want := MAX(IN1 := #want, IN2 := #SnoFlt - 1);   // the backup adds pumps (One: 1, Two: 2), never takes one away
+   END_IF;
+   #NWant := #want;
+   IF #pdActive THEN
+      #eff := 1;
+   ELSE
+      #eff := MIN(IN1 := #want, IN2 := #NAllowed);
+   END_IF;
+
+   // ---- pump choice: keep the requested pumps, add one per StagOn, drop one per StagOff (last started first) ----
+   #onS := #onS + #tdt;
+   #offS := #offS + #tdt;
+   #lvlSafe := #LevelOk AND #Level >= #LvlHigh OR #HighFloat;
+   #nReq := 0;
+   FOR #i := 1 TO 3 DO
+      #req[#i] := #reqOld[#i] AND (#P[#i].Avail OR #P[#i].RagBusy);
+      IF (#pdActive AND #i <> #PdPump) OR (#SnoPd = 4 AND #i = #PdPump) THEN #req[#i] := FALSE; END_IF;
+      IF #req[#i] THEN #nReq := #nReq + 1; END_IF;
+   END_FOR;
+   IF #pdActive AND #PdPump >= 1 AND #PdPump <= 3 THEN
+      #kk := #PdPump;
+   ELSE
+      #kk := 1;
+   END_IF;
+   IF #pdActive AND #PdPump = #kk AND NOT #req[#kk] AND #SnoPd = 2 AND #pdS < 0.5 THEN
+      #req[#kk] := TRUE; #nReq := #nReq + 1; #ordN := #ordN + 1; #startOrd[#kk] := #ordN; #onS := 0.0;
+   END_IF;
+   IF #nReq > #eff AND (#offS >= #StagOff OR #eff = 0 AND #NAllowed = 0) THEN
+      #dropIx := 0; #dropOrd := -1;
+      FOR #i := 1 TO 3 DO
+         IF #req[#i] AND #startOrd[#i] > #dropOrd THEN #dropIx := #i; #dropOrd := #startOrd[#i]; END_IF;
+      END_FOR;
+      IF #NAllowed = 0 THEN
+         FOR #i := 1 TO 3 DO #req[#i] := FALSE; END_FOR;      // no supply: all at once
+         #nReq := 0;
+      ELSIF #dropIx > 0 THEN
+         #req[#dropIx] := FALSE; #nReq := #nReq - 1; #offS := 0.0;
+      END_IF;
+   ELSIF #nReq < #eff AND #onS >= #StagOn AND NOT #pdActive THEN
+      #best := 0;
+      IF #AltHours THEN
+         #bestH := 1.0E9;
+         FOR #i := 1 TO 3 DO
+            IF NOT #req[#i] AND #P[#i].StartOk AND #P[#i].RunHrs < #bestH THEN #best := #i; #bestH := #P[#i].RunHrs; END_IF;
+         END_FOR;
+      ELSE
+         FOR #kk := 1 TO 3 DO
+            IF #nReq = 0 THEN #i := ((#leadOld + #kk - 1) MOD 3) + 1; ELSE #i := ((#Lead + #kk - 1) MOD 3) + 1; END_IF;
+            IF #best = 0 AND NOT #req[#i] AND #P[#i].StartOk THEN #best := #i; END_IF;
+         END_FOR;
+      END_IF;
+      IF #best = 0 AND #lvlSafe THEN                          // above the high alarm the well beats the motor
+         FOR #i := 1 TO 3 DO
+            IF #best = 0 AND NOT #req[#i] AND #P[#i].Avail AND #P[#i].AtLimit THEN #best := #i; END_IF;
+         END_FOR;
+      END_IF;
+      IF #best > 0 THEN
+         IF #nReq = 0 THEN #Lead := #best; #leadOld := #best; END_IF;   // the duty moves on every start
+         #req[#best] := TRUE; #nReq := #nReq + 1; #ordN := #ordN + 1; #startOrd[#best] := #ordN; #onS := 0.0;
+      END_IF;
+   END_IF;
+   #ReqMask := 0;
+   #bitv := 1;
+   FOR #i := 1 TO 3 DO
+      #reqOld[#i] := #req[#i];
+      IF #req[#i] THEN #ReqMask := #ReqMask + #bitv; END_IF;
+      #bitv := #bitv * 2;
+   END_FOR;
+
+   // ---- speed phase (Seq_Speed): exclusive transitions, priority none > forced > new start > hold > flush > ctrl ----
+   #vsdRun := FALSE; #newStart := FALSE;
+   FOR #i := 1 TO 3 DO
+      IF #P[#i].Running AND NOT #runOld[#i] THEN
+         #StartsToday := #StartsToday + 1;
+         IF #P[#i].IsVsd THEN #newStart := TRUE; END_IF;
+      END_IF;
+      IF #P[#i].IsVsd AND #P[#i].Running THEN #vsdRun := TRUE; END_IF;
+      #runOld[#i] := #P[#i].Running;
+   END_FOR;
+   IF #SnoSpd <> #snoSpdOld THEN #spdS := 0.0; ELSE #spdS := #spdS + #tdt; END_IF;
+   #snoSpdOld := #SnoSpd;
+   #SpdSec := REAL_TO_DINT(#spdS);
+   #force := #Storm OR #Backup OR #pdActive OR NOT #LevelOk;
+   #fullDone := #spdS >= #FullT;
+   #tNoneRun := NOT #vsdRun AND #SnoSpd <> 1;
+   #tToForced := #vsdRun AND #force AND #SnoSpd <> 5;
+   #tToFull := #vsdRun AND NOT #force AND NOT #tToForced AND (#SnoSpd = 1 OR (#newStart AND #SnoSpd <> 2));
+   #tToHeld := #vsdRun AND NOT #force AND NOT #tToFull AND #Hold AND ((#SnoSpd = 2 AND #fullDone) OR #SnoSpd = 3);
+   #tToFlush := #vsdRun AND NOT #force AND NOT #tToFull AND NOT #Hold AND #SnoSpd = 2 AND #fullDone AND #FlushDue;
+   #tToCtrl := #vsdRun AND NOT #force AND NOT #tToFull AND NOT #tToHeld AND NOT #tToFlush
+               AND ((#SnoSpd = 2 AND #fullDone AND NOT #Hold AND NOT #FlushDue) OR (#SnoSpd = 4 AND NOT #FlushDue)
+                    OR #SnoSpd = 5 OR (#SnoSpd = 6 AND NOT #Hold));
+   IF #SnoSpd = 4 AND (#spdS >= #FlushT OR #Level <= #LvlSnore) AND #FlushDue THEN
+      #FlushAccH := 0.0; #FlushDue := FALSE; #Flushes := #Flushes + 1;
+   END_IF;
+
+   // ---- level controller (library PID): Kp in % per % of span, Ti scaled to the model clock ----
+   #LIC.PvLo := 0.0; #LIC.PvHi := 4.0; #LIC.SpLo := 0.0; #LIC.SpHi := 4.0; #LIC.SpRate := 0.0;
+   #LIC.Kp := #KpM * 4.0 / 100.0;
+   #LIC.Ti := #TiS / MAX(IN1 := 1.0, IN2 := "G".Warp);
+   #LIC.OutLo := #NMin; #LIC.OutHi := 100.0; #LIC.Dir := TRUE; #LIC.BadAct := 0;
+   #LIC.OpSp := #LvlVsd;
+   #LIC(Pv := #Level, PvBad := NOT #LevelOk, TrkOn := #SnoSpd <> 3, TrkVal := #Speed);
+   CASE #SnoSpd OF
+      3: #Speed := #LIC.Out;
+      6: #Speed := #NMin;
+      ELSE #Speed := 100.0;
+   END_CASE;
+   IF #force OR #tToFull THEN #Speed := 100.0; END_IF;   // the sequence takes the step this tick: no tick at the old speed
+   IF #vsdRun AND #Speed < #FlushBelow THEN #FlushAccH := #FlushAccH + #tdt / 3600.0; END_IF;
+   IF #FlushAccH >= #FlushH THEN #FlushDue := TRUE; END_IF;
+
+   // ---- pump-down transitions ----
+   #freeOk := #nReq = 0 AND #NRun = 0 AND NOT #Storm AND NOT #Hold AND NOT #Backup AND #LevelOk AND #SnoSup = 1;
+   #best := 0;
+   FOR #kk := 1 TO 3 DO
+      #i := ((#leadOld + #kk - 1) MOD 3) + 1;
+      IF #best = 0 AND #P[#i].StartOk THEN #best := #i; END_IF;
+   END_FOR;
+   #tPdGo := #SnoPd = 1 AND #PdReq AND #freeOk AND #best > 0;
+   IF #tPdGo THEN #PdPump := #best; #leadOld := #best; #Lead := #best; #PdReq := FALSE; END_IF;
+   #pdAbort := FALSE;
+   IF #PdPump >= 1 AND #PdPump <= 3 THEN
+      #pdAbort := NOT #LevelOk OR #Storm OR #Backup OR NOT #P[#PdPump].Avail OR #NAllowed = 0;
+      IF #SnoPd = 3 AND #P[#PdPump].CurRel < #PdCurRel THEN #pdCurS := #pdCurS + #tdt; ELSE #pdCurS := 0.0; END_IF;
+      #tPdAtSpeed := #SnoPd = 2 AND #P[#PdPump].Full AND NOT #pdAbort;
+      #tPdStartFail := #SnoPd = 2 AND NOT #tPdAtSpeed AND (#pdS >= 30.0 OR #pdAbort);
+      #tPdEnded := #SnoPd = 3 AND (#Level <= #LvlSnore OR #pdCurS >= #PdCurT OR #pdS >= #PdMax OR #pdAbort);
+      #tPdStopped := #SnoPd = 4 AND (NOT #P[#PdPump].Running OR #pdS >= 10.0);
+   ELSE
+      #tPdAtSpeed := FALSE; #tPdEnded := FALSE; #tPdStopped := #SnoPd = 4; #tPdStartFail := #SnoPd = 2;
+   END_IF;
+   IF #tPdEnded THEN
+      #PdLevel := #Level; #PdCount := #PdCount + 1;
+      IF #pdAbort THEN #PdEnd := 4; ELSIF #Level <= #LvlSnore THEN #PdEnd := 1; ELSIF #pdCurS >= #PdCurT THEN #PdEnd := 2; ELSE #PdEnd := 3; END_IF;
+   END_IF;
+   IF #tPdStartFail THEN #PdEnd := 5; END_IF;
+
+   // ---- commands to the pumps ----
+   #share := 0.0;
+   FOR #i := 1 TO 3 DO
+      IF #P[#i].Running THEN #share := #share + #P[#i].CapBase * #P[#i].Spd / 100.0; END_IF;
+   END_FOR;
+   FOR #i := 1 TO 3 DO
+      #Cmd[#i].Req := #req[#i];
+      #Cmd[#i].Spd := #Speed;
+      #Cmd[#i].Override := #lvlSafe;
+      #Cmd[#i].PowerOk := #Powered AND #NAllowed > 0;
+      #Cmd[#i].LowFloat := #LowFloat;
+      #Cmd[#i].Backup := #Backup OR #bkOffS < 30.0;   // the backup's own low-float stop is no dry run
+      #Cmd[#i].Alone := #nInUse <= 1;
+      #Cmd[#i].Level := #Level;
+      #Cmd[#i].LevelOk := #LevelOk;
+      #Cmd[#i].QinEst := #Inflow;
+      #Cmd[#i].Area := #Area;
+      #Cmd[#i].Meter := #Meter;
+      #Cmd[#i].NMin := #NMin;
+      #Cmd[#i].DryBelow := #LvlDuty;
+      #Cmd[#i].SumShare := #share;
+      #Cmd[#i].PdRun := (#SnoPd >= 2 AND #SnoPd <= 4) AND #i = #PdPump;
+   END_FOR;
+
+   // ---- overflow: sensor on 10 s = start, off 60 s = end; volume by the Francis formula from the level ----
+   IF #OvfSensor THEN #ovfOnS := #ovfOnS + #tdt; #ovfOffS := 0.0; ELSE #ovfOffS := #ovfOffS + #tdt; #ovfOnS := 0.0; END_IF;
+   IF #OvfSensor OR #OvfActive THEN
+      IF #LevelOk AND #Level > #LvlCrest THEN
+         #over := #Level - #LvlCrest;
+         #ovfVol := #ovfVol + 1.84 * #CrestW * #over * SQRT(#over) * #tdt;
+      END_IF;
+      IF NOT #LevelOk THEN #ovfNoL := TRUE; END_IF;
+   END_IF;
+   IF NOT #OvfActive AND NOT #OvfSensor AND #ovfOffS > #OvfOff THEN
+      #ovfVol := 0.0; #ovfNoL := FALSE;                     // a short wave that never became an event
+   END_IF;
+   IF NOT #OvfActive AND #ovfOnS >= #OvfOn THEN
+      #OvfActive := TRUE;
+      #OvfStart := "G".Clock - REAL_TO_LREAL(#ovfOnS);
+   END_IF;
+   IF #OvfActive AND #ovfOffS >= #OvfOff THEN
+      #OvfActive := FALSE;
+      FOR #i := 8 TO 2 BY -1 DO #Ovf[#i] := #Ovf[#i - 1]; END_FOR;
+      #Ovf[1].StartS := #OvfStart;
+      #Ovf[1].EndS := "G".Clock - REAL_TO_LREAL(#ovfOffS);
+      #Ovf[1].DurS := LREAL_TO_REAL(#Ovf[1].EndS - #Ovf[1].StartS);
+      #Ovf[1].Vol := #ovfVol;
+      #Ovf[1].NoLevel := #ovfNoL;
+      #OvfCount := #OvfCount + 1;
+      #OvfToday := #OvfToday + 1;
+      #ovfVol := 0.0; #ovfNoL := FALSE;
+   END_IF;
+   #OvfVolNow := #ovfVol;
+
+   // ---- totals ----
+   #kw := 0.0;
+   FOR #i := 1 TO 3 DO
+      #kw := #kw + #P[#i].Kw;
+      IF #P[#i].Running THEN #RunHToday := #RunHToday + #tdt / 3600.0; END_IF;
+   END_FOR;
+   IF #TotReset THEN #VolTot := 0.0; #KwhTot := 0.0; #TotReset := FALSE; END_IF;
+   #VolToday := #VolToday + #Meter * #tdt / 1000.0;
+   #KwhToday := #KwhToday + #kw * #tdt / 3600.0;
+   #VolTot := #VolTot + #Meter * #tdt / 1000.0;
+   #KwhTot := #KwhTot + #kw * #tdt / 3600.0;
+   IF #InflowOk THEN #InToday := #InToday + #Inflow * #tdt / 1000.0; END_IF;
+   IF #VolToday > 1.0 THEN #KwhM3Today := #KwhToday / #VolToday; END_IF;
+   IF #VolTot > 1.0 THEN #KwhM3Tot := #KwhTot / #VolTot; END_IF;
+   IF "G".NewDay THEN
+      #VolYday := #VolToday; #KwhYday := #KwhToday; #KwhM3Yday := #KwhM3Today; #InYday := #InToday;
+      #StartsYday := #StartsToday;
+      #VolToday := 0.0; #KwhToday := 0.0; #KwhM3Today := 0.0; #InToday := 0.0; #RunHToday := 0.0;
+      #StartsToday := 0; #OvfToday := 0;
+   END_IF;
+
+   // ---- state ----
+   IF #NAllowed = 0 AND #SnoSup <> 1 THEN #State := 5;
+   ELSIF #nAvail = 0 THEN #State := 7;
+   ELSIF #Backup THEN #State := 3;
+   ELSIF #Storm THEN #State := 2;
+   ELSIF #pdActive THEN #State := 4;
+   ELSIF #Hold THEN #State := 6;
+   ELSIF #NRun > 0 THEN #State := 1;
+   ELSE #State := 0;
+   END_IF;
+
+   // ---- alarms (delays on the model clock) ----
+   #raw[1] := #OvfActive;
+   #raw[2] := #LevelOk AND #Level >= #LvlHigh;
+   #raw[3] := #HighFloat;
+   #raw[4] := #nAvail = 0;
+   #raw[5] := #almT[5] >= #Dly[5];
+   #raw[6] := #frozen;
+   #raw[7] := #contra;
+   #raw[8] := NOT #Mains;
+   #raw[9] := NOT #Mains AND NOT #GenReady;
+   #raw[10] := #ComStale;
+   #raw[11] := #Storm;
+   #raw[12] := #Backup;
+   #raw[13] := #Hold;
+   #raw[14] := FALSE; #raw[15] := FALSE; #raw[16] := FALSE;
+   #AlmCnt := 0;
+   #MaxPrio := 0;
+   FOR #i := 1 TO 16 DO
+      IF #i <> 5 THEN
+         IF #raw[#i] THEN #almT[#i] := #almT[#i] + #tdt; ELSE #almT[#i] := 0.0; END_IF;
+      END_IF;
+      #Alm[#i] := #raw[#i] AND #almT[#i] >= #Dly[#i];
+      IF #Alm[#i] THEN
+         #AlmCnt := #AlmCnt + 1;
+         IF #MaxPrio = 0 OR #Prio[#i] < #MaxPrio THEN #MaxPrio := #Prio[#i]; END_IF;
+      END_IF;
+   END_FOR;
+   FOR #i := 1 TO 3 DO
+      IF #P[#i].MaxPrio > 0 AND (#MaxPrio = 0 OR #P[#i].MaxPrio < #MaxPrio) THEN #MaxPrio := #P[#i].MaxPrio; END_IF;
+   END_FOR;
+   #HiAlm := #Alm[2];
+   #OpReset := FALSE;
+
+   // ---- telemetry record ----
+   #Tlm.Level := #Level;
+   #Tlm.State := #State;
+   #Tlm.Pumps := #NRun;
+   #Tlm.RunMask := 0;
+   #bitv := 1;
+   FOR #i := 1 TO 3 DO
+      IF #P[#i].Running THEN #Tlm.RunMask := #Tlm.RunMask + #bitv; END_IF;
+      #bitv := #bitv * 2;
+   END_FOR;
+   #Tlm.Flow := #Meter;
+   #Tlm.Press := #Press;
+   #Tlm.HiAlm := #HiAlm;
+   #Tlm.Hold := #Hold;
+   #Tlm.AlmCnt := #AlmCnt;
+   #Tlm.MaxPrio := #MaxPrio;
+   #Tlm.VolToday := #VolToday;
+   #Tlm.KwhToday := #KwhToday;
+END_FUNCTION_BLOCK

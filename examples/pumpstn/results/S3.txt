@@ -1,0 +1,21 @@
+test S3 start-limit
+stimulus: MaxStarts 1 per rolling hour on all three pumps (old starts aged out first), inflow 15 l/s: three station starts, the 4th withheld until the level reaches the high alarm 2.10 m
+started: 2026-12-12T13:35:56
+model time: 3751264.976 .. 3757212.469 s (span 5947.5 s = 1.65 h, model day 43)
+warp: 10, 60, 0.5 model s per CPU s, x sim-speed 20
+
+     home: idle after 1.1 s, rested after 169.3 s (model), clock 3751261.8 s (tod 36061.8 s), S1 level 0.7326 m, inflow 15 l/s, S1 pumps 0/0/0, S2 1.1773 m, S3 1.0595 m, pumps not ready: , 
+     start P1 at 1.192..1.190 m (t 244.7..267 s)
+     stop P1 at 0.610..0.626 m (t 670.8..693 s)
+     start P2 at 1.160..1.205 m (t 959.2..981.5 s)
+     stop P2 at 0.601..0.640 m (t 1408.8..1431.2 s)
+     start P3 at 1.175..1.177 m (t 1698.9..1721.3 s)
+     stop P3 at 0.647..0.603 m (t 1922.7..1944 s)
+     start P1 at 2.101..2.101 m (t 2694.1..2694.2 s)
+PASS old starts aged out first (3224.5 s at Warp 60, -1 = not)
+PASS three station starts by three pumps 1-2-3 at about 1.20 m: 1.19 / 1.20 / 1.18 m
+PASS then all three at their limit: P1 1 starts/h, at limit True; P2 1 starts/h, at limit True; P3 1 starts/h, at limit True; the level rose to 2.101 m with no pump (withheld past 1.20 m)
+PASS 4th start (loop: done): start P1 at 2.101..2.101 m (t 2694.1..2694.2 s): withheld until 2.10 m (first read with the pump >= 2.095: read grain at Warp 0.5 about 5 mm)
+PASS 4th start 2449.5 s after the 1st (< 3600: the limit, not the hour running out, held it)
+
+verdict: PASS (5 of 5 checks passed)

@@ -1,0 +1,16 @@
+test N2 downstream-hold
+stimulus: Station 2 forced to 2.20 m; then Station 1 inflow 30 l/s from 0.65 m: hold (duty start 1.80, assists blocked, VSD at n_min) until its own 2.10 m
+started: 2026-12-12T13:38:25
+model time: 4096844.998 .. 4097878.838 s (span 1033.8 s = 0.29 h, model day 47)
+warp: 1, 10, 0.5 model s per CPU s, x sim-speed 20
+
+     home: idle after 1 s, rested after 119.2 s (model), clock 4096844.7 s (tod 36044.7 s), S1 level 0.65 m, inflow 0 l/s, S1 pumps 0/0/0, S2 0.6644 m, S3 0.7736 m, pumps not ready: , 
+PASS Station 1 holds 32.7 s after Station 2 was forced to 2.20 m (<= 60; 30 s high-level alarm delay at Station 2 + telemetry), read at 32.8 s
+     start P1 at 1.802..1.803 m (t 287.1..287.2 s)
+     add P2+P3 at 2.093..2.069 m (t 906.1..927.6 s)
+PASS duty start under the hold at 1.80 +- 0.02 m: start P1 at 1.802..1.803 m (t 287.1..287.2 s)
+PASS VSD at n_min 83.997 % while held: 23 samples in step HeldMin at n_min, 0 not 
+PASS assists blocked while held (up to its own 2.10 m): samples with two or more pumps and the hold on: 0 (0)
+PASS own 2.10 m wins: reached 861.5 s after the inflow step; hold on in 0 samples at >= 2.11 m (0); speed control left n_min: True; assist started 66.1 s after 2.10 m (loop: done)
+
+verdict: PASS (5 of 5 checks passed)

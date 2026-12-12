@@ -1,0 +1,303 @@
+// Plant model of ONE station: wet well, inflow, storm, three pumps on their curves (affinity laws) against the
+// rising main, overflow weir, field signals, injectable faults. One instance per station ("S<n>W"), numbers as
+// start values from stations.json. Integrates "G".Dts (the one time base). Not part of the control: on a real
+// station these are the wet well and the field wiring.
+//   dV/dt = Qin + Qstorm + Qup - sum Qpump - Qovf,  L = V / A
+//   pump i: H = H0 n^2 (1 - 0.5 r) - a Q^2;  system: H = (Zout - L) + k Qtot^2;  common head by bisection
+//   P = 9.81 Q H / 1000 / 0.62 + 1.0 n^3 + 10 r n^2 kW;  I = P x 1000 / (sqrt(3) x 400 x 0.85)
+FUNCTION_BLOCK "FB_Well"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      // ---- station data (stations.json) ----
+      Area : Real := 7.5;        // m2
+      Base : Real := 10.0;       // l/s, mean dry-weather inflow
+      Zout : Real := 14.0;       // m, static outlet height above the well floor
+      Kmain : Real := 0.008;         // m per (l/s)^2, rising main
+      H0 : Real := 30.0;         // m, shut-off head at 100 %
+      Acurve : Real := 0.006;         // m per (l/s)^2, pump curve
+      Intake : Real := 0.20;     // m, prime lost below
+      Snore : Real := 0.35;      // m, flow scales down below
+      Crest : Real := 2.70;      // m, overflow weir crest
+      CrestW : Real := 1.0;      // m, weir crest length
+      LtHi : Real := 4.0;        // m at 20 mA
+      LowFloatAt : Real := 0.30;
+      HighFloatAt : Real := 2.30;
+      GaugeZ : Real := 3.5;      // m, pressure gauge above the floor
+      GenDelay : Real := 60.0;   // s, generator ready after a mains failure
+      TransferGap : Real := 2.0; // s, no supply while the transfer switch moves back
+      StormQ : Real := 45.0;     // l/s
+      StormUp : Real := 1200.0;  // s ramp up
+      StormHold : Real := 3600.0;
+      StormDown : Real := 3600.0;
+      HF : Array[0..23] of Real := [0.60, 0.45, 0.35, 0.30, 0.30, 0.40, 0.80, 1.40, 1.80, 1.60, 1.40, 1.30,
+                                   1.25, 1.20, 1.10, 1.05, 1.05, 1.15, 1.40, 1.50, 1.30, 1.10, 0.90, 0.75];
+      // ---- from the drives (the program's outputs) ----
+      Run : Array[1..3] of Bool;      // run command
+      RefSpd : Array[1..3] of Real;      // speed reference %, fixed pump ignored (100 %)
+      Rev : Array[1..3] of Bool;      // reverse command (VSD)
+      IsVsd : Array[1..3] of Bool;
+      Qup : Real;                     // l/s from the upstream station's rising main
+      // ---- test inputs ----
+      InQ : Real := -1.0;        // l/s, >= 0: steady inflow instead of the diurnal curve
+      InFactor : Real := 1.0;    // scale of the diurnal inflow
+      StormGo : Bool;            // rising edge starts a storm (ramp, hold, ramp down)
+      Rag : Array[1..3] of Real; // 0..1
+      RagSticky : Array[1..3] of Bool;
+      Therm : Array[1..3] of Bool;    // thermal contact open (trip)
+      Seal : Array[1..3] of Bool;     // seal leak sensor
+      DrvFail : Array[1..3] of Bool;
+      LtMode : Int;              // 0 normal, 1 frozen at LtFreezeAt, 2 signal 3.0 mA, 3 signal 22 mA
+      LtFreezeAt : Real := 1.0;
+      HfForce : Bool;            // high float forced on (stuck / test)
+      MainsOff : Bool;           // mains failure
+      GenOff : Bool;             // generator unavailable
+      ForceLvl : Real := -1.0;   // m, >= 0: level held there (forced downstream level)
+      SetLvl : Real := -1.0;     // m, >= 0: level set once (home state), then cleared by the model
+      NoiseOn : Bool := TRUE;    // 1 % meter noise
+   END_VAR
+   VAR_OUTPUT
+      Level : Real;              // m, true level
+      mA : Real;                 // transmitter signal
+      LowFloat : Bool;           // made = water below the low float
+      HighFloat : Bool;          // made = water at / above the high float
+      OvfSensor : Bool;          // water over the weir crest
+      Meter : Real;              // l/s, magnetic flow meter (with noise)
+      Press : Real;              // kPa at the gauge
+      Mains : Bool;              // mains present (phase monitor relay)
+      GenReady : Bool;
+      Powered : Bool;            // drives have supply (mains, or the generator)
+      RunFb : Array[1..3] of Bool;
+      SpdFb : Array[1..3] of Real;
+      Amps : Array[1..3] of Real;
+      Kw : Array[1..3] of Real;
+      ThermOk : Array[1..3] of Bool;
+      SealOk : Array[1..3] of Bool;
+      DrvOk : Array[1..3] of Bool;
+      Qp : Array[1..3] of Real;   // l/s per pump (truth)
+      Qtot : Real;               // l/s into the rising main (truth, goes to the next station)
+      Qin : Real;                // l/s dry-weather inflow now
+      Qstorm : Real;
+      Qovf : Real;               // l/s over the weir
+      Head : Real;               // m, common head
+      VolIn : LReal;             // m3 since the last reset: inflow + storm + upstream (truth)
+      VolPumped : LReal;         // m3 pumped (truth)
+      VolOvf : LReal;            // m3 over the weir (truth)
+      StormS : Real;             // s since the storm started, -1 none
+   END_VAR
+   VAR
+      vol : LReal;               // m3 in the well
+      init : Bool;
+      lastStorm : Bool;
+      stormT : Real := -1.0;
+      mainsLostT : Real;
+      gapT : Real;
+      mainsOld : Bool := TRUE;
+      revT : Array[1..3] of Real;
+      seed : DInt := 12345;
+      noise : Real;
+      frozenMa : Real;
+      ResetTotals : Bool;        // test: zero VolIn / VolPumped / VolOvf
+   END_VAR
+   VAR_TEMP
+      tdt : Real;
+      i : Int;
+      it : Int;
+      lo : Real;
+      hi : Real;
+      mid : Real;
+      sq : Real;
+      shut : Array[1..3] of Real;
+      nn : Array[1..3] of Real;
+      qi : Real;
+      fh : Real;
+      fac : Real;
+      lvl : Real;
+      hh : Int;
+      wgt : Real;
+      over : Real;
+      pw : Bool;
+      maTrue : Real;
+   END_VAR
+BEGIN
+   #tdt := "G".Dts;
+   IF NOT #init THEN
+      #vol := REAL_TO_LREAL(#Area * 0.80);
+      #init := TRUE;
+   END_IF;
+   IF #SetLvl >= 0.0 THEN
+      #vol := REAL_TO_LREAL(#Area * #SetLvl);
+      #SetLvl := -1.0;
+   END_IF;
+   IF #ForceLvl >= 0.0 THEN      // held level with a 1 cm surface wave (2 min): a real well never stands still
+      #vol := REAL_TO_LREAL(#Area * (#ForceLvl + 0.01 * SIN("G".TodS / 120.0 * 6.2831853)));
+   END_IF;
+   IF #ResetTotals THEN
+      #VolIn := 0.0; #VolPumped := 0.0; #VolOvf := 0.0; #ResetTotals := FALSE;
+   END_IF;
+   #lvl := LREAL_TO_REAL(#vol) / #Area;
+
+   // ---- supply: mains, generator (ready GenDelay after the loss), transfer gap on the return ----
+   #Mains := NOT #MainsOff;
+   IF NOT #Mains THEN
+      #mainsLostT := #mainsLostT + #tdt;
+      #gapT := 0.0;
+   ELSE
+      IF NOT #mainsOld THEN
+         #gapT := #TransferGap;           // back on mains: the transfer switch moves
+      END_IF;
+      #mainsLostT := 0.0;
+      #gapT := MAX(IN1 := 0.0, IN2 := #gapT - #tdt);
+   END_IF;
+   #mainsOld := #Mains;
+   #GenReady := NOT #Mains AND NOT #GenOff AND #mainsLostT >= #GenDelay;
+   #Powered := (#Mains AND #gapT <= 0.0) OR #GenReady;
+
+   // ---- inflow: diurnal curve (interpolated per hour), storm, upstream ----
+   IF #InQ >= 0.0 THEN
+      #Qin := #InQ;
+   ELSE
+      #hh := "G".Hour;
+      #wgt := ("G".TodS - INT_TO_REAL(#hh) * 3600.0) / 3600.0;
+      #fac := #HF[#hh] * (1.0 - #wgt) + #HF[(#hh + 1) MOD 24] * #wgt;
+      #Qin := #Base * #fac * #InFactor;
+   END_IF;
+   IF #StormGo AND NOT #lastStorm THEN
+      #stormT := 0.0;
+   END_IF;
+   #lastStorm := #StormGo;
+   IF #stormT >= 0.0 THEN
+      #stormT := #stormT + #tdt;
+      IF #stormT < #StormUp THEN
+         #Qstorm := #StormQ * #stormT / #StormUp;
+      ELSIF #stormT < #StormUp + #StormHold THEN
+         #Qstorm := #StormQ;
+      ELSIF #stormT < #StormUp + #StormHold + #StormDown THEN
+         #Qstorm := #StormQ * (1.0 - (#stormT - #StormUp - #StormHold) / #StormDown);
+      ELSE
+         #Qstorm := 0.0;
+         #stormT := -1.0;
+      END_IF;
+   ELSE
+      #Qstorm := 0.0;
+   END_IF;
+   #StormS := #stormT;
+
+   // ---- pumps: speed, run feedback, shut-off heads ----
+   FOR #i := 1 TO 3 DO
+      #DrvOk[#i] := NOT #DrvFail[#i];
+      #ThermOk[#i] := NOT #Therm[#i];
+      #SealOk[#i] := NOT #Seal[#i];
+      #pw := #Powered AND #Run[#i] AND #DrvOk[#i] AND #ThermOk[#i];
+      #RunFb[#i] := #pw;
+      IF #pw THEN
+         IF #IsVsd[#i] THEN
+            #SpdFb[#i] := LIMIT(MN := 0.0, IN := #RefSpd[#i], MX := 100.0);
+         ELSE
+            #SpdFb[#i] := 100.0;
+         END_IF;
+      ELSE
+         #SpdFb[#i] := 0.0;
+      END_IF;
+      #nn[#i] := #SpdFb[#i] / 100.0;
+      IF #pw AND NOT (#Rev[#i] AND #IsVsd[#i]) THEN
+         #shut[#i] := #H0 * #nn[#i] * #nn[#i] * (1.0 - 0.5 * #Rag[#i]);
+      ELSE
+         #shut[#i] := 0.0;
+      END_IF;
+      // reverse running clears the rag (0.25 per completed run of at least 8 s), unless sticky
+      IF #pw AND #Rev[#i] AND #IsVsd[#i] THEN
+         #revT[#i] := #revT[#i] + #tdt;
+      ELSE
+         IF #revT[#i] >= 8.0 AND NOT #RagSticky[#i] THEN
+            #Rag[#i] := MAX(IN1 := 0.0, IN2 := #Rag[#i] - 0.25);
+         END_IF;
+         #revT[#i] := 0.0;
+      END_IF;
+   END_FOR;
+
+   // ---- common head by bisection: f(H) = H - (Zout - L) - k (sum Q(H))^2 rises with H ----
+   #lo := MAX(IN1 := 0.0, IN2 := #Zout - #lvl);
+   #hi := MAX(IN1 := #shut[1], IN2 := MAX(IN1 := #shut[2], IN2 := #shut[3]));
+   #Qtot := 0.0;
+   FOR #i := 1 TO 3 DO #Qp[#i] := 0.0; END_FOR;
+   IF #hi > #lo THEN
+      FOR #it := 1 TO 40 DO
+         #mid := 0.5 * (#lo + #hi);
+         #sq := 0.0;
+         FOR #i := 1 TO 3 DO
+            IF #shut[#i] > #mid THEN
+               #sq := #sq + SQRT((#shut[#i] - #mid) / #Acurve);
+            END_IF;
+         END_FOR;
+         #fh := #mid - MAX(IN1 := 0.0, IN2 := #Zout - #lvl) - #Kmain * #sq * #sq;
+         IF #fh > 0.0 THEN #hi := #mid; ELSE #lo := #mid; END_IF;
+      END_FOR;
+      #Head := 0.5 * (#lo + #hi);
+      FOR #i := 1 TO 3 DO
+         IF #shut[#i] > #Head THEN
+            #qi := SQRT((#shut[#i] - #Head) / #Acurve);
+         ELSE
+            #qi := 0.0;
+         END_IF;
+         // below the snore level the pump draws air: flow scales by (L - intake) / 0.15
+         #qi := #qi * LIMIT(MN := 0.0, IN := (#lvl - #Intake) / (#Snore - #Intake), MX := 1.0);
+         #Qp[#i] := #qi;
+         #Qtot := #Qtot + #qi;
+      END_FOR;
+   ELSE
+      #Head := MAX(IN1 := 0.0, IN2 := #Zout - #lvl);
+   END_IF;
+
+   // ---- power and current per pump ----
+   FOR #i := 1 TO 3 DO
+      IF #RunFb[#i] THEN
+         #Kw[#i] := 9.81 * #Qp[#i] * #Head / 1000.0 / 0.62 + 1.0 * #nn[#i] * #nn[#i] * #nn[#i] + 10.0 * #Rag[#i] * #nn[#i] * #nn[#i];
+      ELSE
+         #Kw[#i] := 0.0;
+      END_IF;
+      #Amps[#i] := #Kw[#i] * 1000.0 / (1.7320508 * 400.0 * 0.85);
+   END_FOR;
+
+   // ---- weir (Francis, sharp-crested): Q = 1.84 b (L - crest)^1.5 m3/s ----
+   IF #lvl > #Crest THEN
+      #over := #lvl - #Crest;
+      #Qovf := 1840.0 * #CrestW * #over * SQRT(#over);
+   ELSE
+      #Qovf := 0.0;
+   END_IF;
+
+   // ---- volume ----
+   IF #ForceLvl < 0.0 THEN
+      #vol := #vol + REAL_TO_LREAL((#Qin + #Qstorm + #Qup - #Qtot - #Qovf) / 1000.0 * #tdt);
+      IF #vol < 0.0 THEN #vol := 0.0; END_IF;
+   END_IF;
+   #VolIn := #VolIn + REAL_TO_LREAL((#Qin + #Qstorm + #Qup) / 1000.0 * #tdt);
+   #VolPumped := #VolPumped + REAL_TO_LREAL(#Qtot / 1000.0 * #tdt);
+   #VolOvf := #VolOvf + REAL_TO_LREAL(#Qovf / 1000.0 * #tdt);
+   #Level := LREAL_TO_REAL(#vol) / #Area;
+
+   // ---- field signals ----
+   #LowFloat := #Level < #LowFloatAt;
+   #HighFloat := #Level >= #HighFloatAt OR #HfForce;
+   #OvfSensor := #Level > #Crest + 0.002;
+   #seed := (#seed * 1103 + 12345) MOD 65536;
+   IF #NoiseOn THEN
+      #noise := (DINT_TO_REAL(#seed) / 65536.0 - 0.5) * 0.02;
+   ELSE
+      #noise := 0.0;
+   END_IF;
+   #Meter := #Qtot * (1.0 + #noise);
+   #Press := 9.81 * (#Zout - #GaugeZ + #Kmain * #Qtot * #Qtot);
+   #maTrue := 4.0 + 16.0 * LIMIT(MN := 0.0, IN := #Level, MX := #LtHi) / #LtHi;
+   CASE #LtMode OF
+      1:
+         #mA := 4.0 + 16.0 * #LtFreezeAt / #LtHi;
+      2:
+         #mA := 3.0;
+      3:
+         #mA := 22.0;
+      ELSE
+         #mA := #maTrue;
+   END_CASE;
+END_FUNCTION_BLOCK

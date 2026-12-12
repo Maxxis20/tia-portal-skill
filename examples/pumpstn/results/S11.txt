@@ -1,0 +1,14 @@
+test S11 float-backup-contradiction
+stimulus: true level 1.0 m (transmitter healthy, no pump running), high float forced on (Warp 1)
+started: 2026-12-12T13:37:40
+model time: 3924037.541 .. 3924188.137 s (span 150.6 s = 0.04 h, model day 45)
+warp: 1 model s per CPU s, x sim-speed 20
+
+     home: idle after 1 s, rested after 0 s (model), clock 3924037.2 s (tod 36037.2 s), S1 level 1.003 m, inflow 13.9896 l/s, S1 pumps 0/0/0, S2 0.9422 m, S3 0.9295 m, pumps not ready: , 
+PASS before: no pump running at 1.0 m: True
+PASS float backup started P1 0.2 s after the high float (backup step after 0.1 s; loop: done)
+PASS contradiction alarm (station alarm 7) 2 s after the high float (2 s check), LtCode 3 (3)
+PASS backup pump at full speed: 100 % (100)
+     high float alarm True, float backup alarm True, station state 3 (3 float backup); second pump 120.5 s after the high float (design: 120 s in step One with the float still high)
+
+verdict: PASS (4 of 4 checks passed)
