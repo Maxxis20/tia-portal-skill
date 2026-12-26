@@ -19,6 +19,22 @@ instance data block, 300 instead of 50 holds the output more than 5 % off for 8 
 there (30 minutes looked at). The copies in `batchmixer` and `pumpstn` are the same. Let no client write to these data blocks.
 Measured offline on the block with a simple model, not on a CPU. The repair follows.
 
+**Known fault in this version: inputs of the library blocks that the demo plant T01 does not use are not assigned in the call.** Such an
+input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once (P01,
+XV01, LT01, LIC01, FCV01, FQ01; the two spare pumps were not measured): all 30 stayed.
+
+- `P01.LocRem` = FALSE on the running pump puts it in Local: it ran on after the plant stop and past the high-high level of 90 %, where it
+  must stop. The safety switch at 95 % stopped it (top 95.4 % instead of 92.0 %).
+- `LT01.Sim` = TRUE: the level reads 0 for good, the outlet shuts, the pump fills to the safety switch (95.5 %) and trips.
+- An unused interlock of XV01 or FCV01 = FALSE, or their `Sim` = TRUE: the outlet shuts, level 92 %. `P01.PrcIlk3`, `P01.PrcIlk4` = FALSE or
+  `P01.Sim` = TRUE: no more feed, without a fault. `LIC01.Dir` = FALSE: level 25 % instead of 50 %.
+- `XV01.FailPos` = TRUE turns the output `Out` of the valve round: on after the plant stop, off in operation.
+
+`Sim` and `Supp` are also buttons of the faceplate, on purpose. Whoever copies these types: assign every input that is not used, in
+every call. It takes a client with write access to the instance data blocks: let no client write there except through the page. The pages have
+buttons that write into these data blocks (mode, start, stop); whether an OPC UA client may write there by default was not
+measured. Measured offline with the plant model, not on a CPU. The repair follows.
+
 It comes with:
 - one test rig per type (the field side, with fault hooks and stopwatches on the CPU clock), plus a test bench with one
   device of each type (`src/20_rigs.scl`, `src/40_bench.scl`);

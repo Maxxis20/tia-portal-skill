@@ -13,6 +13,24 @@ and belongs to that machine. Products A 0.33 l (fill 2.8 s, line rate 300 bottle
 240, 24), C 1.0 l (7.6 s, 150, 12); a label reel holds 3000 labels. The drives and the filler's bowl valve and level
 are the device library of the skill's examples (VSD motor, valve, analog), copied unchanged into `src/12..18`.
 
+**Known fault in this version: inputs of the library blocks that this example does not use are not assigned in the call.** Such an
+input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once in production (drives and
+conveyors of FILLER and CAPPER, filling valve, bowl level; LABELLER and PACKER use the same types and were not measured): all 79 stayed.
+
+- `LocRem` = FALSE on a running drive puts it in Local: **line STOP does not stop it**. FILLER and CAPPER stayed in Stopping with the
+  motor running; the conveyors C0 and C1 ran on while all four machines showed Stopped.
+- `Sim` = TRUE on a drive: the motor gets no command, the block simulates the feedback, and the machine shows Execute.
+- `PrcIlk1..4` = FALSE on a machine drive: the drive stops, the machine stays in Execute without a drive fault, the others are
+  suspended. The same on a conveyor, its `DrvOk` = FALSE, or `SafIlk1..4` = FALSE: the machine goes to Held.
+- `Perm1..4` = FALSE: nothing until the next start, then the same (`Perm1` measured for that).
+- `LT_FILL.Sim` = TRUE: the filling valve stays open, also after STOP and with the bowl full. `Ilk1..4` = FALSE, `Sim` or `FailPos` = TRUE at
+  `XV_FILL`: the valve stays shut; the line ran on for the 10 minutes looked at.
+- No effect in these runs: `LocStart`, `LocStop`, `ResetIn`, `LT_FILL.Supp`.
+
+It takes a client with write access to the instance data blocks: let no client write there except through the page. The pages have
+buttons that write into these data blocks (mode, start, stop); whether an OPC UA client may write there by default was not
+measured. Measured offline with the plant model, not on a CPU. The repair follows.
+
 ## Files
 
 | File | What |

@@ -10,6 +10,29 @@ ingredient C (dosing pump at 100 / 20 %); an agitator; a jacket with steam shut-
 water valve; bottom outlet, transfer pump, routes to product tanks P1 / P2; CIP supply and return with conductivity
 and temperature. The devices are the library of `../devlib` (copied unchanged into `src/10..19`).
 
+**Known fault in this version: inputs of the library blocks that this example does not use are not assigned in the call.** Such an
+input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once, while its device was at
+work in a batch, a cleaning or a transfer: 143 of 144 writes stayed (the program sets `TrkOn` of `TIC01`).
+
+- `TT01.Sim` = TRUE while heating: the controller sees 0 degC for good and **the steam stays open**. The vessel passed 100 degC after 58
+  minutes and was at 135.6 degC after 200 (75.7 degC at most without the write; the model does not boil). The over-temperature trip at
+  95 degC reads the same transmitter and did not act. ABORT shuts the steam.
+- `LocRem` = FALSE on a running motor puts it in Local, where it ignores the sequence and its process interlocks. `P_C` **fed 145 kg of C
+  instead of 20**, until its tank was at 5 kg; HOLD and ABORT did not stop it. `P_TR` ran on with the vessel empty, `AG01`, `P_CR` and
+  `P_CS` ran on after the end of the batch or the cleaning.
+- An unused interlock = FALSE (`Ilk`, `PrcIlk`) or `Sim` = TRUE stops the device. Mostly the phase is then held with a cause, but at `XV_ST`,
+  `TCV_H` and `TCV_C`, and with the interlocks of `AG01`, the batch stood in RUN without a hold or a device fault for the 200 minutes
+  looked at. The transfer waited the same way with the interlocks of `P_TR`, `XV_OUT`, `XV_P1`, `XV_P2`.
+- `SafIlk1..4` = FALSE and `FailPos` = TRUE: device out, phase held; with `FailPos` of `XV_P1` and `XV_P2` the transfer waited without a hold.
+- `AG01.Sim` = TRUE: the batch is heated and ends as complete **with the agitator standing**; the interlocks "agitator below 20 %" see the
+  simulated speed. `TIC01.Dir` = FALSE: no heating, the batch stood in RUN. `WT01.Sim` = TRUE: the dose is held.
+- No effect in these runs: `LocStart`, `LocStop`, `ResetIn`, `Supp`, the permissives of a motor that already runs, `Sim` of `TT02` and
+  `LT_A` to `LT_C`, the inputs of `FQ_CS` (on the cleaning itself).
+
+It takes a client with write access to the instance data blocks: let no client write there except through the page. The pages have
+buttons that write into these data blocks (mode, start, stop); whether an OPC UA client may write there by default was not
+measured. Measured offline with the plant model, not on a CPU. The repair follows.
+
 ## Files
 
 | File | What |

@@ -11,6 +11,24 @@ phase and float backup (per station); the pages show each one's active step, wha
 Built from a written task; "the task" below means its full prompt in [PROMPT.md](PROMPT.md), with the numbers and
 the pass limits of every test. Everything ran on a simulated CPU: no real I/O, drives, floats, panel or telemetry link.
 
+**Known fault in this version: inputs of the library blocks that this example does not use are not assigned in the call.** Such an
+input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once (drive of pump 1,
+transmitter, level controller; station at 20 l/s): 18 of 19 writes stayed, the program itself sets only `LIC.Dir`.
+
+- `Drv.LocRem` = FALSE on a running pump puts the drive in Local: **the pump runs on past the low float**. It was still running after
+  6 hours, at 0.29 m with the float made; with no inflow it ran on at 0.2 m, dry. The station shows dry run and dry-run fault but
+  does not stop it. Without the write the pump stops at 0.6 m.
+- `Drv.PrcIlk2..4` or `Drv.Perm1..4` = FALSE, or `Drv.Sim` = TRUE: the pump stops, or does not start again, and stays available and
+  on duty **without an alarm of that pump**. The high float starts the others: level up to 2.64 m instead of 1.22 m, no overflow in 6 h,
+  station alarms high level, high float, float backup.
+- `Drv.SafIlk1..4` = FALSE: the pump is out and not available, the others take over at the normal level; no alarm.
+- `LT.Sim` = TRUE: the level signal stands still; alarms and float backup, level up to 2.32 m.
+- No effect in these runs: `Drv.LocStart`, `Drv.LocStop`, `Drv.ResetIn`, `LT.Supp`.
+
+It takes a client with write access to the instance data blocks: let no client write there except through the page. The pages have
+buttons that write into these data blocks (mode, start, stop); whether an OPC UA client may write there by default was not
+measured. Measured offline with the plant model, not on a CPU. The repair follows.
+
 <!-- status:start -->
 ## Status
 
