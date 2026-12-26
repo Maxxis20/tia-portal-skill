@@ -6,6 +6,22 @@ that supplies them (its sources in `ahu01/src`). One room program (`FB_Room`, SC
 temperature from a live Modbus TCP room sensor. The floor's start / stop order is a GRAPH sequence (`Seq_Floor`).
 The prompt a stranger would give their agent for this: [PROMPT.md](PROMPT.md).
 
+**Known fault in this version: a wrong room temperature INSIDE the sensor range (0 to 50 degC) disturbs the room controllers
+for minutes.** There are two ways:
+
+- **One call is enough to move the integral.** One call (100 ms) with a value 10 K too low, at a cooling load of 17 %: the cooling
+  valve then stood up to 83 % too far open, more than 5 % off for 5.3 minutes, the room 3.2 K away. One call 10 K too high at
+  66 % heating: 34 % too far open, 3 minutes. 3 K was enough at 17 % cooling (43 %).
+- **A wrong value that is held lets the other valve take over**, and the controller that was at work loses its integral. It took
+  1.5 s at 10 K off, 2 s at 8 K, 3 s at 6 K, 10 s at 5 K. CR105 reads its bus sensor every 2 s: there ONE bad read is
+  enough. Heating at 66 % closed, up to 66 % below a plain PI controller for 3.3 minutes, the room 2.3 K away;
+  cooling at 51 % the same, 3.9 minutes, 2.0 K.
+
+These times belong to the bench model, whose room is fast (time constant 5 minutes); a real room takes longer. A value outside the
+range, or one with a bad status, IS handled: the last good value holds, after 5 s the safe positions. The spike tests below use
+-40 degC and could not see this. `FB_PI` in `ahu01/src` has the first way too: one call 10 K off moves a coil valve from 10 to 20 %.
+Measured offline, on the block and its model beside a plain PI controller, not on a CPU. The repair follows.
+
 Status 2026-12-10: program and floor tested on the simulator: one uninterrupted full run on the build before the last
 change incl. the redeploy test T22a/b, the changed and new tests on the current build (results below); floor page and room view running in the browser; screenshots in `shots/`
 (list under "Page"). Room-view button write proven by a click on the page: CO2 set value `+50` in the CR101 view ->

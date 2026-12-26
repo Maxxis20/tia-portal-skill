@@ -14,6 +14,11 @@ It is a small reusable library of four function block types, `LibMotor`, `LibVal
 S7-1500 simulated by PLCSIM Advanced. Later examples (pump station, batch plant, compressed air) copy
 `src/10_..16_*.scl` into their own `src/` and use these types instead of their own motor or PID blocks.
 
+**Known fault in this version**: `LibPid` does not check its own integral (`iAcc`). If a client writes a wrong number into the
+instance data block, 300 instead of 50 holds the output more than 5 % off for 8 minutes, and with 1E11 it went to 100 % and stayed
+there (30 minutes looked at). The copies in `batchmixer` and `pumpstn` are the same. Let no client write to these data blocks.
+Measured offline on the block with a simple model, not on a CPU. The repair follows.
+
 It comes with:
 - one test rig per type (the field side, with fault hooks and stopwatches on the CPU clock), plus a test bench with one
   device of each type (`src/20_rigs.scl`, `src/40_bench.scl`);
