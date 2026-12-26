@@ -12,11 +12,17 @@ and temperature. The devices are the library of `../devlib` (copied unchanged in
 
 **Known fault in this version: inputs of the library blocks that this example does not use are not assigned in the call.** Such an
 input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once, while its device was at
-work in a batch, a cleaning or a transfer: 143 of 144 writes stayed (the program sets `TrkOn` of `TIC01`).
+work in a batch, a cleaning or a transfer: 150 of 151 writes stayed (the program sets `TrkOn` of `TIC01`).
+(Corrected 2026-12-27: the first version of this note left out `CT01` and five interlocks of `XV_CS`, `XV_P1` and `XV_P2`, and had written `TT02`
+outside the cleaning.)
 
 - `TT01.Sim` = TRUE while heating: the controller sees 0 degC for good and **the steam stays open**. The vessel passed 100 degC after 58
   minutes and was at 135.6 degC after 200 (75.7 degC at most without the write; the model does not boil). The over-temperature trip at
   95 degC reads the same transmitter and did not act. ABORT shuts the steam.
+- `CT01.Sim` = TRUE in a cleaning: the conductivity reads 0 for good, the rinses end after their minimum time and **the vessel is
+  released as clean without the conductivity check**. After the acid clean the return water stood at 1.5 mS/cm, after the caustic clean at
+  0.65; the limit is 0.2. `TT02.Sim` = TRUE in a cleaning: the return reads 0 degC, no contact time is counted, and the
+  cleaning is held after an hour.
 - `LocRem` = FALSE on a running motor puts it in Local, where it ignores the sequence and its process interlocks. `P_C` **fed 145 kg of C
   instead of 20**, until its tank was at 5 kg; HOLD and ABORT did not stop it. `P_TR` ran on with the vessel empty, `AG01`, `P_CR` and
   `P_CS` ran on after the end of the batch or the cleaning.
@@ -26,8 +32,8 @@ work in a batch, a cleaning or a transfer: 143 of 144 writes stayed (the program
 - `SafIlk1..4` = FALSE and `FailPos` = TRUE: device out, phase held; with `FailPos` of `XV_P1` and `XV_P2` the transfer waited without a hold.
 - `AG01.Sim` = TRUE: the batch is heated and ends as complete **with the agitator standing**; the interlocks "agitator below 20 %" see the
   simulated speed. `TIC01.Dir` = FALSE: no heating, the batch stood in RUN. `WT01.Sim` = TRUE: the dose is held.
-- No effect in these runs: `LocStart`, `LocStop`, `ResetIn`, `Supp`, the permissives of a motor that already runs, `Sim` of `TT02` and
-  `LT_A` to `LT_C`, the inputs of `FQ_CS` (on the cleaning itself).
+- No effect in these runs: `LocStart`, `LocStop`, `ResetIn`, `Supp`, the permissives of a motor that already runs, `Sim` of `LT_A` to `LT_C`. The
+  inputs of `FQ_CS` stop its total, the cleaning goes on.
 
 It takes a client with write access to the instance data blocks: let no client write there except through the page. The pages have
 buttons that write into these data blocks (mode, start, stop); whether an OPC UA client may write there by default was not
