@@ -17,6 +17,12 @@ field operated from the screen and read back from the CPU. The end values were r
 after the run. Nothing here ran on a real CPU or panel. The plant model is made up: it shows that the loops work,
 not how a real substation behaves.
 
+**Known fault in this version: one wrong sample of a temperature sensor costs the controller its integral part.** `TE1` or `TE2A` out of range
+switches its controller off at once and clears the integral. One call of the program is enough. Heating: valve 23 % off, more than 1 % off for 208 s,
+supply temperature 4.8 K off. Hot water at 0.1 l/s: valve 31 % off, 65 s, 9 K; at 0.2 l/s 61 %, 131 s, 13 K. Measured offline on the SCL version beside a twin without the wrong
+sample; the block diagram and the ladder version have the same rule. The repair (the controller goes on with the last good value, and the
+fault and the closed valve come after a delay) comes with the next version.
+
 | File | Language | What |
 |---|---|---|
 | `DESCRIPTION.md` | | the description of operation, written for another make of controller (two lines naming that controller reworded) |

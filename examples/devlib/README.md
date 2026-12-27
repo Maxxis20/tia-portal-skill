@@ -19,6 +19,12 @@ instance data block, 300 instead of 50 holds the output more than 5 % off for 8 
 there (30 minutes looked at). The copies in `batchmixer` and `pumpstn` are the same. Let no client write to these data blocks.
 Measured offline on the block with a simple model, not on a CPU. The repair follows.
 
+**Known fault in this version: one wrong sample of a limit switch costs the level controller its integral part.** In the demo plant `LIC01` tracks to
+0 while the outlet valve `XV01` does not report open. If the open switch reads wrong for a single call, the controller starts again from 0:
+output 70.7 % off at once and more than 1 % off for 518 s, level 18.9 % off (50 % set). Measured offline beside a twin without the wrong
+sample. From 2 s on the valve's own supervision reports a fault and shuts it; that is meant. The repair (tracking follows the valve's
+command, not one sample of the switch) comes with the next version. Whoever copies this wiring: do the same.
+
 **Known fault in this version: inputs of the library blocks that the demo plant T01 does not use are not assigned in the call.** Such an
 input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once (P01,
 XV01, LT01, LIC01, FCV01, FQ01; the two spare pumps were not measured): all 30 stayed.
