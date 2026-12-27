@@ -7,6 +7,8 @@ changeover), OEE per machine and for the line, shifts with records. SCL and GRAP
 **simulated by PLCSIM Advanced**, with a **simulated plant** (bottle flow, drives, faults) on the same CPU, and WinCC
 Unified pages (MTP1000, 1280 x 800). Everything ran on a simulated CPU: no real I/O, no real drives, no real panel.
 
+**Known fault in this version:** this example has GRAPH charts; one write into their data from outside can keep a sequence from stopping (not measured here): `reference/findings.md` of the skill, section "STL, GRAPH, CEM", and the edit that closes it.
+
 The line: source -> C0 (200 bottles) -> FILLER (24 valves) -> C1 (300) -> CAPPER -> C2 (150) -> LABELLER (with vision
 reject) -> C3 (300) -> PACKER (case packer placeholder) -> cases. Each conveyor is the infeed of the machine after it
 and belongs to that machine. Products A 0.33 l (fill 2.8 s, line rate 300 bottles/min, 24 per case), B 0.5 l (4.0 s,

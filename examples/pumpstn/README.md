@@ -11,6 +11,8 @@ phase and float backup (per station); the pages show each one's active step, wha
 Built from a written task; "the task" below means its full prompt in [PROMPT.md](PROMPT.md), with the numbers and
 the pass limits of every test. Everything ran on a simulated CPU: no real I/O, drives, floats, panel or telemetry link.
 
+**Known fault in this version:** this example has GRAPH charts; one write into their data from outside can keep a sequence from stopping (not measured here): `reference/findings.md` of the skill, section "STL, GRAPH, CEM", and the edit that closes it.
+
 **Known fault in this version: the running feedback of a converter pump missing for ONE call takes the level controller out.** The station
 takes the gap for a stop and a new start: the level controller loses its integral, the pump runs at full speed for a minute, and a start is
 counted that never was (it uses up one of the 10 starts per hour). Measured offline beside a twin without the gap, one pump in control at 28 l/s

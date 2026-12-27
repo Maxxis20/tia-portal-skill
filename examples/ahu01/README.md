@@ -9,12 +9,25 @@ Prompt to reproduce: [PROMPT.md](PROMPT.md)
 
 ![Overview: the unit drawn with library symbols, live values, set values](img/overview.png)
 
-**Known fault in this version: one write from outside into the data of the GRAPH chart, and the unit may not stop when it is told to.** TIA leaves 49 values of a chart's instance data block writable for clients (HMI, web API, OPC UA), besides the chart's own inputs and outputs, and this version does not change that. Measured on the
-simulated CPU with the chart of `pump-sequence`, NOT yet with this one, which has the same data: TRUE written once into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of the running chart, and the pump there ran on and did not
-stop on the stop command, without an alarm. Other members switch the chart off, start it again or keep the next start from getting to running. The list, the ways in that were tried and what helps are in the README of `pump-sequence`.
-Who can do it: any client that may write the CPU's data, for example a page with a tag on such a member, or a program of your own. The page of this example does not write there.
+**Known fault in this version: one write from outside into the data of the GRAPH chart, and a fan fault stops only one of the two fans, and the stop command stops neither.** TIA leaves 49 values of a chart's instance data block writable for clients
+(HMI, web API, OPC UA), besides the chart's own inputs and outputs, and this version does not change that. TRUE written once into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of `Seq_AHU_DB` holds the chart in
+its run step. Measured on the simulated CPU on 2026-12-27, written through the interface of the simulator:
+
+- **A fan fault** (the running feedback of one fan lost) **stops only the fan that has it. The other fan keeps its command and the dampers stay open** (watched for 60 s); the alarm is up. Without the write both fans stand after 23 s (supply fan's
+  fault) and 24 s (extract fan's), and the dampers shut. Measured with each of the five values. (With `RT_DATA.MOP.TMS_HALT`, below, both fans stand, the dampers stay open. The other five below: the fan faults not measured yet.)
+- **The stop command does not stop the fans** (watched for 120 s and 120 s more), without an alarm. All five values.
+- Freeze, fire and emergency stop still stop both fans and shut the dampers, because they act on the devices directly: both fans stand 36 s after the freeze begins and 4 s after the fire (38 s and 4 s without the write), with each of the five; the emergency stop
+  takes the command from both fans within 1.1 s and the dampers are shut 30 s later at most, after a write into each of the 49.
+- Why: a fan fault stops the unit in order, through the chart (its input `Abort`), and the chart does not move. **Every stop that goes only through the chart is open to the same.** By the source, not measured: a requirement of a start step not met in its
+  time (dampers not open, extract fan, supply fan, duct pressures, pre-heat; alarm 16), the sensor TE1 or TE2 failed (alarm 20, `SENS_L`), the end of the time program or of the extended run. A damper lost while running holds both fans off directly, but
+  the rest of that stop goes through the chart too.
+- Six more of the 49 do something else: `OFF_SQ` and `RT_DATA.MOP.OFF` stop the unit without an alarm and the next start does not run; `RT_DATA.MOP.INIT` stops the fans and the chain starts again by itself; `RT_DATA.MOP.OPS_ZERO` stops the unit with
+  an alarm and the next start does not run; with `RT_DATA.MOP.TMS_HALT` TRUE or `SACT_DISP` FALSE the unit runs on, and after the stop command the fans stand but the chart does not get back to step 0 and the dampers stay open. The other 38: no change seen in the run, the emergency stop, the stop and the next start.
+
+Who can do it: any client that may write the CPU's data, for example a page with a tag on such a value, or a program of your own. The page of this example does not write there. The ways in that were tried are in the README of `pump-sequence`.
 **What to do today:** in `scripts/graph_pattern.xml` set every `<BooleanAttribute Name="ExternalWritable" SystemDefined="true">` from `true` to `false` (24 places), build and load again. Clients can still read the
-chart. Tried on `pump-sequence` only. Until then: no write access for clients to `Seq_AHU_DB`.
+chart. Tried on `pump-sequence` only. Until then: no write access for clients to `Seq_AHU_DB`. **The edit closes the write; it does not make a held chart safe.** Until the repair, treat an orderly stop through the chart as not guaranteed
+while the chart is in manual, halt or step mode.
 
 **Proven** on the simulated CPU on 2026-12-27: `test.ps1`, all tests in one run at 20 times real time, 134 of 135 checks
 (`results-6.txt`); the failed one, 15d, was a fault of the test and passed after its repair (`results-8.txt`; the runs before: "Changed on 2026-12-26 and 27"); on 2026-11-28 the screens were operated on the runtime page at real time (a device switched

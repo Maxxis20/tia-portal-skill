@@ -10,6 +10,8 @@ ingredient C (dosing pump at 100 / 20 %); an agitator; a jacket with steam shut-
 water valve; bottom outlet, transfer pump, routes to product tanks P1 / P2; CIP supply and return with conductivity
 and temperature. The devices are the library of `../devlib` (copied unchanged into `src/10..19`).
 
+**Known fault in this version:** this example has GRAPH charts; one write into their data from outside can keep a sequence from stopping (not measured here): `reference/findings.md` of the skill, section "STL, GRAPH, CEM", and the edit that closes it.
+
 **Known fault in this version: one wrong temperature sample can cost the controller its integral part.** When the soak begins,
 `FB_Temp` drops the integral that the ramp has built up, once, as soon as the vessel temperature is within 1 K of the set value. One single
 sample is enough. When the vessel still lags the ramp (up to 3 K, with a large batch or a fast ramp) and one sample of 0.1 s reads

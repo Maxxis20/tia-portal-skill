@@ -413,8 +413,9 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 ## STL, GRAPH, CEM
 
 - **proven on the simulated CPU, a fault of every chart built with `graph.py` so far**: TIA leaves 49 values of a GRAPH instance data block writable for clients, besides the chart's own inputs and outputs (`pump-sequence`; read through Openness: `ExternalWritable`). ONE write of TRUE
-  into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of the running chart: it no longer leaves its step on the stop command, no alarm. Details in `examples/pump-sequence`. The charts of the
-  other examples (`ahu01`, `confroom`, `pumpstn`, `batchmixer`, `packml`) have the same data and are not measured. To close it: `ExternalWritable` = false on the members in the block XML (`scripts/graph_pattern.xml`, 24 places). TIA V21
+  into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of the running chart: it no longer leaves its step on the stop command, no alarm. Details in `examples/pump-sequence`. In `ahu01` the same,
+  and **every stop that goes only through the chart is lost with it**: with the chart held, a fan fault stopped only the fan that had it, the other one ran on; what acts on the devices directly (freeze, fire, emergency stop) still stopped both. So a protection must act on the
+  device, not only on the chart. The charts of `confroom`, `pumpstn`, `batchmixer` and `packml` have the same data and are not measured. To close the write (a held chart stays unsafe): `ExternalWritable` = false on the members in the block XML (`scripts/graph_pattern.xml`, 24 places). TIA V21
   takes it, all of `RT_DATA`, the mode inputs, the steps and the transitions are then read-only for clients, and a page still reads them. A page's write to a read-only member does not arrive, and `LastError` read right after it was 0.
 - **proven** STL: an `.awl` file through `ExternalSources.CreateFromFile` + `GenerateBlocksFromSource`, like SCL
   (load/transfer, real arithmetic, compare, call of a TON member). The source's name must carry the extension.
