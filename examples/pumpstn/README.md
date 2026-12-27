@@ -20,6 +20,13 @@ and 90 % speed: speed up to 10 % off, more than 1 % off for 386 s, full speed fo
 pump runs in cycles (14 to 20 l/s) they shift. A gap of more than 1 s is the drive's own feedback fault,
 as intended. A repair (a gap shorter than that is no stop) is made and tested offline; it comes with the next version.
 
+**Known fault in this version: a pump's capacity baseline that is cleared is never measured again, and its capacity warning and alarm are dead from then on.** The baseline (`CapBase`) is made
+only at the pump's 10th capacity measurement. If it is set to 0 (or to a value that is no number) after that, for example by a client to have a repaired pump measured anew, a warning that is up goes, `CapPct` reads 100 % and the page shows "n/a (12 of 10)".
+Nothing in the program clears it, and no button of the pages; it takes a client with write access to the instance data blocks. Offline, on these sources: baseline cleared after 12 measurements, pump then fouled (rag 0.4): no warning in 25 model hours and
+36 further measurements; without the write the warning came after 5.5 hours. What brings it back: write `CapN` := 0 together with `CapBase` := 0, or restart the CPU (STOP, RUN: this version keeps neither value); ten new measurements then make the
+baseline, and a pump that is already worn is measured as good. Seen on the simulated CPU in the program of the next version before the repair, which has the same lines (a test cleared both values and one of the writes was lost: no warning within 12 starts); on these sources offline only. The repair (a count of 10 or more without a baseline starts again at 0) comes with the
+next version.
+
 **The bumpless start of the controller rests on one sample of the measured value:** wrong in exactly that call, the output is wrong for many minutes. Size and
 conditions: the README of `examples/devlib`, "The bumpless start of `LibPid`".
 
