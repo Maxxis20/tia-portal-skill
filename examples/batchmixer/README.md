@@ -18,6 +18,18 @@ within that band by mistake, the integral goes too early. Measured offline besid
 minutes; the vessel was at most 0.7 K off. The over-temperature trip is not affected. A repair (the temperature must stay in the band for
 10 s) is made and tested offline; it comes with the next version.
 
+**Known fault in this version: one wrong temperature sample when TEMP starts a ramp moves the whole ramp.** At START, at a new set value while the
+phase runs, and at RESTART after a hold the ramp starts from the actual temperature, taken from one single sample. A sample inside the sensor range is not
+seen as a fault. Measured offline beside a twin without the wrong sample, one sample of 0.1 s:
+
+- cooling step from 75 to 35 degC, sample 10 K too high: **the jacket heats first**, the vessel reaches 81.4 degC with 800 kg and 83.8 degC with
+  300 kg, up to 12 K off the twin; 3 K too high: 76.5 degC;
+- RESTART in a ramp to 75 degC, sample reads 75: **the ramp is skipped**, the vessel is up to 26 K ahead of the twin (300 kg);
+- START of a ramp from 20 to 60 degC, sample 10 K too low: up to 13.8 K behind; 10 K too high: up to 4.8 K ahead.
+
+2 s and 10 s of the wrong value do the same. The over-temperature trip at 95 degC is not affected. A repair (the ramp starts from a value that follows the
+sensor slowly) is made and tested offline; it comes with the next version.
+
 **Known fault in this version: the running feedback of the agitator missing for ONE call costs the temperature controller its integral part.**
 Heating needs the agitator at 20 % or more. One call (0.1 s) without its running and speed feedback makes that condition false, the controller
 tracks 0 for this call and the interlock takes the steam valves out for it. Measured offline beside a twin without the gap, 1000 kg, end of a
