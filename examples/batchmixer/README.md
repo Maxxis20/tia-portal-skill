@@ -10,6 +10,14 @@ ingredient C (dosing pump at 100 / 20 %); an agitator; a jacket with steam shut-
 water valve; bottom outlet, transfer pump, routes to product tanks P1 / P2; CIP supply and return with conductivity
 and temperature. The devices are the library of `../devlib` (copied unchanged into `src/10..19`).
 
+**Known fault in this version: one wrong temperature sample can cost the controller its integral part.** When the soak begins,
+`FB_Temp` drops the integral that the ramp has built up, once, as soon as the vessel temperature is within 1 K of the set value. One single
+sample is enough. When the vessel still lags the ramp (up to 3 K, with a large batch or a fast ramp) and one sample of 0.1 s reads
+within that band by mistake, the integral goes too early. Measured offline beside a twin without the wrong sample, 600 and 1000 kg, 60 and
+75 degC, 1 to 3 K/min: in the 9 of 12 cases in which the vessel still lagged by more than 1 K the controller output was 40 to 75 % off and stayed more than 1 % off for 27 to 29
+minutes; the vessel was at most 0.7 K off. The over-temperature trip is not affected. A repair (the temperature must stay in the band for
+10 s) is made and tested offline; it comes with the next version.
+
 **Known fault in this version: inputs of the library blocks that this example does not use are not assigned in the call.** Such an
 input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once, while its device was at
 work in a batch, a cleaning or a transfer: 150 of 151 writes stayed (the program sets `TrkOn` of `TIC01`).
