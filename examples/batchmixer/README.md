@@ -71,6 +71,18 @@ It takes a client with write access to the instance data blocks: let no client w
 buttons that write into these data blocks (mode, start, stop); whether an OPC UA client may write there by default was not
 measured. Measured offline with the plant model, not on a CPU. The repair follows.
 
+**Known weak point: this program cannot stop the feed when a dosing valve is stuck open.** In the plant as described nothing stands behind the dosing valves: the coarse and the fine valve of a liquid are side by side, there is no shut-off valve, and the program has no hand on the ring main pump. All it can do is
+take the command away from a valve that does not follow. Measured offline, not on the CPU: the coarse valve of A stuck open at about 190 kg in a dose, then ABORT or STOP, or no command at all (the program then holds the dose):
+
+| Valve stuck | 1000 kg in the vessel (it holds 1000 l) | first weight alarm, 1300 kg | second, 1450 kg | scale at the end of its range, "measurement bad" |
+|---|---|---|---|---|
+| fully open | after 269 s | 375 s | 422 s | 468 s |
+| 30 % open | after 898 s | 1237 s | 1401 s | 1558 s |
+
+- **The vessel is over full BEFORE the first weight alarm.** Both limits are settings of this program (`LimH` and `LimHH` of `WT01` in `devices.json`), not limits of the scale, which reads to 1500 kg and a little above.
+- **After 10 s the phase says ABORTED or STOPPED (HELD without a command) although the liquid still flows.** What the operator gets by then are two messages, the fault of the valve and "a holding / stopping / aborting state ran past 10 s". Neither they nor the weight alarms stop anything.
+- What a real plant needs: a shut-off valve in series, or the contactor of the ring main pump, driven by a high level switch, WIRED and not through this program. A weight alarm just above the weight that the batch may reach would tell earlier; it stops nothing either.
+
 ## Files
 
 | File | What |
