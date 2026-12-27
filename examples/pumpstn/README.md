@@ -11,6 +11,13 @@ phase and float backup (per station); the pages show each one's active step, wha
 Built from a written task; "the task" below means its full prompt in [PROMPT.md](PROMPT.md), with the numbers and
 the pass limits of every test. Everything ran on a simulated CPU: no real I/O, drives, floats, panel or telemetry link.
 
+**Known fault in this version: the running feedback of a converter pump missing for ONE call takes the level controller out.** The station
+takes the gap for a stop and a new start: the level controller loses its integral, the pump runs at full speed for a minute, and a start is
+counted that never was (it uses up one of the 10 starts per hour). Measured offline beside a twin without the gap, one pump in control at 28 l/s
+and 90 % speed: speed up to 10 % off, more than 1 % off for 386 s, full speed for 65 s, one start too many; a gap of 0.5 s does the same. Where the
+pump runs in cycles (14 to 20 l/s) they shift. A gap of more than 1 s is the drive's own feedback fault,
+as intended. A repair (a gap shorter than that is no stop) is made and tested offline; it comes with the next version.
+
 **Known fault in this version: inputs of the library blocks that this example does not use are not assigned in the call.** Such an
 input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once (drive of pump 1,
 transmitter, level controller; station at 20 l/s): 18 of 19 writes stayed, the program itself sets only `LIC.Dir`.

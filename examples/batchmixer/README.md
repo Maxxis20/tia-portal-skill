@@ -18,6 +18,13 @@ within that band by mistake, the integral goes too early. Measured offline besid
 minutes; the vessel was at most 0.7 K off. The over-temperature trip is not affected. A repair (the temperature must stay in the band for
 10 s) is made and tested offline; it comes with the next version.
 
+**Known fault in this version: the running feedback of the agitator missing for ONE call costs the temperature controller its integral part.**
+Heating needs the agitator at 20 % or more. One call (0.1 s) without its running and speed feedback makes that condition false, the controller
+tracks 0 for this call and the interlock takes the steam valves out for it. Measured offline beside a twin without the gap, 1000 kg, end of a
+ramp of 2 K/min to 60 degC: the integral went from 40 to -60 %, the controller output was up to 100 % off and the vessel up to 1.9 K colder in the next
+15 minutes. A gap of 0.5 s does the same. The phase is not held. A repair (the condition falls after 1.5 s, and at once
+when the drive is off or in fault) is made and tested offline; it comes with the next version.
+
 **Known fault in this version: inputs of the library blocks that this example does not use are not assigned in the call.** Such an
 input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once, while its device was at
 work in a batch, a cleaning or a transfer: 150 of 151 writes stayed (the program sets `TrkOn` of `TIC01`).
