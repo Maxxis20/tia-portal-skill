@@ -412,6 +412,10 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 
 ## STL, GRAPH, CEM
 
+- **proven on the simulated CPU, a fault of every chart built with `graph.py` so far**: TIA leaves 49 values of a GRAPH instance data block writable for clients, besides the chart's own inputs and outputs (`pump-sequence`; read through Openness: `ExternalWritable`). ONE write of TRUE
+  into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of the running chart: it no longer leaves its step on the stop command, no alarm. Details in `examples/pump-sequence`. The charts of the
+  other examples (`ahu01`, `confroom`, `pumpstn`, `batchmixer`, `packml`) have the same data and are not measured. To close it: `ExternalWritable` = false on the members in the block XML (`scripts/graph_pattern.xml`, 24 places). TIA V21
+  takes it, all of `RT_DATA`, the mode inputs, the steps and the transitions are then read-only for clients, and a page still reads them. A page's write to a read-only member does not arrive, and `LastError` read right after it was 0.
 - **proven** STL: an `.awl` file through `ExternalSources.CreateFromFile` + `GenerateBlocksFromSource`, like SCL
   (load/transfer, real arithmetic, compare, call of a TON member). The source's name must carry the extension.
 - **proven** `CreateFB(..., GRAPH)` and `(..., CEM)` are refused ("only supports the programming language

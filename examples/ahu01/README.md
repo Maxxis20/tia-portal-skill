@@ -9,6 +9,13 @@ Prompt to reproduce: [PROMPT.md](PROMPT.md)
 
 ![Overview: the unit drawn with library symbols, live values, set values](img/overview.png)
 
+**Known fault in this version: one write from outside into the data of the GRAPH chart, and the unit may not stop when it is told to.** TIA leaves 49 values of a chart's instance data block writable for clients (HMI, web API, OPC UA), besides the chart's own inputs and outputs, and this version does not change that. Measured on the
+simulated CPU with the chart of `pump-sequence`, NOT yet with this one, which has the same data: TRUE written once into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of the running chart, and the pump there ran on and did not
+stop on the stop command, without an alarm. Other members switch the chart off, start it again or keep the next start from getting to running. The list, the ways in that were tried and what helps are in the README of `pump-sequence`.
+Who can do it: any client that may write the CPU's data, for example a page with a tag on such a member, or a program of your own. The page of this example does not write there.
+**What to do today:** in `scripts/graph_pattern.xml` set every `<BooleanAttribute Name="ExternalWritable" SystemDefined="true">` from `true` to `false` (24 places), build and load again. Clients can still read the
+chart. Tried on `pump-sequence` only. Until then: no write access for clients to `Seq_AHU_DB`.
+
 **Proven** on the simulated CPU on 2026-12-27: `test.ps1`, all tests in one run at 20 times real time, 134 of 135 checks
 (`results-6.txt`); the failed one, 15d, was a fault of the test and passed after its repair (`results-8.txt`; the runs before: "Changed on 2026-12-26 and 27"); on 2026-11-28 the screens were operated on the runtime page at real time (a device switched
 to Manual from its pop-up and back, a fan the same, stop and start, a trip set and reset). Nothing here ran on a

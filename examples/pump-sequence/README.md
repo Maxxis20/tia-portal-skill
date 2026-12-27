@@ -5,6 +5,21 @@ TIA Portal V21. Built with this skill only.
 
 Prompt to reproduce: [PROMPT.md](PROMPT.md)
 
+**Known fault in this version: one write from outside into the data of the GRAPH chart, and the pump does not stop on the stop command.** TIA leaves 49 values of a chart's instance data block writable for clients (HMI, web API, OPC UA), besides the chart's own inputs and outputs, and this version does not change that. Measured on the simulated CPU, one write into each of the 49
+while the chart runs:
+
+- **TRUE in `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT`: the pump runs on and does not stop on the stop command** (watched for 60 s), without an alarm. The three in `MOP` written back to FALSE: it stops. `SW_MAN`
+  and `SW_TAP` written back: it still runs. The safety chain (`SIM_ESTOP`) stops it at once in all five cases, and after a CPU start the chart is right again.
+- TRUE in `OFF_SQ` or `RT_DATA.MOP.OFF`: the chart goes off and the pump stops, without an alarm. `RT_DATA.MOP.INIT`: it stops and starts again by itself.
+- `RT_DATA.MOP.OPS_ZERO`: the run command goes off while the chart stays in its run step; the next start ends in the alarm. `RT_DATA.MOP.TMS_HALT` TRUE or `SACT_DISP` FALSE: it runs on and stops, but the next start does not get to running.
+- The other 38: no change seen in the run, the stop and the next start.
+
+These writes went through the interface of the simulator. From a WinCC Unified page `OFF_SQ` and `RT_DATA.MOP.MAN` were written too, and arrived. The other members of the chart, the step flags `.X` among them, are read-only for clients: a write
+from the page did not arrive (four tried). Through the simulator's interface some of them stop the CPU. S7 PUT/GET cannot reach the block, switched on or off. Web API: not tested. OPC UA: not tested, the server needs a licence type declared in the project.
+Who can do it: any client that may write the CPU's data, for example a page with a tag on such a member, or a program of your own. The page of this example does not write there.
+**What to do today:** in `scripts/graph_pattern.xml` set every `<BooleanAttribute Name="ExternalWritable" SystemDefined="true">` from `true` to `false` (24 places), build and load again. Clients can still read the
+chart. Tried here: the page's writes to `OFF_SQ`, `RT_DATA.MOP.MAN` and `RT_DATA.MOP.OFF` no longer arrive, and its reads still work. Until then: no write access for clients to `Seq_Pump_DB`.
+
 **Proven** on 2026-11-28 on the simulated CPU: first compile 0 errors, `test.ps1` passed 23 of 23 checks
 (`results.txt`), Start, a safety chain trip and Reset operated from the screen and read back from the CPU. Nothing here ran on a real CPU, drive or panel.
 

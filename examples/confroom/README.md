@@ -6,6 +6,13 @@ that supplies them (its sources in `ahu01/src`). One room program (`FB_Room`, SC
 temperature from a live Modbus TCP room sensor. The floor's start / stop order is a GRAPH sequence (`Seq_Floor`).
 The prompt a stranger would give their agent for this: [PROMPT.md](PROMPT.md).
 
+**Known fault in this version: one write from outside into the data of the GRAPH chart, and the floor or its air handling unit may not stop when told to.** TIA leaves 49 values of a chart's instance data block writable for clients (HMI, web API, OPC UA), besides the chart's own inputs and outputs, and this version does not change that. Measured on the
+simulated CPU with the chart of `pump-sequence`, NOT yet with this one, which has the same data: TRUE written once into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of the running chart, and the pump there ran on and did not
+stop on the stop command, without an alarm. Other members switch the chart off, start it again or keep the next start from getting to running. The list, the ways in that were tried and what helps are in the README of `pump-sequence`.
+Who can do it: any client that may write the CPU's data, for example a page with a tag on such a member, or a program of your own. The page of this example does not write there.
+**What to do today:** in `scripts/graph_pattern.xml` set every `<BooleanAttribute Name="ExternalWritable" SystemDefined="true">` from `true` to `false` (24 places), build and load again. Clients can still read the
+chart. Tried on `pump-sequence` only. Until then: no write access for clients to `Seq_Floor_DB` and `Seq_AHU_DB`.
+
 **Changed on 2026-12-26, run on the simulated CPU on 2026-12-27** ("Results" below; offline: `python3 lessons.py`, a C compiler is enough):
 a wrong room temperature INSIDE the sensor range (0 to 50 degC) disturbed the room controllers for minutes. One call 10 K off left the cooling valve up to 83 %
 too far open; held for 1.5 to 10 s, or for one read of a bus sensor, it let the other valve take over, and the controller at work
