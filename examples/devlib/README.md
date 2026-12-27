@@ -1,45 +1,31 @@
-# Device library 1.0 for TIA Portal: MOTOR, VALVE, ANALOG, PID
+# Device library 1.2 for TIA Portal: MOTOR, VALVE, ANALOG, PID
 
-**Status (2026-12-10, evening): stages 1 to 3 and 5 proven on the simulated CPU, stage 4 (HMI) on the runtime page.**
-Final build, with the decisions of 2026-12-10 (`ParLim`, Status bits per type, PID `Mode` 1..3,
-`RunHrsSvc` / `StartsSvc`, valve `ResetIn`, first-out of a trip while stopped, one acknowledgement through `AckIn` /
-`AckCtl`): ONE whole run of all 57 tests, `results/2026-12-10-full-final2.log`: **173 of 173 checks passed**. The
-Result column is written from `results/<test>.json` of that run by `fill_results.py`. (The run before it,
-`results/2026-12-10-full-before-ack.log`, 171 of 172 on the build without `AckIn` / `AckCtl`, found a Z4 tolerance
-tighter than one cycle; corrected, `results/2026-12-10-Z4-rerun.log`.)
+**Status (2026-12-27): version 1.2 has run on the simulated CPU** (PLCSIM Advanced, CPU 1511-1 PN, time scale 20). Three runs:
+
+1. `results/2026-12-27-full.log`: all 66 tests in one run, **202 of 202 checks passed**. Its `LibPid` still had one fault, found by reading while the run
+   was on: two of the three copies of the integral written with no number in one write made the block drop the good third.
+2. `results/2026-12-27-repaired.log`: `LibPid` repaired, the other blocks unchanged. All tests that use `LibPid` and the demo plant again, 39 tests,
+   **112 of 112 checks passed**. Test P12 shows the fault: on the block before the repair 27 of 27 cases are wrong, up to 100 % of output
+   (`results/2026-12-27-p12-before.log`), after it none (worst 0.036 %).
+
+3. `results/2026-12-27-trkon.log`: the demo plant with a changed `TrkOn` of LIC01 (see "Demo plant T01"), library unchanged. D1 to D5 and P02 again, D6 new,
+   **16 of 16 checks passed**.
+
+The Result column is written from `results/<test>.json` by `fill_results.py`: from the last run of each test. The HMI pages (stage 4)
+were looked at with version 1.0 (2026-12-10; its runs: `results/2026-12-10-*.log`). Offline, `lib_numbers.py` and `lib_lessons.py` pass as well.
 
 ## What it is
 
 It is a small reusable library of four function block types, `LibMotor`, `LibValve`, `LibAnalog` and `LibPid`, in SCL for an
 S7-1500 simulated by PLCSIM Advanced. Later examples (pump station, batch plant, compressed air) copy
-`src/10_..16_*.scl` into their own `src/` and use these types instead of their own motor or PID blocks.
+`src/08_LibFix.scl` and `src/10_..19_*.scl` into their own `src/` and use these types instead of their own motor or PID blocks.
 
-**Known fault in this version**: `LibPid` does not check its own integral (`iAcc`). If a client writes a wrong number into the
-instance data block, 300 instead of 50 holds the output more than 5 % off for 8 minutes, and with 1E11 it went to 100 % and stayed
-there (30 minutes looked at). The copies in `batchmixer` and `pumpstn` are the same. Let no client write to these data blocks.
-Measured offline on the block with a simple model, not on a CPU. The repair follows.
-
-**Known fault in this version: one wrong sample of a limit switch costs the level controller its integral part.** In the demo plant `LIC01` tracks to
-0 while the outlet valve `XV01` does not report open. If the open switch reads wrong for a single call, the controller starts again from 0:
-output 70.7 % off at once and more than 1 % off for 518 s, level 18.9 % off (50 % set). Measured offline beside a twin without the wrong
-sample. From 2 s on the valve's own supervision reports a fault and shuts it; that is meant. The repair (tracking follows the valve's
-command, not one sample of the switch) comes with the next version. Whoever copies this wiring: do the same.
-
-**Known fault in this version: inputs of the library blocks that the demo plant T01 does not use are not assigned in the call.** Such an
-input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once (P01,
-XV01, LT01, LIC01, FCV01, FQ01; the two spare pumps were not measured): all 30 stayed.
-
-- `P01.LocRem` = FALSE on the running pump puts it in Local: it ran on after the plant stop and past the high-high level of 90 %, where it
-  must stop. The safety switch at 95 % stopped it (top 95.4 % instead of 92.0 %).
-- `LT01.Sim` = TRUE: the level reads 0 for good, the outlet shuts, the pump fills to the safety switch (95.5 %) and trips.
-- An unused interlock of XV01 or FCV01 = FALSE, or their `Sim` = TRUE: the outlet shuts, level 92 %. `P01.PrcIlk3`, `P01.PrcIlk4` = FALSE or
-  `P01.Sim` = TRUE: no more feed, without a fault. `LIC01.Dir` = FALSE: level 25 % instead of 50 %.
-- `XV01.FailPos` = TRUE turns the output `Out` of the valve round: on after the plant stop, off in operation.
-
-`Sim` and `Supp` are also buttons of the faceplate, on purpose. Whoever copies these types: assign every input that is not used, in
-every call. It takes a client with write access to the instance data blocks: let no client write there except through the page. The pages have
-buttons that write into these data blocks (mode, start, stop); whether an OPC UA client may write there by default was not
-measured. Measured offline with the plant model, not on a CPU. The repair follows.
+**Every input of a library block that the demo plant T01 does not use is assigned in every call.** An input that a call leaves out keeps for good what a client writes into it. One write of `P01.LocRem` = FALSE let the
+pump run on past the high-high level and after the plant stop. `Sim` and `Supp` stay open: they are buttons of the faceplate. Row A12 of
+`lib_lessons.py` writes each of the 79 BOOL inputs of the demo plant once and fails on the sources before. **Whoever copies these
+types: assign every input that is not used, in every call** (`SAFE` in `make_src.py` is the list). The parameters stay open to a client that may write the instance data blocks (tuning, limits, delays, supervision times): let no client write there except through the page.
+Whether an OPC UA client may by default was not measured. On the CPU, 76 such inputs were
+written once each while the plant ran: none kept the value (end of `results/2026-12-27-repaired.log`).
 
 It comes with:
 - one test rig per type (the field side, with fault hooks and stopwatches on the CPU clock), plus a test bench with one
@@ -52,6 +38,7 @@ It comes with:
 
 | File | What |
 |---|---|
+| `src/08_LibFix.scl` | `LibKeep`, `LibFix`, `LibFixL`: the guards for numbers; every block needs this file |
 | `src/10_LibMotor.scl` | MOTOR, direct-on-line |
 | `src/12_LibValve.scl` | VALVE, on / off, spring return, two limit switches |
 | `src/14_LibAnalog.scl` | ANALOG measurement |
@@ -61,12 +48,14 @@ It comes with:
 | `src/30_PlantTank.scl` | the tank model of T01 |
 | `src/40_bench.scl` | `FB_Bench` / `"Bench"`: `TstMotor`, `TstValve`, `TstAnalog`, `TstPid` with `TstPidM` (cascade master) |
 | `src/50_demo_db.scl`, `src/52_demo.scl` | GENERATED from `devices.json`: instance DBs, `FB_Demo` / `"Demo"` |
+| `src/21_rig_law.scl` | `LawRig`: `LibPid` beside the plain law, 32 cases made and counted inside the program (test P10) |
 | `src/90_main.scl` | Main: `"Bench"()`, `"Demo"()` |
 | `devices.json`, `make_src.py` | the demo plant as data, and its generator |
 | `PROMPT.md` | the task as prompts a user would give an agent ("the brief" in this README) |
 | `test.ps1` | tests (functions `Dl...`), which write `results\<test>.json` |
+| `lib_numbers.py`, `lib_lessons.py` | offline tests of each block alone: numbers that are none; writes in the middle of a call, slow sums at 1 ms, 1E11 in memory, start history, `ParLim` |
 | `SKILL_NOTES.md` | what the skill lacked, with the text merged into it |
-| `make_hmi.py`, `hmi_*.ps1`, `HMI.md`, `shots/` | the operator screens (stage 4), generated from `devices.json`; what was seen on the page |
+| `make_hmi.py`, `hmi_*.ps1`, `HMI.md`, `shots/` | the operator screens (stage 4), generated from `devices.json`; what was seen on the page (the pictures are of 2026-12-10, before the repairs of the blocks in December) |
 
 Build: `python3 make_src.py`, then `tia.sh build <folder> devlib`, `sim-on`, `load`, `sim-speed 20`, then the tests
 (see the head of `test.ps1`).
@@ -186,10 +175,102 @@ Sp` on leaving Cas), a set value ramp in EU/min, Cas with `SpExt`, and a PV-bad 
 integral itself. `PID_Compact` has none of the cascade, ramp or hand-over rules, its anti-windup is its own, and its I
 part cannot be set. D acts on the PV, filtered with `Td/10`, with the sign of the derivative of e.
 
+**What the three copies of the integral cost.** `LibPid` keeps `iAcc`, `iAcc2` and `iAcc3`, because a wrong integral moves a valve until the integral
+time has brought it back. The two extra copies take 16 bytes per instance, none of them retained. Time, measured on the simulated CPU (500 calls in
+a cycle, about 6000 cycles): 9.8 us per call on average with them, 9.4 us without, so 4 to 5 % more (lowest 8.5 and 8.1 us). The simulator runs
+on a PC: take the ratio, not the microseconds, for a real CPU.
+
+**The bumpless start of `LibPid` rests on ONE sample of `Pv`.** In the call in which it takes over (tracking ends, Man to Auto or Cas, a bad `Pv`
+is healed) the integral is set to `Out - Kp e`, so that `Out` does not jump. If the measurement is wrong in exactly that call, the
+integral is wrong by `Kp` times the error and comes back only with `Ti`. Measured offline on the bare block with a simple heating model (a bench of the lab, not shipped), not on a CPU, beside a twin
+without the wrong sample (20 %/K, `Ti` 400 s, one call of 0.1 s wrong by 10 K): the output was more than 5 % off for 40 to 42 minutes and the
+temperature up to 3.9 K off. The same sample 5 s after the start costs 10 s at most: only the call of the start counts, or a wrong value that is
+standing there at that moment. The model feeds `Pv` straight in; behind a
+`LibAnalog` with its default filter (`FiltT` 2 s) one such sample arrives as about 0.5 K, a value that stands for some seconds arrives almost whole. The
+repair is chosen (the median of three good values) and not in this version. Until then keep a filter in front, and let no trip depend on the controller.
+
+**An output held through a sensor fault (`BadAct` 0) is the output of the last call, also when that call saw a wrong value.** A sensor that fails
+often gives a wild value just before it is reported bad. The controller answers it in that one call, the fault comes, and this output is
+held for the whole outage; the bumpless start afterwards goes on from it. Measured offline on the bare block with the same heating model, not on a CPU,
+beside a twin without the wild value (20 %/K, `Ti` 400 s, one call of 0.1 s wrong by 10 K, then the fault): the output went from 45 to 0 % and stayed
+there. The temperature was up to 1.1 K off after an outage of 5 s, 1.2 K after 60 s, and 2.9 K after 600 s in which the room
+also moved by 5 K. The repair is chosen (hold the median of the last three outputs) and not in this version. Until then a filter in front makes it
+smaller, and `BadAct` 1 with a `SafeOut` avoids the hold.
+
 **Demo plant T01.** P01 `AutoCmd` = `Demo.PlantRun`, `SafIlk1` = `LSHH01` healthy, `PrcIlk1` = not `LT01.HH`,
 `PrcIlk2` = not `LT01.Bad`, `Perm1` = `T01.SupplyOk`. XV01 `Ilk1` = not `LT01.LL`. LIC01 on `LT01`, `TrkOn` = not
-`XV01.Opened`, `TrkVal` 0. A desk simulation of the same equations (Python) gave D1: highest level 57.6 %, within
+`XV01.Out` (the command, not the open switch: with `XV01.Opened`, until 2026-12-27, one wrong sample of the switch cleared the
+integral: 70.7 % off, 518 s, level 18.9 %, offline; on the CPU, repaired, test `DlD6`, the switch wrong for one call and for 1.5 s: at most 0.9 % off; longer was not tested), `TrkVal` 0.
+`LSHH01` is a safety interlock: ONE wrong sample of it trips P01, which then stands until a reset. That is meant so; a switch that bounces needs a delay in its input. A desk simulation of the same equations (Python) gave D1: highest level 57.6 %, within
 50 +-2 % after about 470 s, FCV01 70.7 %.
+
+## Numbers that are none (since version 1.1)
+
+A page, an OPC UA client or a program can write NaN, infinity or a number like 3E38 into every Real of a block, also into
+its memory: all members are writable from outside unless somebody forbids it. Every comparison with NaN is false on this CPU: a
+limit then never trips, a timer never ends, a filter stays NaN for good. Each block now asks for the good case (`ABS(x) <= 1E12`):
+
+| What is spoiled | What the block does |
+|---|---|
+| a set value (every Real pin that is a parameter) | goes back to its last good number in the same call; `ParLim` and Status bit 10 for 60 s. A number spoiled at the moment of a CPU start: the retained good one, else the default |
+| `LibAnalog.Raw` | counts as out of range: `Bad` after `BadDly`, `Pv` held or `SubstVal` |
+| `LibAnalog.Raw` out of range or none in the first call after a CPU start | `Bad` at once, without `BadDly`: there is no value to hold |
+| `LibPid.Pv`, `TrkVal`, `SpExt` | bad PV (`BadAct`); the output holds; the set value holds. The last two with `ParLim` |
+| `LibMotorVsd.AutoSpd`, `SpdFb` | the speed in use holds; `Spd` shows 0. Both with `ParLim` |
+| `LibValvePos.AutoPos`, `PosFb` | the position holds; the feedback counts as a deviation (fault after `DevTime`), a reset is refused until it is back. Both with `ParLim` |
+| `LibTotal.Flow` | counts as `FlowBad`: nothing is added, Status bits 1 and 2 |
+
+What a spoiled memory costs: a timer starts again from 0 (an alarm comes later by its delay at most); the filter of
+`LibAnalog` goes on from the last `Pv`; the integral of `LibPid` from the output in use (no jump); `PosRef` and `SpdRef` come
+back from a copy of the last call, else from the feedback, never from 0; running hours and totals from a copy, at most one call
+is lost; start times count as "now", so the start limit waits longer. A finite wrong number (a total overwritten
+with 5, the count of stored starts set to 0) cannot be told from a right one.
+
+**To switch a limit off, use at most 1E12, for example 1E9.** 1E30 was possible in version 1.0; now it counts as none and the
+limit goes back to its last good number or its default, which can trip a plant after an upgrade.
+
+## What 1.2 changed
+
+| What | Before | Now |
+|---|---|---|
+| A client writes in the middle of a call | a value checked in place and read again was used unchecked: a NaN could hold the PID's output at a limit | each block reads a pin or memory value once into a copy, checks and uses only the copy, writes memory and outputs once at the end (note 1 in `08_LibFix.scl`) |
+| A button or an entered number that lands during the call | could be cleared or overwritten unseen | cleared only when seen, a pin written only when its value had to change |
+| Slow sums at a fast cycle | in Real a delay of 9000 s never ended at 1 ms, a ramp was 5 % off | filters, integrals, ramps and times are LReal |
+| A finite 1E11 in the memory | the ramped set value or the integral stood at a limit for years | the ramped set value has a range, checked in every call. The integral has none: it is kept three times, the two that agree win; a copy that is no number or beyond 1E12 has no vote, and one good copy alone is kept (P11, P12) |
+| The operator moves `SpLo` or `SpHi` past the set value in use | the same | decided and tested: the set value follows at once, a step; only a new set value goes by `SpRate`, also the way back |
+| Start history | starts in `Sim` used up the start limit of the real motor; a `StartWin` of 1E12 s passed without a word | only a start that closes the contactor counts; `StartWin` is limited to 1E6 s with `ParLim` |
+| `Sim` switched off while the command is on | fault 3 (feedback lost) at once | a start like any other: it passes start limit, permissives and interlocks, or the motor stops |
+| `Kp` below 0 | the anti-windup worked the wrong way | acts as 0, with `ParLim`; the direction is `Dir` |
+| A limit on the integral worked out from P (first form of 1.2, never on a CPU) | after `Man` to `Auto` with a large error the integral is rightly far outside `OutLo`..`OutHi`; one bad sample of `Pv` pulled it away for good: output 91 % where 41 % is right, back only with `Ti` | no such limit; row A10 runs the block beside the plain law, also with one bad sample |
+| Derivative part on entering Auto (was right already) | the kick of a jump just before `Auto` does not get into the integral: D starts at 0, the integral at output minus P | rows A11 (offline) and P10 (CPU): 32 cases, at the way to `Auto` from `Man`, tracking and a held output, and a write into the integral during a kick |
+| Integral on entering Auto | from the output, also from one outside `OutLo`..`OutHi` | from the output inside its limits |
+| `ParLim` | not for every value that cannot work | also: `Kp`, `DevLim`, `MaintHrs`, `MaintStarts`, `SpdMin` below 0; `SafeOut` outside 0..100, `OutLo` / `OutHi` outside -100..100; `StartWin` above 1E6 s; `BadLo` not below `BadHi` |
+
+By the manual of the S7-1500 (cycle and response times; not measured here) communication runs with priority 15 and `Main`
+with priority 1, so a write from HMI or OPC UA can land between two statements. PUT / GET cannot reach these blocks: they
+have optimized access.
+
+**A held output with `Td` above 0.** `BadAct` 0 holds the last output. If the measurement jumps before it is reported bad, the kick of
+the derivative part is in that output: it is held at up to 0 or 100 %, and after healing it comes back only with `Ti` (offline, `Td` 10:
+100 % where 50 % is right). With `Td` above 0 use `BadAct` 1 (`SafeOut`, the default).
+
+**What a client can still do**, by a write into the memory of a block. "Tested" is a row of `lib_lessons.py`, offline; the
+other rows are by reading.
+
+| Value | Worst case | |
+|---|---|---|
+| `LibPid` ramped set value `spAcc` | anywhere inside `SpLo`..`SpHi`, comes back with `SpRate` | 1E11 tested: right again within 300 s |
+| `LibPid` integral `iAcc`, `iAcc2`, `iAcc3` | nothing: the two that agree win at the next call, also during a kick of the derivative part. Two of them written with no number, infinity or a number beyond 1E12: nothing, the good one is kept. **Two written with the same number up to 1E12 win**: the output goes to a limit until the integral has run back. 300 at `Kp` 2, `Ti` 120: 50 % off, more than 1 % for 14 min; 78 % and 14 min with a set value step from the limit. 1E11: at the limit for good, until Man and back to Auto. **All three written with no number**: starts again from the last output; free nothing, in a set value step 30 % off, more than 1 % for 6.5 min, in a step from the limit 78 % for 9 min | one copy: 300, 1E11, no number and 101 to 4000, on the CPU too (P11, P12): nothing. Two or three copies with 300, 1E11, no number: the sizes on the left, offline only, beside a twin on a simple level model |
+| `LibPid` `dFilt`, `pvOld`, `outK` | as the integral | 1E11 tested |
+| `LibAnalog` filter `filt` | `Pv` wrong inside the measuring range, comes back with `FiltT` | 1E11 and just outside tested |
+| `LibMotorVsd`, `LibValvePos` reference | wrong inside its range, comes back with the ramp | 1E11 and just outside tested |
+| a running time | the alarm comes at once, or later by its delay at most | tested with 1E11, NaN, -5, -1E9 |
+| start times, clock | the start limit waits up to one `StartWin` too long; start times set far back: more starts than allowed until the window is full again | by reading |
+| running hours, starts, totals | a finite wrong number stays | by reading |
+| commands and modes in memory (Bool, Int) | as if the operator had pressed the button; interlocks and trips still act | by reading |
+
+To close these too, the members can be made unreachable for clients in TIA Portal ("Accessible from HMI / OPC UA" off); not
+done and not tried here.
 
 ## Adding a device / importing the library
 
@@ -200,9 +281,9 @@ part cannot be set. D acts on the PV, filtered with `Td/10`, with the sign of th
 
 ## Importing the library into a later task (batch mixer, pump station)
 
-1. **Sources**: copy `src/10_LibMotor.scl`, `12_LibValve.scl`, `14_LibAnalog.scl`, `16_LibPid.scl` (and stage 5's
+1. **Sources**: copy `src/08_LibFix.scl` (every block calls it), `src/10_LibMotor.scl`, `12_LibValve.scl`, `14_LibAnalog.scl`, `16_LibPid.scl` (and stage 5's
    `17_`..`19_` if used; `20_rigs.scl` for a simulated field side) to the front of the task's `src/`: files are taken
-   in name order, a block must come before its callers. The types carry `VERSION : 1.0`; a later version adds pins
+   in name order, a block must come before its callers. The types carry `VERSION : 1.2`; a later version adds pins
    and never renames one.
 2. **Declare a device** either as its own instance data block (`DATA_BLOCK "P01" "LibMotor" BEGIN END_DATA_BLOCK`,
    called from the program as here) or as a **multi-instance** member of a unit block (`M1 : "LibMotor";` in a plain
@@ -247,44 +328,49 @@ not by polling from outside. Each test writes `results/<test>.json`.
 
 | # | Stimulus | Pass | Result |
 |---|---|---|---|
-| M1 | Man start, feedback blocked; RunFb lost | code 1 at 5 s +-0.5, code 3 at 1 s +-0.2; reset: off | PASS (4 of 4): no feedback: FaultCode 1 after 5.006 s from the start (5 +-0.5, + 1 cycle), Out off; reset: fault cleared, stays off (Man command dropped); running after 1.5 s; RunFb lost: FaultCode 3 after 1.016 s (1 +-0.2, + 1 cycle); reset: stays off |
-| M2 | Auto; PrcIlk2 0, 0.5 s later SafIlk1 0 | off in 1 cycle, FirstOut 6; no start before reset | PASS (3 of 3): running after 1.1 s; off 0 s after PrcIlk2 (1 cycle), FirstOut 6 (6), Tripped; healed: no start before reset, still Tripped, FirstOut kept; reset in Auto: runs again after 1.1 s (reset = restart decision), FirstOut 0 |
-| M3 | Auto -> Man stop -> Local start -> PrcIlk1 0 -> SafIlk1 0 | Local runs on PrcIlk1 0; SafIlk1 stops | PASS (5 of 5): Auto -> Man keeps the run state, Status bit 3 (manual): 9; Local start: running after 1.1 s, Mode 3; Local runs on with PrcIlk1 0; SafIlk1 0 stops it in Local: Tripped, FirstOut 1 (1); reset in Local: no start |
-| M4 | `StartWin` 120 s, `MaxStarts` 6, 7 starts within 60 s | 7th refused, `StartInh`, wait + age of the 1st = 120 +-0.5; accepted at 120 s | PASS (3 of 3): six starts done, StartInh True, Status bit 8; 7th refused 37.8 s after the 1st start (within 60): off, wait shown 81.205 s, first start 38.8 s ago (sum 120 +-0.5); accepted 120.1 s after the 1st start (120 .. 121.5) |
-| M5 | since-service 3999.95 h, run 4 min | MaintDue; OpSvcDone resets since-service only | PASS (3 of 3): since-service 3999.95 h, not due; after 4 min: since-service 4000.018 h, MaintDue, Status bit 7; service done: since-service 0 h / 0 starts; totals kept: 0.023 -> 0.092 h (+0.069 as since-service, at least 0.0667), starts 5 -> 6 |
-| M6 | `MaxStarts` 20 (P01 size), `StartWin` 300 s, 21 starts; then `MaxStarts` 0, -1, 40 | 21st refused, wait + age of the oldest = 300 +-0.5; accepted at 300 s; 0 = no limit; -1 and 40 limited with `ParLim`, bit 10 | PASS (7 of 7): 20 starts in 99 s, StartInh True; 21st refused: off, wait 192.499 s + age of the oldest of the 20 107.6 s = 300.11 (300 +-0.5); accepted 301 s after the oldest start (300 .. 301.5); MaxStarts 0 with 21 starts in the window: StartInh False, a start accepted (0 s), ParLim False; MaxStarts -1: taken as 0 (StartInh False) and shown: ParLim, Status 1032 bit 10; MaxStarts 40 (above the history of 32): taken as 32, the 22 starts in the window do not hold it (StartInh False), shown: ParLim, Status bit 10; MaxStarts 0: ParLim gone |
-| M7 | Man: feedback stuck on, stop; then overload relay while running; a new fault acknowledged through `AckIn` | code 2 at `FbTime` 5 s +-0.5 after the stop; code 4 in 1 cycle; reset refused while the cause stays; `AckIn` acknowledges and is cleared, `AckCtl` 0 -> 16#FFFF | PASS (7 of 7): feedback stuck after the stop: FaultCode 2 (2) 5.09 s after the stop (FbTime 5 +-0.5, + 1 cycle), Out off; reset with the feedback still there: fault stays; feedback gone, reset: cleared, off; overload relay: FaultCode 4 (4) 0.1 s after it opened (at once: 1 cycle), Out off; reset with the relay still open: fault stays; relay closed, reset: cleared, Man: stays off; new fault: Status bit 6 True, AckCtl 0 (0); AckIn bit 2 written: bit 6 cleared, AckIn 0 (0), AckCtl 65535 (65535), the fault stays |
-| M8 | `Perm2` 0 in Man and Auto, then 0 while running; Local: `LocStop`; start limit 2 per 60 s on local starts | no start; runs on; off within 0.3 s and stays off; 3rd local start refused, `StartInh` | PASS (5 of 5): Man, Perm2 0: OpStart refused; Auto, AutoCmd 1, Perm2 0: no start; Perm2 1: starts (1 s); Perm2 0 while running: runs on, FirstOut 0 (0); Local start (1.2 s); LocStop pressed: Out False (off within 0.3 s), released: stays off; start limit 2 per 60 s in Local: 2nd start True, 3rd refused (Out False), StartInh, wait 46.033 s |
+| M1 | Man start, feedback blocked; RunFb lost | code 1 at 5 s +-0.5, code 3 at 1 s +-0.2; reset: off | PASS (4 of 4): no feedback: FaultCode 1 after 5.063 s from the start (5 +-0.5, + 1 cycle), Out off; reset: fault cleared, stays off (Man command dropped); running after 1.1 s; RunFb lost: FaultCode 3 after 1.015 s (1 +-0.2, + 1 cycle); reset: stays off |
+| M2 | Auto; PrcIlk2 0, 0.5 s later SafIlk1 0 | off in 1 cycle, FirstOut 6; no start before reset | PASS (3 of 3): running after 1.9 s; off 0 s after PrcIlk2 (1 cycle), FirstOut 6 (6), Tripped; healed: no start before reset, still Tripped, FirstOut kept; reset in Auto: runs again after 1 s (reset = restart decision), FirstOut 0 |
+| M3 | Auto -> Man stop -> Local start -> PrcIlk1 0 -> SafIlk1 0 | Local runs on PrcIlk1 0; SafIlk1 stops | PASS (5 of 5): Auto -> Man keeps the run state, Status bit 3 (manual): 9; Local start: running after 1.2 s, Mode 3; Local runs on with PrcIlk1 0; SafIlk1 0 stops it in Local: Tripped, FirstOut 1 (1); reset in Local: no start |
+| M4 | `StartWin` 120 s, `MaxStarts` 6, 7 starts within 60 s | 7th refused, `StartInh`, wait + age of the 1st = 120 +-0.5; accepted at 120 s | PASS (3 of 3): six starts done, StartInh True, Status bit 8; 7th refused 40.3 s after the 1st start (within 60): off, wait shown 78.778 s, first start 41.3 s ago (sum 120 +-0.5); accepted 120.2 s after the 1st start (120 .. 121.5) |
+| M5 | since-service 3999.95 h, run 4 min | MaintDue; OpSvcDone resets since-service only | PASS (3 of 3): since-service 3999.95 h, not due; after 4 min: since-service 4000.018 h, MaintDue, Status bit 7; service done: since-service 0 h / 0 starts; totals kept: 0.022 -> 0.091 h (+0.069 as since-service, at least 0.0667), starts 5 -> 6 |
+| M6 | `MaxStarts` 20 (P01 size), `StartWin` 300 s, 21 starts; then `MaxStarts` 0, -1, 40 | 21st refused, wait + age of the oldest = 300 +-0.5; accepted at 300 s; 0 = no limit; -1 and 40 limited with `ParLim`, bit 10 | PASS (7 of 7): 20 starts in 98.6 s, StartInh True; 21st refused: off, wait 194.459 s + age of the oldest of the 20 105.5 s = 300 (300 +-0.5); accepted 300.2 s after the oldest start (300 .. 301.5); MaxStarts 0 with 21 starts in the window: StartInh False, a start accepted (0 s), ParLim False; MaxStarts -1: taken as 0 (StartInh False) and shown: ParLim, Status 1032 bit 10; MaxStarts 40 (above the history of 32): taken as 32, the 22 starts in the window do not hold it (StartInh False), shown: ParLim, Status bit 10; MaxStarts 0: ParLim gone |
+| M7 | Man: feedback stuck on, stop; then overload relay while running; a new fault acknowledged through `AckIn` | code 2 at `FbTime` 5 s +-0.5 after the stop; code 4 in 1 cycle; reset refused while the cause stays; `AckIn` acknowledges and is cleared, `AckCtl` 0 -> 16#FFFF | PASS (7 of 7): feedback stuck after the stop: FaultCode 2 (2) 5.086 s after the stop (FbTime 5 +-0.5, + 1 cycle), Out off; reset with the feedback still there: fault stays; feedback gone, reset: cleared, off; overload relay: FaultCode 4 (4) 0.1 s after it opened (at once: 1 cycle), Out off; reset with the relay still open: fault stays; relay closed, reset: cleared, Man: stays off; new fault: Status bit 6 True, AckCtl 0 (0); AckIn bit 2 written: bit 6 cleared, AckIn 0 (0), AckCtl 65535 (65535), the fault stays |
+| M8 | `Perm2` 0 in Man and Auto, then 0 while running; Local: `LocStop`; start limit 2 per 60 s on local starts | no start; runs on; off within 0.3 s and stays off; 3rd local start refused, `StartInh` | PASS (5 of 5): Man, Perm2 0: OpStart refused; Auto, AutoCmd 1, Perm2 0: no start; Perm2 1: starts (1.1 s); Perm2 0 while running: runs on, FirstOut 0 (0); Local start (1.8 s); LocStop pressed: Out False (off within 0.3 s), released: stays off; start limit 2 per 60 s in Local: 2nd start True, 3rd refused (Out False), StartInh, wait 45.088 s |
 | M9 | Local, `LocStart` held through a trip and its reset; `ResetIn` held while the cause stays, then healthy | no start without a new edge; `ResetIn` resets on its rising edge only | PASS (6 of 6): Local start (1.8 s), SafIlk1 0: Tripped, off; LocStart still held; reset with LocStart held: trip cleared, stays off (no edge); released and pressed again: starts (0 s); stopped motor, SafIlk2 0: Tripped, FirstOut 2 (2, recorded while stopped); ResetIn pressed while SafIlk2 is still 0: stays Tripped; SafIlk2 healthy, ResetIn still held: stays Tripped (edge only); ResetIn released and pressed: trip cleared, FirstOut 0, Man: no start |
-| V1 | Auto open, ZSO stuck 0 | code 1 at 15 s +-1, fail position | PASS (3 of 3): FaultCode 1 after 15.08 s (15 +-1), Out to fail position (de-energised); closed 6.9 s later; reset at the fail position: cleared |
-| V2 | Man open, Ilk2 0, then 1 | fail position in 1 cycle, FirstOut 2, waits for OpOpen | PASS (3 of 3): opened after 8.1 s; Ilk2 0: Out to fail position 0 s later (1 cycle), FirstOut 2 (2); Ilk2 1: stays closed (Man waits for the operator); OpOpen: opened after 7.6 s, FirstOut 0 |
-| V3 | both limits; reached limit lost | code 3 at 1 s, code 4 at 2 s (each + 1 cycle, rig stopwatch) | PASS (4 of 4): both limits: FaultCode 3 (3) 1.015 s after both made (1 s, + 1 cycle); reset with both still made: stays; cause gone (closed limit back), reset: cleared; open limit lost uncommanded: FaultCode 4 (4) 2.033 s after it was lost (2 s, + 1 cycle) |
-| V4 | Auto close with `ZSC` never made | code 2 at 15 s +-1, reset refused without the closed limit | PASS (3 of 3): FaultCode 2 (2) 15.101 s after the close command (15 +-1), Out at fail position; reset without the closed limit: fault stays; closed limit back, ResetIn rising edge: cleared, acknowledged (Status bit 6 off) |
-| V5 | `FailPos` 1: Auto closed, `Ilk1` 0, healed; `TravTime` 0.5 | energised while closed, opens de-energised, `FirstOut` 1; closes again; `TravTime` limited to 1 s, `ParLim`, bit 10 | PASS (4 of 4): fail open, Auto closed: solenoid energised (Out True), Closed; Ilk1 0: de-energised (False) and opens to its fail position after 6.5 s, FirstOut 1 (1); healed: Auto closes again after 7.5 s, energised, FirstOut 0; TravTime 0.05 (below one cycle): taken as 0.1 s and shown: ParLim, Status 1024 bit 10 |
-| A1 | Raw 4 / 12 / 20 mA; step | 0 / 50 / 100 +-0.1; 63 % at 2 s +-0.2 | PASS (2 of 2): scaling: 4 mA -> 0.001 12 mA -> 49.999 20 mA -> 99.998 (0 / 50 / 100 +-0.1); 63.2 % of the step after 1.942 s (2 +-0.2, + 1 cycle) |
-| A2 | FiltT 0; 81, 79.5, 81, 79.5, 78.9 | no H at 4 s; H at 5 s; held; cleared | PASS (4 of 4): 81 % for 4 s: no H; dip to 79.5 restarted the delay: H 4.999 s after the second 81 % (5 +-0.2, + 1 cycle); 79.5 % (within the hysteresis): H held; 78.9 %: H cleared |
-| A3 | 91 for 1.5 s; Supp, 91 for 3 s | no HH; HH without AlmHH | PASS (2 of 2): 91 % for 1.5 s (scale 1): no HH; suppressed, 91 % for 3 s: HH 1 after 2.039 s, AlmHH 0, Status bit 8 |
-| A4 | Raw 3.0 mA | Bad at 0.5 s +-0.2, Pv held, AlmBad, no limit alarm | PASS (2 of 2): Bad after 0.408 s (0.5 +-0.2), Pv held 50 -> 50, AlmBad, no limit alarm; healed: good again after 1.1 s |
+| V1 | Auto open, ZSO stuck 0 | code 1 at 15 s +-1, fail position | PASS (3 of 3): FaultCode 1 after 15.005 s (15 +-1), Out to fail position (de-energised); closed 7.8 s later; reset at the fail position: cleared |
+| V2 | Man open, Ilk2 0, then 1 | fail position in 1 cycle, FirstOut 2, waits for OpOpen | PASS (3 of 3): opened after 7.9 s; Ilk2 0: Out to fail position 0 s later (1 cycle), FirstOut 2 (2); Ilk2 1: stays closed (Man waits for the operator); OpOpen: opened after 8.3 s, FirstOut 0 |
+| V3 | both limits; reached limit lost | code 3 at 1 s, code 4 at 2 s (each + 1 cycle, rig stopwatch) | PASS (4 of 4): both limits: FaultCode 3 (3) 1.023 s after both made (1 s, + 1 cycle); reset with both still made: stays; cause gone (closed limit back), reset: cleared; open limit lost uncommanded: FaultCode 4 (4) 2.039 s after it was lost (2 s, + 1 cycle) |
+| V4 | Auto close with `ZSC` never made | code 2 at 15 s +-1, reset refused without the closed limit | PASS (3 of 3): FaultCode 2 (2) 15.017 s after the close command (15 +-1), Out at fail position; reset without the closed limit: fault stays; closed limit back, ResetIn rising edge: cleared, acknowledged (Status bit 6 off) |
+| V5 | `FailPos` 1: Auto closed, `Ilk1` 0, healed; `TravTime` 0.5 | energised while closed, opens de-energised, `FirstOut` 1; closes again; `TravTime` limited to 1 s, `ParLim`, bit 10 | PASS (4 of 4): fail open, Auto closed: solenoid energised (Out True), Closed; Ilk1 0: de-energised (False) and opens to its fail position after 6.5 s, FirstOut 1 (1); healed: Auto closes again after 8 s, energised, FirstOut 0; TravTime 0.05 (below one cycle): taken as 0.1 s and shown: ParLim, Status 1024 bit 10 |
+| A1 | Raw 4 / 12 / 20 mA; step | 0 / 50 / 100 +-0.1; 63 % at 2 s +-0.2 | PASS (2 of 2): scaling: 4 mA -> 0.001 12 mA -> 49.999 20 mA -> 99.999 (0 / 50 / 100 +-0.1); 63.2 % of the step after 1.937 s (2 +-0.2, + 1 cycle) |
+| A2 | FiltT 0; 81, 79.5, 81, 79.5, 78.9 | no H at 4 s; H at 5 s; held; cleared | PASS (4 of 4): 81 % for 4 s: no H; dip to 79.5 restarted the delay: H 5.082 s after the second 81 % (5 +-0.2, + 1 cycle); 79.5 % (within the hysteresis): H held; 78.9 %: H cleared |
+| A3 | 91 for 1.5 s; Supp, 91 for 3 s | no HH; HH without AlmHH | PASS (2 of 2): 91 % for 1.5 s (scale 1): no HH; suppressed, 91 % for 3 s: HH 1 after 2.03 s, AlmHH 0, Status bit 8 |
+| A4 | Raw 3.0 mA | Bad at 0.5 s +-0.2, Pv held, AlmBad, no limit alarm | PASS (2 of 2): Bad after 0.406 s (0.5 +-0.2), Pv held 50 -> 50, AlmBad, no limit alarm; healed: good again after 1.4 s |
 | A5 | `SubstMode` 1, `SubstVal` 10 with H set; wire break 10 s, healed; `RawHi` = `RawLo`; `LimH` > `LimHH` | `Pv` 10, H held, no L (delays stop while bad); measured again; `Pv` = `EuLo` and `ParLim`; `ParLim` | PASS (5 of 5): bad, SubstMode 1: Pv 10 (10), H held (True), L False (no delay runs while bad, DlyHL 5 s over), AlmBad; healed: Pv 85 (85, measured), H still set, L 0; RawHi = RawLo: Pv 0 = EuLo (0), ParLim, Status bit 10; LimH 95 above LimHH 90: ParLim, Status bit 10; parameters back: ParLim gone |
-| P1 | LIC01 Auto, LT01 wire break, healed (in D4) | SafeOut within 1 s; resumes, step < 0.5 % | PASS (2 of 2): P01 off (FirstOut 6, 6), LIC01 forced, Out 0 % = SafeOut 0.516 s after the break (<= 1); healed: LIC01 Auto again from the forced output (not Forced), largest step 0.083 % (< 0.5), P01 running |
-| P2 | Man 40 %, Pv 10 off -> Auto -> Man | step < 0.5 % both ways | PASS (2 of 2): Man -> Auto: largest step 0.018 % (< 0.5), Out 40.646; Auto -> Man: largest step 0.017 %, OpOut takes Out 44.343 |
-| P3 | at OutHi 300 s, then reversed | leaves within 5 s; I frozen | PASS (2 of 2): at OutHi after 30.2 s, held 300 s: I 60.011 -> 60.011 (frozen), AtLim; reversed: leaves OutHi after 0 s (< 5) |
-| P4 | OpSp 50 -> 70 | Sp 70 at 120 s +-6, no jump | PASS (1 of 1): Sp at 70 after 118.1 s (120 +-6), largest output step 0.067 % (no jump) |
-| P5 | `Dir` 0 (reverse): Auto at `Pv` = `Sp`, then `Pv` +10 % | e -10, P step -20, I lowers further | PASS (1 of 1): reverse: e -10 (-10), Out 50 -> 29.695 (P step -20) -> 27.934 after 10 s (I lowers it further) |
-| P6 | `Ti` 0, `Td` 0: `Pv` step 5 %; then `Td` 10 s | Out 60 and I fixed for 30 s; D on the PV kicks the output, back at 60 within 8 s | PASS (2 of 2): Ti 0, Td 0: Out 60 (60 = 50 + 2 x 5), highest 60, I 50 -> 50 (fixed) after 30 s; Td 10 s: D on the PV kicks the output to 100 (well above 60), back within 0.5 of 60 after 4.6 s (D filter Td / 10 = 1 s) |
-| P7 | `Out` at `OutLo` 300 s by a fixed error, then reversed; `OutLo` 60 > `OutHi` 40 | leaves `OutLo` within 5 s, I frozen; Out 40, `ParLim`, bit 10 | PASS (3 of 3): at OutLo after 29.6 s, held 300 s: I 39.983 -> 39.983 (frozen), AtLim; reversed: leaves OutLo after 0 s (< 5); OutLo 60 above OutHi 40: Out 40 (40), ParLim, Status bit 10 |
-| P8 | e 11 % in Auto (`DevLim` 10, `DevDly` 60 s); 9 %; dip restarts; Man | `AlmDev` at 60 s +-0.1 + 1 cycle; clears at 9 % (no deadband); restarted delay; none in Man; `OpReset` clears bit 6 | PASS (5 of 5): e 11 %: AlmDev 59.967 s after the PV change (60 +-0.1, + 1 cycle), Status bit 6; e 9 %: AlmDev cleared at once (no deadband, as the brief); OpReset: unacknowledged bit cleared (Status 0); a dip below DevLim restarts the delay: AlmDev 59.96 s after the last change (60); Man with e 11 % for 70 s: no AlmDev |
-| P9 | `BadAct` 0: Auto, PV bad, healed | `Forced`, Status bit 2, `Mode` stays 2, output held; back to Auto without a jump | PASS (2 of 2): PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 50.49 -> 50.499 -> 50.499; healed: Auto again from the held output, largest step 0.009 % (< 0.5) |
-| C1 | cascade TstPidM -> TstPid | tracking, Cas without a jump, OpSp := Sp on leaving | PASS (4 of 4): slave Auto: master tracks the slave set value (Status 256: bit 8, Mode 2 stays 2, Out 50); slave to Cas: Sp 50 -> 50 (no jump), Status bit 9, master in Auto (not tracking), output step 0; master error +10 %: master Out 80.258, slave Sp follows (ramped) to 60.276; slave leaves Cas: OpSp takes Sp (60.415 / 60.415), master tracks again (Status bit 8) |
+| P1 | LIC01 Auto, LT01 wire break, healed (in D4) | SafeOut within 1 s; resumes, step < 0.5 % | PASS (2 of 2): P01 off (FirstOut 6, 6), LIC01 forced, Out 0 % = SafeOut 0.507 s after the break (<= 1); healed: LIC01 Auto again from the forced output (not Forced), largest step 0.081 % (< 0.5), P01 running |
+| P2 | Man 40 %, Pv 10 off -> Auto -> Man | step < 0.5 % both ways | PASS (2 of 2): Man -> Auto: largest step 0.017 % (< 0.5), Out 40.624; Auto -> Man: largest step 0.018 %, OpOut takes Out 44.322 |
+| P3 | at OutHi 300 s, then reversed | leaves within 5 s; I frozen | PASS (2 of 2): at OutHi after 29.7 s, held 300 s: I 60.012 -> 60.012 (frozen), AtLim; reversed: leaves OutHi after 0 s (< 5) |
+| P4 | OpSp 50 -> 70 | Sp 70 at 120 s +-6, no jump | PASS (1 of 1): Sp at 70 after 118.4 s (120 +-6), largest output step 0.067 % (no jump) |
+| P5 | `Dir` 0 (reverse): Auto at `Pv` = `Sp`, then `Pv` +10 % | e -10, P step -20, I lowers further | PASS (1 of 1): reverse: e -10 (-10), Out 50 -> 29.679 (P step -20) -> 27.923 after 10 s (I lowers it further) |
+| P6 | `Ti` 0, `Td` 0: `Pv` step 5 %; then `Td` 10 s | Out 60 and I fixed for 30 s; D on the PV kicks the output, back at 60 within 8 s | PASS (2 of 2): Ti 0, Td 0: Out 60 (60 = 50 + 2 x 5), highest 60, I 50 -> 50 (fixed) after 30 s; Td 10 s: D on the PV kicks the output to 100 (well above 60), back within 0.5 of 60 after 3.7 s (D filter Td / 10 = 1 s) |
+| P7 | `Out` at `OutLo` 300 s by a fixed error, then reversed; `OutLo` 60 > `OutHi` 40 | leaves `OutLo` within 5 s, I frozen; Out 40, `ParLim`, bit 10 | PASS (3 of 3): at OutLo after 30.1 s, held 300 s: I 39.967 -> 39.967 (frozen), AtLim; reversed: leaves OutLo after 0 s (< 5); OutLo 60 above OutHi 40: Out 40 (40), ParLim, Status bit 10 |
+| P8 | e 11 % in Auto (`DevLim` 10, `DevDly` 60 s); 9 %; dip restarts; Man | `AlmDev` at 60 s +-0.1 + 1 cycle; clears at 9 % (no deadband); restarted delay; none in Man; `OpReset` clears bit 6 | PASS (5 of 5): e 11 %: AlmDev 59.902 s after the PV change (60 +-0.1, + 1 cycle), Status bit 6; e 9 %: AlmDev cleared at once (no deadband, as the brief); OpReset: unacknowledged bit cleared (Status 0); a dip below DevLim restarts the delay: AlmDev 59.943 s after the last change (60); Man with e 11 % for 70 s: no AlmDev |
+| P9 | `BadAct` 0: Auto, PV bad, healed | `Forced`, Status bit 2, `Mode` stays 2, output held; back to Auto without a jump | PASS (2 of 2): PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 60.473 -> 60.473 -> 60.473; healed: Auto again from the held output, largest step 0.009 % (< 0.5) |
+| P10 | `LawRig`: 32 cases beside the plain law; a jump 0.3 s before the integral is set, later one bad sample | never more than 0.5 % off the plain law | PASS (3 of 3): ran to the end: 32 cases (32), 32 jumps (32), 32 bad samples (32), 8 writes into the integral (8); after the jump: 0 cases wrong, worst 0 % (0.5); after one bad sample: 0 cases wrong, worst 0 % (0.5), case 22 |
+| P11 | `VoteRig`: one write of no number, infinity, 1E13, 1E11, 0 into each copy of the integral and into the output | 75 cases, never more than 0.5 % off a twin without the write | PASS (3 of 3): ran to the end: 75 cases (75), 75 writes (75), of them 15 no number (15), 15 infinity (15); the output was at its limit at the write in 50 cases (50), free at the end in 75 (75); off the twin: 0 cases above 0.5 %, worst 0.027 % (case 68); output staying at its limit 0.027 %, free 0.022 %, at its limit and jump to a free one 0.027 % |
+| P12 | `VoteRig`: two copies written with no number, infinity or 1E13 in one write | 27 cases, the same | PASS (3 of 3): ran to the end: 27 cases (27), 27 writes (27), of them 9 no number (9), 9 infinity (9); the output was at its limit at the write in 18 cases (18), free at the end in 27 (27); off the twin: 0 cases above 0.5 %, worst 0.036 % (case 22); output staying at its limit 0.011 %, free 0.014 %, at its limit and jump to a free one 0.036 % |
+| C1 | cascade TstPidM -> TstPid | tracking, Cas without a jump, OpSp := Sp on leaving | PASS (4 of 4): slave Auto: master tracks the slave set value (Status 256: bit 8, Mode 2 stays 2, Out 50); slave to Cas: Sp 50 -> 50 (no jump), Status bit 9, master in Auto (not tracking), output step 0; master error +10 %: master Out 80.304, slave Sp follows (ramped) to 60.322; slave leaves Cas: OpSp takes Sp (60.407 / 60.407), master tracks again (Status bit 8) |
 | T1 | tracking 30 %, released | Out 30; back without a jump | PASS (2 of 2): tracking: Out 30 = 30, Mode 2 (2, the operator's), Status bit 8; released: back in Auto from 30 % without a jump (largest step 0.009 %), bit 8 gone |
-| S1..S3 | Sim on motor, valve, analog | as the brief's Sim lines | PASS (6 of 6): simulated feedback after 1.1 s (1 s +-0.1, + 1 cycle and one read: 0.9 .. 1.3, scale 1), Out held 0, Status bit 5, no fault; counters frozen; simulated ZSO after 5.2 s (5), Out held 0, rig stem not moved; simulated ZSC after 5.8 s, no fault; Pv = SimVal 85, not Bad, Status bit 5; limits work on the simulated value: H 5.1 s after Sim on (5 +-0.2, + 1 cycle, scale 1) |
-| D1 | empty tank, plant run | 50 +-2 % within 15 min, never above 60 % | PASS (2 of 2): start: level 0 %, LL, XV01 closed by its interlock, LIC01 tracking 0 % (Status bit 8); level within 50 +-2 % from 470.8 s for 120 s (limit 900 s), highest 57.629 % (<= 60), FCV01 71.741 % (about 71) |
-| D2 | LIC01 Man 0 % | H, HH stops P01 (FirstOut 5); Auto: P01 below 89 % | PASS (2 of 2): H after 84.5 s, HH stops P01 20.8 s later, FirstOut 5 (5), not tripped; LIC01 Auto: P01 runs again after 36.8 s at level 88.917 % (< 89), FirstOut cleared |
-| D3 | LSHH01 | P01 tripped until reset; then runs, or (start limit due by the rig's own start record) stays off with the wait the rig gives +-1 s | PASS (4 of 4): P01 tripped, off, FirstOut 1 (1); switch healthy again: P01 stays tripped until reset; reset: trip cleared, FirstOut 0; 3 starts in the last 3600 s by the rig (MaxStarts 20): no limit due, P01 runs again after 0 s (Auto) |
-| D4 | LT01 wire break | P01 off, LIC01 0 % | PASS (2 of 2): P01 off (FirstOut 6, 6), LIC01 forced, Out 0 % = SafeOut 0.516 s after the break (<= 1); healed: LIC01 Auto again from the forced output (not Forced), largest step 0.083 % (< 0.5), P01 running |
+| S1..S3 | Sim on motor, valve, analog | as the brief's Sim lines | PASS (6 of 6): simulated feedback after 1.1 s (1 s +-0.1, + 1 cycle and one read: 0.9 .. 1.3, scale 1), Out held 0, Status bit 5, no fault; counters frozen; simulated ZSO after 5.6 s (5), Out held 0, rig stem not moved; simulated ZSC after 5.1 s, no fault; Pv = SimVal 85, not Bad, Status bit 5; limits work on the simulated value: H 5.1 s after Sim on (5 +-0.2, + 1 cycle, scale 1) |
+| D1 | empty tank, plant run | 50 +-2 % within 15 min, never above 60 % | PASS (2 of 2): start: level 0.159 %, LL, XV01 closed by its interlock, LIC01 tracking 0 % (Status bit 8); level within 50 +-2 % from 470.6 s for 120 s (limit 900 s), highest 57.384 % (<= 60), FCV01 71.737 % (about 71) |
+| D2 | LIC01 Man 0 % | H, HH stops P01 (FirstOut 5); Auto: P01 below 89 % | PASS (2 of 2): H after 84.8 s, HH stops P01 20.9 s later, FirstOut 5 (5), not tripped; LIC01 Auto: P01 runs again after 36.1 s at level 88.984 % (< 89), FirstOut cleared |
+| D3 | LSHH01 | P01 tripped until reset; then runs, or (start limit due by the rig's own start record) stays off with the wait the rig gives +-1 s | PASS (4 of 4): P01 tripped, off, FirstOut 1 (1); switch healthy again: P01 stays tripped until reset; reset: trip cleared, FirstOut 0; 4 starts in the last 3600 s by the rig (MaxStarts 20): no limit due, P01 runs again after 0 s (Auto) |
+| D4 | LT01 wire break | P01 off, LIC01 0 % | PASS (2 of 2): P01 off (FirstOut 6, 6), LIC01 forced, Out 0 % = SafeOut 0.507 s after the break (<= 1); healed: LIC01 Auto again from the forced output (not Forced), largest step 0.081 % (< 0.5), P01 running |
 | P02 | spare from one entry | exists, Off | PASS (1 of 1): exists, Off (Mode 0), no output, no fault, Status 0 |
-| R1 | 3 starts (MaxStarts 3), trip of the running motor, CPU STOP -> RUN, no reset | trip, FirstOut, start limit, Man and counters kept; reset after it: no start | PASS (3 of 3): before the stop: Tripped, FirstOut 1, StartInh with 575.45 s to wait, Man; after STOP -> RUN, no reset: Tripped True, FirstOut 1, OpMode 1 (1), start limit still holds (575.45 -> 513.921 s: only CPU run time counts, the waits around the restart are about 100 s of it at scale 20), RunHrs 0.125 -> 0.125, Starts 45 -> 45, off; reset after the restart clears the trip, no start (Man) |
+| R1 | 3 starts (MaxStarts 3), trip of the running motor, CPU STOP -> RUN, no reset | trip, FirstOut, start limit, Man and counters kept; reset after it: no start | PASS (3 of 3): before the stop: Tripped, FirstOut 1, StartInh with 574.895 s to wait, Man; after STOP -> RUN, no reset: Tripped True, FirstOut 1, OpMode 1 (1), start limit still holds (574.895 -> 569.922 s: only CPU run time counts, the waits around the restart are about 100 s of it at scale 20), RunHrs 0.004 -> 0.004, Starts 3 -> 3, off; reset after the restart clears the trip, no start (Man) |
 | R2 | valve fault, analog `LimH` / `Supp`, PID `OpMode` / `OpSp` / `Kp`, and a motor and a valve as multi-instances in a unit FB (motor tripped while stopped); CPU STOP -> RUN | all kept; the unit's motor still tripped with its first-out | PASS (4 of 4): before: valve fault 1, unit motor Tripped True FirstOut 3 (3, tripped while stopped), Starts 1; valve: Fault True code 1 (1), OpMode 1 (1), TravTime 12 (12) kept; analog: LimH 77 (77), Supp True kept; PID: OpMode 2 (2), OpSp 42 (42), Kp 3 (3) kept; multi-instance in the unit: Tripped True, FirstOut 3 (3), OpMode 1 (1), MaxStarts 9 (9), Starts 1 (1); valve OpMode 1 (1) |
+| BAD_Pid | no number, infinity, 3E38 into every Real pin and memory of the PID, one after the other (the same for each other type: BAD_Motor, BAD_Vsd, BAD_Valve, BAD_Vpos, BAD_Analog, BAD_Tot) | outputs kept, the value repaired, nothing left | PASS (7 of 7): Pid, 172 of 172 writes: outputs kept, value repaired, nothing left (0 wrong); Pv = NaN: Forced True, Out 0 = SafeOut 0; Pv back at 50: Out 0 is a number within 0..100; Pv = Infinity: Forced True, Out 0 = SafeOut 0; Pv back at 50: Out 0 is a number within 0..100; Pv = 3E+38: Forced True, Out 0 = SafeOut 0; Pv back at 50: Out 0 is a number within 0..100 |
+| BAD_Restart | no number written into pins and retentive memory while the CPU is in STOP, then RUN | none left | PASS (4 of 4): in Stop (Stop); restarted: calls counted 6860 before, 566 after; written while in STOP (2 of 2 read back as no number); after the restart: tags that are no number: 0 ; PID OpMode 2 (2), Kp 2, Out 0 |
 
 ## Stage 5: VSD motor, position valve, totaliser
 
@@ -415,25 +501,26 @@ gate gives `FlowSet` for `Secs` s of the CPU clock). Tolerances: as stated plus 
 
 | # | Stimulus | Pass | Result |
 |---|---|---|---|
-| X1 | Auto start at 50 %, then 80, then 20 with `RampDn` 30 %/s; AutoCmd 0 | 0->50 in 5.0 s, 50->80 in 3.0 s, 80->20 in 2.0 s (each +-0.1 + 1 cycle), Spd follows; stop: `SpdRef` 0 at once | PASS (4 of 4): start: SpdRef 0 -> 50 in 5.096 s (5.0 +-0.1, + 1 cycle), running, Spd 50 (drive feedback, 50); AutoSpd 80: 50 -> 80 in 3.064 s (3.0 +-0.1, + 1 cycle); RampDn 30 %/s, AutoSpd 20: 80 -> 20 in 2.032 s (2.0 +-0.1, + 1 cycle), Spd 20; AutoCmd 0: Out off and SpdRef 0 at once (0) |
-| X2 | Auto at 50 %, `DrvOk` 0; reset while 0; healed, reset | code 5 within 1 cycle, Out off, `SpdRef` 0, bits 1 and 6; stays; cleared, runs again and ramps 0->50 in 5.0 s | PASS (3 of 3): drive trip: FaultCode 5 (5) 0.102 s later (at once: 1 cycle), Out off, SpdRef 0 (0), Status bits 1 and 6; reset with DrvOk still 0: fault stays, off; drive healthy, reset in Auto: cleared, runs again, SpdRef 0 -> 50 in 5.003 s (5.0) |
+| X1 | Auto start at 50 %, then 80, then 20 with `RampDn` 30 %/s; AutoCmd 0 | 0->50 in 5.0 s, 50->80 in 3.0 s, 80->20 in 2.0 s (each +-0.1 + 1 cycle), Spd follows; stop: `SpdRef` 0 at once | PASS (4 of 4): start: SpdRef 0 -> 50 in 5.076 s (5.0 +-0.1, + 1 cycle), running, Spd 50 (drive feedback, 50); AutoSpd 80: 50 -> 80 in 3.042 s (3.0 +-0.1, + 1 cycle); RampDn 30 %/s, AutoSpd 20: 80 -> 20 in 2.029 s (2.0 +-0.1, + 1 cycle), Spd 20; AutoCmd 0: Out off and SpdRef 0 at once (0) |
+| X2 | Auto at 50 %, `DrvOk` 0; reset while 0; healed, reset | code 5 within 1 cycle, Out off, `SpdRef` 0, bits 1 and 6; stays; cleared, runs again and ramps 0->50 in 5.0 s | PASS (3 of 3): drive trip: FaultCode 5 (5) 0.101 s later (at once: 1 cycle), Out off, SpdRef 0 (0), Status bits 1 and 6; reset with DrvOk still 0: fault stays, off; drive healthy, reset in Auto: cleared, runs again, SpdRef 0 -> 50 in 5.082 s (5.0) |
 | X3 | no ramps; `AutoSpd` 150 / 5, `SpdMax` 90; Man; `OpSpd` 10; `SpdMax` 25 < `SpdMin` 30 | 100 / 20 / 90; Man keeps 90 (`OpSpd` := `SpdSp`); 20; 30 | PASS (3 of 3): Auto (RampUp / RampDn 0 = step): request 150 -> SpdRef 100 (100), 5 -> 20 (20), SpdMax 90 and 95 -> 90 (90); Auto -> Man: runs on, OpSpd takes 90 (90), SpdRef 90 (90); Man: OpSpd 10 -> 20 (20, SpdMin); SpdMax 25 below SpdMin 30 -> 30 (30) |
 | X4 | Sim, Man start, drive tripped in the field | feedback after 1 s, Out 0, no fault, `Spd` = `SpdRef` 50, bit 5, counters frozen; stopped: Spd 0 | PASS (3 of 3): simulated running after 1 s (1 s, 0.9 .. 1.3 at scale 1), Out held 0, DrvOk taken as 1 (no fault), Spd 50 = SpdRef (50), Status bit 5; counters frozen; stopped: Spd 0 (0) |
-| X5 | Local, `LocStart` held; `LocStop` pressed and released; fault 5 reset with the button held; pressed again | starts on the edge; no restart without a new edge; starts | PASS (4 of 4): Local start on the rising edge: running after 1.2 s, Mode 3 (3), Local speed OpSpd 50; LocStop pressed and released with LocStart still held: stays off (no edge); drive fault 5 reset with LocStart still held: cleared, stays off; released and pressed again: starts (0 s) |
-| Y1 | Auto 0->60 %; Man; `OpPos` 25 (positioner 20 %/s) | `Pos` 60 in 3.0 s +-0.3, `Track` 0; Man: `OpPos` = 60, `Track` 1; 25 in 1.75 s | PASS (3 of 3): Auto: Pos 60 within 0.5 of 60 after 2.961 s (3.0 at 20 %/s, + 1 cycle), PosRef 60, no fault, Status bit 0, Track 0; Man: OpPos takes PosRef 60 (60), Track 1, Status bit 3; Man OpPos 25: Pos 25 after 1.617 s (1.75, + 1 cycle) |
-| Y2 | Auto 40, stem stuck, `AutoPos` 80 | code 1 at 15 s +-0.1 + 1 cycle, `PosRef` to `FailPos`; reset refused while stuck at 40; freed, at 0, reset: Auto to 80 | PASS (3 of 3): FaultCode 1 (1) 15.095 s after the deviation began (15 +-0.1, + 1 cycle), PosRef to FailPos 0, Status bits 1 and 6; reset with the stem stuck at 40 % (not at FailPos): fault stays; stem free, at FailPos, reset: cleared, Auto follows 80 again (3 s) |
-| Y3 | Auto 60: `Ilk3` 0, 0.5 s later `Ilk1` 0; healed; Man: `Ilk2` 0 and 1 | `FailPos` in the same cycle, `FirstOut` 3 kept; held while `Ilk3` 0; Auto follows again, `FirstOut` 0; Man stays at `FailPos` with `FirstOut` 2 until `OpPos` 30 | PASS (5 of 5): PosRef to FailPos 0 s after Ilk3 (1 cycle), Out 0 (0), FirstOut 3 (3, kept on Ilk1), Status bit 2, Track 1; Ilk1 healed, Ilk3 still 0: PosRef 0 (0), FirstOut 3; all healed: Auto follows AutoPos again (3.7 s), FirstOut 0 (cleared by the move away), Track 0; Man: Ilk2 0 then 1: stays at FailPos (PosRef 0, OpPos 0), FirstOut 2 (2) until the operator moves it; OpPos 30: PosRef 30, FirstOut 0 (0) |
-| Y4 | Auto 40 -> Man; `OpPos` 70; `PosRate` 10, Man -> Auto (`AutoPos` 30) | step < 0.5 %, `OpPos` 40; ramped 70->30, largest step <= 1.5 % per cycle | PASS (2 of 2): Auto -> Man: largest PosRef step 0 % (< 0.5), OpPos 40 (40); Man -> Auto: PosRef 70 -> 30 ramped, largest step 1.152 % (10 %/s x 0.1 s = 1, cycle jitter: <= 1.5), at 30 after 4.7 s (4, outside poll) |
-| Y5 | Sim, stem stuck, `AutoPos` 0->100 | `Pos` 63.2 % after 2.0 s +-0.2 + 1 cycle, > 99 % at 12 s, `Out` held at `FailPos`, stem not moved, no fault | PASS (1 of 1): simulated Pos at 63.2 % 2.035 s after the step (SimLag 2 +-0.2, + 1 cycle), Pos 99.93 after 12 s, Out held at FailPos 0, field stem 0, no fault, Status bit 5 |
-| Z1 | 2.5 units/s for 60 s, `PulseQty` 1; `OpReset` | `TotalDay` 150 within 0.5 %, gate 60 +-0.15 s; Total grew the same; pulses floor(`TotalDay`) +-1, each seen as an edge; reset: `TotalDay` 0, Total kept | PASS (4 of 4): TotalDay 150.222 (from 0) for 2.5 units/s x 60 s = 150 (within 0.5 %); gate open 60.089 s, rig volume 150.222; Total grew by 150.222 (= TotalDay 150.222); 150 pulses given (floor(150.222 / 1) +-1), 150 seen as rising edges by the rig; OpReset: TotalDay 0 (0), Total kept 150.222 |
-| Z2 | `Cutoff` 1: 0.8 for 20 s, 1.5 for 20 s, -2 for 10 s | 0 (bit 8); 30 within 0.5 %; reverse not counted | PASS (3 of 3): 0.8 (below the cutoff) for 20 s: TotalDay 0 (0), FlowAct 0 (0), Status 256 (bit 8); 1.5 (above the cutoff) for 20 s: TotalDay 30.072 (30 within 0.5 %); -2 (reverse) for 10 s: not counted, TotalDay 30.072 (30.072) |
-| Z3 | `FlowBad`: 2 for 20 s; good: 2 for 20 s; Sim 10 s at 3 with `FlowBad` | 0 held (bits 1 2 6); 40 within 0.5 %; +30 +-3 (outside timing), bit 5 | PASS (3 of 3): FlowBad, 2 units/s for 20 s: TotalDay 0 (0, held), Status 70 (bits 1, 2, 6); good again, 2 units/s for 20 s: TotalDay 40.101 (40 within 0.5 %); Sim for 10 s at SimFlow 3 with FlowBad: TotalDay grew by 31.72 (30, +-3 outside timing), Status 97 (bit 5, not bit 1) |
-| D5 | plant steady | FCV01 Auto, `PosRef` = LIC01.Out, `Pos` = T01.FcvPos, no fault; FQ01 `FlowAct` = Qout, 30 s: Qout x 30 +-10 %; P03 Off | PASS (3 of 3): FCV01 Auto (Mode 2), PosRef 70.711 = LIC01.Out 70.711, Pos 70.711 = T01.FcvPos 70.711 (+-2), no fault; FQ01: FlowAct 4 = Qout 4 l/s; TotalDay 123.411 l after 30 s (Qout x 30, +-10 % outside timing), 12 pulses of 10 l; P03 exists, Off (Mode 0), no output, no fault, SpdRef 0 |
-| X6 | (optional, alone) VSD Man, two starts in 600 s with `MaxStarts` 2, trip, `OpSpd` 70, `RampUp` 25; STOP -> RUN | trip, `OpMode`, `OpSpd`, `RampUp`, `MaxStarts` and the start history kept; reset: no start in Man | PASS (3 of 3): after the restart: Tripped True (kept, still needs its reset), OpMode 1 (1), OpSpd 70 (70), RampUp 25 (25), MaxStarts 2 (2); start history kept: StartInh True, wait 522.75 s (before the stop 585.259 s; CPU run time, the stop does not count); reset: trip cleared, Man: no start |
+| X5 | Local, `LocStart` held; `LocStop` pressed and released; fault 5 reset with the button held; pressed again | starts on the edge; no restart without a new edge; starts | PASS (4 of 4): Local start on the rising edge: running after 0.9 s, Mode 3 (3), Local speed OpSpd 50; LocStop pressed and released with LocStart still held: stays off (no edge); drive fault 5 reset with LocStart still held: cleared, stays off; released and pressed again: starts (0 s) |
+| Y1 | Auto 0->60 %; Man; `OpPos` 25 (positioner 20 %/s) | `Pos` 60 in 3.0 s +-0.3, `Track` 0; Man: `OpPos` = 60, `Track` 1; 25 in 1.75 s | PASS (3 of 3): Auto: Pos 60 within 0.5 of 60 after 2.944 s (3.0 at 20 %/s, + 1 cycle), PosRef 60, no fault, Status bit 0, Track 0; Man: OpPos takes PosRef 60 (60), Track 1, Status bit 3; Man OpPos 25: Pos 25 after 1.628 s (1.75, + 1 cycle) |
+| Y2 | Auto 40, stem stuck, `AutoPos` 80 | code 1 at 15 s +-0.1 + 1 cycle, `PosRef` to `FailPos`; reset refused while stuck at 40; freed, at 0, reset: Auto to 80 | PASS (3 of 3): FaultCode 1 (1) 15.03 s after the deviation began (15 +-0.1, + 1 cycle), PosRef to FailPos 0, Status bits 1 and 6; reset with the stem stuck at 40 % (not at FailPos): fault stays; stem free, at FailPos, reset: cleared, Auto follows 80 again (3.9 s) |
+| Y3 | Auto 60: `Ilk3` 0, 0.5 s later `Ilk1` 0; healed; Man: `Ilk2` 0 and 1 | `FailPos` in the same cycle, `FirstOut` 3 kept; held while `Ilk3` 0; Auto follows again, `FirstOut` 0; Man stays at `FailPos` with `FirstOut` 2 until `OpPos` 30 | PASS (5 of 5): PosRef to FailPos 0 s after Ilk3 (1 cycle), Out 0 (0), FirstOut 3 (3, kept on Ilk1), Status bit 2, Track 1; Ilk1 healed, Ilk3 still 0: PosRef 0 (0), FirstOut 3; all healed: Auto follows AutoPos again (3.8 s), FirstOut 0 (cleared by the move away), Track 0; Man: Ilk2 0 then 1: stays at FailPos (PosRef 0, OpPos 0), FirstOut 2 (2) until the operator moves it; OpPos 30: PosRef 30, FirstOut 0 (0) |
+| Y4 | Auto 40 -> Man; `OpPos` 70; `PosRate` 10, Man -> Auto (`AutoPos` 30) | step < 0.5 %, `OpPos` 40; ramped 70->30, largest step <= 1.5 % per cycle | PASS (2 of 2): Auto -> Man: largest PosRef step 0 % (< 0.5), OpPos 40 (40); Man -> Auto: PosRef 70 -> 30 ramped, largest step 1.043 % (10 %/s x 0.1 s = 1, cycle jitter: <= 1.5), at 30 after 4.3 s (4, outside poll) |
+| Y5 | Sim, stem stuck, `AutoPos` 0->100 | `Pos` 63.2 % after 2.0 s +-0.2 + 1 cycle, > 99 % at 12 s, `Out` held at `FailPos`, stem not moved, no fault | PASS (1 of 1): simulated Pos at 63.2 % 2.033 s after the step (SimLag 2 +-0.2, + 1 cycle), Pos 99.942 after 12 s, Out held at FailPos 0, field stem 0, no fault, Status bit 5 |
+| Z1 | 2.5 units/s for 60 s, `PulseQty` 1; `OpReset` | `TotalDay` 150 within 0.5 %, gate 60 +-0.15 s; Total grew the same; pulses floor(`TotalDay`) +-1, each seen as an edge; reset: `TotalDay` 0, Total kept | PASS (4 of 4): TotalDay 150.17 (from 0) for 2.5 units/s x 60 s = 150 (within 0.5 %); gate open 60.068 s, rig volume 150.17; Total grew by 150.17 (= TotalDay 150.17); 150 pulses given (floor(150.17 / 1) +-1), 150 seen as rising edges by the rig; OpReset: TotalDay 0 (0), Total kept 150.17 |
+| Z2 | `Cutoff` 1: 0.8 for 20 s, 1.5 for 20 s, -2 for 10 s | 0 (bit 8); 30 within 0.5 %; reverse not counted | PASS (3 of 3): 0.8 (below the cutoff) for 20 s: TotalDay 0 (0), FlowAct 0 (0), Status 256 (bit 8); 1.5 (above the cutoff) for 20 s: TotalDay 30.039 (30 within 0.5 %); -2 (reverse) for 10 s: not counted, TotalDay 30.039 (30.039) |
+| Z3 | `FlowBad`: 2 for 20 s; good: 2 for 20 s; Sim 10 s at 3 with `FlowBad` | 0 held (bits 1 2 6); 40 within 0.5 %; +30 +-3 (outside timing), bit 5 | PASS (3 of 3): FlowBad, 2 units/s for 20 s: TotalDay 0 (0, held), Status 70 (bits 1, 2, 6); good again, 2 units/s for 20 s: TotalDay 40.173 (40 within 0.5 %); Sim for 10 s at SimFlow 3 with FlowBad: TotalDay grew by 32.42 (30, +-3 outside timing), Status 97 (bit 5, not bit 1) |
+| D5 | plant steady | FCV01 Auto, `PosRef` = LIC01.Out, `Pos` = T01.FcvPos, no fault; FQ01 `FlowAct` = Qout, 30 s: Qout x 30 +-10 %; P03 Off | PASS (3 of 3): FCV01 Auto (Mode 2), PosRef 72.624 = LIC01.Out 72.622, Pos 72.624 = T01.FcvPos 72.624 (+-2), no fault; FQ01: FlowAct 4.076 = Qout 4.076 l/s; TotalDay 131.677 l after 30 s (Qout x 30, +-10 % outside timing), 13 pulses of 10 l; P03 exists, Off (Mode 0), no output, no fault, SpdRef 0 |
+| D6 | plant steady; the open switch of XV01 reads wrong for one call, then 1.5 s | LIC01.Out and the level at most 1 % off in 120 s, XV01 no fault | PASS (2 of 2): one call: the hook has run out (-0.109), LIC01.Out 71.656 %, at most 0.894 % off in 120 s (1), level at most 0.159 % off (1), XV01 no fault; 1.5 s: the hook has run out (-0.045), LIC01.Out 70.629 %, at most 0.03 % off in 120 s (1), level at most 0.147 % off (1), XV01 no fault |
+| X6 | (optional, alone) VSD Man, two starts in 600 s with `MaxStarts` 2, trip, `OpSpd` 70, `RampUp` 25; STOP -> RUN | trip, `OpMode`, `OpSpd`, `RampUp`, `MaxStarts` and the start history kept; reset: no start in Man | PASS (3 of 3): after the restart: Tripped True (kept, still needs its reset), OpMode 1 (1), OpSpd 70 (70), RampUp 25 (25), MaxStarts 2 (2); start history kept: StartInh True, wait 581.213 s (before the stop 585.898 s; CPU run time, the stop does not count); reset: trip cleared, Man: no start |
 | Y6 | (optional, alone) valve Man, deviation fault with `DevTime` 5; STOP -> RUN | fault, `OpMode` 1, `DevTime` 5 kept, `PosRef` at `FailPos`; reset clears | PASS (2 of 2): after the restart: Fault True code 1 (kept), OpMode 1 (1), DevTime 5 (5), PosRef 0 (FailPos 0); reset at FailPos: cleared, Man OpPos 30 -> Pos 30 |
-| Z4 | (optional, alone) 10 units, `Cutoff` 0.2, `PulseQty` 5; STOP -> RUN | totals, pulses, `Cutoff`, `PulseQty` kept | PASS (1 of 1): Total 262.182 -> 262.182, TotalDay 10.066 -> 10.066 (= the rig volume 10.066, 1 unit/s for 10 s, the gate +-1 cycle), Pulses 162 -> 162, Cutoff 0.2 (0.2), PulseQty 5 (5) kept |
+| Z4 | (optional, alone) 10 units, `Cutoff` 0.2, `PulseQty` 5; STOP -> RUN | totals, pulses, `Cutoff`, `PulseQty` kept | PASS (1 of 1): Total 262.851 -> 262.851, TotalDay 10.048 -> 10.048 (= the rig volume 10.048, 1 unit/s for 10 s, the gate +-1 cycle), Pulses 162 -> 162, Cutoff 0.2 (0.2), PulseQty 5 (5) kept |
 
-Run order: `DlX1`..`DlX5`, `DlY1`..`DlY5`, `DlZ1`..`DlZ3`, `DlD5`; then, each alone, `DlX6`, `DlY6`, `DlZ4`;
+Run order: `DlX1`..`DlX5`, `DlY1`..`DlY5`, `DlZ1`..`DlZ3`, `DlD5`, `DlD6`; then, each alone, `DlX6`, `DlY6`, `DlZ4`;
 `DlEnd` restores the shortened bench values (`TstVsd`: `MaxStarts` 6, ramps 10, `SpdMin` 20, `SpdMax` 100;
 `TstVpos`: `PosRate` 0, `DevTime` 15; `TstTot`: `PulseQty` 10, `Cutoff` 0).
 
@@ -514,6 +601,7 @@ Run order: `DlX1`..`DlX5`, `DlY1`..`DlY5`, `DlZ1`..`DlZ3`, `DlD5`; then, each al
 
 ## Not tested
 
+- The cycle time and the memory that the checks of version 1.2 cost.
 - A real CPU or real I/O: everything ran on PLCSIM Advanced (V21), the HMI on the WinCC Unified PC runtime.
 - The HMI parts listed as not looked at in `HMI.md`.
 - `make_hmi.py --overview grid` (the callable part for another task) is checked by the generator only, not built on

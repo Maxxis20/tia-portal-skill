@@ -7,6 +7,10 @@ __pycache__/
 *.png
 *.zip
 # except the pictures cleared for publication (export.py PUBLIC_IMAGES)
+!examples/ahu01/img/overview.png
+!examples/ahu01/img/device-popup.png
+!examples/ahu01/img/sequences.png
+!examples/ahu01/img/alarm.png
 !examples/batchmixer/shots/device_view.png
 !examples/batchmixer/shots/dosing.png
 !examples/batchmixer/shots/phase_view.png

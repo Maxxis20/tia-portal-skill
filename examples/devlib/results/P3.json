@@ -1,17 +1,17 @@
 {
     "test":  "P3",
     "stimulus":  "fixed error +20 % until Out at OutHi 300 s, then reversed",
-    "started":  "2026-12-10T19:41:55",
+    "started":  "2026-12-27T05:19:35",
     "samples":  [
                     {
-                        "t":  355.95,
-                        "label":  "P3a at OutHi after 30.2 s, held 300 s: I 60.011 -\u003e 60.011 (frozen), AtLim",
+                        "t":  354.32,
+                        "label":  "P3a at OutHi after 29.7 s, held 300 s: I 60.012 -\u003e 60.012 (frozen), AtLim",
                         "TstPid.Pv":  70,
                         "TstPid.Sp":  50,
                         "TstPid.Out":  100,
                         "TstPid.Mode":  2,
                         "TstPid.Err":  20,
-                        "TstPid.Integ":  60.011,
+                        "TstPid.Integ":  60.012,
                         "TstPid.AtLim":  true,
                         "TstPid.OpOut":  50,
                         "TstPid.OpSp":  50,
@@ -21,31 +21,31 @@
                         "TstPidRig.dLeave":  -1
                     },
                     {
-                        "t":  357.1,
+                        "t":  355.88,
                         "label":  "P3b reversed: leaves OutHi after 0 s (\u003c 5)",
                         "TstPid.Pv":  30,
                         "TstPid.Sp":  50,
-                        "TstPid.Out":  19.808,
+                        "TstPid.Out":  19.608,
                         "TstPid.Mode":  2,
                         "TstPid.Err":  -20,
-                        "TstPid.Integ":  59.739,
+                        "TstPid.Integ":  59.573,
                         "TstPid.AtLim":  false,
                         "TstPid.OpOut":  50,
                         "TstPid.OpSp":  50,
                         "TstPidM.Out":  50,
                         "TstPidM.Mode":  2,
-                        "TstPidRig.MaxStep":  80.023,
+                        "TstPidRig.MaxStep":  80.022,
                         "TstPidRig.dLeave":  0
                     }
                 ],
     "checks":  [
                    {
-                       "t":  356.58,
-                       "check":  "P3a at OutHi after 30.2 s, held 300 s: I 60.011 -\u003e 60.011 (frozen), AtLim",
+                       "t":  354.73,
+                       "check":  "P3a at OutHi after 29.7 s, held 300 s: I 60.012 -\u003e 60.012 (frozen), AtLim",
                        "pass":  true
                    },
                    {
-                       "t":  357.76,
+                       "t":  356.31,
                        "check":  "P3b reversed: leaves OutHi after 0 s (\u003c 5)",
                        "pass":  true
                    }

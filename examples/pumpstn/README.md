@@ -18,6 +18,9 @@ and 90 % speed: speed up to 10 % off, more than 1 % off for 386 s, full speed fo
 pump runs in cycles (14 to 20 l/s) they shift. A gap of more than 1 s is the drive's own feedback fault,
 as intended. A repair (a gap shorter than that is no stop) is made and tested offline; it comes with the next version.
 
+**The bumpless start of the controller rests on one sample of the measured value:** wrong in exactly that call, the output is wrong for many minutes. Size and
+conditions: the README of `examples/devlib`, "The bumpless start of `LibPid`".
+
 **Known fault in this version: inputs of the library blocks that this example does not use are not assigned in the call.** Such an
 input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once (drive of pump 1,
 transmitter, level controller; station at 20 l/s): 18 of 19 writes stayed, the program itself sets only `LIC.Dir`.

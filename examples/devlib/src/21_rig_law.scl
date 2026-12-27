@@ -1,0 +1,154 @@
+// The PID beside the plain law, inside the CPU: does the output stay right after the integral was set?
+// 32 cases, 20 s each. In each the measurement jumps by 30 % (place 3: 10 %), 0.3 s later LibPid starts its integral (places 0 to 2: it was not
+// working out its output) or a client's write lands in it in Auto, while the kick of the derivative part is in the output
+// (place 3); 9 s later comes ONE bad sample, 60 % off. All made here, in the call, and counted.
+// Beside it runs the textbook law in LReal, without any limit on the integral, that starts with D = 0 and I = Out - P.
+//   Case 0..31:  bits 0, 1: place (0 Man to Auto, 1 end of tracking, 2 held output, PV healed, 3 integral written from outside)
+//                bit 2: sign of the error, bit 3: sign of the jump and of the sample, bit 4: Td 0 or 10 s
+// The test sets Run; the rig ends by itself (Done).
+DATA_BLOCK "LawPid"
+{ S7_Optimized_Access := 'TRUE' }
+"LibPid"
+BEGIN
+  Kp := 2.0;
+  Ti := 1200.0;
+  SpRate := 0.0;
+  BadAct := 0;
+END_DATA_BLOCK
+
+FUNCTION_BLOCK "RigLaw"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Run : Bool := FALSE;         // test: start, cleared here at the end
+END_VAR
+VAR_OUTPUT
+  Done : Bool;
+  Case : Int;
+  Jumps : Int;                 // made
+  Samples : Int;               // bad samples made
+  Writes : Int;                // into the integral
+  BadJump : Int;               // cases with more than 0.5 % between block and law 8 to 9 s after the jump
+  BadSample : Int;             // ... 9 to 10 s after the bad sample
+  WorstJump : Real;            // %
+  WorstSample : Real;          // %
+  WorstCase : Int := -1;       // of either
+  LawOut : Real;               // %
+END_VAR
+VAR
+  on : Bool;
+  mem : LReal;
+  t : LReal;                   // s in this case
+  jumped : Bool;
+  inAuto : Bool;
+  sampled : Bool;
+  written : Bool;
+  auOld : Bool;
+  eOld : LReal;
+  iLaw : LReal;
+  dLaw : LReal;
+  oLaw : LReal;
+  devJ : LReal;
+  devS : LReal;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  e : LReal;
+  p : LReal;
+  outWas : LReal;
+  dev : LReal;
+  place : Int;
+  sgnE : LReal;
+  sgnJ : LReal;
+  td : LReal;
+  start : Bool;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  IF NOT #Run THEN
+    #on := FALSE;
+    RETURN;
+  END_IF;
+  IF NOT #on THEN
+    #on := TRUE;  #Done := FALSE;  #Case := 0;  #t := 0.0;
+    #Jumps := 0;  #Samples := 0;  #Writes := 0;  #BadJump := 0;  #BadSample := 0;  #WorstJump := 0.0;  #WorstSample := 0.0;  #WorstCase := -1;
+    #jumped := FALSE;  #inAuto := FALSE;  #sampled := FALSE;  #written := FALSE;  #devJ := 0.0;  #devS := 0.0;
+  END_IF;
+  #place := #Case MOD 4;
+  IF (#Case / 4) MOD 2 = 0 THEN #sgnE := 1.0; ELSE #sgnE := -1.0; END_IF;
+  IF (#Case / 8) MOD 2 = 0 THEN #sgnJ := 1.0; ELSE #sgnJ := -1.0; END_IF;
+  IF #Case / 16 = 0 THEN #td := 0.0; ELSE #td := 10.0; END_IF;
+  #t := #t + #dtS;
+
+  // ---- the measurement of this call ----
+  IF #t >= 1.0 AND NOT #jumped THEN #jumped := TRUE;  #Jumps := #Jumps + 1; END_IF;
+  #e := 10.0 * #sgnE;
+  IF #jumped THEN                      // place 3: 10 %, so that the right output is not at a limit itself
+    IF #place = 3 THEN #e := #e + 10.0 * #sgnJ; ELSE #e := #e + 30.0 * #sgnJ; END_IF;
+  END_IF;
+  IF #t >= 10.3 AND NOT #sampled THEN #sampled := TRUE;  #Samples := #Samples + 1;  #e := #e + 60.0 * #sgnJ; END_IF;
+  #start := FALSE;
+  IF (#t >= 1.3 OR (#place = 3 AND #t >= 0.5)) AND NOT #inAuto THEN #inAuto := TRUE;  #start := TRUE; END_IF;
+
+  // ---- LibPid ----
+  "LawPid".Td := LREAL_TO_REAL(#td);
+  "LawPid".OpOut := 40.0;
+  IF NOT #inAuto THEN                    // before: 40 % by the place in question
+    CASE #place OF
+      0: "LawPid".OpMode := 1;
+      1: "LawPid".OpMode := 2;
+      3: "LawPid".OpMode := 1;         // Auto from 0.5 s on
+      2:                               // 40 % by Man first, then Auto
+        IF #t < 0.5 THEN "LawPid".OpMode := 1; ELSE "LawPid".OpMode := 2; END_IF;
+    END_CASE;
+  ELSE
+    "LawPid".OpMode := 2;
+  END_IF;
+  IF #place = 3 AND #t >= 1.3 AND NOT #written THEN #written := TRUE;  #Writes := #Writes + 1;  "LawPid".iAcc := 300.0; END_IF;
+  #outWas := REAL_TO_LREAL("LawPid".Out);
+  "LawPid"(Pv := LREAL_TO_REAL(50.0 + #e),
+           PvBad := #place = 2 AND #t >= 0.5 AND NOT #inAuto,
+           TrkOn := #place = 1 AND NOT #inAuto,
+           TrkVal := 40.0);
+
+  // ---- the plain law ----
+  #p := 2.0 * #e;
+  IF #start THEN
+    #iLaw := #outWas - #p;  #dLaw := 0.0;
+  ELSIF #inAuto THEN
+    IF #td > 0.0 AND #dtS > 0.0 THEN
+      #dLaw := #dLaw + (-2.0 * #td * (#e - #eOld) / #dtS - #dLaw) * #dtS / (#td / 10.0 + #dtS);
+    END_IF;
+    IF NOT ((#oLaw >= 100.0 AND #e > 0.0) OR (#oLaw <= 0.0 AND #e < 0.0)) THEN
+      #iLaw := #iLaw + 2.0 * #dtS / 1200.0 * #e;
+    END_IF;
+  END_IF;
+  #eOld := #e;
+  IF #inAuto THEN
+    #oLaw := LIMIT(MN := 0.0, IN := #p + #iLaw - #dLaw, MX := 100.0);
+    #LawOut := LREAL_TO_REAL(#oLaw);
+    #dev := ABS(REAL_TO_LREAL("LawPid".Out) - #oLaw);
+    IF NOT (#dev <= 1000.0) THEN #dev := 1000.0; END_IF;
+    IF #t >= 9.0 AND #t < 10.0 AND #dev > #devJ THEN #devJ := #dev; END_IF;
+    IF #t >= 19.0 AND #dev > #devS THEN #devS := #dev; END_IF;
+  END_IF;
+
+  // ---- end of the case ----
+  IF #t >= 20.0 THEN
+    IF #devJ > 0.5 THEN #BadJump := #BadJump + 1; END_IF;
+    IF #devS > 0.5 THEN #BadSample := #BadSample + 1; END_IF;
+    IF #devJ > #WorstJump OR #devS > #WorstSample THEN #WorstCase := #Case; END_IF;
+    IF #devJ > #WorstJump THEN #WorstJump := LREAL_TO_REAL(#devJ); END_IF;
+    IF #devS > #WorstSample THEN #WorstSample := LREAL_TO_REAL(#devS); END_IF;
+    #t := 0.0;  #jumped := FALSE;  #inAuto := FALSE;  #sampled := FALSE;  #written := FALSE;  #devJ := 0.0;  #devS := 0.0;
+    #Case := #Case + 1;
+    IF #Case > 31 THEN #Done := TRUE;  #Run := FALSE; END_IF;
+  END_IF;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "LawRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigLaw"
+BEGIN
+END_DATA_BLOCK

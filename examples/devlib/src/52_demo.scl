@@ -50,36 +50,95 @@ BEGIN
         SafIlk1 := "T01".LSHH01Ok,
         PrcIlk1 := NOT "LT01".HH,
         PrcIlk2 := NOT "LT01".Bad,
-        Perm1 := "T01".SupplyOk);
+        Perm1 := "T01".SupplyOk,
+        LocRem := TRUE,
+        LocStart := FALSE,
+        LocStop := TRUE,
+        ResetIn := FALSE,
+        SafIlk2 := TRUE,
+        SafIlk3 := TRUE,
+        SafIlk4 := TRUE,
+        PrcIlk3 := TRUE,
+        PrcIlk4 := TRUE,
+        Perm2 := TRUE,
+        Perm3 := TRUE,
+        Perm4 := TRUE);
 
   // XV01 LibValve: Tank outlet valve, fail closed
   "XV01"(AutoCmd := #PlantRun,
          ZSO := "XV01_Rig".ZSO,
          ZSC := "XV01_Rig".ZSC,
-         Ilk1 := NOT "LT01".LL);
+         Ilk1 := NOT "LT01".LL,
+         Ilk2 := TRUE,
+         Ilk3 := TRUE,
+         Ilk4 := TRUE,
+         ResetIn := FALSE,
+         FailPos := FALSE);
 
   // LIC01 LibPid: Tank level control on FCV01
   "LIC01"(Pv := "LT01".Pv,
           PvBad := "LT01".Bad,
-          TrkOn := NOT "XV01".Opened,
-          TrkVal := 0.0);
+          TrkOn := NOT "XV01".Out,
+          TrkVal := 0.0,
+          Dir := TRUE);
 
   // FCV01 LibValvePos: Tank outlet control valve, fail closed
   "FCV01"(AutoPos := "LIC01".Out,
-          PosFb := "T01".FcvPos);
+          PosFb := "T01".FcvPos,
+          Ilk1 := TRUE,
+          Ilk2 := TRUE,
+          Ilk3 := TRUE,
+          Ilk4 := TRUE);
 
   // P02 LibMotor: Spare pump
   "P02"(RunFb := FALSE,
-        OvlOk := TRUE);
+        OvlOk := TRUE,
+        AutoCmd := FALSE,
+        LocRem := TRUE,
+        LocStart := FALSE,
+        LocStop := TRUE,
+        ResetIn := FALSE,
+        SafIlk1 := TRUE,
+        SafIlk2 := TRUE,
+        SafIlk3 := TRUE,
+        SafIlk4 := TRUE,
+        PrcIlk1 := TRUE,
+        PrcIlk2 := TRUE,
+        PrcIlk3 := TRUE,
+        PrcIlk4 := TRUE,
+        Perm1 := TRUE,
+        Perm2 := TRUE,
+        Perm3 := TRUE,
+        Perm4 := TRUE);
 
   // FQ01 LibTotal: Tank outlet flow total
-  "FQ01"(Flow := "T01".Qout);
+  "FQ01"(Flow := "T01".Qout,
+         FlowBad := FALSE,
+         Run := TRUE);
 
   // P03 LibMotorVsd: Spare pump with a VSD
   "P03"(RunFb := FALSE,
         OvlOk := TRUE,
         SpdFb := 0.0,
-        DrvOk := TRUE);
+        DrvOk := TRUE,
+        AutoCmd := FALSE,
+        AutoSpd := 0.0,
+        LocRem := TRUE,
+        LocStart := FALSE,
+        LocStop := TRUE,
+        ResetIn := FALSE,
+        SafIlk1 := TRUE,
+        SafIlk2 := TRUE,
+        SafIlk3 := TRUE,
+        SafIlk4 := TRUE,
+        PrcIlk1 := TRUE,
+        PrcIlk2 := TRUE,
+        PrcIlk3 := TRUE,
+        PrcIlk4 := TRUE,
+        Perm1 := TRUE,
+        Perm2 := TRUE,
+        Perm3 := TRUE,
+        Perm4 := TRUE);
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Demo"

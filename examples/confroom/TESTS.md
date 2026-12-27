@@ -25,7 +25,7 @@ So every test sets its own stage and leaves the CPU as it found it.
 ```
 CrZero
 CrT1Unocc CrT2Occ CrT3CO2 CrT4aSeq CrT4bSeq CrT4cSeq CrT5Standby
-CrT6aCO2Alm CrT6bSensAlm CrT6cTempAlm CrT6dVavAlm CrT6eSpikeCool CrT6fFaultBack
+CrT6aCO2Alm CrT6bSensAlm CrT6cTempAlm CrT6dVavAlm CrT6eSpikeCool CrT6fFaultBack CrT6gSpikeIn
 CrT7Ilk CrT8aNightForced CrT8bNightPir CrT9Freeze CrT10Rate CrT11Rogue CrT13Ovr CrT14OvrTime
 CrT15aCond CrT15bCond CrT15cCondNoReq CrT16Offset CrT17Assist CrT18RH CrT19Holiday
 CrT20aCrowd CrT20bCrowd CrT20bCrowd CrT20bCrowd
@@ -61,6 +61,7 @@ found in the first two redeploy attempts (see "How the tests got here").
 | CrT6dVavAlm | The airflow alarm comes 300 s after the VAV box fails. It goes away while the AHU is stopped and stays away at rest. After a restart it comes back only 600 s after the run step (floor hold 300 + delay 300). | airflow alarm inhibits (AHU stopped, after its start) |
 | CrT6fFaultBack | **New.** Room above its heating set value (extra heat), both valves shut for 30 s; T status bad: fault, heating at its fault position 30 %; status good with T still above SP_H: heating 0 within 5 s, never rising on the way, still shut 20 s later. | release rule on the way back from the fault position |
 | CrT6eSpikeCool | **New.** Cooling stage (extra heat, CV > 20 %, settled at SP_C): a -40 degC spike for 3 s gives no fault, CV moves at most 2 %, and the condensation guard is never on during the spike and 70 s after (no Alm_Cond). | spike while cooling: no condensation guard |
+| CrT6gSpikeIn | Cooling stage, then heating stage: the measured temperature 10 K off for 2 s, INSIDE the sensor range. The other valve stays shut, the valve at work is within 5 % of its place in the 60 s after. | a wrong value that looks right |
 | CrT7Ilk | Manual cooling against heat demand: cooling 50, heating shut, Ilk_Act on. Both valves manual: heating wins. Manual to auto: no step. A hot room with heating forced open: cooling shut and Ilk_Act on, and still on 3 min later (T7e3: the mark comes from the need and the manual valve, not from the blocked loop's command, which tracks down to 0). A safe position wins over manual. An outside write to the HV output is overwritten in the next cycle. Both_Open never latches. | interlock on the final command, manual against the interlock, no wind-up |
 | CrT8aNightForced | At night with the AHU in Auto, a room forced occupied gives Request, then the AHU's run step, then Hold for 5 min (bounded), then Released and airflow. When the override goes, RunOn lasts 900 s (bounded) with the AHU running throughout, then Idle and the AHU stops. | air for a room occupied after hours, run-on, Seq_Floor |
 | CrT8bNightPir | The same with people (PIR): the off-delay is shortened to 60 s and the run-on to 120 s. Both are measured and their sum is shown. | after hours by PIR: off-delay plus run-on |
@@ -113,9 +114,13 @@ Every delay has a lower and an upper bound, so a zero delay fails. Two ways, as 
   warning (T21a2), run-on (T8a5, T8b2), PIR off-delay at night (T8b2), floor hold (T8a3, T25b2, F2e), Request
   supervision (T25a3), reset freeze and period (T9b, T9c, T10), the live sensor's fault (F5c1). T6d2 by poll: 299.5 ... 330 s.
 
-## Results (2026-12-10, simulated CPU 1511-1 PN, scale 20)
+## Results (simulated CPU 1511-1 PN, scale 20)
 
-Current build: the changed and new tests (T5, T6a-d, T6f, T11, T14, T15a-c, T21c, T26, T27) each run alone, all pass
+2026-12-27, build `61ad7c0f`, all tests in one run: 238 of 242; failed: T9c, T15b1, T18a, F4c. After the run T9c, T15a/b, T18 and F4a were changed (the tests,
+not the program); they and T1, whose printed values were lost, passed in a second run of 29 checks on the same build. Later builds ran only the tests of the parts changed in them: `010d0ca4` 47 of 47, `89bcfc24` 80 of 81 (T11c), `ad9ca070` 83 of 83 (README "Results"). What was wrong in each: README
+"Results". T6g: -10 K for 2 s in the cooling stage 62.7 -> 63.5 %, +10 K in the heating stage 76.2 -> 77.1 %, the other valve shut.
+
+Build of 2026-12-10: the changed and new tests (T5, T6a-d, T6f, T11, T14, T15a-c, T21c, T26, T27) each run alone, all pass
 (README "Results"). Build before it, one uninterrupted full run: 217 of 217 (the run before it: 216 of 217, F5c1 failed on its own measurement at scale 20; the test was changed, passed alone 3 of 3, then the whole run). All tests above in the order above, in one go, including the
 redeploy and F5cDead. The runner is a shell loop that calls one test per command, repeats a test that prints
 "again", and does the two redeploys and the power cycle itself.

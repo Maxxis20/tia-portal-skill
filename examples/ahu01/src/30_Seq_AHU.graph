@@ -1,0 +1,89 @@
+GRAPH "Seq_AHU" 100
+// Start / stop step chain of AHU01. The first step is the rest state; the numbers of the description are
+// S_NO - 1 (1 dampers ... 8 run-on). Every step leaves to Stopped on a trip (class A); the start steps leave
+// to FansOff when the demand goes or when an alarm of the chain asks for an orderly stop (Abort).
+IN  Demand : Bool                   // the unit should run (mode, time program, no trip)
+IN  Trip : Bool                     // protection chain tripped (class A)
+IN  Abort : Bool                    // an alarm of the chain is latched: stop in order
+IN  Dmp1Open : Bool                 // FZ01 open confirmed
+IN  Dmp2Open : Bool                 // FZ02 open confirmed
+IN  EfRun : Bool                    // extract fan running
+IN  SfRun : Bool                    // supply fan running
+IN  Pe1 : Real                      // supply duct pressure, Pa
+IN  Pe2 : Real                      // extract duct pressure, Pa
+IN  PresOk : Bool                   // both pressures within 20 % of their set values
+IN  PhNeed : Bool                   // cold at the start: pre-heat wanted
+IN  P1Run : Bool                    // heating coil pump running
+IN  Te2Warm : Bool                  // supply air at set value - 2 K
+IN  RunLost : Bool                  // a fan or damper lost for 5 s while running
+IN  SfFb : Bool                     // running feedbacks
+IN  EfFb : Bool
+IN  RunOnDone : Bool                // run-on time over
+IN  Dmp1Cls : Bool                  // closed confirmed
+IN  Dmp2Cls : Bool
+OUT DmpCmd : Bool                   // dampers open
+OUT EfCmd : Bool                    // extract fan on
+OUT SfCmd : Bool                    // supply fan on
+OUT TempOn : Bool                   // temperature sequence released
+OUT InRun : Bool                    // the run step
+OUT RunOnAct : Bool                 // run-on: dampers stay open until the time is over
+STEP Stopped
+STEP Dampers                        // 1: both dampers open, 60 s
+  N #DmpCmd
+  SUP #Dampers.T > T#60s AND NOT #Abort
+STEP ExtractFan                     // 2: running and 10 Pa, 20 s
+  N #DmpCmd
+  N #EfCmd
+  SUP #ExtractFan.T > T#20s AND NOT #Abort
+STEP SupplyFan                      // 3: running and 10 Pa, 20 s
+  N #DmpCmd
+  N #EfCmd
+  N #SfCmd
+  SUP #SupplyFan.T > T#20s AND NOT #Abort
+STEP PressureUp                     // 4: both duct pressures at their set values, 120 s
+  N #DmpCmd
+  N #EfCmd
+  N #SfCmd
+  N #TempOn
+  SUP #PressureUp.T > T#120s AND NOT #Abort
+STEP PreHeat                        // 5: only when cold: pump running, supply air warm, 300 s
+  N #DmpCmd
+  N #EfCmd
+  N #SfCmd
+  N #TempOn
+  SUP #PreHeat.T > T#300s AND NOT #Abort
+STEP RunStep                        // 6: stays; fans and dampers supervised
+  N #DmpCmd
+  N #EfCmd
+  N #SfCmd
+  N #TempOn
+  N #InRun
+  SUP #RunLost AND NOT #Abort
+STEP FansOff                        // 7: both fans at standstill, 40 s
+  N #DmpCmd
+  SUP #FansOff.T > T#40s
+STEP RunOn                          // 8: run-on, then both dampers closed, 70 s
+  N #RunOnAct
+  SUP #RunOn.T > T#70s
+T Stopped -> Dampers : #Demand AND NOT #Trip AND NOT #Abort
+T Dampers -> ExtractFan : #Dmp1Open AND #Dmp2Open AND #Dampers.T > T#2s
+T Dampers -> Stopped : #Trip
+T Dampers -> FansOff : NOT #Demand OR #Abort
+T ExtractFan -> SupplyFan : #EfRun AND #Pe2 >= 10.0 AND #ExtractFan.T > T#3s
+T ExtractFan -> Stopped : #Trip
+T ExtractFan -> FansOff : NOT #Demand OR #Abort
+T SupplyFan -> PressureUp : #SfRun AND #Pe1 >= 10.0 AND #SupplyFan.T > T#3s
+T SupplyFan -> Stopped : #Trip
+T SupplyFan -> FansOff : NOT #Demand OR #Abort
+T PressureUp -> PreHeat : #PresOk AND #PhNeed AND #PressureUp.T > T#5s
+T PressureUp -> RunStep : #PresOk AND NOT #PhNeed AND #PressureUp.T > T#5s
+T PressureUp -> Stopped : #Trip
+T PressureUp -> FansOff : NOT #Demand OR #Abort
+T PreHeat -> RunStep : #P1Run AND #Te2Warm AND #PreHeat.T > T#3s
+T PreHeat -> Stopped : #Trip
+T PreHeat -> FansOff : NOT #Demand OR #Abort
+T RunStep -> FansOff : NOT #Demand OR #Abort
+T RunStep -> Stopped : #Trip
+T FansOff -> RunOn : NOT #SfFb AND NOT #EfFb AND #FansOff.T > T#2s
+T FansOff -> Stopped : #Trip
+T RunOn -> Stopped : #RunOnDone AND #Dmp1Cls AND #Dmp2Cls OR #Trip

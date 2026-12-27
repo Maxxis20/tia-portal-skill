@@ -44,7 +44,7 @@ def cell(row_id):
 readme = HERE / "README.md"
 out, changed = [], 0
 for line in readme.read_text(encoding="utf-8").split("\n"):
-    m = re.match(r"^\| ([A-Z][0-9A-Z]*(?:\.\.[A-Z][0-9])?) \|(.*)\|(.*)\|(.*)\|$", line)
+    m = re.match(r"^\| ([A-Z][0-9A-Z]*(?:_[A-Z][a-z]+)?(?:\.\.[A-Z][0-9])?) \|(.*)\|(.*)\|(.*)\|$", line)
     if m and (m.group(1) in ALIAS or (RES / (m.group(1) + ".json")).exists() or re.match(r"^[A-Z]+[0-9]+$", m.group(1))):
         new = "| %s |%s|%s| %s |" % (m.group(1), m.group(2), m.group(3), cell(m.group(1)))
         if new != line:

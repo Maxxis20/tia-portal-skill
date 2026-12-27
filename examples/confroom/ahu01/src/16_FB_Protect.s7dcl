@@ -59,19 +59,14 @@ FUNCTION_BLOCK "FB_Protect"
     NETWORK
         RUNG wire#powerrail
             Contact( #TE1_LOW )
+            I_Contact( #BAD_TE1 )
             wire#w1
             Coil( #C_FRZ )
         END_RUNG
         RUNG wire#powerrail
-            Contact( #BAD_TE1 )
-        END_RUNG wire#w1
-        RUNG wire#powerrail
             Contact( #RUN )
             Contact( #TE2_LOW )
-        END_RUNG wire#w1
-        RUNG wire#powerrail
-            Contact( #RUN )
-            Contact( #BAD_TE2 )
+            I_Contact( #BAD_TE2 )
         END_RUNG wire#w1
     END_NETWORK
     { S7_Language := "LAD" }

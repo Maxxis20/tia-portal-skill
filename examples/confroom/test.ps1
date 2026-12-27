@@ -19,7 +19,7 @@
 # follow each other directly; a "...On" / "...b" call that prints "again" is called once more):
 #   CrZero
 #   one room:               CrT1Unocc CrT2Occ CrT3CO2 CrT4aSeq CrT4bSeq CrT4cSeq CrT5Standby
-#                           CrT6aCO2Alm CrT6bSensAlm CrT6cTempAlm CrT6dVavAlm CrT6eSpikeCool CrT6fFaultBack
+#                           CrT6aCO2Alm CrT6bSensAlm CrT6cTempAlm CrT6dVavAlm CrT6eSpikeCool CrT6fFaultBack CrT6gSpikeIn
 #   room functions:         CrT7Ilk CrT8aNightForced CrT8bNightPir CrT9Freeze CrT10Rate CrT11Rogue CrT13Ovr
 #                           CrT14OvrTime CrT15aCond CrT15bCond CrT15cCondNoReq CrT16Offset CrT17Assist CrT18RH CrT19Holiday
 #                           CrT20aCrowd CrT20bCrowd CrT20bCrowd CrT20bCrowd
@@ -418,6 +418,27 @@ function CrT6eSpikeCool { $r = 'CR103'
   CrCheck "T6e3 condensation guard never on during the spike and 70 s after (readings with Cond_On: $global:CrCondSeen), no condensation alarm" ($global:CrCondSeen -eq 0 -and -not (CrB "$r.Cond_On") -and -not (CrB "$r.Alm_Cond")) (CrLine $r)
   CrDone }
 
+# a wrong temperature INSIDE the sensor range, held for 2 s (one read of a bus sensor): the other valve must stay shut and the
+# valve at work must come back to where it was. $add: K on the measured value, away from the need
+function CrSpikeIn([string]$r, [string]$v, [string]$other, [double]$add, [string]$id){
+  $v0 = CrF "$r.$v"; CrTrackReset; $global:CrOther = 0.0
+  CrSetF "${r}_Sim.T_Fix" ((CrF "$r.T") + $add); SimSleep 2; CrSetF "${r}_Sim.T_Fix" -100
+  [void](SimWait { [Math]::Abs((CrF "$r.T_Used") - (CrF "${r}_Sim.T")) -lt 0.2 } 5 0); SimSleep 1
+  [void](SimWait { CrTrack "$r.$v"; $global:CrOther = [Math]::Max($global:CrOther, (CrF "$r.$other")); $false } 60 0)
+  CrCheck ("$id $add K for 2 s, inside the range: $v {0:N1} -> {1:N1}..{2:N1} in the 60 s after (at most 5 %), $other at most {3:N1} (0.5)" -f $v0, $global:CrLo, $global:CrHi, $global:CrOther) ([Math]::Abs($global:CrHi - $v0) -le 5 -and [Math]::Abs($global:CrLo - $v0) -le 5 -and $global:CrOther -le 0.5) (CrLine $r) }
+function CrT6gSpikeIn { $r = 'CR103'
+  CrBegin 'T6g a wrong temperature inside the sensor range for 2 s, in a cooling and in a heating stage' 1
+  CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1; CrSetF "$r.HV_Man" -1; CrSetF "$r.CV_Man" -1
+  CrSetF "${r}_Sim.Gain_W" ((CrGainFor $r 22.5) + 1500)
+  $a = SimWait { (CrF "$r.CV") -gt 20 -and (CrF "$r.HV") -le 0.5 -and [Math]::Abs((CrF "$r.T") - (CrF "$r.SP_C")) -lt 0.2 -and -not (CrB "$r.Cond_On") } 1800 120
+  CrCheck "T6g1 cooling stage after $a s" ($a -ge 0) (CrLine $r)
+  CrSpikeIn $r 'CV' 'HV' -10 'T6g2'
+  CrSetF "${r}_Sim.Gain_W" 0
+  $a = SimWait { (CrF "$r.HV") -gt 20 -and (CrF "$r.CV") -le 0.5 -and [Math]::Abs((CrF "$r.T") - (CrF "$r.SP_H")) -lt 0.2 } 2400 120
+  CrCheck "T6g3 heating stage after $a s" ($a -ge 0) (CrLine $r)
+  CrSpikeIn $r 'HV' 'CV' 10 'T6g4'
+  CrDone }
+
 # ---------------------------------------------------------------- room functions
 
 # the release rule also on the way back from the sensor-fault position. A room above its heating
@@ -523,9 +544,10 @@ function CrT9Freeze {
   CrCheck 'T9a AHU01 stopped: reset frozen, no decision in 300 s (period 120), set value unchanged' ($a -ge 0 -and (CrB 'PReset.Frozen') -and (CrD 'PReset.Steps') -eq $s0 -and (CrNear (CrF 'PReset.P_SP') $p0 0.001)) (CrResetLine)
   CrSetI 'AHU.AOM' 1
   [void](SimWait { (CrI 'AHU.SQ_STEP') -eq 6 } 600 0)
+  $sc0 = $sim.ScaleFactor; CrScale 5      # at scale 20 a poll 0.1 s late is 2 CPU s
   $c = SimWait { -not (CrB 'PReset.Frozen') } 500 0; $s1 = CrD 'PReset.Steps'
   CrCheck "T9b AHU01 in its run step: frozen for $c s more (300), no decision meanwhile" ((CrDelayOk $c 300) -and $s1 -eq $s0) (CrResetLine)
-  $d = SimWait { (CrD 'PReset.Steps') -gt $s1 } 200 0
+  $d = SimWait { (CrD 'PReset.Steps') -gt $s1 } 200 0; CrScale $sc0
   CrCheck "T9c first decision $d s after the freeze ends (period 120), no step above 4 Pa" ((CrDelayOk $d 120) -and [Math]::Abs((CrF 'PReset.LastStep')) -le 4.001) (CrResetLine)
   CrDone }
 
@@ -612,11 +634,14 @@ function CrT15aCond { $r = 'CR103'
   $dp = CrF "$r.DewPoint"; CrSetF "$r.CW_Flow" ($dp + 2.3)
   $c = SimWait { -not (CrB "$r.Cond_On") } 90 0
   CrCheck ("T15a3 chilled water at dew point + 2.3 K (inside the 0.5 K hysteresis): guard stays on 90 s") ($c -lt 0) (CrLine $r)
+  # until part b runs the dew point goes on moving: chilled water well inside the risk, so that the guard stays on
+  CrSetF "$r.CW_Flow" ((CrF "$r.DewPoint") + 1.0)
   'next: CrT15bCond' }
 function CrT15bCond { $r = 'CR103'
   if(-not $global:CrT15){ return (CrCheck 'T15b' $false 'run CrT15aCond first') }
   'TEST T15 part b: 10 min on with the room too warm, off at the loop pace, safe side, manual'
   $dp = CrF "$r.DewPoint"; CrSetF "$r.CW_Flow" ($dp + 1.0)
+  [void](SimWait { CrB "$r.Cond_On" } 120 1)                 # off between the two calls: 60 s until it is on again
   CrTrackReset
   [void](SimWait { CrTrack "$r.CV"; $false } 600 0)
   CrCheck ("T15b1 guard on for 10 min, room above its cooling set value: cooling valve stayed shut (highest {0:N1} %), the loop tracks 0 (CV_Auto {1:N1})" -f $global:CrHi, (CrF "$r.CV_Auto")) ((CrB "$r.Cond_On") -and $global:CrHi -le 0.5 -and (CrF "$r.T") -gt (CrF "$r.SP_C") -and (CrF "$r.CV_Auto") -le 0.5) (CrLine $r)
@@ -688,7 +713,9 @@ function CrT17Assist { $r = 'CR103'
 
 function CrT18RH { $r = 'CR103'
   CrBegin 'T18 RH demand: airflow rises from RH 60 %RH to 70 %RH' 1
-  CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1; SimSleep 1
+  CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1
+  # the test before may have left a cold room (heating waits Chg_Delay after cooling), and a cold room has a high RH
+  [void](SimWait { [Math]::Abs((CrF "$r.T") - (CrF "$r.SP_H")) -lt 0.5 } 1200 60)
   $qn = CrF "$r.Q_Occ"; $qx = CrF "$r.Q_Max"
   CrCheck "T18a dry room (RH $(CrF "$r.RH")): RH demand = minimum" ((CrF "$r.RH") -lt 59 -and (CrNear (CrF "$r.Dem_RH") $qn 0.5)) (CrLine $r)
   CrSetF "${r}_Sim.RH_Add" 30
@@ -943,10 +970,7 @@ function CrT22cRestart {
   $rec = CrSvRecord
   $left0 = CrF 'CR104.Ovr_Left'
   $ops = [ordered]@{ 'Sched.Week[1].OnMin' = 390; 'Sched.Hol[9].M1' = 6; 'Sched.Hol[9].D2' = 2; 'Floor.RunOn' = 600; 'PReset.Period' = 180 }
-  try { $sim.Stop() } catch { 'stop: ' + $_.Exception.Message }
-  $w = 0; while($w -lt 600 -and "$($sim.OperatingState)" -ne 'Stop'){ Start-Sleep -Milliseconds 100; $w++ }
-  try { $sim.Run() } catch { 'run: ' + $_.Exception.Message }
-  $w = 0; while($w -lt 600 -and "$($sim.OperatingState)" -ne 'Run'){ Start-Sleep -Milliseconds 100; $w++ }
+  SimRestart
   SimSleep 3
   $bad = CrSvCompare $rec
   CrCheck "T22c1 STOP -> RUN ($($sim.OperatingState)): all $($rec.Count) operator values of the rooms kept (RETAIN), override in force" ($bad.Count -eq 0 -and (CrI 'CR102.Mode') -eq 2) $(if($bad.Count){ 'differ: ' + ($bad -join '; ') } else { 'all equal' })
@@ -970,10 +994,7 @@ function CrT26Restart([switch]$Watch){
     $pre = ((CrSimRooms | Select-Object -First 3) | ForEach-Object { '{0} HV {1:N1}' -f $_, (CrF "$_.HV") }) -join ', '
     "before STOP: $pre"
     CrScale 1
-    try { $sim.Stop() } catch { 'stop: ' + $_.Exception.Message }
-    $w = 0; while($w -lt 600 -and "$($sim.OperatingState)" -ne 'Stop'){ Start-Sleep -Milliseconds 50; $w++ }
-    try { $sim.Run() } catch { 'run: ' + $_.Exception.Message }
-    $w = 0; while($w -lt 600 -and "$($sim.OperatingState)" -ne 'Run'){ Start-Sleep -Milliseconds 20; $w++ } }
+    SimRestart }
   # the rig ("<room>_W") recorded the first minute in the CPU, from the first cycle after the start (its memory
   # starts empty with the room's): read it once that minute is over
   [void](SimWait { -not (@($global:CrRooms | Where-Object { -not (CrB "${_}_W.St_Done") })).Count } 300 0)
@@ -1173,7 +1194,7 @@ function CrF4Line { ((CrF4Rooms) | ForEach-Object { '{0} HV {1:N1}->{2:N1} T {3:
 function CrF4aSupply { $k = @(CrF4Rooms).Count
   CrBegin "F4 supply air change seen in at least three rooms (part a: $k model rooms occupied, settled)" 1
   foreach($x in $global:CrRooms){ CrSetF "$x.Ovr_Time" 0; CrSetI "$x.Mode_Ovr" 1 }
-  $a = SimWait { $ok = $true; foreach($x in (CrF4Rooms)){ if([Math]::Abs((CrF "$x.T") - 21) -ge 0.5 -or (CrF "$x.HV") -le 2){ $ok = $false } }; $ok } 2000 60
+  $a = SimWait { $ok = $true; foreach($x in (CrF4Rooms)){ if([Math]::Abs((CrF "$x.T") - 21) -ge 0.5 -or (CrF "$x.HV") -le 2){ $ok = $false } }; $ok -and [Math]::Abs((CrF 'AHU.TE2') - (CrF 'AHU.ACTIVE_SP')) -lt 0.7 } 2400 60      # TE2 too: for 20 min after a cold start the rotor is held at 100 %
   $global:CrHv0 = @{}; foreach($x in (CrF4Rooms)){ $global:CrHv0[$x] = CrF "$x.HV" }; $global:CrTs0 = CrF 'AHU.TE2'
   $tb = @(); foreach($x in $global:CrRooms){ if(-not (CrNear (CrF "$x.T_Sup") (CrF 'AHU.TE2') 0.05)){ $tb += $x } }
   CrCheck "F4a $k rooms at 21 degC on their heating after $a s; every room's supply air = AHU01 TE2 $global:CrTs0" ($a -ge 0 -and $tb.Count -eq 0) (CrF4Line)

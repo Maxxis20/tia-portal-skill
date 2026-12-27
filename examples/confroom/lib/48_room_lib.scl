@@ -6,6 +6,8 @@
 // again in that first active cycle, from the PV of that cycle: a PV that jumped while tracking (a frozen value
 // after a sensor fault) gives no P step either. Release rule: with no demand (PV on the far side of
 // SP) the output steps to LO at once; it never steps open.
+// The integral has no limit worked out from P: one bad sample of PV would pull it away for good. A second copy, written last,
+// shows a write from outside: the integral then starts again from the last output.
 FUNCTION_BLOCK "FB_RoomPI"
 { S7_Optimized_Access := 'TRUE' }
 VAR_INPUT
@@ -25,11 +27,13 @@ VAR_OUTPUT
 END_VAR
 VAR
   integ : LReal;
+  integ2 : LReal;      // the same number again
   actOld : Bool;
 END_VAR
 VAR_TEMP
   dev : LReal;
   p : LReal;
+  i : LReal;
   outp : LReal;
 END_VAR
 BEGIN
@@ -39,32 +43,39 @@ BEGIN
     #dev := #SP - #PV;
   END_IF;
   #p := #KP * #dev;
+  #i := #integ;
+  IF NOT (#i = #integ2) THEN                    // somebody else has written it, or it is no number
+    #outp := #OUTV;                             // OUTV can have been written too
+    IF #outp > #HI THEN #outp := #HI; END_IF;
+    IF NOT (#outp >= #LO) THEN #outp := #LO; END_IF;
+    #i := #outp - #p;
+  END_IF;
   IF NOT #ACT THEN
-    #outp := LIMIT(MN := #LO, IN := #TRK, MX := #HI);
-    #integ := #outp - #p;
+    #outp := #TRK;                              // by hand: LIMIT lets a value through that is no number
+    IF #outp > #HI THEN #outp := #HI; END_IF;
+    IF NOT (#outp >= #LO) THEN #outp := #LO; END_IF;
+    #i := #outp - #p;
   ELSE
     IF NOT #actOld THEN                         // release: from the tracked value, or shut at once without demand
       IF #dev > 0.0 THEN
-        #integ := LIMIT(MN := #LO, IN := #TRK, MX := #HI) - #p;
+        #outp := #TRK;
+        IF #outp > #HI THEN #outp := #HI; END_IF;
+        IF NOT (#outp >= #LO) THEN #outp := #LO; END_IF;
+        #i := #outp - #p;
       ELSE
-        #integ := #LO - #p;
+        #i := #LO - #p;
       END_IF;
     END_IF;
-    #outp := #p + #integ;
+    #outp := #p + #i;
     IF #TI > 0.0 AND NOT ((#outp >= #HI AND #dev > 0.0) OR (#outp <= #LO AND #dev < 0.0)) THEN
-      #integ := #integ + #p * #TS / #TI;
-      #outp := #p + #integ;
+      #i := #i + #p * #TS / #TI;
+      #outp := #p + #i;
     END_IF;
-    // keep the integral where the output can still act (no hidden reserve beyond a limit)
-    IF #outp > #HI THEN
-      #integ := LIMIT(MN := #LO - #p, IN := #integ, MX := #HI - #p);
-      #outp := #HI;
-    ELSIF #outp < #LO THEN
-      #integ := LIMIT(MN := #LO - #p, IN := #integ, MX := #HI - #p);
-      #outp := #LO;
-    END_IF;
+    #outp := LIMIT(MN := #LO, IN := #outp, MX := #HI);
   END_IF;
   #actOld := #ACT;
+  #integ := #i;
+  #integ2 := #i;
   #OUTV := LREAL_TO_REAL(#outp);
 END_FUNCTION_BLOCK
 

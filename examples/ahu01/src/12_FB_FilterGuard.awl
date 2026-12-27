@@ -1,0 +1,22 @@
+FUNCTION_BLOCK "FB_FilterGuard"
+TITLE = Filter guard: the limit of the pressure drop rises with the fan speed
+VERSION : 0.1
+VAR_INPUT  PDE : Real; FANSPD : Real; ACTIVE : Bool;  END_VAR
+VAR_OUTPUT LIM : Real; DIRTY : Bool;  END_VAR
+BEGIN
+NETWORK
+TITLE = limit in Pa: 10 + 1.4 * fan speed in per cent
+      L #FANSPD;
+      L 1.4;
+      *R;
+      L 10.0;
+      +R;
+      T #LIM;
+NETWORK
+TITLE = dirty: pressure drop above the limit while the unit is in its run step
+      L #PDE;
+      L #LIM;
+      >R;
+      A #ACTIVE;
+      = #DIRTY;
+END_FUNCTION_BLOCK

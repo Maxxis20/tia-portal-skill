@@ -254,6 +254,16 @@ public static class TiaCb {
         Start-Sleep -Milliseconds 40 } }
     # SimSleep <seconds>: that many seconds of the CPU's time
     function SimSleep([double]$secs){ $t0 = $sim.SystemTime; while(($sim.SystemTime - $t0).TotalSeconds -lt $secs){ Start-Sleep -Milliseconds 40 } }
+    # SimRestart ['DB.Ticks']: CPU STOP -> RUN, and proof that it happened: both states were reached, and a DInt that counts calls
+    # and is not retained starts again. Throws if not: a test of what survives a restart must not pass without one.
+    function SimRestart([string]$ticks = ''){
+      $n0 = $(if($ticks){ $sim.ReadInt32($ticks) } else { 0 }); $sim.Stop(); $e = (Get-Date).AddSeconds(30)
+      while("$($sim.OperatingState)" -ne 'Stop' -and (Get-Date) -lt $e){ Start-Sleep -Milliseconds 100 }
+      if("$($sim.OperatingState)" -ne 'Stop'){ throw "SimRestart: the CPU did not stop: $($sim.OperatingState)" }
+      Start-Sleep 1; $sim.Run(); $e = (Get-Date).AddSeconds(60)
+      while("$($sim.OperatingState)" -ne 'Run' -and (Get-Date) -lt $e){ Start-Sleep -Milliseconds 100 }
+      if("$($sim.OperatingState)" -ne 'Run'){ throw "SimRestart: the CPU does not run again: $($sim.OperatingState)" }
+      if($ticks){ $n1 = $sim.ReadInt32($ticks); if($n0 -gt 100 -and $n1 -ge $n0){ throw "SimRestart: $ticks went on from $n0 to ${n1}: nothing was restarted" } } }
     Log ('ready, api ' + $dll)
   }
   Set-Content "$h\host.ready" 'ready'
@@ -274,4 +284,6 @@ while($true){
   $out = . { try { . "$h\last.ps1" } catch { err $_ } } 2>&1 | Out-String -Width 250
   [IO.File]::WriteAllText("$cmd\$id.out", [string]$out, (New-Object Text.UTF8Encoding $false))
   Remove-Item $job; Set-Content "$cmd\$id.done" 'done'
+  # the last 20 outputs stay, also those that were fetched: an answer can get lost on the way (tia.sh last)
+  Get-ChildItem $cmd -Filter '*.out' | sort LastWriteTime -Descending | select -Skip 20 | % { Remove-Item $_.FullName, ($_.FullName -replace '\.out$','.done') -ErrorAction SilentlyContinue }
 }

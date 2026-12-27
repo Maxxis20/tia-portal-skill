@@ -3,7 +3,7 @@
 # scale 20 is 0.8 CPU s coarse. Copy to the machine, then (at sim-speed 20):
 #   tia.sh sim ". 'C:\<folder>\test.ps1'"        defines the functions (the host keeps them)
 #   tia.sh sim 'DlM1' ... 'DlM4'                  stage 1, MOTOR (M4 last: it leaves the start history full)
-#   tia.sh sim 'DlV1' 'DlV2' 'DlV3' 'DlA1' ... 'DlA4' 'DlP2' 'DlP3' 'DlP4' 'DlC1' 'DlT1' 'DlS1' ... 'DlS3'   stage 2
+#   tia.sh sim 'DlV1' 'DlV2' 'DlV3' 'DlA1' ... 'DlA4' 'DlP2' 'DlP3' 'DlP4' 'DlC1' 'DlT1' 'DlS1' ... 'DlS3' 'DlP10' 'DlP11'   stage 2
 #   tia.sh sim 'DlD1' 'DlD2' 'DlD3' 'DlD4' 'DlP02'   stage 3 (DlD4 includes P1)
 #   tia.sh sim 'DlX1' ... 'DlX5' 'DlY1' ... 'DlY5' 'DlZ1' 'DlZ2' 'DlZ3' 'DlD5'   stage 5 (VSD, position valve, totaliser, demo)
 #   tia.sh sim 'DlR1' 'DlR2'                       restart: latches, start history, mode, counters over STOP -> RUN;
@@ -517,6 +517,30 @@ function DlP9 { DlBegin 'P9' 'BadAct 0: Auto, PV goes bad (output held), healed 
   DlSetI 'TstPid.BadAct' 1; DlSetF 'TstPid.Pv' 50
   DlSave }
 
+function DlP10 { DlBegin 'P10' 'LawRig: 32 cases beside the plain law; the measurement jumps 0.3 s before the integral is set, later one bad sample, both made in the CPU' @('LawRig.Case','LawRig.Jumps','LawRig.Samples','LawRig.Writes','LawRig.BadJump','LawRig.BadSample','LawRig.WorstJump','LawRig.WorstSample','LawRig.WorstCase')
+  DlSetB 'LawRig.Run' $true; SimSleep 2; [void](SimWait { DlB 'LawRig.Done' } 700 5)
+  DlCheck "P10a ran to the end: $(DlI 'LawRig.Case') cases (32), $(DlI 'LawRig.Jumps') jumps (32), $(DlI 'LawRig.Samples') bad samples (32), $(DlI 'LawRig.Writes') writes into the integral (8)" ((DlB 'LawRig.Done') -and (DlI 'LawRig.Case') -eq 32 -and (DlI 'LawRig.Jumps') -eq 32 -and (DlI 'LawRig.Samples') -eq 32 -and (DlI 'LawRig.Writes') -eq 8)
+  DlCheck "P10b after the jump: $(DlI 'LawRig.BadJump') cases wrong, worst $(DlF 'LawRig.WorstJump') % (0.5)" ((DlI 'LawRig.BadJump') -eq 0)
+  DlCheck "P10c after one bad sample: $(DlI 'LawRig.BadSample') cases wrong, worst $(DlF 'LawRig.WorstSample') % (0.5), case $(DlI 'LawRig.WorstCase')" ((DlI 'LawRig.BadSample') -eq 0)
+  DlSave }
+
+function DlP11 { DlBegin 'P11' 'VoteRig: one write of no number, infinity, 1E13, 1E11 and 0 into each copy of the integral, into Out and into outK, in three situations, beside a twin without the write; all in the CPU' @('VoteRig.Case','VoteRig.Writes','VoteRig.NoNum','VoteRig.Infin','VoteRig.AtLimit','VoteRig.Free','VoteRig.BadCases','VoteRig.Worst','VoteRig.WorstCase')
+  DlSetB 'VoteRig.Run' $true; SimSleep 2; [void](SimWait { DlB 'VoteRig.Done' } 1300 5)
+  DlCheck "P11a ran to the end: $(DlI 'VoteRig.Case') cases (75), $(DlI 'VoteRig.Writes') writes (75), of them $(DlI 'VoteRig.NoNum') no number (15), $(DlI 'VoteRig.Infin') infinity (15)" ((DlB 'VoteRig.Done') -and (DlI 'VoteRig.Case') -eq 75 -and (DlI 'VoteRig.Writes') -eq 75 -and (DlI 'VoteRig.NoNum') -eq 15 -and (DlI 'VoteRig.Infin') -eq 15)
+  DlCheck "P11b the output was at its limit at the write in $(DlI 'VoteRig.AtLimit') cases (50), free at the end in $(DlI 'VoteRig.Free') (75)" ((DlI 'VoteRig.AtLimit') -eq 50 -and (DlI 'VoteRig.Free') -eq 75)
+  $w = 0..2 | % { $s = $_; ($s * 25)..($s * 25 + 24) | % { DlF "VoteRig.DevC[$_]" } | Measure-Object -Maximum | % { $_.Maximum } }
+  DlCheck "P11c off the twin: $(DlI 'VoteRig.BadCases') cases above 0.5 %, worst $(DlF 'VoteRig.Worst') % (case $(DlI 'VoteRig.WorstCase')); output staying at its limit $($w[0]) %, free $($w[1]) %, at its limit and jump to a free one $($w[2]) %" ((DlI 'VoteRig.BadCases') -eq 0)
+  DlSave }
+
+function DlP12 { DlBegin 'P12' 'VoteRig, second table: two copies of the integral written with no number, infinity or 1E13 in one write, the third is good; in three situations, beside a twin without the write; all in the CPU' @('VoteRig.Case','VoteRig.Writes','VoteRig.NoNum','VoteRig.Infin','VoteRig.AtLimit','VoteRig.Free','VoteRig.BadCases','VoteRig.Worst','VoteRig.WorstCase')
+  DlSetB 'VoteRig.Pairs' $true; DlSetB 'VoteRig.Run' $true; SimSleep 2; [void](SimWait { DlB 'VoteRig.Done' } 600 5)
+  DlCheck "P12a ran to the end: $(DlI 'VoteRig.Case') cases (27), $(DlI 'VoteRig.Writes') writes (27), of them $(DlI 'VoteRig.NoNum') no number (9), $(DlI 'VoteRig.Infin') infinity (9)" ((DlB 'VoteRig.Done') -and (DlI 'VoteRig.Case') -eq 27 -and (DlI 'VoteRig.Writes') -eq 27 -and (DlI 'VoteRig.NoNum') -eq 9 -and (DlI 'VoteRig.Infin') -eq 9)
+  DlCheck "P12b the output was at its limit at the write in $(DlI 'VoteRig.AtLimit') cases (18), free at the end in $(DlI 'VoteRig.Free') (27)" ((DlI 'VoteRig.AtLimit') -eq 18 -and (DlI 'VoteRig.Free') -eq 27)
+  $w = 0..2 | % { $s = $_; ($s * 9)..($s * 9 + 8) | % { DlF "VoteRig.DevC[$_]" } | Measure-Object -Maximum | % { $_.Maximum } }
+  DlCheck "P12c off the twin: $(DlI 'VoteRig.BadCases') cases above 0.5 %, worst $(DlF 'VoteRig.Worst') % (case $(DlI 'VoteRig.WorstCase')); output staying at its limit $($w[0]) %, free $($w[1]) %, at its limit and jump to a free one $($w[2]) %" ((DlI 'VoteRig.BadCases') -eq 0)
+  DlSetB 'VoteRig.Pairs' $false
+  DlSave }
+
 # ================= stage 3: demo plant T01 =================
 $global:DlDW = 'T01.LevelPct','T01.Qin','T01.Qout','T01.FcvPos','LT01.Pv','LT01.Bad','LT01.H','LT01.HH','LT01.LL','P01.Out','P01.Running','P01.Tripped','P01.FirstOut','P01.Fault','XV01.Opened','LIC01.Out','LIC01.Sp','LIC01.Mode','LIC01.Forced','T01.LvlMax','T01.StepMax','T01.dSafe'
 function DlDemoHome([double]$lvl = -1) {        # every device Auto, no hook, nothing latched (P01: MaxStarts 20 per hour from devices.json, not shortened)
@@ -785,7 +809,7 @@ function DlZ3 { DlBegin 'Z3' 'FlowBad holds: 2 units/s for 20 s with FlowBad, th
 function DlZ4 { DlBegin 'Z4' 'CPU STOP -> RUN: Total, TotalDay, Pulses, Cutoff, PulseQty kept' ($DlZW + 'TstTot.Cutoff','TstTot.PulseQty')
   DlTotHome; DlSetF 'TstTot.Cutoff' 0.2; DlSetF 'TstTot.PulseQty' 5; DlGate 1 10; SimSleep 2
   $t = DlF 'TstTot.Total'; $d = DlF 'TstTot.TotalDay'; $p = DlD 'TstTot.Pulses'; $vol = DlF 'TstTotRig.Volume'
-  $sim.Stop(); Start-Sleep 2; $sim.Run(); Start-Sleep 3; SimSleep 1
+  SimRestart 'Bench.Ticks'; SimSleep 1
   DlCheck "Z4 Total $t -> $(DlF 'TstTot.Total'), TotalDay $d -> $(DlF 'TstTot.TotalDay') (= the rig volume ${vol}, 1 unit/s for 10 s, the gate +-1 cycle), Pulses $p -> $(DlD 'TstTot.Pulses'), Cutoff $(DlF 'TstTot.Cutoff') (0.2), PulseQty $(DlF 'TstTot.PulseQty') (5) kept" ((DlF 'TstTot.Total') -eq $t -and (DlF 'TstTot.TotalDay') -eq $d -and (DlNear $d $vol 0.01) -and (DlD 'TstTot.Pulses') -eq $p -and (DlNear (DlF 'TstTot.Cutoff') 0.2 0.001) -and (DlNear (DlF 'TstTot.PulseQty') 5 0.001))
   DlSetF 'TstTot.Cutoff' 0; DlSetF 'TstTot.PulseQty' 10
   DlSave }
@@ -800,13 +824,21 @@ function DlD5 { DlBegin 'D5' 'plant steady: FCV01 (LibValvePos) on LIC01, FQ01 (
   DlSave }
 
 
+# one wrong sample of a feedback must not cost the controller its integral (LIC01 tracked on XV01.Opened before: 70 % off, 9 minutes)
+function DlD6 { DlBegin 'D6' 'plant steady at 50 %: the open switch of XV01 reads wrong for one call, then for 1.5 s; LIC01 beside its steady value' @('LIC01.Out','LIC01.TrkOn','LIC01.Status','XV01.Opened','XV01.Fault','T01.LevelPct')
+  foreach($c in @(0.0001, 'one call'), @(1.5, '1.5 s')){
+    DlSteady; SimSleep 60; $o0 = DlF 'LIC01.Out'; $l0 = DlF 'T01.LevelPct'; DlSetF 'XV01_Rig.ZsoSecs' $c[0]; $m = 0.0; $ml = 0.0; $t0 = $sim.SystemTime
+    while(($sim.SystemTime - $t0).TotalSeconds -lt 120){ $m = [Math]::Max($m, [Math]::Abs((DlF 'LIC01.Out') - $o0)); $ml = [Math]::Max($ml, [Math]::Abs((DlF 'T01.LevelPct') - $l0)) }
+    DlCheck "D6 $($c[1]): the hook has run out ($(DlF 'XV01_Rig.ZsoSecs')), LIC01.Out $o0 %, at most $([Math]::Round($m, 3)) % off in 120 s (1), level at most $([Math]::Round($ml, 3)) % off (1), XV01 no fault" ((DlF 'XV01_Rig.ZsoSecs') -le 0 -and $o0 -gt 20 -and $m -le 1 -and $ml -le 1 -and -not (DlB 'XV01.Fault')) }
+  DlSave }
+
 # ================= optional, stage 5: restart (brief section 1 "Restart"), each alone after the whole run =================
 function DlX6 { DlBegin 'X6' 'VSD over CPU STOP -> RUN: trip, first-out, start history, Man, OpSpd, a parameter kept' ($DlXW + 'TstVsd.StartWait','TstVsd.Tripped','TstVsd.FirstOut','TstVsd.OpMode','TstVsd.RampUp')
   DlVsdHome; DlSetI 'TstVsd.MaxStarts' 2; DlSetF 'TstVsd.StartWin' 600; DlSetF 'TstVsd.RampUp' 25; DlSetI 'TstVsd.OpMode' 1
   for($i = 1; $i -le 2; $i++){ DlPulse 'TstVsd.OpStart'; SimSleep 2; DlPulse 'TstVsd.OpStop'; SimSleep 2 }
   DlSetF 'TstVsd.OpSpd' 70; DlSetB 'TstVsd.SafIlk2' $false; SimSleep 0.5; DlSetB 'TstVsd.SafIlk2' $true; SimSleep 0.5
   $w = DlF 'TstVsd.StartWait'
-  $sim.Stop(); Start-Sleep 2; $sim.Run(); Start-Sleep 3; SimSleep 1
+  SimRestart 'Bench.Ticks'; SimSleep 1
   DlCheck "X6a after the restart: Tripped $(DlB 'TstVsd.Tripped') (kept, still needs its reset), OpMode $(DlI 'TstVsd.OpMode') (1), OpSpd $(DlF 'TstVsd.OpSpd') (70), RampUp $(DlF 'TstVsd.RampUp') (25), MaxStarts $(DlI 'TstVsd.MaxStarts') (2)" ((DlB 'TstVsd.Tripped') -and (DlI 'TstVsd.OpMode') -eq 1 -and (DlNear (DlF 'TstVsd.OpSpd') 70 0.01) -and (DlNear (DlF 'TstVsd.RampUp') 25 0.01) -and (DlI 'TstVsd.MaxStarts') -eq 2 -and -not (DlB 'TstVsd.Out'))
   DlCheck "X6b start history kept: StartInh $(DlB 'TstVsd.StartInh'), wait $(DlF 'TstVsd.StartWait') s (before the stop $w s; CPU run time, the stop does not count)" ((DlB 'TstVsd.StartInh') -and (DlF 'TstVsd.StartWait') -gt 0 -and (DlF 'TstVsd.StartWait') -le $w)
   DlPulse 'TstVsd.OpReset'; SimSleep 0.5
@@ -819,7 +851,7 @@ function DlY6 { DlBegin 'Y6' 'position valve over CPU STOP -> RUN: deviation fau
   [void](SimWait { DlNear (DlF 'TstVpos.Pos') 40 0.5 } 10 0.5)
   DlSetB 'TstVposRig.Stuck' $true; DlSetF 'TstVpos.OpPos' 90; [void](SimWait { DlB 'TstVpos.Fault' } 15 0)
   DlSetB 'TstVposRig.Stuck' $false; [void](SimWait { (DlF 'TstVpos.Pos') -lt 0.5 } 10 0)   # at FailPos, fault latched
-  $sim.Stop(); Start-Sleep 2; $sim.Run(); Start-Sleep 3; SimSleep 1
+  SimRestart 'Bench.Ticks'; SimSleep 1
   DlCheck "Y6a after the restart: Fault $(DlB 'TstVpos.Fault') code $(DlI 'TstVpos.FaultCode') (kept), OpMode $(DlI 'TstVpos.OpMode') (1), DevTime $(DlF 'TstVpos.DevTime') (5), PosRef $(DlF 'TstVpos.PosRef') (FailPos 0)" ((DlB 'TstVpos.Fault') -and (DlI 'TstVpos.FaultCode') -eq 1 -and (DlI 'TstVpos.OpMode') -eq 1 -and (DlNear (DlF 'TstVpos.DevTime') 5 0.01) -and (DlF 'TstVpos.PosRef') -eq 0)
   DlPulse 'TstVpos.OpReset'; SimSleep 0.5; DlSetF 'TstVpos.OpPos' 30; SimSleep 3
   DlCheck "Y6b reset at FailPos: cleared, Man OpPos 30 -> Pos $(DlF 'TstVpos.Pos')" (-not (DlB 'TstVpos.Fault') -and (DlNear (DlF 'TstVpos.Pos') 30 0.5))
@@ -835,7 +867,7 @@ function DlR1 { DlBegin 'R1' 'CPU STOP -> RUN: latched trip, first-out, start hi
   DlSetB 'TstMotor.SafIlk1' $false; SimSleep 1; DlSetB 'TstMotor.SafIlk1' $true; SimSleep 1   # trips the running motor
   $h = DlF 'TstMotor.RunHrs'; $s = DlD 'TstMotor.Starts'; $w = DlF 'TstMotor.StartWait'
   DlCheck "R1a before the stop: Tripped, FirstOut $(DlI 'TstMotor.FirstOut'), StartInh with $w s to wait, Man" ((DlB 'TstMotor.Tripped') -and (DlI 'TstMotor.FirstOut') -eq 1 -and (DlB 'TstMotor.StartInh') -and (DlI 'TstMotor.OpMode') -eq 1)
-  $sim.Stop(); Start-Sleep 2; $sim.Run(); Start-Sleep 3; SimSleep 1
+  SimRestart 'Bench.Ticks'; SimSleep 1
   $w2 = DlF 'TstMotor.StartWait'
   DlCheck "R1b after STOP -> RUN, no reset: Tripped $(DlB 'TstMotor.Tripped'), FirstOut $(DlI 'TstMotor.FirstOut'), OpMode $(DlI 'TstMotor.OpMode') (1), start limit still holds ($w -> $w2 s: only CPU run time counts, the waits around the restart are about 100 s of it at scale 20), RunHrs $h -> $(DlF 'TstMotor.RunHrs'), Starts $s -> $(DlD 'TstMotor.Starts'), off" ((DlB 'TstMotor.Tripped') -and (DlI 'TstMotor.FirstOut') -eq 1 -and (DlI 'TstMotor.OpMode') -eq 1 -and (DlB 'TstMotor.StartInh') -and $w2 -le $w -and $w2 -ge $w - 150 -and (DlF 'TstMotor.RunHrs') -eq $h -and (DlD 'TstMotor.Starts') -eq $s -and -not (DlB 'TstMotor.Out'))
   DlPulse 'TstMotor.OpReset'; SimSleep 1
@@ -852,7 +884,7 @@ function DlR2 { DlBegin 'R2' 'CPU STOP -> RUN for valve, analog, PID, and a moto
   DlSetB 'Unit.M1.SafIlk3' $false; SimSleep 0.5; DlSetB 'Unit.M1.SafIlk3' $true; DlSetI 'Unit.V1.OpMode' 1; SimSleep 0.5
   $st = DlD 'Unit.M1.Starts'
   DlCheck "R2a before: valve fault $(DlI 'TstValve.FaultCode'), unit motor Tripped $(DlB 'Unit.M1.Tripped') FirstOut $(DlI 'Unit.M1.FirstOut') (3, tripped while stopped), Starts $st" ((DlB 'TstValve.Fault') -and (DlB 'Unit.M1.Tripped') -and (DlI 'Unit.M1.FirstOut') -eq 3 -and $st -ge 1)
-  $sim.Stop(); Start-Sleep 2; $sim.Run(); Start-Sleep 3; SimSleep 1
+  SimRestart 'Bench.Ticks'; SimSleep 1
   DlCheck "R2b valve: Fault $(DlB 'TstValve.Fault') code $(DlI 'TstValve.FaultCode') (1), OpMode $(DlI 'TstValve.OpMode') (1), TravTime $(DlF 'TstValve.TravTime') (12) kept" ((DlB 'TstValve.Fault') -and (DlI 'TstValve.FaultCode') -eq 1 -and (DlI 'TstValve.OpMode') -eq 1 -and (DlNear (DlF 'TstValve.TravTime') 12 0.001))
   DlCheck "R2c analog: LimH $(DlF 'TstAnalog.LimH') (77), Supp $(DlB 'TstAnalog.Supp') kept; PID: OpMode $(DlI 'TstPid.OpMode') (2), OpSp $(DlF 'TstPid.OpSp') (42), Kp $(DlF 'TstPid.Kp') (3) kept" ((DlNear (DlF 'TstAnalog.LimH') 77 0.001) -and (DlB 'TstAnalog.Supp') -and (DlI 'TstPid.OpMode') -eq 2 -and (DlNear (DlF 'TstPid.OpSp') 42 0.001) -and (DlNear (DlF 'TstPid.Kp') 3 0.001))
   DlCheck "R2d multi-instance in the unit: Tripped $(DlB 'Unit.M1.Tripped'), FirstOut $(DlI 'Unit.M1.FirstOut') (3), OpMode $(DlI 'Unit.M1.OpMode') (1), MaxStarts $(DlI 'Unit.M1.MaxStarts') (9), Starts $(DlD 'Unit.M1.Starts') ($st); valve OpMode $(DlI 'Unit.V1.OpMode') (1)" ((DlB 'Unit.M1.Tripped') -and (DlI 'Unit.M1.FirstOut') -eq 3 -and (DlI 'Unit.M1.OpMode') -eq 1 -and (DlI 'Unit.M1.MaxStarts') -eq 9 -and (DlD 'Unit.M1.Starts') -eq $st -and (DlI 'Unit.V1.OpMode') -eq 1)

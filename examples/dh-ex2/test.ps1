@@ -118,5 +118,15 @@ function DhT8 { 'TEST 8 temperature alarm with delay, enables, outdoor filter at
   DhEach '8f left as found: outdoor -5, tapping 0.1, filter 900 s, settled, no alarm' { param($d) (DhAtSp $d) -and -not (DhB $d ALARM_SUM) }
   DhCompare 'end' }
 
+# one controller gets the wrong samples, the two others are its twins: they must be together again at once, for the 10 s only after the fault
+function DhT9 { 'TEST 9 TE1 / TE2A reads 200 degC for one call, 2 s, 10 s in one controller, the others without'
+  DhHome; $w = @{ 1 = 'TE1', 'TV1'; 2 = 'TE2A', 'TV2' }; $k = 0
+  foreach($s in 1, 2){ foreach($c in @(0.0001, 'one call'), @(2.0, '2 s'), @(10.0, '10 s')){
+    $d = $DhDb[$k % 3]; $o = $DhDb[($k + 1) % 3]; $k++; [void](DhSettle); $te, $tv = $w[$s]; $v0 = DhF $o $tv; $sim.WriteFloat("$d.plant.bad$s", [single]$c[0]); $m = 0.0; $f = $false; $t0 = $sim.SystemTime
+    while(($sim.SystemTime - $t0).TotalSeconds -lt 60){ $m = [Math]::Max($m, [Math]::Abs((DhF $d $tv) - (DhF $o $tv))); if(DhB $d "${te}_FAULT"){ $f = $true } }
+    $t = "9 $te of $d wrong for $($c[1]): $tv ($([Math]::Round($v0, 1)) %) at most $([Math]::Round($m, 2)) % beside $o, fault seen $f"
+    if($c[0] -lt 5){ DhOne "$t (at most 1 %, no fault)" ($v0 -gt 5 -and $m -le 1 -and -not $f) } else { DhOne "$t (fault after 5 s, valve closed)" ($f -and $m -ge $v0 - 2) } } }
+  $t = DhSettle; DhEach "9 good again, settled after $t s, no alarm" { param($d) (DhAtSp $d) -and -not (DhB $d ALARM_SUM) } }
+
 function DhResult { "RESULT: $($DhN - $DhBad) of $DhN checks passed" }
 'test functions defined; CPU ' + $sim.OperatingState + ', time scale ' + $sim.ScaleFactor

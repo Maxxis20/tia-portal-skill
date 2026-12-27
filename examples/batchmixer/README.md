@@ -37,6 +37,9 @@ ramp of 2 K/min to 60 degC: the integral went from 40 to -60 %, the controller o
 15 minutes. A gap of 0.5 s does the same. The phase is not held. A repair (the condition falls after 1.5 s, and at once
 when the drive is off or in fault) is made and tested offline; it comes with the next version.
 
+**The bumpless start of the controller rests on one sample of the measured value:** wrong in exactly that call, the output is wrong for many minutes. Size and
+conditions: the README of `examples/devlib`, "The bumpless start of `LibPid`".
+
 **Known fault in this version: inputs of the library blocks that this example does not use are not assigned in the call.** Such an
 input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once, while its device was at
 work in a batch, a cleaning or a transfer: 150 of 151 writes stayed (the program sets `TrkOn` of `TIC01`).

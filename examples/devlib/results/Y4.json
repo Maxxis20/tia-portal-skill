@@ -1,10 +1,10 @@
 {
     "test":  "Y4",
     "stimulus":  "bumpless: Auto 40 % -\u003e Man; OpPos 70; Man -\u003e Auto (AutoPos 30) with PosRate 10 %/s",
-    "started":  "2026-12-10T19:45:45",
+    "started":  "2026-12-27T05:23:34",
     "samples":  [
                     {
-                        "t":  11.17,
+                        "t":  10.68,
                         "label":  "Y4a Auto -\u003e Man: largest PosRef step 0 % (\u003c 0.5), OpPos 40 (40)",
                         "TstVpos.AutoPos":  40,
                         "TstVpos.OpPos":  40,
@@ -18,15 +18,15 @@
                         "TstVpos.Track":  true,
                         "TstVpos.Status":  9,
                         "TstVposRig.PosFb":  40,
-                        "TstVposRig.dReach":  1.944,
-                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dReach":  1.932,
+                        "TstVposRig.dFltDev":  15.03,
                         "TstVposRig.dRefIlk":  0,
                         "TstVposRig.dThr":  -1,
                         "TstVposRig.MaxStep":  0
                     },
                     {
-                        "t":  23.84,
-                        "label":  "Y4b Man -\u003e Auto: PosRef 70 -\u003e 30 ramped, largest step 1.152 % (10 %/s x 0.1 s = 1, cycle jitter: \u003c= 1.5), at 30 after 4.7 s (4, outside poll)",
+                        "t":  23.52,
+                        "label":  "Y4b Man -\u003e Auto: PosRef 70 -\u003e 30 ramped, largest step 1.043 % (10 %/s x 0.1 s = 1, cycle jitter: \u003c= 1.5), at 30 after 4.3 s (4, outside poll)",
                         "TstVpos.AutoPos":  30,
                         "TstVpos.OpPos":  70,
                         "TstVpos.PosRef":  30,
@@ -40,21 +40,21 @@
                         "TstVpos.Status":  1,
                         "TstVposRig.PosFb":  30,
                         "TstVposRig.dReach":  0,
-                        "TstVposRig.dFltDev":  15.095,
+                        "TstVposRig.dFltDev":  15.03,
                         "TstVposRig.dRefIlk":  0,
                         "TstVposRig.dThr":  0,
-                        "TstVposRig.MaxStep":  1.152
+                        "TstVposRig.MaxStep":  1.043
                     }
                 ],
     "checks":  [
                    {
-                       "t":  12.18,
+                       "t":  11.37,
                        "check":  "Y4a Auto -\u003e Man: largest PosRef step 0 % (\u003c 0.5), OpPos 40 (40)",
                        "pass":  true
                    },
                    {
-                       "t":  25.44,
-                       "check":  "Y4b Man -\u003e Auto: PosRef 70 -\u003e 30 ramped, largest step 1.152 % (10 %/s x 0.1 s = 1, cycle jitter: \u003c= 1.5), at 30 after 4.7 s (4, outside poll)",
+                       "t":  24.21,
+                       "check":  "Y4b Man -\u003e Auto: PosRef 70 -\u003e 30 ramped, largest step 1.043 % (10 %/s x 0.1 s = 1, cycle jitter: \u003c= 1.5), at 30 after 4.3 s (4, outside poll)",
                        "pass":  true
                    }
                ],

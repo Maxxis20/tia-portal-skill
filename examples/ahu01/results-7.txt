@@ -1,0 +1,12 @@
+# Added after the run: 0 of 5, as intended: test 17 on the program BEFORE its repair (the one of results-4.txt). No pre-heat, or a needless one at +12 degC.
+ahu01 on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2026-12-27: test 17 on the program BEFORE its repair (40_ahu.scl of 89bcfc24), it has to fail
+time scale 20
+AHU01 tests loaded
+=== AhuT17
+TEST 17 the same after a CPU start (STOP, RUN), the unit in automatic season: the first readings of the outdoor sensor are wrong
+FAIL 17 CPU start at outdoor -10, first reading 15 for one step (hook used: True): pre-heat False, supply air lowest 7.19 degC from the supply fan on, season cooling True, mean 10.48, freeze latch False | step 6 unit 2 trip False alarm False/0 | TE2 19.00 sp 20.02 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 48.8 TV2 0.0 P1 True
+FAIL 17 CPU start at outdoor -10, first reading 15 for 10 s (hook used: True): pre-heat False, supply air lowest 7.08 degC from the supply fan on, season cooling True, mean 10.54, freeze latch False | step 6 unit 2 trip False alarm False/0 | TE2 18.37 sp 19.42 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 44.0 TV2 0.0 P1 True
+FAIL 17 CPU start at outdoor -20, first reading 15 for one step (hook used: True): pre-heat False, supply air lowest 6 degC from the supply fan on, season cooling False, mean 8.67, freeze latch True | step 0 unit 4 trip True alarm False/0 | TE2 8.41 sp 20.34 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+FAIL 17 CPU start at outdoor -20, first reading 15 for 10 s (hook used: True): pre-heat False, supply air lowest 5.99 degC from the supply fan on, season cooling False, mean 8.75, freeze latch True | step 0 unit 4 trip True alarm False/0 | TE2 8.41 sp 20.34 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+FAIL 17 CPU start at outdoor 12, first reading -30 for one step (hook used: True): pre-heat True, supply air lowest 19.42 degC from the supply fan on, season cooling False, mean -22.41, freeze latch False | step 6 unit 2 trip False alarm False/0 | TE2 23.58 sp 19.24 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 0.0 TV2 0.0 P1 True
+ALLDONE

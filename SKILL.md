@@ -69,8 +69,25 @@ scripts/tia.sh stop                       # both hosts (the simulated CPU powers
   `scripts/tia.sh dialog list` the windows, `dialog press "<title part>" "<button>"` answers one.
 - `build`, `sources`, `load`, `hmi` and `hmi-start` may take up to five minutes at worst (usually one; a
   `build` of 1,800 source lines took 3.5 minutes): give them that time in your own tool. When your tool gave up
-  waiting, the command still runs: `tia.sh last` (or `last sim`) says "still running" or prints its output.
-  The same when the Proxmox transport reports "guest exec failed ... timeout": check the result, do not rerun.
+  waiting, the command still runs: `tia.sh last` (or `last sim`) says "still running" or prints the output of the command that ended last.
+- **When the answer is lost** (ssh and Proxmox transports only; go by the message, a script of your own may exit with
+  the same codes). The command may be running or have run: never send it again blindly. Look first at the state it was
+  meant to change (`tia.sh status`, `tia.sh last`, a file, `vm.sh shot`), then go on.
+  - `MAY HAVE STARTED` (121): the guest agent was quiet for a minute (the machine is off, starting, hung or under
+    load), or the connection broke during the call. The first request may have started the command, and a new call
+    would run it a second time. Wait two minutes, then look; send it again only if it did not happen. If the
+    machine still does not answer, tell the user and do not go on.
+  - `ALREADY STARTED` (126), `TIMEOUT` (124), `WRONG ANSWER` (125): its output is lost. For `tia.sh run`, `sim`,
+    `build`, `load` ... the host keeps its last 20 outputs: `tia.sh last` prints the newest with the time the command
+    ended, `tia.sh last tia 2` the one before it. An older time than your call: it is the output of another command.
+    A new start of the host (`start`, `sim-start`) clears them. `WRONG ANSWER` with a PowerShell parser
+    error after it: the script never ran; fix it.
+  - `BUSY` (125): this call started nothing, the previous `ui` script still runs (`gui`, `dialog` and the `hmi-...`
+    verbs use `ui` too). Look with `vm.sh shot`; if it hangs, `vm.sh stopui` ends it in the middle of its work
+    (programs it started stay open). Not `Stop-ScheduledTask`: that frees `ui`, but the script goes on and can
+    still click.
+  - `nothing was started` / `nothing was run`: the machine or the connection refused the call; the reason follows.
+  - A `put` that says `is not complete` or `differs` can be repeated.
 - `tia.sh status` counts TIA Portal's processes: several for one open window is normal, 0 means it is gone.
 - **Order that costs the least time**: write all sources first, then `start`, `sim-start`, `build`, `sim-on`,
   `load`; then `hmi`, the screen script, the hand step for a new panel, `hmi-start` once; then all tests in one
@@ -353,6 +370,35 @@ An S7-1500 has no MQTT client built in. Two roads:
 - The Siemens library block `LMQTT_Client` (TLS, login, QoS): a download from Siemens Industry Online Support that
   needs a login; not tested here.
 
+## A first look without the CPU
+
+`python3 scripts/sclsim.py <folder>/src` translates the SCL and GRAPH sources to C (needs only Python and a C compiler; on a Mac whose
+newest SDK is ahead of its linker it takes an older SDK by itself, or the one in `SDKROOT`) and says what it cannot read; `from sclsim import Sim` runs them, a day of plant time in seconds. Good for finding faults
+early, for long runs and for trying a repair. **It is not a CPU and not a proof**: it does not check what TIA compiles, how
+the CPU times its cycle, or what is kept over a restart on the real memory. (LIMIT / MIN / MAX give NaN when any input is NaN, and `-x ** 2.0` is
+`(-x) ** 2.0`: measured on the simulated CPU, the runner does the same.) A program
+counts as tested when the test ran on the simulated CPU; say which of the two a result comes from. What it leaves out
+is in its head; `scripts/test_sclsim.py` is its own test.
+
+**A client can write in the middle of a cycle.** By the manual (cycle and response times, S7-1500; not measured here)
+communication runs with priority 15, program cycle OBs with priority 1: an HMI or OPC UA write can land between two
+statements. So a guard that checks a pin in place and lets the block read the pin again has a hole. Read each pin or
+memory once into a `VAR_TEMP`, check the copy, use only the copy, write memory and outputs once at the end, and never read
+an output back. An array index needs it most: outside its limits the CPU stops when there is no OB 121. AND / OR evaluate
+both sides, so check an index in its own IF before the one that uses it. A pulse is cleared only when it was seen TRUE, else
+one that lands during the block is lost. A value set only when a step starts (a target, a destination, a recipe copy) stays
+wrong until the next start when a client writes it: keep it three times, and let two that agree overrule the third. `Sim(..., midwrite=True)` and `cycle_write()` put a write at any statement:
+sweep them over your own blocks.
+
+**Slow sums need LReal.** In Real a filter of 900 s at a 1 ms cycle stops short of its input, and a time sum stops growing;
+keep the memory of filters, integrals and time sums in LReal, show it as Real, and test the block at 1 ms with its real
+time constant.
+
+**No limit on a PI integral worked out from P.** After Manual to Auto with a large error the integral is rightly far outside the
+output range, because it cancels P. `I := LIMIT(lo - P, I, hi - P)` then takes one bad sample of the measurement for a reason to move the
+integral, and the output stays wrong for the integral time. Stop the integration while the output stands at a limit and the error pushes
+further. Prove it with the block beside the plain law, one sample 60 % off.
+
 ## Values and tests (simulator host)
 
 ```powershell
@@ -379,7 +425,9 @@ function and the call does something else. Give them a prefix of your own (`DhCo
 (`[math]::Max(18.0, $x)`).
 Put the tests into a file and run it with `tia.sh sim ". 'C:\path\test.ps1'" 900`
 (`scripts/vm.sh put <local> <windows path>` copies a file there). Any folder on the machine will do, for
-instance the one `build` printed for the sources. Functions defined in a dot-sourced file stay in the host. If your own tool limits how long one
+instance the one `build` printed for the sources. Functions defined in a dot-sourced file stay in the host. That goes for a `SimWait` or `SimSleep` of your own too:
+it replaces the host's for every program tested after it, whose tests then stop with `DoesNotExist`. Between two programs give the host a fresh
+start: `tia.sh stop sim` (powers the simulated CPU off), `sim-start`, `sim-on`, `load`. If your own tool limits how long one
 command may run (some move a command to the background after two or three minutes), define the test functions
 once (`tia.sh sim ". 'C:\path\test.ps1'"`: the host keeps them) and call them one per command, each under
 that limit. A test that is itself longer (a whole batch: 2.5 h of plant time, 8 min at scale 20) is three functions
@@ -596,7 +644,8 @@ Things without an interface. Do them with `scripts/vm.sh shot` (look) and `scrip
   the Info / Compile list; in the page that opens untick "Activate encrypted transfer"; compile again (`tia.sh run 'TiaCompile $hdev'`).
   The double-click may take ten seconds to open the page (do not click on: look again first). The same page from
   the project tree: click the panel, `keys {RIGHT}` opens it, double-click "Runtime settings".
-- **The browser's first-run pages** and "which app opens https" at the first `hmi-start`.
+- **The browser's first-run pages** and "which app opens https" at the first `hmi-start`. When no browser comes up at all,
+  open the page address that `hmi-start` prints; `msedge --app=<address>` shows it without an address bar.
 - **"Openness access"** question after TIA Portal was started fresh (a VM restart): it belongs to the TIA window,
   so `tia.sh dialog press` does not find it; click Yes on the screenshot. The host that waited may have timed out:
   `tia.sh start` again (attaches) and click Yes once more.
@@ -625,7 +674,8 @@ Things without an interface. Do them with `scripts/vm.sh shot` (look) and `scrip
 | | |
 |---|---|
 | `scripts/tia.sh` | all verbs above |
-| `scripts/vm.sh` | the machine: `ps` (PowerShell as administrator, no desktop), `ui` (in the desktop session), `put`, `get`, `shot`, `gui` (mouse and keys: `click x y`, `dclick`, `keys`, `text`, `front <process>`) |
+| `scripts/vm.sh` | the machine: `ps` (PowerShell as administrator, no desktop), `ui` (in the desktop session), `put`, `get`, `shot`, `gui` (mouse and keys: `click x y`, `dclick`, `keys`, `text`, `front <process>`), `stopui` (end a `ui` script that hangs) |
+| `scripts/sclsim.py`, `test_sclsim.py` | SCL and GRAPH sources run on your own computer, without TIA Portal: a first look, no proof; its test |
 | `scripts/win/host.ps1` | the two hosts and their helpers: `svc`, `msgs`, `TiaBuild`, `TiaSources`, `TiaExport`, `TiaTag`, `TiaCompile`, `TiaLoad`, `TiaHmi`, `TiaOpen`, `Hmi...`, `SimOn`, `SimUp`, `[TiaCb]` |
 | `scripts/win/dialog.ps1`, `rt.ps1`, `net.ps1` | dialogs by name; the HMI runtime (Runtime Manager command line); adapter and access point |
 | `reference/findings.md` | every proven fact, the traps with their symptoms, what is not tested |

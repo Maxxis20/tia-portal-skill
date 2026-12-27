@@ -22,6 +22,31 @@ GEN_DB = '50_demo_db.scl'
 GEN_FB = '52_demo.scl'
 PIN_MAX = 12
 
+# Inputs of a library block that the plant does not use are assigned in EVERY call all the same: an input that a call leaves
+# out keeps its last value, and a client that may write the data block changes it for good. The operator's inputs (Op..) stay free,
+# and so do Sim and Supp, which are buttons of the faceplate here, and the numbers its parameter tab changes.
+SAFE = {
+    'LibMotor': dict([('LocRem', 'TRUE'), ('LocStart', 'FALSE'), ('LocStop', 'TRUE'), ('ResetIn', 'FALSE')]
+                     + [(p + str(i), 'TRUE') for p in ('SafIlk', 'PrcIlk', 'Perm') for i in range(1, 5)] + [('Sim', 'FALSE')]),
+    'LibValve': dict([('Ilk%d' % i, 'TRUE') for i in range(1, 5)] + [('ResetIn', 'FALSE'), ('Sim', 'FALSE'), ('FailPos', 'FALSE')]),
+    'LibValvePos': dict([('Ilk%d' % i, 'TRUE') for i in range(1, 5)] + [('Sim', 'FALSE'), ('FailPos', '0.0')]),
+    'LibAnalog': {'Supp': 'FALSE', 'Sim': 'FALSE'},
+    'LibPid': {'PvBad': 'FALSE', 'TrkOn': 'FALSE', 'TrkVal': '0.0', 'Dir': 'TRUE'},
+    'LibTotal': {'FlowBad': 'FALSE', 'Run': 'TRUE', 'Sim': 'FALSE'}}
+SAFE['LibMotorVsd'] = SAFE['LibMotor']
+for _t in SAFE.values():
+    _t.pop('Sim', None)
+    _t.pop('Supp', None)
+SAFE['LibValvePos'].pop('FailPos')
+SAFE['LibMotor'] = {'AutoCmd': 'FALSE', **SAFE['LibMotor']}                       # a spare pump: nothing asks for it
+SAFE['LibMotorVsd'] = {'AutoCmd': 'FALSE', 'AutoSpd': '0.0', **SAFE['LibMotorVsd']}
+
+
+def unused(typ, bound, par=None):
+    """the inputs of typ that the binding leaves out, with their start value of par or a constant that lets the device work"""
+    par = {k: lit(v) for k, v in (par or {}).items()}
+    return ['%s := %s' % (k, par.get(k, v)) for k, v in SAFE.get(typ, {}).items() if k not in bound]
+
 
 def interfaces():
     """FB name -> {pin: section} from the hand-written sources (VAR_INPUT / VAR_OUTPUT / VAR / VAR RETAIN)."""
@@ -129,7 +154,7 @@ def main():
         '  #Ticks := #Ticks + 1;']
     for d in devs:
         t = d['tag']
-        args = ['%s := %s' % (k, expr(v, tags, t)) for k, v in d.get('bind', {}).items()]
+        args = ['%s := %s' % (k, expr(v, tags, t)) for k, v in d.get('bind', {}).items()] + unused(d['type'], d.get('bind', {}), d.get('par'))
         fb += ['', '  // %s %s: %s' % (t, d['type'], d.get('desc', ''))]
         if args:
             fb.append('  "%s"(%s);' % (t, (',\n' + ' ' * (5 + len(t))).join(args)))

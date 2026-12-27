@@ -194,6 +194,11 @@ BEGIN
   "TstTot"(Flow := "TstTotRig".Flow,
            FlowBad := "TstTotRig".FlowBad);
   "TstTotRig"(Pulse := "TstTot".Pulse);
+
+  // PID beside the plain law (21_rig_law.scl); does nothing until the test sets LawRig.Run
+  "LawRig"();
+  // one write into a copy of the PID's integral (22_rig_vote.scl); does nothing until the test sets VoteRig.Run
+  "VoteRig"();
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Bench"

@@ -1,0 +1,32 @@
+AHU01, second run, 2026-12-27: test 13 alone after a change of the TEST (13h reads the latch FRZ_L, not the live cause); same program and CPU as results.txt (source state 61ad7c0f of the private repository)
+AHU01 tests loaded
+counters cleared
+time scale 20
+=== AhuT13
+TEST 13 values from outside that are no number, absurd, or land in the memory of the unit: each written ONCE while the unit runs
+PASS 13a time memory tAcc := NaN: the unit goes on, time in the step 432.6 -> 436.69 s | step 6 unit 2 trip False alarm False/0 | TE2 24.70 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 19.3 TV2 0.0 P1 True
+PASS 13a time memory tAcc := 1000000000: the unit goes on, time in the step 437.8 -> 440.89 s | step 6 unit 2 trip False alarm False/0 | TE2 24.68 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 18.8 TV2 0.0 P1 True
+PASS 13a time memory tAcc := -1000000000: the unit goes on, time in the step 441.5 -> 444.67 s | step 6 unit 2 trip False alarm False/0 | TE2 24.65 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 18.3 TV2 0.0 P1 True
+PASS 13b frost time := 1E9: 298.17 s left, at most 300 | step 6 unit 2 trip False alarm False/0 | TE2 24.63 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 18.0 TV2 0.0 P1 True
+PASS 13c input fbTV1.TOL := -1E9: back at 5 with the next call (5) | step 6 unit 2 trip False alarm False/0 | TE2 24.61 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 17.7 TV2 0.0 P1 True
+PASS 13c input fbTV2.TOL := -1E9: back at 5 with the next call (5) | step 6 unit 2 trip False alarm False/0 | TE2 24.60 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 17.5 TV2 0.0 P1 True
+PASS 13c input fbTV1.SUP_T := -1E9: back at 150 with the next call (150) | step 6 unit 2 trip False alarm False/0 | TE2 24.58 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 17.3 TV2 0.0 P1 True
+PASS 13c input fbHC.LO := -1E9: back at 0 with the next call (0) | step 6 unit 2 trip False alarm False/0 | TE2 24.56 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 17.0 TV2 0.0 P1 True
+PASS 13c input fbHC.HI := -1E9: back at 100 with the next call (100) | step 6 unit 2 trip False alarm False/0 | TE2 24.54 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 16.7 TV2 0.0 P1 True
+PASS 13c input fbCOIL.LO := -1E9: back at 0 with the next call (0) | step 6 unit 2 trip False alarm False/0 | TE2 24.52 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 16.4 TV2 0.0 P1 True
+PASS 13c input fbCOIL.HI := -1E9: back at 100 with the next call (100) | step 6 unit 2 trip False alarm False/0 | TE2 24.49 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 16.1 TV2 0.0 P1 True
+PASS 13c input fbHRU.LO := -1E9: back at 0 with the next call (0) | step 6 unit 2 trip False alarm False/0 | TE2 24.47 sp 18.53 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 15.8 TV2 0.0 P1 True
+PASS 13c input fbCOOL.HI := -1E9: back at 100 with the next call (100) | step 6 unit 2 trip False alarm False/0 | TE2 24.45 sp 18.52 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 15.5 TV2 0.0 P1 True
+PASS 13d FREEZE_SP := -1000000000: the limit checks (FBD) work with 3 (3) | step 6 unit 2 trip False alarm False/0 | TE2 24.43 sp 18.52 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 15.3 TV2 0.0 P1 True
+PASS 13d FREEZE_SP := NaN: the limit checks (FBD) work with 6 (6) | step 6 unit 2 trip False alarm False/0 | TE2 24.40 sp 18.52 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 15.0 TV2 0.0 P1 True
+PASS 13d FIRE_T_SUP := 1000000000: the limit checks (FBD) work with 90 (90) | step 6 unit 2 trip False alarm False/0 | TE2 24.38 sp 18.52 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 14.7 TV2 0.0 P1 True
+PASS 13d FIRE_T_EXT := NaN: the limit checks (FBD) work with 50 (50) | step 6 unit 2 trip False alarm False/0 | TE2 24.35 sp 18.52 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 14.5 TV2 0.0 P1 True
+PASS 13e duct pressure set value no number for 5 s: fan speed 45.89 %, a number inside 20..60 | step 6 unit 2 trip False alarm False/0 | TE2 24.28 sp 18.52 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 13.7 TV2 0.0 P1 True
+PASS 13f set value back: PE1 at 80 Pa after 0 s | step 6 unit 2 trip False alarm False/0 | TE2 24.00 sp 18.52 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 11.5 TV2 0.0 P1 True
+PASS 13g the lag of a pressure written to no number: PE1 79 again a number | step 6 unit 2 trip False alarm False/0 | TE2 23.90 sp 18.52 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 10.9 TV2 0.0 P1 True
+PASS 13h outdoor temperature of the model no number: TE00 counts as broken (True), and so does TE2, which the model works out from it: latched freeze group True, trip True | step 0 unit 4 trip True alarm False/0 | TE2 19.60 sp 21.50 PE1 64 PE2 45 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+PASS 13i Reset: the unit runs again | step 6 unit 2 trip False alarm False/0 | TE2 19.99 sp 21.31 PE1 65 PE2 53 | TF 42 PF 33 SC3 50 TV1 75.0 TV2 0.0 P1 True
+=== AhuEnd
+END unit in Auto, time program 6 - 22, clock 7:41 | step 1 unit 1 trip False alarm False/0 | TE2 21.70 sp 20.87 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+RESULT: 22 of 22 checks passed
+ALLDONE

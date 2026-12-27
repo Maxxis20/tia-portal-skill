@@ -17,12 +17,6 @@ field operated from the screen and read back from the CPU. The end values were r
 after the run. Nothing here ran on a real CPU or panel. The plant model is made up: it shows that the loops work,
 not how a real substation behaves.
 
-**Known fault in this version: one wrong sample of a temperature sensor costs the controller its integral part.** `TE1` or `TE2A` out of range
-switches its controller off at once and clears the integral. One call of the program is enough. Heating: valve 23 % off, more than 1 % off for 208 s,
-supply temperature 4.8 K off. Hot water at 0.1 l/s: valve 31 % off, 65 s, 9 K; at 0.2 l/s 61 %, 131 s, 13 K. Measured offline on the SCL version beside a twin without the wrong
-sample; the block diagram and the ladder version have the same rule. The repair (the controller goes on with the last good value, and the
-fault and the closed valve come after a delay) comes with the next version.
-
 | File | Language | What |
 |---|---|---|
 | `DESCRIPTION.md` | | the description of operation, written for another make of controller (two lines naming that controller reworded) |
@@ -34,6 +28,7 @@ fault and the closed valve come after a delay) comes with the next version.
 | `gen.py` | | writes `src/` from one list of inputs and outputs, so that the three have the same members |
 | `screen.ps1` | | the operator screen: one function `DhPanel`, called three times; 219 items, 69 tags |
 | `test.ps1` | | the tests, on the CPU's clock (run at `sim-speed 20`) |
+| `test_lessons.py` | | `FB_Filter`, `FB_Delay` and `FB_PI` alone, offline (`scripts/sclsim.py`): slow sums at 1 ms, writes in the middle of a call, one bad sample of the measurement beside the plain law |
 
 Added to the description: one motor protection input per pump. P1 fault: alarm only, the hot water valve keeps
 controlling. P2 fault: alarm, and the heating valve closes. Both go into the common alarm.
@@ -49,6 +44,22 @@ $T sim-speed 20 && $T sim ". 'C:\agentwork\tia\run\dh5_test.ps1'"     # defines 
 $T sim-speed 1
 ```
 
+## Changed after the tests (2026-12-26)
+
+`FB_Filter`, `FB_Delay` and `FB_PI` now read each input and memory value once and check the copy: a client that writes "not a number"
+in the middle of a call could leave their memory spoiled for good. The three controllers themselves still use their set values and
+outputs in place: such a write can give one wrong call. `test_lessons.py` passes offline and its three write tests fail on the blocks
+before. They ran on the simulated CPU on 2026-12-27, with the change below: all tests in one run, 92 of 92 checks (`results.txt`).
+
+## Changed on 2026-12-27: one bad sample of a sensor
+
+Before, TE1 or TE2A outside -20..120 degC was a fault in the same call: the controller was switched off, its integral cleared and the valve
+sent to 0 %. One bad sample at a steady plant cost the heating 23 % of valve position, 208 s and 4.8 K, and the hot water at 0.1 l/s 31 %,
+65 s and 9 K (offline). Now `FB_Sensor` gives the controller the last good value, and only a sensor out of range for `SENS_DLY` (5 s) is
+a fault that closes the valve. One call and 2 s cost nothing beside a twin without them (`test_lessons.py`, `sensor`); 10 s are the fault, as before.
+`DhT9` of `test.ps1` does the same on the simulated CPU with the three controllers as each other's twin: 0 % off for one call and for 2 s, for 10 s
+the fault after 5 s, valve closed; all settled again after 291 s.
+
 ## What the tests showed
 
 The numbers were the same on all three versions.
@@ -56,14 +67,22 @@ The numbers were the same on all three versions.
 | Test | Result |
 |---|---|
 | settled (outdoor -5, tapping 0.1 l/s) | TE1 57.75 at set value 58 (TV1 32.0 %); heating set value 45.25, TE2A 45.00 (TV2 23.3 %); no alarm |
-| trip P2 | at once fault, common alarm, P2 off, TV2 0.0 %; TE2A falls to 20; after reset back at the set value in about 5 min |
+| trip P2 | at once fault, common alarm, P2 off, TV2 0.0 %; TE2A falls to 20; after reset back at the set value in about 5 min. **One sample is enough**: see "What one sample can still do" |
 | trip P1 | fault, common alarm, P1 off, TV1 keeps controlling |
 | hot water, tapping 0.1 -> 0.2 l/s | TE1 dips to 52.4, back at 58 after about 144 s, TV1 32.8 -> 61.4 % |
 | heating, outdoor -5 -> -15 -> +10 | set value 53.75 then 30.50, TE2A and TV2 follow |
 | outdoor sensor out of range | fault and common alarm at once, the fallback value in use, fault off when back in range |
 | summer stop | active after its delay above 18 degC (P2 off, TV2 0 %, no alarm), resumes below 16 |
 
-Not checked: sensor faults of TE1 and TE2A (the plant model cannot produce them), the heating temperature alarm,
+## What one sample, or one write, can still do
+
+- **One sample of `P2_TRIP`** (0.1 s): the pump is off and the controller of the heating is switched off in the same call, its integral
+  cleared. TV2 is up to 23 % off for 208 s and TE2A up to 4.8 K, as long as one bad sensor sample cost before `FB_Sensor`. It is not delayed on purpose: the contact
+  is the motor protection. Where it bounces, delay it in the input, not here. `P1_TRIP`: nothing, that controller goes on. Offline, beside a twin; the same logic in all three programs.
+- **`Dband` of the two PI controllers is not wired in the call.** A client that writes it (up to 1000 K is accepted) changes the dead band until somebody
+  writes it back: with a large one the controller stands still. In a plant give it `Dband := 0.5` in the call.
+
+Not checked on a CPU: the heating temperature alarm,
 the delays at their default lengths, a CPU restart. The set values have no limits.
 
 Choices where the description is open: the dead band of 0.5 degC is taken as the whole width; the PI controller is

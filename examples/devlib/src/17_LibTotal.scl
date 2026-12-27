@@ -1,4 +1,4 @@
-// Device library 1.0, stage 5: totaliser of a flow in units/s (e.g. l/s -> l).
+// Device library 1.2, stage 5: totaliser of a flow in units/s (e.g. l/s -> l).
 // Integrates the flow in effect over the block's own sample time (RUNTIME, LReal sums) while Run = 1:
 //   flow in effect = Flow (SimFlow while Sim); 0 below Cutoff (negative flow never counts); none while FlowBad (held).
 // Total: grand total, never reset; TotalDay: day / batch total, reset by OpReset; both retentive, like the motor's
@@ -9,9 +9,11 @@
 // from the start values). OpReset / OpAck are pulses, cleared here after one execution.
 // ParLim: PulseQty below 0 (no pulses), Cutoff below 0 (taken as 0), or more than 50 pulses owed (PulseQty too
 // small for the flow: more than 5 pulses/s at a 100 ms cycle). PulseQty 0 = no pulses on purpose, no ParLim.
+// Numbers that are none (NaN, infinity, beyond 1E12): a set value goes back to its last good number, ParLim for 60 s;
+// Flow counts as bad; a spoiled total comes back from its copy (at most one cycle lost).
 FUNCTION_BLOCK "LibTotal"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.0
+VERSION : 1.2
 VAR_INPUT
   Flow : Real;                 // units/s
   FlowBad : Bool := FALSE;     // flow measurement bad: no integration (hold)
@@ -46,11 +48,16 @@ VAR RETAIN
   rInit : Bool;
   rCutoff : Real;
   rPulQty : Real;
+  rSimF : Real;                // last good SimFlow (not restored at a CPU start)
+  totK : LReal;                // copies of totSum, daySum
+  dayK : LReal;
+  pulK : LReal;                // copy of pulSum
 END_VAR
 VAR
   mem : LReal;
   started : Bool;              // FALSE in the first cycle after a CPU start or a download
   badOld : Bool;
+  tNum : Real;                 // s the sign for a number that was none still stays (ParLim)
 END_VAR
 VAR_TEMP
   dtS : LReal;
@@ -61,78 +68,139 @@ VAR_TEMP
   cnt : Int;
   cutx : Real;
   sw : Int;
+  dtR : Real;
+  bn : Bool;                   // a set value or signal was no number in this call
+  fx : Bool;
+  // copies of this call (NOTE 1 in 08_LibFix): x + the name
+  xCutoff : Real;
+  xPulseQty : Real;
+  xSimFlow : Real;
+  xFlow : Real;
+  xFlowBad : Bool;
+  xRun : Bool;
+  xSim : Bool;
+  xTotSum : LReal;
+  xDaySum : LReal;
+  xPulSum : LReal;
+  xTotK : LReal;
+  xDayK : LReal;
+  xPulK : LReal;
+  xTNum : Real;
+  xPulOwed : DInt;
+  xFlowAct : Real;
 END_VAR
 BEGIN
   #dtS := RUNTIME(#mem);
-  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+  #dtR := LREAL_TO_REAL(#dtS);
   IF NOT #started THEN
-    IF #rInit THEN #Cutoff := #rCutoff;  #PulseQty := #rPulQty; END_IF;
-    #badOld := #FlowBad;                                       // a bad flow already there is not a new alarm
+    IF #rInit THEN #Cutoff := #rCutoff;  #PulseQty := #rPulQty;
+    ELSE #rCutoff := 1.0E30;  #rPulQty := 1.0E30;  #rSimF := 1.0E30; END_IF;                 // nothing kept yet: the defaults below
+    #badOld := NOT #Sim AND (#FlowBad OR NOT (ABS(#Flow) <= 1.0E12));                                       // a bad flow already there is not a new alarm
     #started := TRUE;
   END_IF;
-  IF #Cutoff > 0.0 THEN #cutx := #Cutoff; ELSE #cutx := 0.0; END_IF;
+  #xTotSum := #totSum;
+  #xDaySum := #daySum;
+  #xPulSum := #pulSum;
+  #xTotK := #totK;
+  #xDayK := #dayK;
+  #xPulK := #pulK;
+  #xTNum := #tNum;
+  #xPulOwed := #pulOwed;
+  #bn := FALSE;
+  #xFlow := #Flow;
+  #xFlowBad := #FlowBad;
+  #xRun := #Run;
+  #xSim := #Sim;
+  #xCutoff := #Cutoff;
+  IF "LibKeep"(D := 0.0, V := #xCutoff, K := #rCutoff) THEN #Cutoff := #xCutoff;  #bn := TRUE; END_IF;
+  #xPulseQty := #PulseQty;
+  IF "LibKeep"(D := 10.0, V := #xPulseQty, K := #rPulQty) THEN #PulseQty := #xPulseQty;  #bn := TRUE; END_IF;
+  #xSimFlow := #SimFlow;
+  IF "LibKeep"(D := 0.0, V := #xSimFlow, K := #rSimF) THEN #SimFlow := #xSimFlow;  #bn := TRUE; END_IF;
+  IF NOT (#xTNum <= 60.0 AND #xTNum >= -60.0) THEN #xTNum := 60.0; END_IF;
+  IF #xPulOwed < 0 OR #xPulOwed > 1000000000 THEN #xPulOwed := 0;  #bn := TRUE; END_IF;
+  IF #bn THEN #xTNum := 60.0; ELSIF #xTNum > 0.0 THEN #xTNum := #xTNum - #dtR; END_IF;
+  // the sums may be large: a limit of their own, far above what they can rightly hold
+  IF NOT (ABS(#xPulK) <= 1.0E30) THEN #xPulK := 0.0; END_IF;
+  IF NOT (ABS(#xTotK) <= 1.0E30) THEN #xTotK := 0.0; END_IF;
+  IF NOT (ABS(#xDayK) <= 1.0E30) THEN #xDayK := 0.0; END_IF;
+  IF NOT (ABS(#xTotSum) <= 1.0E30) THEN #xTotSum := #xTotK; END_IF;
+  IF NOT (ABS(#xDaySum) <= 1.0E30) THEN #xDaySum := #xDayK; END_IF;
+  IF NOT (ABS(#xPulSum) <= 1.0E30) THEN #xPulSum := #xPulK; END_IF;
+  IF #xCutoff > 0.0 THEN #cutx := #xCutoff; ELSE #cutx := 0.0; END_IF;
 
   // ---- flow in effect ----
-  IF #Sim THEN
-    #fIn := #SimFlow;  #bad := FALSE;
+  IF #xSim THEN
+    #fIn := #xSimFlow;  #bad := FALSE;
   ELSE
-    #fIn := #Flow;  #bad := #FlowBad;
+    #fIn := #xFlow;  #bad := #xFlowBad OR NOT (ABS(#xFlow) <= 1.0E12);
   END_IF;
   #cut := #fIn < #cutx OR #fIn <= 0.0;
-  IF #bad OR NOT #Run OR #cut THEN
-    #FlowAct := 0.0;
+  IF #bad OR NOT #xRun OR #cut THEN
+    #xFlowAct := 0.0;
   ELSE
-    #FlowAct := #fIn;
+    #xFlowAct := #fIn;
   END_IF;
   IF #bad AND NOT #badOld THEN #unack := TRUE; END_IF;
   #badOld := #bad;
 
   // ---- integration ----
-  #qty := REAL_TO_LREAL(#FlowAct) * #dtS;
-  #totSum := #totSum + #qty;
-  #daySum := #daySum + #qty;
-  #pulSum := #pulSum + #qty;
+  #qty := REAL_TO_LREAL(#xFlowAct) * #dtS;
+  #xTotSum := #xTotSum + #qty;
+  #xDaySum := #xDaySum + #qty;
+  #xPulSum := #xPulSum + #qty;
   IF #OpReset THEN
-    #daySum := 0.0;  #unack := FALSE;
+    #OpReset := FALSE;  #xDaySum := 0.0;  #unack := FALSE;
   END_IF;
-  IF #OpAck THEN #unack := FALSE; END_IF;
-  #OpReset := FALSE;
-  #OpAck := FALSE;
+  IF #OpAck THEN #OpAck := FALSE;  #unack := FALSE; END_IF;
 
   // ---- pulses: one cycle TRUE, at least one FALSE ----
-  IF #PulseQty > 0.0 THEN
+  IF #xPulseQty > 0.0 THEN
     #cnt := 0;
-    WHILE #pulSum >= REAL_TO_LREAL(#PulseQty) AND #cnt < 1000 DO
-      #pulSum := #pulSum - REAL_TO_LREAL(#PulseQty);
-      #pulOwed := #pulOwed + 1;
+    WHILE #xPulSum >= REAL_TO_LREAL(#xPulseQty) AND #cnt < 1000 AND #xPulOwed < 1000000000 DO
+      #xPulSum := #xPulSum - REAL_TO_LREAL(#xPulseQty);
+      #xPulOwed := #xPulOwed + 1;
       #cnt := #cnt + 1;
     END_WHILE;
   ELSE
-    #pulSum := 0.0;  #pulOwed := 0;
+    #xPulSum := 0.0;  #xPulOwed := 0;
   END_IF;
   IF #Pulse THEN
     #Pulse := FALSE;
-  ELSIF #pulOwed > 0 THEN
+  ELSIF #xPulOwed > 0 THEN
     #Pulse := TRUE;
-    #pulOwed := #pulOwed - 1;
+    #xPulOwed := #xPulOwed - 1;
     #pulCnt := #pulCnt + 1;
   END_IF;
 
-  #Total := LREAL_TO_REAL(#totSum);
-  #TotalDay := LREAL_TO_REAL(#daySum);
+  #xPulK := #xPulSum;  #xTotK := #xTotSum;  #xDayK := #xDaySum;
+  #Total := LREAL_TO_REAL(#xTotSum);
+  #TotalDay := LREAL_TO_REAL(#xDaySum);
   #Pulses := #pulCnt;
-  #ParLim := #PulseQty < 0.0 OR #Cutoff < 0.0 OR #pulOwed > 50;
+  #ParLim := #xPulseQty < 0.0 OR #xCutoff < 0.0 OR #xPulOwed > 50 OR #xTNum > 0.0;
 
   // one acknowledgement: the HMI alarm list writes AckIn; AckCtl rising acknowledges the device's alarms in the list
   IF #AckIn <> 16#0 THEN #unack := FALSE;  #AckIn := 16#0; END_IF;
   IF #unack THEN #AckCtl := 16#0; ELSE #AckCtl := 16#FFFF; END_IF;
   #sw := 0;
-  IF #FlowAct > 0.0 THEN #sw := #sw + 1; END_IF;
+  IF #xFlowAct > 0.0 THEN #sw := #sw + 1; END_IF;
   IF #bad THEN #sw := #sw + 2 + 4; END_IF;
-  IF #Sim THEN #sw := #sw + 32; END_IF;
+  IF #xSim THEN #sw := #sw + 32; END_IF;
   IF #unack THEN #sw := #sw + 64; END_IF;
-  IF NOT #bad AND (NOT #Run OR #cut) THEN #sw := #sw + 256; END_IF;
+  IF NOT #bad AND (NOT #xRun OR #cut) THEN #sw := #sw + 256; END_IF;
   IF #ParLim THEN #sw := #sw + 1024; END_IF;
   #Status := INT_TO_WORD(#sw);
-  #rCutoff := #Cutoff;  #rPulQty := #PulseQty;  #rInit := TRUE;
+  #rInit := TRUE;
+
+  // ---- memory and outputs: written once, at the end, never read again ----
+  #totSum := #xTotSum;
+  #daySum := #xDaySum;
+  #pulSum := #xPulSum;
+  #totK := #xTotK;
+  #dayK := #xDayK;
+  #pulK := #xPulK;
+  #tNum := #xTNum;
+  #pulOwed := #xPulOwed;
+  #FlowAct := #xFlowAct;
 END_FUNCTION_BLOCK

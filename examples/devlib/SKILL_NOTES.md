@@ -45,3 +45,20 @@ the rig already saw the new output and missed the edge. Judge "before" by the pr
 
 **seen** on the page: `ValveSymbol` and `PumpSymbol` show their alarm / lock / manual / maintenance icons unless the
 `ShowIcon*` parameters are set off; the pump's hand icon by script only in Man (SKILL.md pattern).
+
+## 8. A guard against NaN needs a last good number that starts as none
+
+**offline**: the retained copy of a set value starts at 0 after a download, and 0 is a good number. A pin that is spoiled in
+the very first call would become 0 (`RawHi` 0, `Kp` 0) instead of its default. Fill the copies with 1E30 as long as nothing
+was kept.
+
+## 9. Test the block alone, one number after the other
+
+**offline**: a program that puts good numbers in front of every call hides a block without guards. `lib_numbers.py` calls each
+block by itself, writes four bad numbers into every Real it has, looks for what is left in the next call, and starts the CPU
+again with each of them spoiled.
+
+## 10. The first call after a start has nothing to hold
+
+**offline**: with a wire break at the start the measurement was "good" for the debounce time, value 0. A low-level interlock saw
+0, a high-level one saw nothing. Without a value yet: bad at once.

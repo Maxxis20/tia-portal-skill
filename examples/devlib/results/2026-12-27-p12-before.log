@@ -1,0 +1,12 @@
+devlib on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2026-12-27, sources of a6db1060 of the private repository, but LibPid BEFORE the repair of the two-copies fault (00811386): DlP12 has to fail here
+device library tests loaded
+bad value tests loaded: 260 tags
+counters cleared
+time scale 20
+=== DlP12
+TEST P12 VoteRig, second table: two copies of the integral written with no number, infinity or 1E13 in one write, the third is good; in three situations, beside a twin without the write; all in the CPU
+PASS P12a ran to the end: 27 cases (27), 27 writes (27), of them 9 no number (9), 9 infinity (9)
+PASS P12b the output was at its limit at the write in 18 cases (18), free at the end in 27 (27)
+FAIL P12c off the twin: 27 cases above 0.5 %, worst 100 % (case 3); output staying at its limit 100 %, free 53.794 %, at its limit and jump to a free one 100 %
+verdict P12: FAIL (1) -> C:\devlib\results\P12.json
+ALLDONE

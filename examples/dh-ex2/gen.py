@@ -19,6 +19,7 @@ INP = [  # name, type, default, comment
  ('TS_MIN','Real','18.0',''), ('TS_MAX','Real','70.0',''),
  ('HEAT_PID_P','Real','40.0','TC2 proportional band, degC'), ('HEAT_PID_I','Real','60.0','TC2 integral time, s'),
  ('HEAT_HI_LIM','Real','80.0',''), ('HEAT_LO_LIM','Real','8.0',''), ('HEAT_ALM_DLY','Real','600.0','s'),
+ ('SENS_DLY','Real','5.0','s, TE1 or TE2A out of range this long is a fault; until then the last good value counts'),
  ('P1_TRIP','Bool','FALSE','motor protection of P1 tripped'),
  ('P2_TRIP','Bool','FALSE','motor protection of P2 tripped'),
  ('SIM_TOUT','Real','-5.0','plant model: outdoor temperature'),
@@ -29,7 +30,7 @@ OUT = [(n,'Real') for n in ('TE2B','TE2B_F','TE1','TE2A','HEAT_SP','TV1','TV2')]
                             'HEAT_TEMP_ALM','P1_FAULT','P2_FAULT','ALARM_SUM')]
 STAT = [('plant','"FB_Plant"'),('filt','"FB_Filter"'),('pi1','"FB_PI"'),('pi2','"FB_PI"'),
         ('dlyDhw','"FB_Delay"'),('dlyHeat','"FB_Delay"'),('dlySum','"FB_Delay"'),
-        ('toutUse','Real'),('en1','Bool'),('en2','Bool'),('dhwDev','Bool'),('heatDev','Bool'),
+        ('toutUse','Real'),('en1','Bool'),('en2','Bool'),('pv1','Real'),('pv2','Real'),('sen1','"FB_Sensor"'),('sen2','"FB_Sensor"'),('dhwDev','Bool'),('heatDev','Bool'),
         ('sumHi','Bool'),('sumHold','Bool'),('sumSet','Bool')]
 ALARMS = ['TE2B_FAULT','TE1_FAULT','DHW_TEMP_ALM','TE2A_FAULT','HEAT_TEMP_ALM','P1_FAULT','P2_FAULT']
 
@@ -44,8 +45,10 @@ def decl(ind, extra=(), scl=False):
 
 PLANT = '#plant( TV1 := #TV1, TV2 := #TV2, P1 := #P1_RUN, P2 := #P2_RUN, Tout := #SIM_TOUT, Tap := #SIM_TAP, TE1 => #TE1, TE2A => #TE2A, TE2B => #TE2B )'
 FILT  = '#filt( Xin := #toutUse, Tc := #TOUT_FILT_T, Yout => #TE2B_F )'
-PI1   = '#pi1( Enable := #en1, SP := #DHW_SP, PV := #TE1, Pband := #DHW_PID_P, Tint := #DHW_PID_I, OUT => #TV1 )'
-PI2   = '#pi2( Enable := #en2, SP := #HEAT_SP, PV := #TE2A, Pband := #HEAT_PID_P, Tint := #HEAT_PID_I, OUT => #TV2 )'
+SEN1  = '#sen1( X := #TE1, Lo := -20.0, Hi := 120.0, Secs := #SENS_DLY, Y => #pv1, Bad => #TE1_FAULT )'
+SEN2  = '#sen2( X := #TE2A, Lo := -20.0, Hi := 120.0, Secs := #SENS_DLY, Y => #pv2, Bad => #TE2A_FAULT )'
+PI1   = '#pi1( Enable := #en1, SP := #DHW_SP, PV := #pv1, Pband := #DHW_PID_P, Tint := #DHW_PID_I, OUT => #TV1 )'
+PI2   = '#pi2( Enable := #en2, SP := #HEAT_SP, PV := #pv2, Pband := #HEAT_PID_P, Tint := #HEAT_PID_I, OUT => #TV2 )'
 CURVE = '"FC_Curve"( Xin := #TE2B_F, Yn20 := #CRV_N20, Y0 := #CRV_0, Yp20 := #CRV_P20, Ymin := #TS_MIN, Ymax := #TS_MAX, Ret_Val => #HEAT_SP )'
 DDHW  = '#dlyDhw( Sig := #dhwDev, Secs := #DHW_ALM_DLY, Outp => #DHW_TEMP_ALM )'
 DHEAT = '#dlyHeat( Sig := #heatDev, Secs := #HEAT_ALM_DLY, Outp => #HEAT_TEMP_ALM )'
@@ -64,15 +67,26 @@ FUNCTION_BLOCK "FB_Filter"                    // first-order low-pass; starts at
       Yout : Real;
    END_VAR
    VAR
-      state : LReal; mem : LReal; TS : Real; started : Bool;
+      state : LReal; mem : LReal; started : Bool;
+   END_VAR
+   VAR_TEMP
+      TS : Real; x : LReal; v : LReal; t : Real;
    END_VAR
 BEGIN
-   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
-   IF NOT #started THEN
-      #state := #Xin; #started := TRUE;
+   #TS := LREAL_TO_REAL(RUNTIME(#mem));
+   IF #TS > 1.0 THEN #TS := 1.0; ELSIF NOT (#TS >= 0.0) THEN #TS := 0.0; END_IF;
+   // memory and pins as checked copies: an HMI can write between two statements, and a memory that is no number stays one
+   #x := #Xin; #v := #state; #t := #Tc;
+   IF NOT (ABS(#x) <= 1.0E6) THEN #x := #v; END_IF;
+   IF NOT (ABS(#x) <= 1.0E6) THEN #x := 0.0; END_IF;
+   IF NOT #started OR NOT (ABS(#v) <= 1.0E6) THEN
+      #v := #x; #started := TRUE;
    END_IF;
-   #state := #state + (#Xin - #state) * LIMIT(MN := 0.0, IN := #TS / MAX(IN1 := #Tc, IN2 := 0.1), MX := 1.0);
-   #Yout := LREAL_TO_REAL(#state);
+   IF NOT (ABS(#t) <= 1.0E9) THEN #x := #v; END_IF;              // a time that is no number: the filter waits
+   IF NOT (#t >= 0.1) THEN #t := 0.1; END_IF;
+   #v := #v + (#x - #v) * LIMIT(MN := 0.0, IN := #TS / #t, MX := 1.0);
+   #state := #v;
+   #Yout := LREAL_TO_REAL(#v);
 END_FUNCTION_BLOCK
 
 FUNCTION_BLOCK "FB_PI"                        // PI controller, heating direction, output 0...100 %
@@ -89,24 +103,38 @@ FUNCTION_BLOCK "FB_PI"                        // PI controller, heating directio
       OUT : Real;
    END_VAR
    VAR
-      integ : LReal; mem : LReal; TS : Real; dev : Real; gain : Real;
+      integ : LReal; mem : LReal;
+   END_VAR
+   VAR_TEMP
+      TS : Real; dev : Real; gain : Real; band : Real; pb : Real; ti : Real; i : LReal;
    END_VAR
 BEGIN
-   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
+   #TS := LREAL_TO_REAL(RUNTIME(#mem));
+   IF #TS > 1.0 THEN #TS := 1.0; ELSIF NOT (#TS >= 0.0) THEN #TS := 0.0; END_IF;
    IF NOT #Enable THEN
       #integ := 0.0; #OUT := 0.0;
    ELSE
-      #dev := #SP - #PV;
-      IF #dev > #Dband / 2.0 THEN
-         #dev := #dev - #Dband / 2.0;
-      ELSIF #dev < -#Dband / 2.0 THEN
-         #dev := #dev + #Dband / 2.0;
+      #dev := #SP - #PV; #band := #Dband / 2.0; #pb := #Pband; #ti := #Tint; #i := #integ;
+      IF NOT (ABS(#dev) <= 1.0E6) THEN #dev := 0.0; END_IF;         // a value that is no number: the integral stays
+      IF NOT (#band >= 0.0 AND #band <= 1.0E3) THEN #band := 0.0; END_IF;
+      IF #dev > #band THEN
+         #dev := #dev - #band;
+      ELSIF #dev < -#band THEN
+         #dev := #dev + #band;
       ELSE
          #dev := 0.0;
       END_IF;
-      #gain := 100.0 / MAX(IN1 := #Pband, IN2 := 0.1);
-      #integ := LIMIT(MN := 0.0, IN := #integ + #gain * #dev * #TS / MAX(IN1 := #Tint, IN2 := 0.1), MX := 100.0);
-      #OUT := LIMIT(MN := 0.0, IN := #gain * #dev + LREAL_TO_REAL(#integ), MX := 100.0);
+      IF NOT (#pb >= 0.1) THEN #pb := 0.1; END_IF;
+      #gain := 100.0 / #pb;
+      IF NOT (#i >= 0.0 AND #i <= 100.0) THEN                       // no number, or out of its range: start again from the output
+         #i := #OUT - #gain * #dev;
+         IF NOT (#i >= 0.0 AND #i <= 100.0) THEN #i := 0.0; END_IF;
+      END_IF;
+      IF #ti >= 0.1 THEN                                            // no time, or no number: the integral waits
+         #i := LIMIT(MN := 0.0, IN := #i + #gain * #dev * #TS / #ti, MX := 100.0);
+      END_IF;
+      #integ := #i;
+      #OUT := LREAL_TO_REAL(LIMIT(MN := 0.0, IN := #gain * #dev + #i, MX := 100.0));
    END_IF;
 END_FUNCTION_BLOCK
 
@@ -120,16 +148,55 @@ FUNCTION_BLOCK "FB_Delay"                     // on-delay with the time in secon
       Outp : Bool;
    END_VAR
    VAR
-      acc : LReal; mem : LReal; TS : Real;
+      acc : LReal; mem : LReal;
+   END_VAR
+   VAR_TEMP
+      TS : Real; t : LReal; act : Bool;
    END_VAR
 BEGIN
-   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
-   IF #Sig THEN
-      #acc := #acc + #TS;
+   #TS := LREAL_TO_REAL(RUNTIME(#mem));
+   IF #TS > 1.0 THEN #TS := 1.0; ELSIF NOT (#TS >= 0.0) THEN #TS := 0.0; END_IF;
+   #act := #Sig; #t := #acc;
+   IF NOT #act OR NOT (#t >= 0.0 AND #t <= 1.0E7) THEN #t := 0.0; END_IF;
+   IF #act AND #t < 1.0E7 THEN #t := #t + #TS; END_IF;
+   #acc := #t;
+   #Outp := #act AND #t >= #Secs;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "FB_Sensor"                    // range check of a temperature: a value out of range is a fault only when it lasts
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      X : Real;
+      Lo : Real;
+      Hi : Real;
+      Secs : Real;                            // s out of range until the fault
+   END_VAR
+   VAR_OUTPUT
+      Y : Real;                               // for the controller: X, out of range the last good value
+      Bad : Bool;
+   END_VAR
+   VAR
+      good : Real; got : Bool; acc : LReal; mem : LReal;
+   END_VAR
+   VAR_TEMP
+      dtS : Real; v : Real; k : Real; t : LReal; has : Bool; outR : Bool;
+   END_VAR
+BEGIN
+   #dtS := LREAL_TO_REAL(RUNTIME(#mem));
+   IF #dtS > 1.0 THEN #dtS := 1.0; ELSIF NOT (#dtS >= 0.0) THEN #dtS := 0.0; END_IF;
+   #v := #X; #k := #good; #t := #acc;
+   #has := #got AND #k >= #Lo AND #k <= #Hi;                       // a memory somebody wrote is no good value
+   IF NOT (#t >= 0.0 AND #t <= 1.0E7) THEN #t := 0.0; END_IF;
+   #outR := NOT (#v >= #Lo AND #v <= #Hi);                        // also a value that is no number
+   IF #outR THEN
+      IF #t < 1.0E7 THEN #t := #t + #dtS; END_IF;
    ELSE
-      #acc := 0.0;
+      #t := 0.0; #k := #v; #has := TRUE;
    END_IF;
-   #Outp := #Sig AND #acc >= #Secs;
+   IF NOT #has THEN #k := #Lo; END_IF;
+   #good := #k; #got := #has; #acc := #t;
+   #Y := #k;
+   #Bad := #outR AND NOT (#has AND #t < #Secs);
 END_FUNCTION_BLOCK
 
 FUNCTION "FC_Curve" : Real                    // three-point heating curve at -20 / 0 / +20 degC, flat outside, cut by Ymin / Ymax
@@ -177,6 +244,7 @@ FUNCTION_BLOCK "FB_Plant"                     // plant model of the substation: 
    VAR
       s1 : LReal; s2 : LReal; mem : LReal; TS : Real; started : Bool;
       vPos : Real; tgt : Real; oat : Real; tRet : Real; tapL : Real;
+      bad1 : Real; bad2 : Real;               // test: s for which TE1 / TE2A reads 200 degC; any value above 0 is at least one call
    END_VAR
 BEGIN
    #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
@@ -200,6 +268,8 @@ BEGIN
    #s2 := #s2 + (#tgt - #s2) * #TS / 20.0;
    #TE1 := LREAL_TO_REAL(#s1);
    #TE2A := LREAL_TO_REAL(#s2);
+   IF #bad1 > 0.0 THEN #TE1 := 200.0; #bad1 := #bad1 - #TS; END_IF;
+   IF #bad2 > 0.0 THEN #TE2A := 200.0; #bad2 := #bad2 - #TS; END_IF;
    #TE2B := #Tout;                            // the sensor reads what is given, also out of range
 END_FUNCTION_BLOCK
 ''')
@@ -219,7 +289,7 @@ FUNCTION_BLOCK "DH_ST"
    END_IF;
    ''' + FILT + ''';
    // TC1 domestic hot water
-   #TE1_FAULT := #TE1 < -20.0 OR #TE1 > 120.0;
+   ''' + SEN1 + ''';
    #P1_FAULT := #P1_TRIP;
    #P1_RUN := #DHW_ENABLE AND NOT #P1_FAULT;
    #en1 := #DHW_ENABLE AND NOT #TE1_FAULT;                 // a P1 fault does not stop the controller
@@ -233,7 +303,7 @@ FUNCTION_BLOCK "DH_ST"
    #SUMMER := (#sumSet OR #SUMMER) AND #sumHold;
    #P2_FAULT := #P2_TRIP;
    #P2_RUN := #HEAT_ENABLE AND NOT #SUMMER AND NOT #P2_FAULT;
-   #TE2A_FAULT := #TE2A < -20.0 OR #TE2A > 120.0;
+   ''' + SEN2 + ''';
    #HEAT_SP := "FC_Curve"(Xin := #TE2B_F, Yn20 := #CRV_N20, Y0 := #CRV_0, Yp20 := #CRV_P20, Ymin := #TS_MIN, Ymax := #TS_MAX);
    #en2 := #P2_RUN AND NOT #TE2A_FAULT;                    // P2 stopped or tripped: TV2 closes
    ''' + PI2 + ''';
@@ -257,8 +327,7 @@ fbd = [
  F('MOVE( in := #TE2B, out1 => #toutUse )'),
  F('MOVE( in := #TOUT_FALLBACK, out1 => #toutUse )', start='#TE2B_FAULT'),
  F(FILT),
- F(*cmpf('GT', '#TE1', '120.0'), 'Coil( #hi1 )'),
- F(*cmpf('LT', '#TE1', '-20.0'), 'O( in2 := #hi1 )', 'Coil( #TE1_FAULT )'),
+ F(SEN1),
  F('Coil( #P1_FAULT )', start='#P1_TRIP'),
  F('A( in2 := NOT #P1_FAULT )', 'Coil( #P1_RUN )', start='#DHW_ENABLE'),
  F('A( in2 := NOT #TE1_FAULT )', 'Coil( #en1 )', start='#DHW_ENABLE'),
@@ -272,8 +341,7 @@ fbd = [
  F('O( in2 := #SUMMER )', 'A( in2 := #sumHold )', 'Coil( #SUMMER )', start='#sumSet'),
  F('Coil( #P2_FAULT )', start='#P2_TRIP'),
  F('A( in2 := NOT #SUMMER )', 'A( in2 := NOT #P2_FAULT )', 'Coil( #P2_RUN )', start='#HEAT_ENABLE'),
- F(*cmpf('GT', '#TE2A', '120.0'), 'Coil( #hi2A )'),
- F(*cmpf('LT', '#TE2A', '-20.0'), 'O( in2 := #hi2A )', 'Coil( #TE2A_FAULT )'),
+ F(SEN2),
  F(CURVE),
  F('A( in2 := NOT #TE2A_FAULT )', 'Coil( #en2 )', start='#P2_RUN'),
  F(PI2),
@@ -286,7 +354,7 @@ def doc(name, lang, extra, nets):
     return '{\n    S7_Optimized := "TRUE";\n    S7_PreferredLanguage := "%s";\n    S7_Version := "0.1"\n}\nFUNCTION_BLOCK "%s"\n' % (lang, name) + \
            decl('    ', extra) + '\n' + ''.join(nets) + 'END_FUNCTION_BLOCK\n'
 open(D + '/30_DH_FBD.s7dcl', 'w').write(doc('DH_FBD', 'FBD',
-     [(n, 'Bool') for n in ('hi2B', 'hi1', 'hi2A', 'dhwLo', 'heatLo')], fbd))
+     [(n, 'Bool') for n in ('hi2B', 'dhwLo', 'heatLo')], fbd))
 
 # ---------------------------------------------------------------- DH_LD
 wn = [0]
@@ -306,7 +374,7 @@ lad = [
  L('MOVE( in := #TE2B, out1 => #toutUse )'),
  L(C('TE2B_FAULT'), 'MOVE( in := #TOUT_FALLBACK, out1 => #toutUse )'),
  L(FILT),
- LP(cmpc('LT', '#TE1', '-20.0'), ['Coil( #TE1_FAULT )'], cmpc('GT', '#TE1', '120.0')),
+ L(SEN1),
  L(C('P1_TRIP'), 'Coil( #P1_FAULT )'),
  L(C('DHW_ENABLE'), NC('P1_FAULT'), 'Coil( #P1_RUN )'),
  L(C('DHW_ENABLE'), NC('TE1_FAULT'), 'Coil( #en1 )'),
@@ -319,7 +387,7 @@ lad = [
  LP([C('sumSet')], [C('sumHold'), 'Coil( #SUMMER )'], [C('SUMMER')]),
  L(C('P2_TRIP'), 'Coil( #P2_FAULT )'),
  L(C('HEAT_ENABLE'), NC('SUMMER'), NC('P2_FAULT'), 'Coil( #P2_RUN )'),
- LP(cmpc('LT', '#TE2A', '-20.0'), ['Coil( #TE2A_FAULT )'], cmpc('GT', '#TE2A', '120.0')),
+ L(SEN2),
  L(CURVE),
  L(C('P2_RUN'), NC('TE2A_FAULT'), 'Coil( #en2 )'),
  L(PI2),

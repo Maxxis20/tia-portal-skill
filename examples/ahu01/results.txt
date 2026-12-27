@@ -1,0 +1,138 @@
+AHU01 on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2026-12-27, program: source state 61ad7c0f of the private repository
+# Added after the run: 97 of 98. 13h failed because the TEST read the live cause (C_FRZ) instead of the latch (FRZ_L); the test was changed afterwards, the program was not. Second run, test 13 alone: results-2.txt.
+AHU01 tests loaded
+counters cleared
+time scale 20
+=== AhuT0
+TEST 0 at rest
+PASS 0a unit off: step 0, no trip, no alarm | step 0 unit 0 trip False alarm False/0 | TE2 19.60 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 0b dampers closed, fans and rotor off: FZ01 0 % FZ02 0 % | step 0 unit 0 trip False alarm False/0 | TE2 19.60 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 0c outdoor 0 degC: pump P1 on, return water TE1 18.5 kept above 10 | step 0 unit 0 trip False alarm False/0 | TE2 19.60 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+=== AhuT13
+TEST 13 values from outside that are no number, absurd, or land in the memory of the unit: each written ONCE while the unit runs
+PASS 13a time memory tAcc := NaN: the unit goes on, time in the step 83.9 -> 87.89 s | step 6 unit 2 trip False alarm False/0 | TE2 22.47 sp 20.72 PE1 78 PE2 59 | TF 46 PF 34 SC3 100 TV1 68.5 TV2 0.0 P1 True
+PASS 13a time memory tAcc := 1000000000: the unit goes on, time in the step 89.2 -> 93.08 s | step 6 unit 2 trip False alarm False/0 | TE2 22.61 sp 20.69 PE1 78 PE2 59 | TF 46 PF 34 SC3 100 TV1 68.0 TV2 0.0 P1 True
+PASS 13a time memory tAcc := -1000000000: the unit goes on, time in the step 93.7 -> 97.46 s | step 6 unit 2 trip False alarm False/0 | TE2 22.73 sp 20.67 PE1 78 PE2 59 | TF 46 PF 34 SC3 100 TV1 67.5 TV2 0.0 P1 True
+PASS 13b frost time := 1E9: 298.89 s left, at most 300 | step 6 unit 2 trip False alarm False/0 | TE2 22.77 sp 20.66 PE1 78 PE2 59 | TF 46 PF 34 SC3 50 TV1 67.3 TV2 0.0 P1 True
+PASS 13c input fbTV1.TOL := -1E9: back at 5 with the next call (5) | step 6 unit 2 trip False alarm False/0 | TE2 22.84 sp 20.64 PE1 78 PE2 59 | TF 46 PF 34 SC3 50 TV1 67.0 TV2 0.0 P1 True
+PASS 13c input fbTV2.TOL := -1E9: back at 5 with the next call (5) | step 6 unit 2 trip False alarm False/0 | TE2 22.89 sp 20.63 PE1 78 PE2 59 | TF 46 PF 34 SC3 50 TV1 66.8 TV2 0.0 P1 True
+PASS 13c input fbTV1.SUP_T := -1E9: back at 150 with the next call (150) | step 6 unit 2 trip False alarm False/0 | TE2 22.94 sp 20.62 PE1 78 PE2 59 | TF 46 PF 34 SC3 50 TV1 66.6 TV2 0.0 P1 True
+PASS 13c input fbHC.LO := -1E9: back at 0 with the next call (0) | step 6 unit 2 trip False alarm False/0 | TE2 23.01 sp 20.61 PE1 78 PE2 59 | TF 46 PF 34 SC3 50 TV1 66.3 TV2 0.0 P1 True
+PASS 13c input fbHC.HI := -1E9: back at 100 with the next call (100) | step 6 unit 2 trip False alarm False/0 | TE2 23.05 sp 20.60 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 66.1 TV2 0.0 P1 True
+PASS 13c input fbCOIL.LO := -1E9: back at 0 with the next call (0) | step 6 unit 2 trip False alarm False/0 | TE2 23.12 sp 20.59 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 65.8 TV2 0.0 P1 True
+PASS 13c input fbCOIL.HI := -1E9: back at 100 with the next call (100) | step 6 unit 2 trip False alarm False/0 | TE2 23.18 sp 20.57 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 65.5 TV2 0.0 P1 True
+PASS 13c input fbHRU.LO := -1E9: back at 0 with the next call (0) | step 6 unit 2 trip False alarm False/0 | TE2 23.24 sp 20.56 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 65.2 TV2 0.0 P1 True
+PASS 13c input fbCOOL.HI := -1E9: back at 100 with the next call (100) | step 6 unit 2 trip False alarm False/0 | TE2 23.28 sp 20.55 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 65.0 TV2 0.0 P1 True
+PASS 13d FREEZE_SP := -1000000000: the limit checks (FBD) work with 3 (3) | step 6 unit 2 trip False alarm False/0 | TE2 23.35 sp 20.54 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 64.6 TV2 0.0 P1 True
+PASS 13d FREEZE_SP := NaN: the limit checks (FBD) work with 6 (6) | step 6 unit 2 trip False alarm False/0 | TE2 23.41 sp 20.52 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 64.3 TV2 0.0 P1 True
+PASS 13d FIRE_T_SUP := 1000000000: the limit checks (FBD) work with 90 (90) | step 6 unit 2 trip False alarm False/0 | TE2 23.45 sp 20.51 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 64.1 TV2 0.0 P1 True
+PASS 13d FIRE_T_EXT := NaN: the limit checks (FBD) work with 50 (50) | step 6 unit 2 trip False alarm False/0 | TE2 23.48 sp 20.51 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 64.0 TV2 0.0 P1 True
+PASS 13e duct pressure set value no number for 5 s: fan speed 45.73 %, a number inside 20..60 | step 6 unit 2 trip False alarm False/0 | TE2 23.63 sp 20.47 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 63.2 TV2 0.0 P1 True
+PASS 13f set value back: PE1 at 80 Pa after 0 s | step 6 unit 2 trip False alarm False/0 | TE2 24.06 sp 20.37 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 60.5 TV2 0.0 P1 True
+PASS 13g the lag of a pressure written to no number: PE1 79.05 again a number | step 6 unit 2 trip False alarm False/0 | TE2 24.18 sp 20.34 PE1 79 PE2 59 | TF 46 PF 34 SC3 50 TV1 59.7 TV2 0.0 P1 True
+FAIL 13h outdoor temperature of the model no number: TE00 counts as broken (True), and so does TE2, which the model works out from it: freeze group False, trip True | step 0 unit 4 trip True alarm False/0 | TE2 19.60 sp 21.50 PE1 56 PE2 39 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+PASS 13i Reset: the unit runs again | step 6 unit 2 trip False alarm False/0 | TE2 20.11 sp 21.31 PE1 65 PE2 52 | TF 42 PF 32 SC3 50 TV1 75.0 TV2 0.0 P1 True
+=== AhuT1
+(answer lost: vm.sh: WRONG ANSWER: the guest agent gave no marker of this command; it may have run (its )
+(output of a command that ended 2026-12-27 04.34.10, the machine's clock is now 2026-12-27 04.34.22)
+TEST 1 start in Manual run at outdoor 0 degC (pre-heat), through all steps
+PASS 1a step 1 DAMPERS after 0 s, pre-heat wanted, TV1 loaded | step 1 unit 1 trip False alarm False/0 | TE2 21.62 sp 20.92 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 1b step 2 EXTRACT FAN after 29.53 s in step 1 (stroke 30 s, open at 98 %: 29.4 s) | step 2 unit 1 trip False alarm False/0 | TE2 21.59 sp 20.94 PE1 2 PE2 2 | TF 0 PF 21 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 1c step 3 SUPPLY FAN after 6.82 s in step 2, PF01 running | step 3 unit 1 trip False alarm False/0 | TE2 21.58 sp 20.94 PE1 2 PE2 12 | TF 21 PF 22 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 1d step 4 PRESSURE UP after 7.56 s in step 3, TF01 running | step 4 unit 1 trip False alarm False/0 | TE2 21.69 sp 20.91 PE1 12 PE2 24 | TF 24 PF 23 SC3 100 TV1 75.0 TV2 0.0 P1 True
+PASS 1e step 5 PRE-HEAT after 78.43 s in step 4, both pressures within 20 % | step 5 unit 1 trip False alarm False/0 | TE2 23.59 sp 20.47 PE1 64 PE2 52 | TF 42 PF 32 SC3 100 TV1 75.0 TV2 0.0 P1 True
+PASS 1f step 6 RUN after 3.07 s in step 5, TE2 at set value - 2 K or above, pump running | step 6 unit 2 trip False alarm False/0 | TE2 23.65 sp 20.46 PE1 65 PE2 52 | TF 42 PF 32 SC3 100 TV1 74.8 TV2 0.0 P1 True
+PASS 1g duct pressures at 80 / 60 Pa after 60.8 s more | step 6 unit 2 trip False alarm False/0 | TE2 24.89 sp 20.10 PE1 77 PE2 59 | TF 46 PF 34 SC3 100 TV1 64.1 TV2 0.0 P1 True
+PASS 1h no alarm of class A or B: A 0 B 0 | step 6 unit 2 trip False alarm False/0 | TE2 24.90 sp 20.10 PE1 78 PE2 59 | TF 46 PF 34 SC3 100 TV1 64.0 TV2 0.0 P1 True
+=== AhuT2
+TEST 2 orderly stop
+PASS 2a step 7 FANS OFF after 0 s, fan commands off, dampers stay open | step 7 unit 3 trip False alarm False/0 | TE2 25.09 sp 19.39 PE1 79 PE2 58 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 2b step 8 RUN-ON after 4.17 s in step 7, both fans at standstill | step 8 unit 3 trip False alarm False/0 | TE2 25.07 sp 19.39 PE1 41 PE2 29 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 2c dampers commanded closed 9.5 s later (run-on 10 s) | step 8 unit 3 trip False alarm False/0 | TE2 25.04 sp 19.40 PE1 6 PE2 5 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 2d step 0 after 39.57 s in step 8 (run-on 10 s + stroke 30 s), dampers closed, rotor and TV2 off | step 0 unit 0 trip False alarm False/0 | TE2 24.96 sp 19.42 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 2e at rest the return water control keeps the pump on (outdoor 0) | step 0 unit 0 trip False alarm False/0 | TE2 24.95 sp 19.42 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+=== AhuT3
+TEST 3 Auto: time program from the CPU clock
+PASS 3a clock hour 4, window 4 - 4 (empty): no demand, step 0 | step 0 unit 0 trip False alarm False/0 | TE2 24.71 sp 19.49 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 3b window 4 - 5: demand, the chain starts after 0 s | step 1 unit 1 trip False alarm False/0 | TE2 24.71 sp 19.49 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 3c window 5 - 4 (over midnight, not now) during the start: step 7 after 0 s | step 7 unit 3 trip False alarm False/0 | TE2 24.60 sp 19.53 PE1 2 PE2 12 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 3d stopped in order 40.8 s later | step 0 unit 0 trip False alarm False/0 | TE2 24.49 sp 19.56 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+=== AhuT4
+TEST 4 temperature sequence, heating side: outdoor -5 degC
+PASS 4a TE2 within 0.5 K of the set value for 120 s after 745.2 s; heating coil in control, rotor held at 100 %: TE3 10.61 TE4 18.18 TE1 20.71 | step 6 unit 2 trip False alarm False/0 | TE2 18.46 sp 18.91 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 14.6 TV2 0.0 P1 True
+PASS 4b heat recovery efficiency 61.57 % (model: 61.6) | step 6 unit 2 trip False alarm False/0 | TE2 18.46 sp 18.91 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 14.6 TV2 0.0 P1 True
+=== AhuT5
+TEST 5 set value up by 2 K (both ends of the curve)
+PASS 5a set value 18.9 -> 20.9 | step 6 unit 2 trip False alarm False/0 | TE2 18.34 sp 20.90 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 19.7 TV2 0.0 P1 True
+PASS 5b TE2 follows: within 0.5 K for 120 s after 274.2 s; TV1 15.54 -> 25.2 % | step 6 unit 2 trip False alarm False/0 | TE2 21.08 sp 20.89 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 25.2 TV2 0.0 P1 True
+=== AhuT6
+TEST 6 outdoor -5 -> +18 degC: the heating coil hands back to the rotor
+PASS 6a start: heating coil in control at -5 degC, TV1 13.33 % (waited 231.4 s) | step 6 unit 2 trip False alarm False/0 | TE2 19.13 sp 18.89 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 13.3 TV2 0.0 P1 True
+PASS 6b rotor stage in control after 427.2 s (coil at 0 % for 30 s first), heating stage off | step 6 unit 2 trip False alarm False/0 | TE2 21.67 sp 18.88 PE1 79 PE2 59 | TF 46 PF 34 SC3 59 TV1 0.0 TV2 0.0 P1 True
+=== AhuT6b
+PASS 6c TE2 within 0.25 K for 300 s after 1398.7 s more; the rotor modulates: 25.62 % (no recovery below 17.5 %), TE6 18 TE3 18.87 | step 6 unit 2 trip False alarm False/0 | TE2 18.94 sp 18.73 PE1 79 PE2 59 | TF 46 PF 34 SC3 26 TV1 0.0 TV2 0.0 P1 False
+=== AhuT7
+TEST 7 cooling season, outdoor +28 degC
+PASS 7a cooling side after 174.9 s (TE2 above set value + 0.5 K for 30 s) | step 6 unit 2 trip False alarm False/0 | TE2 19.51 sp 18.71 PE1 79 PE2 59 | TF 46 PF 34 SC3 18 TV1 0.0 TV2 0.0 P1 False
+PASS 7b cooling coil in control, TE2 within 0.5 K for 120 s after 635.6 s more; cooling recovery True (TE7 20.66), heating valve 0 % | step 6 unit 2 trip False alarm False/0 | TE2 18.39 sp 18.57 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 0.0 TV2 5.0 P1 False
+=== AhuT8
+TEST 8 freeze protection (class A): return water TE1 at or below 6 degC
+PASS 8a freeze injection: trip after 37.2 s, latch FRZ_L, step 0 within 0 s (reading every 1 s), fans off, dampers and TV2 commanded closed | step 0 unit 4 trip True alarm False/0 | TE2 21.04 sp 18.56 PE1 58 PE2 41 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+PASS 8a reset with the cause present: still latched | step 0 unit 4 trip True alarm False/0 | TE2 21.04 sp 18.56 PE1 41 PE2 29 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+PASS 8b freeze group: heating valve 100 % (interlock), pump on | step 0 unit 4 trip True alarm False/0 | TE2 21.03 sp 18.56 PE1 34 PE2 24 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+PASS 8c cause gone after 26.1 s (TE1 6.02), latch and trip stay | step 0 unit 4 trip True alarm False/0 | TE2 21.01 sp 18.59 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+PASS 8d reset: latch and trip cleared | step 1 unit 1 trip False alarm False/0 | TE2 21.01 sp 18.59 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+PASS 8e the unit starts again by itself (Manual run): run step after 121.7 s | step 6 unit 2 trip False alarm False/0 | TE2 23.01 sp 18.61 PE1 65 PE2 52 | TF 42 PF 32 SC3 100 TV1 99.7 TV2 0.0 P1 True
+=== AhuT9
+TEST 9 the other trips of the protection chain (ladder), each from the run step
+PASS 9a fire alarm contact FA01: trip after 0 s, latch FIRE_L, step 0 within 0 s (reading every 1 s), fans off, dampers and TV2 commanded closed | step 0 unit 4 trip True alarm False/0 | TE2 24.61 sp 18.59 PE1 66 PE2 49 | TF 0 PF 0 SC3 0 TV1 94.6 TV2 0.0 P1 True
+PASS 9a reset with the cause present: still latched | step 0 unit 4 trip True alarm False/0 | TE2 24.60 sp 18.60 PE1 41 PE2 29 | TF 0 PF 0 SC3 0 TV1 94.2 TV2 0.0 P1 True
+PASS 9a reset with the cause gone: cleared | step 1 unit 1 trip False alarm False/0 | TE2 24.59 sp 18.60 PE1 24 PE2 17 | TF 0 PF 0 SC3 0 TV1 93.8 TV2 0.0 P1 True
+PASS 9b emergency stop SB01: trip after 0.9 s, latch STOP_L, step 0 within 0 s (reading every 1 s), fans off, dampers and TV2 commanded closed | step 0 unit 4 trip True alarm False/0 | TE2 25.83 sp 18.64 PE1 48 PE2 37 | TF 0 PF 0 SC3 0 TV1 47.4 TV2 0.0 P1 True
+PASS 9b reset with the cause present: still latched | step 0 unit 4 trip True alarm False/0 | TE2 25.82 sp 18.64 PE1 35 PE2 26 | TF 0 PF 0 SC3 0 TV1 46.7 TV2 0.0 P1 True
+PASS 9b reset with the cause gone: cleared | step 1 unit 1 trip False alarm False/0 | TE2 25.81 sp 18.65 PE1 20 PE2 15 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 9c heat supply pressure: trip after 0 s, latch HNP_L, step 0 within 0 s (reading every 1 s), fans off, dampers and TV2 commanded closed | step 0 unit 4 trip True alarm False/0 | TE2 26.12 sp 18.68 PE1 51 PE2 39 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 9c reset with the cause present: still latched | step 0 unit 4 trip True alarm False/0 | TE2 26.12 sp 18.68 PE1 35 PE2 26 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 9c reset with the cause gone: cleared | step 1 unit 1 trip False alarm False/0 | TE2 26.11 sp 18.68 PE1 23 PE2 17 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+=== AhuT10
+TEST 10 more trips
+PASS 10a heat supply temperature: trip after 0 s, latch HNT_L, step 0 within 0 s (reading every 1 s), fans off, dampers and TV2 commanded closed | step 0 unit 4 trip True alarm False/0 | TE2 25.93 sp 18.68 PE1 56 PE2 43 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 10a reset with the cause present: still latched | step 0 unit 4 trip True alarm False/0 | TE2 25.92 sp 18.68 PE1 35 PE2 26 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 10a reset with the cause gone: cleared | step 1 unit 1 trip False alarm False/0 | TE2 25.91 sp 18.68 PE1 24 PE2 18 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 10b supply air fire temperature (limit set to 15 degC): trip after 1.2 s, latch SFIRE_L, step 0 within 0 s (reading every 1 s), fans off, dampers and TV2 commanded closed | step 0 unit 4 trip True alarm False/0 | TE2 25.65 sp 18.70 PE1 47 PE2 35 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 10b reset with the cause present: still latched | step 0 unit 4 trip True alarm False/0 | TE2 25.64 sp 18.70 PE1 33 PE2 24 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 10b reset with the cause gone: cleared | step 1 unit 1 trip False alarm False/0 | TE2 25.64 sp 18.70 PE1 23 PE2 17 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 10c extract air fire temperature (limit set to 15 degC): trip after 0 s, latch EFIRE_L, step 0 within 0 s (reading every 1 s), fans off, dampers and TV2 commanded closed | step 0 unit 4 trip True alarm False/0 | TE2 25.48 sp 18.71 PE1 57 PE2 43 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 10c reset with the cause present: still latched | step 0 unit 4 trip True alarm False/0 | TE2 25.47 sp 18.71 PE1 36 PE2 27 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 10c reset with the cause gone: cleared | step 1 unit 1 trip False alarm False/0 | TE2 25.46 sp 18.71 PE1 21 PE2 16 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 10d pump P1 gives no feedback (motor module fault after 15 s): trip after 15.4 s, latch P1_L, step 0 within 0 s (reading every 1 s), fans off, dampers and TV2 commanded closed | step 0 unit 4 trip True alarm False/0 | TE2 25.39 sp 18.70 PE1 54 PE2 41 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+PASS 10d reset with the cause present: still latched | step 0 unit 4 trip True alarm False/0 | TE2 25.39 sp 18.70 PE1 41 PE2 30 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+PASS 10d pump fault: freeze group, pump forced on by the interlock, heating valve 100 % | step 0 unit 4 trip True alarm False/0 | TE2 25.39 sp 18.70 PE1 35 PE2 25 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+PASS 10d reset with the cause gone: cleared | step 1 unit 1 trip False alarm False/0 | TE2 25.38 sp 18.70 PE1 25 PE2 18 | TF 0 PF 0 SC3 0 TV1 98.4 TV2 0.0 P1 True
+=== AhuT11
+TEST 11 a requirement not met in its time (class B): orderly stop, held until Reset
+PASS 11a damper FZ01 stuck: alarm of the chain 61.12 s into step 1 (supervision 60 s) | step 7 unit 5 trip False alarm True/1 | TE2 24.78 sp 18.78 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 11b the chain left over its Abort branch and stopped in order after 38.9 s; unit 'stopped by an alarm', no restart | step 0 unit 5 trip False alarm True/1 | TE2 24.67 sp 18.82 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 11c still at rest 10 s later | step 0 unit 5 trip False alarm True/1 | TE2 24.63 sp 18.83 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 11d injection off, Reset: the chain starts again after 0 s | step 1 unit 1 trip False alarm False/0 | TE2 24.63 sp 18.83 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 11e no supply fan feedback: alarm 20.35 s into step 3 (supervision 20 s), fan module fault (15 s) | step 7 unit 5 trip False alarm True/3 | TE2 24.43 sp 18.85 PE1 9 PE2 31 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 11f stopped in order after 40.7 s | step 0 unit 5 trip False alarm True/3 | TE2 24.32 sp 18.89 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 11g Reset: run step after 121.3 s | step 6 unit 2 trip False alarm False/0 | TE2 24.04 sp 18.82 PE1 65 PE2 52 | TF 42 PF 32 SC3 100 TV1 74.9 TV2 0.0 P1 True
+PASS 11h extract fan feedback lost in the run step: fan fault after 15.2 s (15), alarm of the chain 4.6 s later (5), from step 6 | step 7 unit 5 trip False alarm True/6 | TE2 24.08 sp 18.80 PE1 70 PE2 24 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 11i stopped in order after 42.4 s | step 0 unit 5 trip False alarm True/6 | TE2 23.97 sp 18.84 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+=== AhuT12
+TEST 12 devices in Manual, interlocks over Manual, service alarms
+PASS 12a TV1 to Manual: takes over the position (10.23 -> 10.24 %), one device not in Auto | step 6 unit 2 trip False alarm False/0 | TE2 18.69 sp 18.47 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 10.2 TV2 0.0 P1 True
+PASS 12b manual 45 % for 300 s: valve at 45 %, TE2 22.29 runs above the set value 18.47, not corrected | step 6 unit 2 trip False alarm False/0 | TE2 22.29 sp 18.47 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 45.0 TV2 0.0 P1 True
+PASS 12c back to Auto: starts from 44.87 % (bumpless), then closes | step 6 unit 2 trip False alarm False/0 | TE2 22.31 sp 18.47 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 44.8 TV2 0.0 P1 True
+PASS 12d TE2 back within 0.5 K after 513.6 s | step 6 unit 2 trip False alarm False/0 | TE2 18.25 sp 18.46 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 11.4 TV2 0.0 P1 True
+PASS 12e supply filter dirty: PDE3 79.98 Pa, service alarm after 29.7 s (delay 30 s; limit from the STL block), class C count 1, unit keeps running | step 6 unit 2 trip False alarm False/0 | TE2 18.01 sp 18.47 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 12.1 TV2 0.0 P1 True
+PASS 12f unit off, TF01 Manual start with closed dampers: the interlock keeps it off | step 0 unit 0 trip False alarm False/0 | TE2 18.03 sp 18.52 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 12g both dampers opened in Manual: interlock gone, TF01 runs after 30.6 s at 50 % | step 0 unit 0 trip False alarm False/0 | TE2 18.06 sp 18.55 PE1 2 PE2 2 | TF 50 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 12h emergency stop: the trip stops the fan and closes the dampers although they are in Manual | step 0 unit 4 trip True alarm False/0 | TE2 18.06 sp 18.55 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 12i P1 to Manual took over the running state (manual command True), Manual stop: off | step 0 unit 0 trip False alarm False/0 | TE2 18.07 sp 18.56 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 False
+PASS 12j freeze trip after 34.1 s: the interlock forces P1 on over Manual | step 0 unit 4 trip True alarm False/0 | TE2 18.10 sp 18.60 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+=== AhuEnd
+END unit in Auto, time program 6 - 22, clock 7:27 | step 1 unit 1 trip False alarm False/0 | TE2 18.17 sp 18.69 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 100.0 TV2 0.0 P1 True
+RESULT: 97 of 98 checks passed
+ALLDONE

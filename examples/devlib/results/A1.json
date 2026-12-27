@@ -1,11 +1,11 @@
 {
     "test":  "A1",
     "stimulus":  "Raw 4 / 12 / 20 mA; step 4 -\u003e 20 mA (FiltT 2 s)",
-    "started":  "2026-12-10T19:41:06",
+    "started":  "2026-12-27T04:52:43",
     "samples":  [
                     {
-                        "t":  77.06,
-                        "label":  "A1a scaling: 4 mA -\u003e 0.001 12 mA -\u003e 49.999 20 mA -\u003e 99.998 (0 / 50 / 100 +-0.1)",
+                        "t":  79.81,
+                        "label":  "A1a scaling: 4 mA -\u003e 0.001 12 mA -\u003e 49.999 20 mA -\u003e 99.999 (0 / 50 / 100 +-0.1)",
                         "TstAnalog.Raw":  20,
                         "TstAnalog.Pv":  99.999,
                         "TstAnalog.Bad":  false,
@@ -16,16 +16,16 @@
                         "TstAnalog.AlmHH":  true,
                         "TstAnalog.AlmH":  true,
                         "TstAnalog.AlmBad":  false,
-                        "TstAnalogRig.dThr":  0.605,
+                        "TstAnalogRig.dThr":  0.614,
                         "TstAnalogRig.dBad":  -1,
-                        "TstAnalogRig.dH":  6.902,
-                        "TstAnalogRig.dHH":  5.169
+                        "TstAnalogRig.dH":  6.813,
+                        "TstAnalogRig.dHH":  5.187
                     },
                     {
-                        "t":  100.75,
-                        "label":  "A1b 63.2 % of the step after 1.942 s (2 +-0.2, + 1 cycle)",
+                        "t":  103.38,
+                        "label":  "A1b 63.2 % of the step after 1.937 s (2 +-0.2, + 1 cycle)",
                         "TstAnalog.Raw":  20,
-                        "TstAnalog.Pv":  70.666,
+                        "TstAnalog.Pv":  74.687,
                         "TstAnalog.Bad":  false,
                         "TstAnalog.HH":  false,
                         "TstAnalog.H":  false,
@@ -34,21 +34,21 @@
                         "TstAnalog.AlmHH":  false,
                         "TstAnalog.AlmH":  false,
                         "TstAnalog.AlmBad":  false,
-                        "TstAnalogRig.dThr":  1.942,
+                        "TstAnalogRig.dThr":  1.937,
                         "TstAnalogRig.dBad":  -1,
-                        "TstAnalogRig.dH":  6.902,
-                        "TstAnalogRig.dHH":  5.169
+                        "TstAnalogRig.dH":  6.813,
+                        "TstAnalogRig.dHH":  5.187
                     }
                 ],
     "checks":  [
                    {
-                       "t":  77.64,
-                       "check":  "A1a scaling: 4 mA -\u003e 0.001 12 mA -\u003e 49.999 20 mA -\u003e 99.998 (0 / 50 / 100 +-0.1)",
+                       "t":  80.51,
+                       "check":  "A1a scaling: 4 mA -\u003e 0.001 12 mA -\u003e 49.999 20 mA -\u003e 99.999 (0 / 50 / 100 +-0.1)",
                        "pass":  true
                    },
                    {
-                       "t":  101.59,
-                       "check":  "A1b 63.2 % of the step after 1.942 s (2 +-0.2, + 1 cycle)",
+                       "t":  104.18,
+                       "check":  "A1b 63.2 % of the step after 1.937 s (2 +-0.2, + 1 cycle)",
                        "pass":  true
                    }
                ],

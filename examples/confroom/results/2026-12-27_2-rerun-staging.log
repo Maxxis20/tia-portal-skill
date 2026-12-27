@@ -1,0 +1,60 @@
+# Added after the run: 29 of 29, not a run over the whole floor. Program: source state 61ad7c0f of the private repository, the same as in 2026-12-27_1-floor-full.log
+# (238 of 242). T9c, T15a/b, T18 and F4a are the CHANGED tests; T1 is here because its answer was lost in the first run.
+rerun of the checks that failed in run 1 by their own staging, and of T1 (its answer was lost); same build and CPU, tests changed
+confroom tests loaded, 516 values saved and restored per test
+=== CrZero
+counters cleared
+=== CrT1Unocc
+TEST T1 unoccupied: the room settles on its set values
+PASS T1a schedule closed, nobody in, mode unoccupied, set values 16 / 28, airflow 0: CR103 mode 3 T 16.05 SP 16.0/28.0 HV 52.3 CV 0.0 CO2 423 RH 47.9 VAV 0.0 flow 0.0 damper 0 alarms 0
+PASS T1b held at 16 degC (within 0.5 K for 300 s) after 0 s, by the heating valve: CR103 mode 3 T 15.96 SP 16.0/28.0 HV 54.3 CV 0.0 CO2 421 RH 48.0 VAV 0.0 flow 0.0 damper 0 alarms 0
+PASS T1c no alarm (outdoor 0 degC, room at its set value): CR103 mode 3 T 15.96 SP 16.0/28.0 HV 54.3 CV 0.0 CO2 421 RH 48.0 VAV 0.0 flow 0.0 damper 0 alarms 0
+PASS T1 restore: 516 values written back and read back
+=== CrT9Freeze
+TEST T9 pressure reset frozen while AHU01 is stopped and 5 min after it runs
+PASS T9a AHU01 stopped: reset frozen, no decision in 300 s (period 120), set value unchanged: reset P_SP 80.0 Pa, step 0.0, dir -1, steps 84, frozen True, damper max 100.0 % (room 1), rooms counted 8
+PASS T9b AHU01 in its run step: frozen for 303.4 s more (300), no decision meanwhile: reset P_SP 80.0 Pa, step 0.0, dir -1, steps 84, frozen False, damper max 10.2 % (room 3), rooms counted 8
+PASS T9c first decision 119.9 s after the freeze ends (period 120), no step above 4 Pa: reset P_SP 78.0 Pa, step -2.0, dir -1, steps 85, frozen False, damper max 10.2 % (room 1), rooms counted 8
+PASS T9 restore: 516 values written back and read back
+=== CrT15aCond
+TEST T15 condensation guard (part a): dew point, on after 60 s, hysteresis 0.5 K
+PASS T15a1 cooling (extra heat 2565 W) after 192.2 s; dew point 4.98 degC = Magnus(31.491 degC, 18.884 %RH) 4.98: CR103 mode 1F T 31.50 SP 21.0/24.0 HV 0.0 CV 50.3 CO2 423 RH 18.9 VAV 38.0 flow 38.0 damper 32 alarms 0
+PASS T15a2 chilled water 6.5 degC (dew point + 1.5 K): guard on after 60.9 s (60), rig dCondOn 59.94 s from the condition's own edge (delay 60, one cycle 0.13 s), cooling valve shut; cooling wanted (Cool_Want, T above SP_C) so the alarm is on: CR103 mode 1F T 31.67 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 417 RH 18.5 VAV 38.0 flow 42.1 damper 32 alarms 1
+PASS T15a3 chilled water at dew point + 2.3 K (inside the 0.5 K hysteresis): guard stays on 90 s: CR103 mode 1F T 32.36 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 423 RH 17.9 VAV 38.0 flow 38.0 damper 32 alarms 1
+next: CrT15bCond
+=== CrT15bCond
+TEST T15 part b: 10 min on with the room too warm, off at the loop pace, safe side, manual
+PASS T15b1 guard on for 10 min, room above its cooling set value: cooling valve stayed shut (highest 0.0 %), the loop tracks 0 (CV_Auto 0.0): CR103 mode 1F T 36.28 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 420 RH 14.6 VAV 38.0 flow 38.0 damper 35 alarms 1
+PASS T15b2 chilled water at dew point + 3.5 K: guard off after 61.1 s (60), cooling opens from 1.2 % at the loop pace, largest step 1.09 % (max 10), 45.6 % after 60 s; rig dCondOff 59.96 s from the condition's own edge (delay 60, one cycle 0.19 s): CR103 mode 1F T 36.06 SP 21.0/24.0 HV 0.0 CV 45.8 CO2 417 RH 14.6 VAV 38.0 flow 38.0 damper 35 alarms 0
+PASS T15b3 temperature bad: guard on 5.7 s later (with the debounced fault, rig dTFault 4.98 s from the condition's own edge (delay 5, one cycle 0.19 s)), cooling shut, no condensation alarm on top of the sensor fault: CR103 mode 1F T -40.00 SP 21.0/24.0 HV 30.0 CV 0.0 CO2 417 RH 14.6 VAV 38.0 flow 38.0 damper 35 alarms 0
+PASS T15b4 cooling forced to 50 % by hand (heating 0 by hand): the guard (real risk) still shuts it, Cond_Act shows the held request, condensation alarm on (a wanted cooling held back): CR103 mode 1F T 30.43 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 422 RH 19.8 VAV 38.0 flow 38.0 damper 35 alarms 1
+PASS T15 restore: 516 values written back and read back
+=== CrT17Assist
+TEST T17 cooling assist: airflow rises with the cooling valve above 80 %
+PASS T17a cooling 90 % by hand (heating 0 by hand): cooling demand 67.0 l/s = minimum + half the span 67.0, airflow set value follows: CR103 mode 1F T 20.28 SP 21.0/24.0 HV 0.0 CV 90.0 CO2 418 RH 36.6 VAV 67.0 flow 20.6 damper 62 alarms 0
+PASS T17b cooling 70 % (below 80): no cooling demand above the minimum: CR103 mode 1F T 20.29 SP 21.0/24.0 HV 0.0 CV 70.0 CO2 418 RH 36.6 VAV 38.0 flow 23.2 damper 35 alarms 0
+PASS T17c automatic, extra heat 3500 W: cooling 100.0 %, cooling demand 96.0 l/s (ramp 96.0) drives the airflow, after 40.4 s: CR103 mode 1F T 26.09 SP 21.0/24.0 HV 0.0 CV 100.0 CO2 421 RH 25.6 VAV 96.0 flow 81.3 damper 82 alarms 0
+PASS T17 restore: 516 values written back and read back
+=== CrT18RH
+TEST T18 RH demand: airflow rises from RH 60 %RH to 70 %RH
+PASS T18a dry room (RH 35.911): RH demand = minimum: CR103 mode 1F T 20.61 SP 21.0/24.0 HV 78.7 CV 0.0 CO2 418 RH 35.9 VAV 38.0 flow 38.0 damper 35 alarms 0
+PASS T18b RH 62.007 %RH after 653.2 s: RH demand 49.6 l/s (ramp 49.6), airflow set value at least that: CR103 mode 1F T 20.91 SP 21.0/24.0 HV 78.6 CV 0.0 CO2 422 RH 62.0 VAV 49.7 flow 47.9 damper 49 alarms 0
+PASS T18c airflow follows (0.1 s): CR103 mode 1F T 20.91 SP 21.0/24.0 HV 78.6 CV 0.0 CO2 421 RH 62.2 VAV 50.6 flow 48.8 damper 50 alarms 0
+PASS T18 restore: 516 values written back and read back
+=== CrF4aSupply
+TEST F4 supply air change seen in at least three rooms (part a: 7 model rooms occupied, settled)
+PASS F4a 7 rooms at 21 degC on their heating after 1033.6 s; every room's supply air = AHU01 TE2 18.558: CR101 HV 80.6->80.6 T 20.70 Tsup 18.56 | CR102 HV 79.2->79.2 T 20.76 Tsup 18.56 | CR103 HV 78.8->78.7 T 20.82 Tsup 18.56 | CR104 HV 78.8->78.7 T 20.79 Tsup 18.56 | CR106 HV 78.7->78.7 T 20.80 Tsup 18.56 | CR107 HV 79.2->79.2 T 20.78 Tsup 18.57 | CR108 HV 82.0->82.0 T 20.65 Tsup 18.57
+next: CrF4bSupply
+=== CrF4bSupply
+TEST F4 part b: AHU01 supply air set value 4 K lower
+PASS F4b1 AHU01 TE2 18.56 -> 15.44 after 215.1 s: AHU step 6 run True seq-alarm False demand True aom 1 req True ext True TE2 15.44 PE1 63/62 | floor seq Released rooms released True after-hours False run-on left 0
+PASS F4b2 heating valves open further by 3 % or more in 7 of 7 rooms (at least 3), temperatures held, after 0 s: CR101 HV 80.6->89.4 T 20.47 Tsup 14.41 | CR102 HV 79.2->88.1 T 20.57 Tsup 14.41 | CR103 HV 78.8->89.0 T 20.52 Tsup 14.40 | CR104 HV 78.8->89.0 T 20.51 Tsup 14.40 | CR106 HV 78.7->89.1 T 20.53 Tsup 14.40 | CR107 HV 79.2->89.5 T 20.49 Tsup 14.40 | CR108 HV 82.0->91.4 T 20.43 Tsup 14.40
+next: CrF4cSupply
+=== CrF4cSupply
+TEST F4 part c: set value back
+PASS F4c TE2 back near 18.558 after 314.5 s, heating valves back within 3 % in three rooms or more after 0 s: AHU step 6 run True seq-alarm False demand True aom 1 req True ext True TE2 19.07 PE1 55/54 | floor seq Released rooms released True after-hours False run-on left 0 | CR101 HV 80.6->80.0 T 21.33 Tsup 19.08 | CR102 HV 79.2->78.7 T 21.46 Tsup 19.08 | CR103 HV 78.8->79.8 T 21.35 Tsup 19.08 | CR104 HV 78.8->79.8 T 21.35 Tsup 19.09 | CR106 HV 78.7->79.8 T 21.40 Tsup 19.09 | CR107 HV 79.2->80.2 T 21.34 Tsup 19.09 | CR108 HV 82.0->81.8 T 21.35 Tsup 19.09
+PASS F4 restore: 516 values written back and read back
+=== CrEnd
+END AHU step 0 run False seq-alarm False demand False aom 2 req False ext False TE2 19.34 PE1 2/80 | floor seq Idle rooms released False after-hours False run-on left 0 | sched 12-27 wday 7 10:08 in use False (table False) holiday False
+RESULT: 29 of 29 checks passed
+ALLDONE

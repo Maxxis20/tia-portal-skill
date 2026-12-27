@@ -6,36 +6,21 @@ that supplies them (its sources in `ahu01/src`). One room program (`FB_Room`, SC
 temperature from a live Modbus TCP room sensor. The floor's start / stop order is a GRAPH sequence (`Seq_Floor`).
 The prompt a stranger would give their agent for this: [PROMPT.md](PROMPT.md).
 
-**Known fault in this version: one wrong sample of an input disturbs the air handling unit (`ahu01/src/40_ahu.scl`), in two ways.**
+**Changed on 2026-12-26, run on the simulated CPU on 2026-12-27** ("Results" below; offline: `python3 lessons.py`, a C compiler is enough):
+a wrong room temperature INSIDE the sensor range (0 to 50 degC) disturbed the room controllers for minutes. One call 10 K off left the cooling valve up to 83 %
+too far open; held for 1.5 to 10 s, or for one read of a bus sensor, it let the other valve take over, and the controller at work
+lost its integral (up to 66 % below a plain PI controller). Now the integral has no limit worked out from P, and a controller may open its
+shut valve only when the other one has been shut for `Chg_Delay` (120 s). R1: 3 to 15 K off, for one call and up to 60 s, heating and
+cooling at 15 and 50 %: at most 1 % from the plain PI afterwards; 26 of these 64 cases failed before. What stays:
 
-- **The end switch "open" of a damper (FZ01 or FZ02) reads wrong for ONE call (0.1 s): both fans stop** and start again from their
-  lowest speed. The supply fan goes from 45.9 to 20 % and is more than 1 % off for 125 s, the supply duct pressure falls from 79 to 38 Pa and is
-  more than 1 Pa off for 166 s, and each fan counts a start. The rooms' air boxes work on that pressure.
-- **Whether a start pre-heats is decided from ONE sample of the outdoor sensor.** If it reads 15 degC in the call in which the start is given, the
-  pre-heat is left out: at -10 degC outdoors the supply air falls to 7.2 degC (19.4 with the pre-heat), at -20 degC the freeze protection
-  trips the unit, which then stands until a Reset.
+- A wrong value held longer than `Chg_Delay` is a real change for the program. A real change from heating to cooling comes up to 2 minutes later.
+- **After a CPU restart the valve opens through the integral alone**, on purpose without a step: at 66 % heating up to 66 % below a controller that
+  had gone on, more than 5 % for 3.3 minutes, the room 2.3 K colder (bench model, time constant 5 minutes; a real room takes longer). A mode change
+  (unoccupied to occupied) costs nothing against the plain PI: the controller is not tracked there.
 
-Measured in an offline simulator (it ships with the next version), the unit alone with its plant model, not on a CPU. The repair
-comes with the next version.
-
-**Known fault in this version: a wrong room temperature INSIDE the sensor range (0 to 50 degC) disturbs the room controllers
-for minutes.** There are two ways:
-
-- **One call is enough to move the integral.** One call (100 ms) with a value 10 K too low, at a cooling load of 17 %: the cooling
-  valve then stood up to 83 % too far open, more than 5 % off for 5.3 minutes, the room 3.2 K away. One call 10 K too high at
-  66 % heating: 34 % too far open, 3 minutes. 3 K was enough at 17 % cooling (43 %).
-- **A wrong value that is held lets the other valve take over**, and the controller that was at work loses its integral. It took
-  1.5 s at 10 K off, 2 s at 8 K, 3 s at 6 K, 10 s at 5 K. CR105 reads its bus sensor every 2 s: there ONE bad read is
-  enough. Heating at 66 % closed, up to 66 % below a plain PI controller for 3.3 minutes, the room 2.3 K away;
-  cooling at 51 % the same, 3.9 minutes, 2.0 K.
-
-These times belong to the bench model, whose room is fast (time constant 5 minutes); a real room takes longer. A value outside the
-range, or one with a bad status, IS handled: the last good value holds, after 5 s the safe positions. The spike tests below use
--40 degC and could not see this. `FB_PI` in `ahu01/src` has the first way too: one call 10 K off moves a coil valve from 10 to 20 %.
-Measured offline, on the block and its model beside a plain PI controller, not on a CPU. The repair follows.
-
-Status 2026-12-10: program and floor tested on the simulator: one uninterrupted full run on the build before the last
-change incl. the redeploy test T22a/b, the changed and new tests on the current build (results below); floor page and room view running in the browser; screenshots in `shots/`
+Status 2026-12-27: program and floor tested on the simulator. The whole test set ran once, on the build `61ad7c0f`: 238 of 242 checks, incl. the
+redeploy test T22a/b; the four failed ones passed in a second run on that build after a change of those tests. The builds after it ran only the tests of the
+parts that were changed; each run with its build is under "Results". Floor page and room view running in the browser; screenshots in `shots/`
 (list under "Page"). Room-view button write proven by a click on the page: CO2 set value `+50` in the CR101 view ->
 `"CR101".CO2_SP` 800 -> 850 with `"CR103".CO2_SP` unchanged, `-50` -> 800.
 
@@ -65,6 +50,7 @@ The full list, as a prompt: [PROMPT.md](PROMPT.md).
 | `lib/49_FB_RoomWatch.scl` | test rig, one instance per room (`CR101_W` ...): stopwatches in the CPU from each delay's own condition edge to its effect, and a record of the first minute after a start (valves, fault cycles) |
 | `lib/50_FB_Room.scl` | the room: modes, set values, sequence heating / dead band / cooling with interlock, airflow demand (CO2, RH, cooling assist), sensor checks, condensation guard, alarms with inhibits, rogue zone |
 | `lib/52_FB_RoomSim.scl` | room model: heat balance, CO2 and moisture from people diluted by airflow, RH from moisture content and temperature (Magnus), VAV box on duct pressure; test inputs |
+| `lessons.py` | schedule and pressure reset alone, offline (the skill's `sclsim.py`, no CPU): a client's write in the middle of a call; see "Repairs of 2026-12-26" |
 | `lib/54_FB_Schedule.scl` | weekly table with holidays, local time with daylight saving (`RD_LOC_T`); `FB_PressReset` (trim and respond) |
 | `lib/55_FB_MbCall.awl`, `lib/56_FB_MbSensor.scl` | Modbus TCP client (MB_CLIENT in an STL wrapper), read every 2 s, status and age |
 | `lib/58_Seq_Floor.graph` | GRAPH: Idle -> Request -> Hold (5 min) -> Released -> RunOn -> Idle |
@@ -101,14 +87,47 @@ values); `make_hmi.py` and the screen files for the page. The tests read the roo
 
 ## Results
 
-**Current build** (linked inputs with a status, no start values for the last good T / RH, the condensation alarm
+**2026-12-27, one run over the whole floor: 238 of 242 checks passed, 4 failed: T9c, T15b1, T18a and F4c**
+(`results/2026-12-27_1-floor-full.log`). Every test of `TESTS.md`, 8 rooms, scale 20, with the redeploy to nine rooms and back, a power
+cycle and the restarts. The printed answer of T1 was lost on the way from the test machine. Its 4 checks ran and are in
+the count of 242 (the log shows 238 of them line by line), without a fault, but their values are not on record; so T1 was run again.
+
+**After that run four TESTS were changed, the program was not.** The changed tests and T1 then passed in a second run of 29 checks on the
+same program (`results/2026-12-27_2-rerun-staging.log`; both runs: source state `61ad7c0f` of the private repository). The whole floor has not been run in one go
+with the changed tests. The four, and why the fault is in the test:
+
+| check | recorded in the first run | why it is the test and not the program | changed |
+|---|---|---|---|
+| T9c | first decision 118.1 s after the freeze, 118.5 to 128.5 allowed, period 120 | the test starts its clock when a poll SEES the freeze end, and at scale 20 a poll 0.1 s late is 2 CPU s; read at scale 5 the same program takes 119.9 s | the end of the freeze and the decision are read at scale 5 |
+| T15b1 | cooling valve up to 51.8 % while the guard should be on | the test had left the water at the old dew point + 2.3 K; the room warmed for 90 s, the dew point fell from 5.14 to 4.86 degC (from the logged T and RH), so the water stood 2.58 K above it, and above 2.5 K the guard has to let go. That it did let go between the two commands is worked out from these values, not logged | part a ends with the water 1 K above the dew point, part b waits until the guard is on |
+| T18a | airflow 39.5 l/s, minimum 38 expected | the room was not dry: 12.5 degC and RH 60.3 %, and the RH demand has to begin at 60 % | the test first waits until the room is at its heating set value |
+| F4c | supply air not back at 22.33 degC, valves not back | 22.33 degC was no resting value: the air came back to 18.94 degC, where it also rests in the other runs (18.6 to 19.0). The likely reason for the warm start is AHU01's heat wheel, held at 100 % for 20 min after a pre-heat; the wheel was not logged | F4a waits until the supply air is within 0.7 K of its set value |
+
+T18a needed the change because the PROGRAM got slower here: see "The price of `Chg_Delay`" below. F4b passed in the first run from the same
+wrong start value as F4c, so count its pass from the second run.
+
+**Third run, on the next build: 47 of 47 checks passed** (`results/2026-12-27_3-ahu-changed.log`, sources of `010d0ca4`). Between the runs above and this build
+only the air handling unit changed (sensor faults and the freeze latch, a wrong sample no longer switches a controller off). So this run
+holds only the tests that need AHU01: T2, T9, T11, T27, T25a, T25b, F1, F3 and F4a to c. 
+**Fourth run, on the build before this version: 80 of 81 checks passed** (`results/2026-12-27_4-ahu-repair.log`, sources of `89bcfc24`). Changed since: the fan
+interlock and the pre-heat of AHU01, and one line of `FB_RoomPI` (how it starts again after a write from outside). It holds the tests that need AHU01 or the
+controller of a room: T1, T2, T4a to c, T7, T9, T11, T13, T17, T27, T25a, T25b, F1, F3 and F4a to c. T11c failed on the test's second stopwatch, which starts when a poll
+sees the alarm: 118.4 s, its limit is 118.5 s; the stopwatch in the CPU read 119.89 s for 120 s. The other tests were not run on that build.
+**Fifth run, on the build of this version: 83 of 83 checks passed** (`results/2026-12-27_5-ahu-start.log`, sources of `ad9ca070`). Changed since: AHU01 after a CPU start in the cold and its alarm
+when a damper holds the fans off, and one line of `FB_RoomPI` (a tracking value that is no number). The tests are those of the fourth run and T26a, the restart. T11c,
+unchanged, passed: 119 s, in the CPU 119.94 s for 120 s. The other tests have not been run on this build; their results are those of the first two runs.
+
+**The live sensor of all five runs was a stand-in**: the real room sensor's gateway was off, a small Modbus TCP server on the test machine
+answered in its place with a steady 21.8 degC. The runs of 2026-12-10 below used the real sensor.
+
+**Build of 2026-12-10** (linked inputs with a status, no start values for the last good T / RH, the condensation alarm
 only for a wanted cooling, the stopwatch rig): the changed and new tests were run on it one by one, each test alone: T5, T6a, T6b, T6c, T6d, T6f, T11, T14, T15a, T15b, T15c, T21c, T26 (after
 STOP -> RUN, and after a `tia.sh load`), T27: **all pass**. On the way: the delay checks timed from outside first
 read about 2 % short in nine checks, while the rig measured every delay within 0.1 s of its value: the simulator's
 `SystemTime` runs slow against the CPU's own clock (the earlier lower bound 0.95 x delay had hidden it); the tests
 now time on the CPU's clock and pass. T27d had compared the floor's airflow total with one read 35 s earlier, and
 T11c timed from an alarm seen by a poll; both checks were corrected and pass. The other tests did not change and
-last passed on the build before (the run below); no whole run on the current build is reported here.
+last passed on the build before (the run below).
 
 **Build before, one uninterrupted full run: 217 of 217 checks passed.** The run covers every test of `TESTS.md`
 incl. the redeploy (T22a, a ninth room added by `rooms.json` + `make_src.py` + `tia.sh sources` + `tia.sh load sw`,
@@ -142,6 +161,54 @@ edge by the rig `FB_RoomWatch` (`CrRigOk`, delay +- one floor cycle) and from ou
 1.05 x delay + 2.5 s, on the CPU's clock; TESTS.md "Delays" lists which test uses which), "never both open" is a
 latch in the room (`Both_Open`), the aggregates are computed by the test from the rooms and compared, every test
 restores and reads back about 480 values.
+
+## Repairs of 2026-12-26
+
+`FB_Schedule` used its own output `WDay` as the index of the week table. An HMI or OPC UA client that writes a number outside 1..7
+there, between two statements of the call, stopped the CPU. `FB_PressReset` froze for good after one value that is no number in its
+time memory or set value. Both now read each value once, check the copy and write their outputs once. `python3 lessons.py`: 6 of 6 pass
+offline; on the blocks before S1 (the index), P1 (the pressure reset), I1 and H1 fail, S2 and P2 (the normal behaviour) pass on both.
+H1 is about AHU01: whether a start pre-heats is decided once, in its first step (`PH_NEED`). Written away, a cold start went on
+without pre-heat. The choice is now kept twice and decided again when the two differ. H1 runs with SCL stand-ins for the
+three ladder and STL blocks, which the offline simulator does not translate. These writes in the middle of a call are tested offline
+only: an outside program cannot aim at a place inside a call. The full run of 2026-12-27 has all repairs in it.
+
+`FB_RoomPI` and the `FB_PI` of AHU01 held their integral inside limits worked out from P in the same call. One bad sample of the
+measurement then moved the valve from 50 % to 0 or 100 %, and it came back only with the integral time. The integral is now free; it
+stops while the output stands at a limit and the error pushes further, and a second copy shows a write from outside (test I1: both
+blocks beside the plain law). What such a write still costs: after a write to one copy the block starts again from its output. Free, that is nothing; while the output stands at a
+limit, a set value step back then leaves it up to 42 % off, more than 1 % for 5 min. Both copies written with the same number (300): 33 % for 13 min
+free, 58 % for 18 min from a limit (offline, 5 %/K, 120 s, beside a twin; `FB_RoomPI` and `FB_PI` the same).
+
+**One wrong sample of an input of AHU01** no longer disturbs it in two places where the version before did: the end switch "open" of a damper for one
+call stopped both fans (supply fan 45.9 to 20 %, more than 1 % off for 125 s, duct pressure 79 to 38 Pa), and the outdoor sensor at 15 degC in the call of the start left
+out the pre-heat (supply air down to 7.2 degC at -10 degC outdoors, a freeze trip at -20), also as the first reading after a CPU start. What the unit does now: the README of `ahu01`.
+**Known in AHU01 and not repaired in this version** (offline; more in "Known weak points" of the README of `ahu01`):
+- The outdoor sensor wrong or missing at a CPU start (two readings or more far too cold or out of range, or a sensor dead from the start: 0 degC counts then) gives one needless pre-heat in mild weather: at 12 and 15 degC outdoors supply
+  air up to 27.4 and 27.9 degC, 12 to 13 K too warm, more than 2 K too warm for 12 to 14 minutes. Likely when inputs are zero or out of range in the first cycles after a power return.
+- One wrong warm first reading at a CPU start between 9 and 11 degC outdoors can leave the automatic season on cooling for hours; no effect was measured in the plant model.
+- Both end switches of a damper wrong in one call ("closed" on, "open" off) stop the unit until a Reset.
+- `otmT` of the unit written with 0 or less restarts the outdoor mean, and the season can jump.
+
+**A slow room.** The room model of the tests has a time constant of 300 s, a real room 30 minutes or more. Offline, 24 h from a cold start (14 degC) or a warm one (28 degC)
+with 300 s, 30 min and 1 h, heating and cooling at about 15 and 50 %: in the last 4 h the room stays within 0.07 K of the set value, the valve within 3 %, the same as a plain PI
+controller beside it (the 0.05 K of sensor noise is in it). Not run on a CPU.
+
+**The price of `Chg_Delay`**: after full cooling the heating waits 120 s too. T17 ends in full cooling; when T18 began, the room was at 19.4 and
+19.7 degC in two runs before this change and at 12.5 degC in the run after it.
+
+**What the second copy of the integral costs:** 8 bytes per `FB_PI`, not retained. In time nothing that could be measured: 0.79 us per call with it and
+0.81 us without, on average over about 6000 cycles of 500 calls on the simulated CPU (a PC: take the ratio, not the microseconds). `FB_RoomPI` has the same
+second copy; it was not measured by itself.
+
+**The bumpless start of a PI rests on one sample.** `FB_RoomPI` sets its integral from the room temperature in the first call after its release (the
+change between heating and cooling, a hand valve given back, a healed sensor). If the temperature is wrong in exactly that call, the valve is wrong for a
+long time. Measured offline on the bare block with a simple heating model (a bench of the lab, not shipped), not on a CPU, beside a twin without the wrong sample (20 %/K, 300 s, one call of 0.1 s wrong
+by 10 K): the valve was more than 5 % off for 46 to 52 minutes, the room up to 3.7 K off. The same sample 5 s later costs 10 s at most. `FB_PI` of the
+air handling unit has the same property (57 to 62 minutes, 1.8 K, at 5 %/K and 120 s). No trip depends on it. The repair is chosen (the median of three good values) and not in this version.
+
+**Status inputs left open on purpose**: the rooms' `*_BadIn`, `HV_Fault` and `CV_Fault` that no source drives are not wired in the call
+(the tests write them). One write from outside therefore stays until the next one. Wire every one of them, or give it FALSE, in a real plant.
 
 ## Requirements, one by one
 
@@ -207,7 +274,7 @@ counts for the room's sensor alarm (`Alm_Sensor`, "sensor fault" on the page) af
 
 ## Page
 
-Screenshots in `shots/`, taken on 2026-12-10 after the last generator change. The marks were set by hand for the
+Screenshots in `shots/`, taken on 2026-12-10 after the last generator change and before the repairs of 2026-12-26 and 27. The marks were set by hand for the
 shot and reset afterwards: CR101 and CR107 forced occupied, CR101 flat T warning (Flat_Time 30 s, band 5 K), CR102
 forced standby, CR103 both valves manual 100 % (interlock), CR104 temperature status bad (fault, alarm, rogue
 zone).

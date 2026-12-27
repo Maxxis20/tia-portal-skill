@@ -103,6 +103,7 @@ VAR_INPUT
   ZscOff : Bool := FALSE;      // hook
   BothOn : Bool := FALSE;      // hook
   Stroke : Real := 8.0;        // s, full travel
+  ZsoSecs : Real;              // hook: s for which the open switch reads wrong; any value above 0 is at least one call
 END_VAR
 VAR_OUTPUT
   ZSO : Bool;
@@ -166,7 +167,8 @@ BEGIN
     #posAcc := LIMIT(MN := 0.0, IN := #posAcc, MX := 100.0);
   END_IF;
   #Pos := LREAL_TO_REAL(#posAcc);
-  #ZSO := (#Pos > 95.0 AND NOT #ZsoOff) OR #BothOn;
+  #ZSO := (#Pos > 95.0 AND NOT #ZsoOff AND NOT (#ZsoSecs > 0.0)) OR #BothOn;
+  IF #ZsoSecs > 0.0 THEN #ZsoSecs := #ZsoSecs - LREAL_TO_REAL(#dtS); END_IF;
   #ZSC := (#Pos < 5.0 AND NOT #ZscOff) OR #BothOn;
 END_FUNCTION_BLOCK
 

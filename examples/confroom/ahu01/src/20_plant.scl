@@ -34,6 +34,17 @@ VAR_INPUT
   INJ_FILTER : Bool;         // supply filter dirty (factor 2.5)
   INJ_ROTOR : Bool;          // rotor drive fault contact opens
   INJ_FZ01 : Bool;           // outdoor air damper stuck where it is
+  SBAD_TE1 : Real;           // test: s for which TE1 / TE2 reads SBAD_VAL; any value above 0 is at least one step
+  SBAD_TE2 : Real;
+  SBAD_VAL : Real := 200.0;
+  SBAD_TE00 : Real;          // test: the same for the outdoor sensor
+  SBAD_FZ1 : Real;           // test: s for which the end switch "open" of a damper reads FALSE
+  SBAD_FZ2 : Real;
+END_VAR
+VAR RETAIN
+  BOOT : Bool;               // test: the outdoor sensor reads BOOT_VAL for BOOT_S s from the next CPU start on; retained, or a start would clear it
+  BOOT_S : Real;
+  BOOT_VAL : Real;
 END_VAR
 VAR_OUTPUT
   TE00 : Real;
@@ -77,6 +88,7 @@ VAR_OUTPUT
   AIRFLOW : Bool;            // air moves through the unit
 END_VAR
 VAR
+  booted : Bool;
   rFz1 : "FB_Ramp";
   rFz2 : "FB_Ramp";
   rmpSf : "FB_Ramp";
@@ -178,7 +190,7 @@ BEGIN
   // ---- room: base level and outdoor slope from the data, supply air coupling 0.3, 3 h time constant ----
   #val := 20.69 + 0.057 * #TOUT + #DT_LOAD;
   IF #AIRFLOW THEN
-    #val := #val + 0.3 * (#TE2 - 20.69) + 0.35;
+    #val := #val + 0.3 * (#lTe2.OUTV - 20.69) + 0.35;
   END_IF;
   #lTr(INV := #val, TAU := 10800.0, TS := #tsf);
   #TROOM := #lTr.OUTV;
@@ -254,4 +266,20 @@ BEGIN
   END_IF;
   #TE5 := #lTe5.OUTV;
   #TE2 := #lTe2.OUTV;
+  IF NOT #booted THEN
+    #booted := TRUE;
+    IF #BOOT THEN #SBAD_TE00 := #BOOT_S; #SBAD_VAL := #BOOT_VAL; END_IF;
+    #BOOT := FALSE;
+  END_IF;
+  // the test inputs are written from outside: more than an hour, or infinity, is no test
+  IF #SBAD_TE1 > 3600.0 THEN #SBAD_TE1 := 0.0; END_IF;
+  IF #SBAD_TE2 > 3600.0 THEN #SBAD_TE2 := 0.0; END_IF;
+  IF #SBAD_TE00 > 3600.0 THEN #SBAD_TE00 := 0.0; END_IF;
+  IF #SBAD_FZ1 > 3600.0 THEN #SBAD_FZ1 := 0.0; END_IF;
+  IF #SBAD_FZ2 > 3600.0 THEN #SBAD_FZ2 := 0.0; END_IF;
+  IF #SBAD_TE1 > 0.0 THEN #TE1 := #SBAD_VAL; #SBAD_TE1 := #SBAD_TE1 - #TS; END_IF;
+  IF #SBAD_TE00 > 0.0 THEN #TE00 := #SBAD_VAL; #SBAD_TE00 := #SBAD_TE00 - #TS; END_IF;
+  IF #SBAD_FZ1 > 0.0 THEN #FZ01_OPEN := FALSE; #SBAD_FZ1 := #SBAD_FZ1 - #TS; END_IF;
+  IF #SBAD_FZ2 > 0.0 THEN #FZ02_OPEN := FALSE; #SBAD_FZ2 := #SBAD_FZ2 - #TS; END_IF;
+  IF #SBAD_TE2 > 0.0 THEN #TE2 := #SBAD_VAL; #SBAD_TE2 := #SBAD_TE2 - #TS; END_IF;
 END_FUNCTION_BLOCK

@@ -32,6 +32,10 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 
 ## Licence
 
+- **proven** (2026-12-26) After the 21 days: TIA Portal starts, creates empty projects, opens and saves old ones, and the
+  unchanged program of an old project compiles with 0 errors. Refused: `Devices.CreateWithItem` (`LicenseNotFoundException`,
+  "Necessary license 'STEP 7 Professional' is missing", for a panel 'WinCC Unified Comfort'), so `tia.sh build` and
+  `tia.sh hmi` stop there; the simulated CPU's PowerOn gives "Error Code: -30, LicenseNotFound".
 - **proven** Without a licence key TIA Portal starts and creates a project. The first licensed action in the window
   (Add new device) opens "Automation License Management: No valid License Key was found" with the trial keys
   (STEP 7 Professional, STEP 7 Professional combo): select one, Activate. 21 days.
@@ -41,10 +45,15 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 
 ## Openness (the .NET interface)
 
+- **proven** (2026-12-26) A project on a network share (UNC path): create 5 s, close 3 s, `SaveAs` of a small project with
+  CPU and panel 12 s; not refused. **untested** there: compile, long sessions, a connection lost while saving.
 - **proven** (2026-12-10) A helper function in a generated PowerShell file must not be named like a built-in alias:
   `function Fl(...)` is never called, `fl` is Format-List (aliases win over functions), and the call fails with
   "A positional parameter cannot be found that accepts argument ...". Others to avoid: `ft`, `fw`, `gc`, `gci`,
   `gm`, `gp`, `ls`, `rd`, `ri`, `si`, `sl`, `sp`, `iex`, `icm`. Check with `Get-Alias <name>`.
+- **proven** (2026-12-26) The same trap with one letter: `function h(...)` is never called, `h` is Get-History. And
+  PowerShell variables ignore case: `foreach($d in $dirs)` overwrites a `$D` set earlier; a copy script then wrote to a
+  wrong folder and reported success. After a copy compare the target, not the exit code.
 
 - **proven** DLLs: `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48\Siemens.Engineering.*.dll`
   (Base, Step7, WinCC, WinCCUnified, Safety, ...). .NET Framework 4.8, so Windows PowerShell 5.1 can load them.
@@ -313,6 +322,7 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 
 ## From the first fresh-agent run (2026-11-27 night)
 
+- **seen** SCL: a variable name that ends in `_` is a syntax error and the whole block is not made (`meterBad_`: "Syntax error at letter ''").
 - **seen** SCL: `Dt` and `n` as variable names are refused ("Syntax error: The specified value "Dt" is invalid");
   the source then generates no blocks and `build` leaves a project with only Main.
 - **seen** A simulated CPU can come up in Run at power-on (a new instance did, once, with the default address
@@ -361,6 +371,8 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   its set value after 110 s at 1, after 11.0 s at 10, after 2.9 s at 50, lowest temperature 52.8 / 52.7 / 52.9:
   the same behaviour, sampled more coarsely from outside. CPU stayed in Run, the runtime's S7 driver stayed up.
   In the second run 38 of 67 minutes were waits for loops in real time; this is the cure.
+- **untested** `SimRestart ['DB.Ticks']` (simulator host): STOP, then RUN; throws when one of the states is not reached or a counter
+  that is not retained went on. A test of what survives a restart must first show that there was one.
 - **proven** helpers on the CPU's clock: `SimSpeed`, `SimWait {cond} seconds hold`, `SimSleep` (simulator host),
   `tia.sh sim-speed`. At scale 20 a load step and its return (106 s of CPU time) took 6 s.
 - **proven** (examples/batchmixer) A `SimWait { }` condition that uses a variable named `$t0`, `$el`, `$since`,
@@ -434,7 +446,8 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   outlived the caller's patience.
 - **seen** (2026-12-11) With the Proxmox transport a long `tia.sh run - 900 < <screen script>` ended with "guest exec
   failed ... guest-exec-status ... timeout" while the script went on in the host and finished. Check the result
-  (`tia.sh last`, or the screen's item count) before running it again.
+  (`tia.sh last`, or the screen's item count) before running it again. (Since 2026-12-26 the message begins with
+  `MAY HAVE STARTED`, exit code 121: section "The transport".)
 - **seen** Times measured from outside at scale 20 are coarse (a poll every 0.8 CPU seconds; printing 15 values
   costs 2 to 3 CPU seconds): measure a duration in the program (a member that holds the step time) and read that.
   A check that sleeps a fixed second and then reads fails now and then under load: wait for the state instead.
@@ -471,6 +484,37 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 - Mosquitto 2.1 on Windows installs silently with `/S` and runs as a service that listens on the local machine only
   until `mosquitto.conf` names a listener.
 
+## The transport (`scripts/vm.sh`), when an answer is lost
+
+Faults found 2026-12-25 on machines of other skills that use the same transport; repaired here 2026-12-26.
+
+- **A command could run twice.** Under load the guest agent sometimes takes a command, starts it and then stops
+  answering. `vm.sh` read the silence as "not taken" and sent it again (one installer was started three times).
+  Now every call of `ps`, `ui` and `pipe` carries its own token: the script first creates a file named after it and
+  refuses to go on when the file is there (`ALREADY STARTED`, exit code 126). The first run goes on.
+- **Quiet through every try** (six in a minute): `vm.sh` said "does not answer (the VM is off, starting or hung)",
+  which reads as "nothing ran". It cannot know that, and a new call has a new token. Now `MAY HAVE STARTED`, 121; the
+  same when the connection is lost during the call or the answer cannot be read. Only a refusal that
+  comes before the machine is asked (no such VM, no ssh connection to the machine or the node) says `nothing was started`, 1. "VM is not
+  running" is none: the node also says it when the machine goes down during the command.
+- **A call could print the output of an earlier command, with exit code 0**: the guest agent keeps the result of a
+  command that timed out. Now every command prints its own marker first and an answer without it is refused
+  (`WRONG ANSWER`, 125). A command whose time is up ends with `TIMEOUT`, 124 (before: exit code 1, no word).
+- Limits of the marker: a `pipe` script that does not parse prints none and also ends with `WRONG ANSWER`, although
+  it never ran (PowerShell's error follows); a `pipe` script cannot begin with `using` or `#requires`.
+- `put` writes each piece at its own offset, stops at the first piece that fails and compares a SHA-256 of the whole
+  file (a size check would hide a missing piece: zeros fill it). `get` checks the size.
+- `ps` and `ui` wrote every script to one file: two `ps` calls at a time could run one script twice and the other
+  never, and a failed write ran the script of the call before. Now each call has its own file and stops when it
+  cannot write it.
+- `ui`, plain and elevated, share one start file, so only one runs at a time: `BUSY`, 125. `vm.sh stopui` ends a hung
+  one by its process; stopping the scheduled task alone leaves the script running (measured on another machine).
+- `tia.sh last` now says when the command ended whose output it prints: after a lost answer an older output would
+  otherwise pass for the new one. The host keeps the last 20 outputs; before, the output was deleted as soon as it was
+  read there, so an answer lost on the way was lost for good.
+- `vm.sh key` takes key names only and the time limits digits only: both go into a root shell on the Proxmox host.
+- **Offline only so far** (a stand-in for ssh and for the Proxmox host); on the TIA machine: **untested**.
+
 ## Not tested yet
 
 Counters and other instructions as ladder text; GRAPH simultaneous branches; an SCL body in a
@@ -478,6 +522,10 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
 
 ## From the office floor (examples/confroom, 2026-12-09)
 
+- **proven** (2026-12-27) A write into a `VAR CONSTANT` ("A constant is not permitted here") stops the compile; the offline runner `sclsim.py`
+  let it through until then and refuses it now, like the names. Compile in TIA before a source counts as finished.
+- **proven** (2026-12-27) A variable named `fC` (the block word `FC`) gives "The specified value "fC" is invalid" and no block is made; `fF`
+  beside it got the same message, while `ff` in another block compiled. The later error then names only the caller ("Tag ... not defined").
 - **proven** More names refused in any case of letters: `dt`, `nT`, `ref` (with `Dt`, `n`, `rEf` from before). The
   whole block is then not made; `build` / `sources` print "Error when calling method 'GenerateBlocksFromSource'"
   and, in the long message under it, the row and the name ("The specified value "dt" is invalid").
@@ -613,6 +661,10 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
 - **proven** A first-order model of an on / off valve with flow = actuator position still passed flow over the last
   5 % of travel while it reported closed, so "heating proven closed, then cooling opens" tests counted ticks with
   both flowing. A model valve must pass nothing once its closed limit switch is made.
+- **proven** (offline) A ramp that starts from the actual value takes ONE sample as its start, and a wrong one moves the whole ramp: 10 K
+  too high at the start of a cooling step heated the vessel by 6 K; at a restart a sample that read the target skipped the ramp. Start it
+  from a copy of the value that follows by at most a rate the plant cannot reach, take a value that stands for some seconds, and let the
+  controller take over only when the two agree: the bumpless start of its integral part uses the same sample (`examples/batchmixer`, D4).
 - **proven** A PI following a 1 K/min heating ramp held the ramp's load in its integral part (about 65 % output) at
   the end of the ramp and pushed the vessel 2.5 K past the set value, out of the soak band for minutes. One cycle of
   tracking at `Kp x error` when the actual first enters the band (library PID: `TrkOn`, `TrkVal`) restarts the
@@ -661,3 +713,31 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
   not find it); the first host timed out, `tia.sh start` again attached after a second Yes.
 - **seen** WinCC Unified: 689 HMI tags and 129 discrete alarms generated in five commands (33..77 s each),
   six screens with 74..303 items (24..83 s per part); compile reported "used tags 137" of 818 configured.
+
+## The offline runner (`scripts/sclsim.py`, 2026-12-26)
+
+- **seen** Two tests of the pumping stations that had run on the simulated CPU gave the same in the runner: pump start and
+  stop times within 1 %, the steps of a cleaning within 3 s of model time. That is the whole comparison so far.
+- **proven** on the simulated CPU 1511-1 PN, V21 (2026-12-27, a small program with run time values): `LIMIT` gives NaN when ANY of MN, IN, MX is NaN; `MIN` and `MAX`
+  give NaN when either input is NaN, in Real and LReal. So LIMIT does not catch a number that is none: check with `IF NOT (x >= lo)`.
+- **proven** (the same program) A sign before a power belongs to the base: `-x ** 2.0` with x = 2 is +4, not -4. `1.0 - x ** 2.0` is -3. Write `-(x ** 2.0)`.
+  The runner does both the same way.
+- **untested** on a CPU: a conversion out of range, a block
+  input passed on as VAR_IN_OUT, `VAR RETAIN` in a global data block. The runner accepts all four.
+- **proven** (runner's own test) Int wraps at 16 bit, Real has 32 bit, comparisons with NaN are false and `<>` is true, an
+  index out of limits stops the program, `T_ADD` / `T_SUB` with a DTL (its calendar has 28 days in every month), TON, retained members, GRAPH steps with `.X`, `.T` and N actions.
+
+## Sources and test host (2026-12-27)
+
+- **A file that changes a block's interface and holds its instance data block** was refused at the first `sources` ("The interface of data
+  type ... has been changed"); the second pass took it. The compile in between says 0 errors, with the OLD block in the project. Read the
+  `source ...` lines, not only the compile result.
+- **`sources` imports changed files only.** Two files that both have a `Main` (an example's own and the one of the program it was copied into): a change in
+  the first alone puts its `Main` over the other, and the rest of the program is never called. One `Main` per folder of sources.
+- **Four guest calls at a time lose answers** through a Proxmox guest agent, and so does a guest busy with a simulated CPU at scale 20. Two at a time was
+  reliable enough; a lost answer of a test is in the host: `tia.sh last sim`.
+- **A poll at scale 20 is coarse**: a reading 0.1 s late is 2 CPU s. Set the scale to 5 or lower for the moment that is timed.
+- **A mode and a manual command written in the same moment**: a block that takes over the running state when it goes to Manual (no jump) overwrites the command written in that same step. In a test, and in
+  any client: the mode first, the command a cycle of the block later. It passed in one run and failed in the next.
+- **The first reading after STOP to RUN is a case of its own**: a mean, a filter or a "last good value" that starts from it carries one wrong sample for as long as its time. Test it on the CPU
+  with a hook of the plant model in RETAIN memory: only such a hook is still there after the start.

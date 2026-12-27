@@ -1,0 +1,64 @@
+{
+    "test":  "P11",
+    "stimulus":  "VoteRig: one write of no number, infinity, 1E13, 1E11 and 0 into each copy of the integral, into Out and into outK, in three situations, beside a twin without the write; all in the CPU",
+    "started":  "2026-12-27T05:18:24",
+    "samples":  [
+                    {
+                        "t":  1040.88,
+                        "label":  "P11a ran to the end: 75 cases (75), 75 writes (75), of them 15 no number (15), 15 infinity (15)",
+                        "VoteRig.Case":  75,
+                        "VoteRig.Writes":  75,
+                        "VoteRig.NoNum":  15,
+                        "VoteRig.Infin":  15,
+                        "VoteRig.AtLimit":  50,
+                        "VoteRig.Free":  75,
+                        "VoteRig.BadCases":  0,
+                        "VoteRig.Worst":  0.027,
+                        "VoteRig.WorstCase":  68
+                    },
+                    {
+                        "t":  1041.71,
+                        "label":  "P11b the output was at its limit at the write in 50 cases (50), free at the end in 75 (75)",
+                        "VoteRig.Case":  75,
+                        "VoteRig.Writes":  75,
+                        "VoteRig.NoNum":  15,
+                        "VoteRig.Infin":  15,
+                        "VoteRig.AtLimit":  50,
+                        "VoteRig.Free":  75,
+                        "VoteRig.BadCases":  0,
+                        "VoteRig.Worst":  0.027,
+                        "VoteRig.WorstCase":  68
+                    },
+                    {
+                        "t":  1044.84,
+                        "label":  "P11c off the twin: 0 cases above 0.5 %, worst 0.027 % (case 68); output staying at its limit 0.027 %, free 0.022 %, at its limit and jump to a free one 0.027 %",
+                        "VoteRig.Case":  75,
+                        "VoteRig.Writes":  75,
+                        "VoteRig.NoNum":  15,
+                        "VoteRig.Infin":  15,
+                        "VoteRig.AtLimit":  50,
+                        "VoteRig.Free":  75,
+                        "VoteRig.BadCases":  0,
+                        "VoteRig.Worst":  0.027,
+                        "VoteRig.WorstCase":  68
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  1041.47,
+                       "check":  "P11a ran to the end: 75 cases (75), 75 writes (75), of them 15 no number (15), 15 infinity (15)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  1042.23,
+                       "check":  "P11b the output was at its limit at the write in 50 cases (50), free at the end in 75 (75)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  1045.38,
+                       "check":  "P11c off the twin: 0 cases above 0.5 %, worst 0.027 % (case 68); output staying at its limit 0.027 %, free 0.022 %, at its limit and jump to a free one 0.027 %",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

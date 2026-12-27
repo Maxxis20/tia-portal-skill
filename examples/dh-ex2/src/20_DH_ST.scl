@@ -25,6 +25,7 @@ FUNCTION_BLOCK "DH_ST"
       HEAT_HI_LIM : Real := 80.0;
       HEAT_LO_LIM : Real := 8.0;
       HEAT_ALM_DLY : Real := 600.0;   // s
+      SENS_DLY : Real := 5.0;   // s, TE1 or TE2A out of range this long is a fault; until then the last good value counts
       P1_TRIP : Bool := FALSE;   // motor protection of P1 tripped
       P2_TRIP : Bool := FALSE;   // motor protection of P2 tripped
       SIM_TOUT : Real := -5.0;   // plant model: outdoor temperature
@@ -61,6 +62,10 @@ FUNCTION_BLOCK "DH_ST"
       toutUse : Real;
       en1 : Bool;
       en2 : Bool;
+      pv1 : Real;
+      pv2 : Real;
+      sen1 : "FB_Sensor";
+      sen2 : "FB_Sensor";
       dhwDev : Bool;
       heatDev : Bool;
       sumHi : Bool;
@@ -78,11 +83,11 @@ BEGIN
    END_IF;
    #filt( Xin := #toutUse, Tc := #TOUT_FILT_T, Yout => #TE2B_F );
    // TC1 domestic hot water
-   #TE1_FAULT := #TE1 < -20.0 OR #TE1 > 120.0;
+   #sen1( X := #TE1, Lo := -20.0, Hi := 120.0, Secs := #SENS_DLY, Y => #pv1, Bad => #TE1_FAULT );
    #P1_FAULT := #P1_TRIP;
    #P1_RUN := #DHW_ENABLE AND NOT #P1_FAULT;
    #en1 := #DHW_ENABLE AND NOT #TE1_FAULT;                 // a P1 fault does not stop the controller
-   #pi1( Enable := #en1, SP := #DHW_SP, PV := #TE1, Pband := #DHW_PID_P, Tint := #DHW_PID_I, OUT => #TV1 );
+   #pi1( Enable := #en1, SP := #DHW_SP, PV := #pv1, Pband := #DHW_PID_P, Tint := #DHW_PID_I, OUT => #TV1 );
    #dhwDev := (#TE1 > #DHW_HI_LIM OR #TE1 < #DHW_LO_LIM) AND #en1;
    #dlyDhw( Sig := #dhwDev, Secs := #DHW_ALM_DLY, Outp => #DHW_TEMP_ALM );
    // TC2 heating: summer stop (reset dominant), pump, curve, controller
@@ -92,10 +97,10 @@ BEGIN
    #SUMMER := (#sumSet OR #SUMMER) AND #sumHold;
    #P2_FAULT := #P2_TRIP;
    #P2_RUN := #HEAT_ENABLE AND NOT #SUMMER AND NOT #P2_FAULT;
-   #TE2A_FAULT := #TE2A < -20.0 OR #TE2A > 120.0;
+   #sen2( X := #TE2A, Lo := -20.0, Hi := 120.0, Secs := #SENS_DLY, Y => #pv2, Bad => #TE2A_FAULT );
    #HEAT_SP := "FC_Curve"(Xin := #TE2B_F, Yn20 := #CRV_N20, Y0 := #CRV_0, Yp20 := #CRV_P20, Ymin := #TS_MIN, Ymax := #TS_MAX);
    #en2 := #P2_RUN AND NOT #TE2A_FAULT;                    // P2 stopped or tripped: TV2 closes
-   #pi2( Enable := #en2, SP := #HEAT_SP, PV := #TE2A, Pband := #HEAT_PID_P, Tint := #HEAT_PID_I, OUT => #TV2 );
+   #pi2( Enable := #en2, SP := #HEAT_SP, PV := #pv2, Pband := #HEAT_PID_P, Tint := #HEAT_PID_I, OUT => #TV2 );
    #heatDev := #TE2A > #HEAT_HI_LIM OR #TE2A < #HEAT_LO_LIM;
    #dlyHeat( Sig := #heatDev, Secs := #HEAT_ALM_DLY, Outp => #HEAT_TEMP_ALM );
    // common alarm

@@ -1,0 +1,39 @@
+{
+    "test":  "BAD_Vpos",
+    "stimulus":  "no number, infinity, 3E38 into every Real pin and memory",
+    "started":  "2026-12-27T05:01:08",
+    "samples":  [
+                    {
+                        "t":  185.11,
+                        "label":  "Vpos, 80 of 80 writes: outputs kept, value repaired, nothing left (0 wrong)",
+                        "TstVpos.Pos":  60,
+                        "TstVpos.Out":  60,
+                        "TstVpos.Fault":  false,
+                        "TstVpos.PosRef":  60
+                    },
+                    {
+                        "t":  198.55,
+                        "label":  "AutoPos no number: ParLim True, PosRef 60 stays at the position 60",
+                        "TstVpos.Pos":  60,
+                        "TstVpos.Out":  60,
+                        "TstVpos.Fault":  false,
+                        "TstVpos.PosRef":  60
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  185.35,
+                       "check":  "Vpos, 80 of 80 writes: outputs kept, value repaired, nothing left (0 wrong)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  198.69,
+                       "check":  "AutoPos no number: ParLim True, PosRef 60 stays at the position 60",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS",
+    "wrong":  [
+
+              ]
+}

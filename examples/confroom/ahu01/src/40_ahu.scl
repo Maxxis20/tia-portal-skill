@@ -68,6 +68,7 @@ VAR
   COIL_KP : Real := 5.0;
   COIL_TI : Real := 60.0;
   FREEZE_SP : Real := 6.0;
+  SENS_DLY : Real := 5.0;      // a temperature sensor out of range this long is a fault; until then the last good value counts, s
   FIRE_T_SUP : Real := 50.0;
   FIRE_T_EXT : Real := 50.0;
   P1_START_OT : Real := 9.0;
@@ -134,6 +135,7 @@ VAR
   BAD_TE1 : Bool;
   BAD_TE2 : Bool;
   BAD_TE7 : Bool;
+  SENS_L : Bool;               // TE1 or TE2 was faulty: the unit stops in order, latched until Reset
   // ---- protection chain (ladder block FB_Protect) ----
   FRZ_L : Bool;
   FIRE_L : Bool;
@@ -182,6 +184,7 @@ VAR
   RUN_LOST : Bool;
   RUNON_T : Real;
   PH_NEED : Bool;
+  phNeed2 : Bool;              // second copy of PH_NEED
   PREHEAT : Bool;
   HRU_HOLD_T : Real;
   HRU_HOLD : Bool;
@@ -236,6 +239,7 @@ VAR
   FZ1_CMD : Bool;  FZ1_ST : Int;  FZ1_FLT : Bool;  FZ1_ILK : Bool;  FZ1_H : Real;  FZ1_N : DInt;
   FZ2_MODE : Int := 2;  FZ2_MCMD : Bool;  FZ2_AC : Bool;
   FZ2_CMD : Bool;  FZ2_ST : Int;  FZ2_FLT : Bool;  FZ2_ILK : Bool;  FZ2_H : Real;  FZ2_N : DInt;
+  DMP_SHUT : Bool;             // a damper is not open: the fans are held off
   N_MAN : Int;                 // devices not in Auto
   // ---- alarms: active after their delay. 1-8 class A (stop the unit), 9-21 class B, 22-25 class C ----
   AL01 : Bool;  AL02 : Bool;  AL03 : Bool;  AL04 : Bool;  AL05 : Bool;
@@ -249,7 +253,12 @@ VAR
   FILT_DLY : Real := 30.0;     // delay of the filter alarms, s
   DEV_DLY : Real := 300.0;     // delay of the deviation alarms, s
   // ---- instances and internals ----
+  DMP_DLY : Real := 3.0;       // s the end switch "open" of a damper may be gone before the fans stop (0.2 to 10)
   fbPlant : "FB_AHU_Plant";
+  fbS00 : "FB_Sensor";
+  fbS1 : "FB_Sensor";
+  fbS2 : "FB_Sensor";
+  fbS7 : "FB_Sensor";
   fbProt : "FB_Protect";
   fbSF : "FB_Motor";
   fbEF : "FB_Motor";
@@ -279,20 +288,41 @@ VAR
   ackTgl : Bool;
   stepOld : Int;
   seasAuto : Bool;
+  ot1 : Real;                  // the outdoor value of the last two steps
+  ot2 : Real;
+  otN : Int;                   // steps since the CPU start, up to 3
+  otmT : Real;                 // s the outdoor mean has run, up to 3600
+  dmpT1 : Real := 1000.0;      // s since the damper was seen open; not below DMP_DLY: the fans must not run
+  dmpT2 : Real := 1000.0;
+  dmpO1 : Bool;                // its end switch in the step before
+  dmpO2 : Bool;
 END_VAR
 VAR_TEMP
+  need : Bool;
+  otV : Real;
+  otA : Real;
+  otB : Real;
   dtRaw : LReal;
   tNow : DTL;
   rc : Int;
   clkMin : Int;
   idx : Int;
   trk : Real;
+  frzLim : Real;               // the limits of the protection, read once and held inside what makes sense
+  fireSup : Real;
+  fireExt : Real;
+  coilSt : Real;
+  sensS : Real;
+  dmpS : Real;
 END_VAR
 BEGIN
   // ---- 100 ms time step on the CPU's clock ----
   #dtRaw := RUNTIME(#tMem);
-  IF #dtRaw < 0.0 OR #dtRaw > 1.0 THEN
+  IF NOT (#dtRaw >= 0.0 AND #dtRaw <= 1.0) THEN
     #dtRaw := 0.0;
+  END_IF;
+  IF NOT (#tAcc >= 0.0) THEN                     // written from outside: below 0 the unit would stand still
+    #tAcc := 0.0;
   END_IF;
   #tAcc := #tAcc + #dtRaw;
   IF #tAcc < 0.1 THEN
@@ -306,7 +336,17 @@ BEGIN
 
   // ---- commands: one pulse each ----
   #rstPulse := #RESET_CMD;
-  #RESET_CMD := FALSE;
+  IF #rstPulse THEN                              // cleared only when it was seen: a press between the two lines is kept
+    #RESET_CMD := FALSE;
+  END_IF;
+
+  // ---- limits of the protection: a typing error or a value that is no number must not switch it off ----
+  #frzLim := "FC_Within"(INV := #FREEZE_SP, MNV := 3.0, MXV := 12.0, DFLT := 6.0);
+  #fireSup := "FC_Within"(INV := #FIRE_T_SUP, MNV := 10.0, MXV := 90.0, DFLT := 50.0);
+  #fireExt := "FC_Within"(INV := #FIRE_T_EXT, MNV := 10.0, MXV := 90.0, DFLT := 50.0);
+  #sensS := "FC_Within"(INV := #SENS_DLY, MNV := 0.0, MXV := 60.0, DFLT := 5.0);
+  #dmpS := "FC_Within"(INV := #DMP_DLY, MNV := 0.2, MXV := 10.0, DFLT := 3.0);
+  #coilSt := "FC_Within"(INV := #COIL_ST, MNV := 5.0, MXV := 40.0, DFLT := 10.0);
 
   // ---- clock and time program: one daily window ----
   IF #UseLocal THEN
@@ -332,9 +372,14 @@ BEGIN
            P1_CMD := #fbP1.CMD, TV1 := #fbTV1.POS, TV2 := #fbTV2.POS, TOUT := #TOUT, DT_LOAD := #DT_LOAD,
            FF := #FF, TS := #TS, INJ_FREEZE := #INJ_FREEZE, INJ_FIRE := #INJ_FIRE, INJ_ESTOP := #INJ_ESTOP,
            INJ_P1 := #INJ_P1, INJ_SF := #INJ_SF, INJ_EF := #INJ_EF, INJ_FILTER := #INJ_FILTER,
-           INJ_ROTOR := #INJ_ROTOR, INJ_FZ01 := #INJ_FZ01);
-  #TE00 := #fbPlant.TE00;  #TE1 := #fbPlant.TE1;  #TE2 := #fbPlant.TE2;  #TE3 := #fbPlant.TE3;
-  #TE4 := #fbPlant.TE4;  #TE5 := #fbPlant.TE5;  #TE6 := #fbPlant.TE6;  #TE7 := #fbPlant.TE7;
+           INJ_ROTOR := #INJ_ROTOR, INJ_FZ01 := #INJ_FZ01,
+           DAMP_T := 30.0, VALVE_T := 120.0, EPS_H := 0.35, T_WH := 50.0);
+  // the four temperatures that protect or lead: one sample out of range changes nothing
+  #fbS00(X := #fbPlant.TE00, LO := -120.0, HI := 120.0, SECS := #sensS, TS := #TS);  #TE00 := #fbS00.Y;  #BAD_TE00 := #fbS00.BAD;
+  #fbS1(X := #fbPlant.TE1, LO := -120.0, HI := 120.0, SECS := #sensS, TS := #TS);  #TE1 := #fbS1.Y;  #BAD_TE1 := #fbS1.BAD;
+  #fbS2(X := #fbPlant.TE2, LO := -120.0, HI := 120.0, SECS := #sensS, TS := #TS);  #TE2 := #fbS2.Y;  #BAD_TE2 := #fbS2.BAD;
+  #fbS7(X := #fbPlant.TE7, LO := -120.0, HI := 120.0, SECS := #sensS, TS := #TS);  #TE7 := #fbS7.Y;  #BAD_TE7 := #fbS7.BAD;
+  #TE3 := #fbPlant.TE3;  #TE4 := #fbPlant.TE4;  #TE5 := #fbPlant.TE5;  #TE6 := #fbPlant.TE6;
   #TE8 := #fbPlant.TE8;
   #PE1 := #fbPlant.PE1;  #PE2 := #fbPlant.PE2;  #PDE1 := #fbPlant.PDE1;  #PDE2 := #fbPlant.PDE2;
   #PDE3 := #fbPlant.PDE3;  #PDE4 := #fbPlant.PDE4;
@@ -347,12 +392,24 @@ BEGIN
   #NSF := #fbPlant.NSF;  #NEF := #fbPlant.NEF;  #NRO := #fbPlant.NRO;
 
   // ---- inputs: sensor faults, outdoor value, room mean, flows, efficiency ----
-  #BAD_TE00 := #TE00 < -120.0 OR #TE00 > 120.0;
-  #BAD_TE1 := #TE1 < -120.0 OR #TE1 > 120.0;
-  #BAD_TE2 := #TE2 < -120.0 OR #TE2 > 120.0;
-  #BAD_TE7 := #TE7 < -120.0 OR #TE7 > 120.0;
+  // the coil water or the supply air not measured: no frost and no trip, but no running without them either
+  IF #BAD_TE1 OR #BAD_TE2 THEN
+    #SENS_L := TRUE;
+  ELSIF #rstPulse THEN
+    #SENS_L := FALSE;
+  END_IF;
   #OT_OK := NOT #BAD_TE00;
-  IF #OT_OK THEN #OT := #TE00; ELSE #OT := 0.0; END_IF;
+  // the outdoor value is the middle one of the last three: one wrong sample inside the range decides nothing (pre-heat, stages, pump).
+  // Without a sensor it counts as 0 degC. After a CPU start the middle one means something from the third step on: no start before
+  IF #OT_OK THEN #otV := #TE00; ELSE #otV := 0.0; END_IF;
+  #otA := #ot1;
+  #otB := #ot2;
+  IF NOT (ABS(#otA) <= 200.0) OR #otN < 1 THEN #otA := #otV; END_IF;       // also a memory somebody wrote a wrong value into
+  IF NOT (ABS(#otB) <= 200.0) OR #otN < 1 THEN #otB := #otV; END_IF;
+  #OT := MAX(IN1 := MIN(IN1 := #otV, IN2 := #otA), IN2 := MIN(IN1 := MAX(IN1 := #otV, IN2 := #otA), IN2 := #otB));
+  #ot2 := #otA;
+  #ot1 := #otV;
+  #otN := LIMIT(MN := 0, IN := #otN, MX := 2) + 1;
   #ROOM_AVG := (#fbPlant.TE10_1 + #fbPlant.TE10_2 + #fbPlant.TE10_3) / 3.0;
   IF #UNIT_RUN THEN
     #Q_SUP := 350.0 * SQRT(MAX(IN1 := #fbPlant.PDE10, IN2 := 0.0)) / 1000.0;
@@ -368,11 +425,15 @@ BEGIN
   END_IF;
 
   // ---- season and supply set value (extract air compensation) ----
-  #fbOtm(INV := #OT, TAU := 3600.0, TS := #TS * #FF);
+  // after a CPU start the mean is the plain average of all values so far until an hour is full: a wrong first value fades within
+  // seconds and does not hold the cooling season for a quarter of an hour
+  #otmT := "FC_Within"(INV := #otmT, MNV := 0.0, MXV := 3600.0, DFLT := 3600.0) + #TS * #FF;
+  #fbOtm(INV := #OT, TAU := LIMIT(MN := 0.0, IN := #otmT, MX := 3600.0), TS := #TS * #FF);
   #OT_MEAN := #fbOtm.OUTV;
   IF #OT_MEAN >= 11.0 THEN #seasAuto := TRUE; END_IF;
   IF #OT_MEAN <= 9.0 THEN #seasAuto := FALSE; END_IF;
-  #SEASON := #SEASON_SEL = 2 OR (#SEASON_SEL = 0 AND #seasAuto);
+  // a start with pre-heat and the rotor hold after it belong to the heating season, whatever the mean says
+  #SEASON := #SEASON_SEL = 2 OR (#SEASON_SEL = 0 AND #seasAuto AND NOT #PREHEAT AND NOT (#HRU_HOLD_T > 0.0));
   IF #BAD_TE7 THEN
     #ACTIVE_SP := #ST_FAULT_SP;
   ELSIF #TE7 <= #ET_X1 THEN
@@ -382,21 +443,23 @@ BEGIN
   ELSE
     #ACTIVE_SP := #SP_Y1 + (#TE7 - #ET_X1) * (#SP_Y2 - #SP_Y1) / (#ET_X2 - #ET_X1);
   END_IF;
+  #ACTIVE_SP := "FC_Within"(INV := #ACTIVE_SP, MNV := 10.0, MXV := 35.0, DFLT := 19.0);
 
   // ---- protection chain: ladder block (it calls the limit checks, an FBD block) ----
   #fbProt(FA01 := #FA01, SB01 := #SB01, TE1 := #TE1, TE2 := #TE2, TE7 := #TE7, RUN := #UNIT_RUN,
           BAD_TE1 := #BAD_TE1, BAD_TE2 := #BAD_TE2, P1_FAULT := #fbP1.FAULT, HN_PRES := #HN_PRES,
-          HN_TEMP := #HN_TEMP, FREEZE_SP := #FREEZE_SP, FIRE_T_SUP := #FIRE_T_SUP, FIRE_T_EXT := #FIRE_T_EXT,
+          HN_TEMP := #HN_TEMP, FREEZE_SP := #frzLim, FIRE_T_SUP := #fireSup, FIRE_T_EXT := #fireExt,
           RESET := #rstPulse);
   #FRZ_L := #fbProt.FRZ_L;  #FIRE_L := #fbProt.FIRE_L;  #STOP_L := #fbProt.STOP_L;  #P1_L := #fbProt.P1_L;
   #HNP_L := #fbProt.HNP_L;  #HNT_L := #fbProt.HNT_L;  #SFIRE_L := #fbProt.SFIRE_L;  #EFIRE_L := #fbProt.EFIRE_L;
   #C_FRZ := #fbProt.C_FRZ;  #C_FIRE := #fbProt.C_FIRE;  #C_STOP := #fbProt.C_STOP;  #C_P1 := #fbProt.C_P1;
   #C_HNP := #fbProt.C_HNP;  #C_HNT := #fbProt.C_HNT;  #C_SFIRE := #fbProt.C_SFIRE;  #C_EFIRE := #fbProt.C_EFIRE;
   #TRIP := #fbProt.TRIP;
-  #FREEZE_GRP := #fbProt.FREEZE_GRP;
+  #FREEZE_GRP := #fbProt.FREEZE_GRP OR #BAD_TE1;                // the coil's water not measured: pump on, heating valve open
 
   // ---- unit demand ----
-  #DEMAND := NOT #TRIP AND (#AOM = 1 OR (#AOM = 2 AND ((#SCHED_ON AND #BLDG_SCHED) OR #EXT_RUN)));
+  #DEMAND := NOT #TRIP AND NOT #SENS_L AND (#AOM = 1 OR (#AOM = 2 AND ((#SCHED_ON AND #BLDG_SCHED) OR #EXT_RUN)))
+             AND (#SQ_STEP > 0 OR #otN >= 3);
   IF #P_RESET_EN THEN
     #SP_PE1_ACT := LIMIT(MN := #RESET_MIN, IN := #SP_PE1_EXT, MX := #RESET_MAX);
   ELSE
@@ -426,13 +489,13 @@ BEGIN
   #R_EF_OFF := NOT #EF_FDB;
   // run step: a requirement lost for 5 s. Run-on: a time that can be set.
   IF #SQ_STEP = 6 AND NOT (#R_EF_OK AND #R_SF_OK AND #R_DMP_OK) THEN
-    #RUN_BAD_T := #RUN_BAD_T + #TS;
+    #RUN_BAD_T := "FC_Within"(INV := #RUN_BAD_T, MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS;
   ELSE
     #RUN_BAD_T := 0.0;
   END_IF;
   #RUN_LOST := #RUN_BAD_T >= 5.0;
   IF #SQ_STEP = 8 THEN
-    #RUNON_T := #RUNON_T + #TS;
+    #RUNON_T := "FC_Within"(INV := #RUNON_T, MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS;
   ELSE
     #RUNON_T := 0.0;
   END_IF;
@@ -441,6 +504,25 @@ BEGIN
   // in order instead: the alarm is latched here (Abort), the block's fault is acknowledged and the chain leaves
   // over its Abort branch. In the two stop steps the fault holds the step until Reset. A trip during a held
   // fault puts the block back to its first step.
+  // pre-heat is decided once, at the start, and kept twice: written away from outside, it is decided again here, or a cold
+  // start would go on without the pre-heat
+  // Cold means the outdoor air of now: in the automatic season the mean of the last hour does not take the pre-heat away
+  #need := #OT <= #PH_ST AND #SEASON_SEL <> 2;
+  IF #PH_NEED <> #phNeed2 THEN
+    #PH_NEED := #need;
+    #phNeed2 := #need;
+  END_IF;
+  // cold in one of the start steps: pre-heat after all (the outdoor sensor read too warm when the start was given)
+  IF #SQ_STEP >= 1 AND #SQ_STEP <= 4 AND #need THEN
+    #PH_NEED := TRUE;
+    #phNeed2 := TRUE;
+  END_IF;
+  // the fans are held off by a damper while they should run: never without an alarm. The unit stops in order and waits for the Reset
+  IF #DMP_SHUT AND #SQ_STEP >= 2 AND #SQ_STEP <= 6 AND #DEMAND AND NOT #SQ_ALARM THEN
+    #SQ_ALARM := TRUE;
+    #AL_STEP := #SQ_STEP;
+    #AL_T := #SQ_T;
+  END_IF;
   "Seq_AHU_DB"(Demand := #DEMAND, Trip := #TRIP, Abort := #SQ_ALARM,
                Dmp1Open := #R_FZ1_OPEN, Dmp2Open := #R_FZ2_OPEN, EfRun := #R_EF_RUN, SfRun := #R_SF_RUN,
                Pe1 := #PE1, Pe2 := #PE2, PresOk := #R_PE1_OK AND #R_PE2_OK, PhNeed := #PH_NEED,
@@ -472,7 +554,8 @@ BEGIN
     END_CASE;
     #SQ_T := 0.0;
     IF #SQ_STEP = 1 THEN
-      #PH_NEED := #OT <= #PH_ST AND NOT #SEASON;     // pre-heat is decided at the start
+      #PH_NEED := #need;                             // pre-heat is decided at the start
+      #phNeed2 := #need;
     END_IF;
     #stepOld := #SQ_STEP;
   END_IF;
@@ -494,7 +577,7 @@ BEGIN
   IF #PREHEAT THEN
     #HRU_HOLD_T := #HRU_HOLD_S;
   ELSIF #HRU_HOLD_T > 0.0 THEN
-    #HRU_HOLD_T := #HRU_HOLD_T - #TS;
+    #HRU_HOLD_T := "FC_Within"(INV := #HRU_HOLD_T, MNV := 0.0, MXV := #HRU_HOLD_S, DFLT := 0.0) - #TS;
   END_IF;
   IF NOT #UNIT_RUN THEN
     #HRU_HOLD_T := 0.0;
@@ -511,17 +594,17 @@ BEGIN
   #HEAT_SIDE := (#TEMP_EN OR #PREHEAT) AND NOT #COOL_SIDE;
   // timers on the stage outputs of the step before. A stage-up timer runs only while the stage below is in
   // control: a rotor that is held at 100 % by the stage above must not release that stage again.
-  IF #HEAT_SIDE AND NOT #ST_HC AND (#SC3_SEQ >= 99.5 OR #ROT_COOLS) THEN #T_UP1 := #T_UP1 + #TS; ELSE #T_UP1 := 0.0; END_IF;
-  IF #ST_HC AND NOT #PREHEAT AND #TV1_SEQ <= 0.5 THEN #T_DN_HC := #T_DN_HC + #TS; ELSE #T_DN_HC := 0.0; END_IF;
-  IF #COOL_SIDE AND NOT #ST_COOL AND #SC3_SEQ >= 99.5 THEN #T_UPC := #T_UPC + #TS; ELSE #T_UPC := 0.0; END_IF;
-  IF #ST_COOL AND #TV2_SEQ <= 0.5 THEN #T_DN_COOL := #T_DN_COOL + #TS; ELSE #T_DN_COOL := 0.0; END_IF;
+  IF #HEAT_SIDE AND NOT #ST_HC AND (#SC3_SEQ >= 99.5 OR #ROT_COOLS) THEN #T_UP1 := "FC_Within"(INV := #T_UP1, MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS; ELSE #T_UP1 := 0.0; END_IF;
+  IF #ST_HC AND NOT #PREHEAT AND #TV1_SEQ <= 0.5 THEN #T_DN_HC := "FC_Within"(INV := #T_DN_HC, MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS; ELSE #T_DN_HC := 0.0; END_IF;
+  IF #COOL_SIDE AND NOT #ST_COOL AND #SC3_SEQ >= 99.5 THEN #T_UPC := "FC_Within"(INV := #T_UPC, MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS; ELSE #T_UPC := 0.0; END_IF;
+  IF #ST_COOL AND #TV2_SEQ <= 0.5 THEN #T_DN_COOL := "FC_Within"(INV := #T_DN_COOL, MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS; ELSE #T_DN_COOL := 0.0; END_IF;
   IF #SEASON AND #TEMP_EN AND #TV1_SEQ <= 0.5 AND (#ROT_COOLS OR #SC3_SEQ <= 0.5) AND #TE2 > #ACTIVE_SP + #NZ THEN
-    #T_CSET := #T_CSET + #TS;
+    #T_CSET := "FC_Within"(INV := #T_CSET, MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS;
   ELSE
     #T_CSET := 0.0;
   END_IF;
   IF #COOL_SIDE AND #TV2_SEQ <= 0.5 AND (NOT #ROT_COOLS OR #SC3_SEQ <= 0.5) AND #TE2 < #ACTIVE_SP - #NZ THEN
-    #T_CRES := #T_CRES + #TS;
+    #T_CRES := "FC_Within"(INV := #T_CRES, MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS;
   ELSE
     #T_CRES := 0.0;
   END_IF;
@@ -546,11 +629,11 @@ BEGIN
       #trk := LIMIT(MN := 0.0, IN := 100.0 * (1.0 - EXP(-(#fbRO.SPD - 17.5) / 10.0)) / 0.993, MX := 100.0);
     END_IF;
     #fbHRU(PV := #TE2, SP := #ACTIVE_SP, KP := #HRU_KP, TI := #HRU_TI, DZ := #T_DZ, REV := #COOL_SIDE,
-           ACT := FALSE, TRK := #trk, TS := #TS);
+           ACT := FALSE, TRK := #trk, TS := #TS, LO := 0.0, HI := 100.0);
   ELSE
     IF #ROT_HELD THEN #trk := 100.0; ELSE #trk := 0.0; END_IF;
     #fbHRU(PV := #TE2, SP := #ACTIVE_SP, KP := #HRU_KP, TI := #HRU_TI, DZ := #T_DZ, REV := #COOL_SIDE,
-           ACT := #HRU_ACT, TRK := #trk, TS := #TS);
+           ACT := #HRU_ACT, TRK := #trk, TS := #TS, LO := 0.0, HI := 100.0);
   END_IF;
   IF #HRU_ACT THEN
     #SC3_SEQ := #fbHRU.OUTV;
@@ -561,10 +644,10 @@ BEGIN
   END_IF;
   IF #TV2_MODE <> 2 THEN
     #fbCOOL(PV := #TE2, SP := #ACTIVE_SP, KP := #COOL_KP, TI := #COOL_TI, DZ := #T_DZ, REV := TRUE,
-            ACT := FALSE, TRK := #fbTV2.POS, TS := #TS);
+            ACT := FALSE, TRK := #fbTV2.POS, TS := #TS, LO := 0.0, HI := 100.0);
   ELSE
     #fbCOOL(PV := #TE2, SP := #ACTIVE_SP, KP := #COOL_KP, TI := #COOL_TI, DZ := #T_DZ, REV := TRUE,
-            ACT := #COOL_ACT, TRK := 0.0, TS := #TS);
+            ACT := #COOL_ACT, TRK := 0.0, TS := #TS, LO := 0.0, HI := 100.0);
   END_IF;
   IF #COOL_ACT THEN
     #TV2_SEQ := #fbCOOL.OUTV;
@@ -573,13 +656,13 @@ BEGIN
   END_IF;
   IF #TV1_MODE <> 2 THEN
     #fbHC(PV := #TE2, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
-          ACT := FALSE, TRK := #fbTV1.POS, TS := #TS);
+          ACT := FALSE, TRK := #fbTV1.POS, TS := #TS, LO := 0.0, HI := 100.0);
   ELSIF #PREHEAT THEN
     #fbHC(PV := #TE2, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
-          ACT := FALSE, TRK := #PH_VALVE, TS := #TS);
+          ACT := FALSE, TRK := #PH_VALVE, TS := #TS, LO := 0.0, HI := 100.0);
   ELSE
     #fbHC(PV := #TE2, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
-          ACT := #HC_ACT, TRK := 0.0, TS := #TS);
+          ACT := #HC_ACT, TRK := 0.0, TS := #TS, LO := 0.0, HI := 100.0);
   END_IF;
   IF #PREHEAT THEN
     #TV1_SEQ := #PH_VALVE;
@@ -600,7 +683,7 @@ BEGIN
   IF #FROST_COND THEN
     #FROST_T := 300.0;
   ELSIF #FROST_T > 0.0 THEN
-    #FROST_T := #FROST_T - #TS;
+    #FROST_T := "FC_Within"(INV := #FROST_T, MNV := 0.0, MXV := 300.0, DFLT := 0.0) - #TS;
   END_IF;
   #FROST_ACT := #FROST_T > 0.0;
   IF NOT #UNIT_RUN THEN
@@ -621,14 +704,14 @@ BEGIN
     #SC3_CTRL := #FROST_LIM;
   END_IF;
   // heating coil return water: kept above COIL_ST at all times; 100 % with the freeze group
-  IF #TE1 - #COIL_ST < 10.0 THEN #COIL_EN := TRUE; END_IF;
-  IF #TE1 - #COIL_ST > 12.0 THEN #COIL_EN := FALSE; END_IF;
+  IF #TE1 - #coilSt < 10.0 THEN #COIL_EN := TRUE; END_IF;
+  IF #TE1 - #coilSt > 12.0 THEN #COIL_EN := FALSE; END_IF;
   IF #FREEZE_GRP THEN
-    #fbCOIL(PV := #TE1, SP := #COIL_ST, KP := #COIL_KP, TI := #COIL_TI, DZ := 0.1, REV := FALSE,
-            ACT := FALSE, TRK := 100.0, TS := #TS);
+    #fbCOIL(PV := #TE1, SP := #coilSt, KP := #COIL_KP, TI := #COIL_TI, DZ := 0.1, REV := FALSE,
+            ACT := FALSE, TRK := 100.0, TS := #TS, LO := 0.0, HI := 100.0);
   ELSE
-    #fbCOIL(PV := #TE1, SP := #COIL_ST, KP := #COIL_KP, TI := #COIL_TI, DZ := 0.1, REV := FALSE,
-            ACT := #COIL_EN, TRK := 0.0, TS := #TS);
+    #fbCOIL(PV := #TE1, SP := #coilSt, KP := #COIL_KP, TI := #COIL_TI, DZ := 0.1, REV := FALSE,
+            ACT := #COIL_EN, TRK := 0.0, TS := #TS, LO := 0.0, HI := 100.0);
   END_IF;
   IF #FREEZE_GRP OR #COIL_EN THEN
     #COIL_CTRL := #fbCOIL.OUTV;
@@ -647,7 +730,7 @@ BEGIN
   IF #P1_NEED THEN
     #P1_OFF_T := #P1_OFF_DELAY;
   ELSIF #P1_OFF_T > 0.0 THEN
-    #P1_OFF_T := #P1_OFF_T - #TS;
+    #P1_OFF_T := "FC_Within"(INV := #P1_OFF_T, MNV := 0.0, MXV := #P1_OFF_DELAY, DFLT := 0.0) - #TS;
   END_IF;
   #P1_AC := #P1_NEED OR #P1_OFF_T > 0.0;
 
@@ -688,11 +771,30 @@ BEGIN
          SUP_T := 45.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #FZ1_MCMD);
   #fbFZ2(MODE := #FZ2_MODE, AUTO_CMD := #FZ2_AC, ILK := #TRIP, FB_OPEN := #FZ2_OPN, FB_CLOSED := #FZ2_CLS,
          SUP_T := 45.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #FZ2_MCMD);
-  // fans: never against a closed damper (end switches), never on a trip
-  #fbEF(MODE := #EF_MODE, AUTO_CMD := #EF_AC, AUTO_SPD := #EF_AV, ILK := #TRIP OR NOT (#FZ1_OPN AND #FZ2_OPN),
+  // fans: never against a closed damper, never on a trip. A damper told to close, or seen closed, stops them at once. The end switch
+  // "open" alone has to be gone for DMP_DLY: one bad contact must not stop both fans. A damper that runs shut by itself in 30 s is
+  // still 90 % open after 3 s. The switch counts as open when it was seen in two steps
+  IF #fbFZ1.CMD AND #FZ1_OPN AND #dmpO1 THEN
+    #dmpT1 := 0.0;
+  ELSIF NOT #fbFZ1.CMD OR (#FZ1_CLS AND NOT #FZ1_OPN) THEN
+    #dmpT1 := 1000.0;
+  ELSIF NOT #FZ1_OPN THEN
+    #dmpT1 := "FC_Within"(INV := #dmpT1, MNV := 0.0, MXV := 1000.0, DFLT := 0.0) + #TS;
+  END_IF;
+  #dmpO1 := #FZ1_OPN;
+  IF #fbFZ2.CMD AND #FZ2_OPN AND #dmpO2 THEN
+    #dmpT2 := 0.0;
+  ELSIF NOT #fbFZ2.CMD OR (#FZ2_CLS AND NOT #FZ2_OPN) THEN
+    #dmpT2 := 1000.0;
+  ELSIF NOT #FZ2_OPN THEN
+    #dmpT2 := "FC_Within"(INV := #dmpT2, MNV := 0.0, MXV := 1000.0, DFLT := 0.0) + #TS;
+  END_IF;
+  #dmpO2 := #FZ2_OPN;
+  #DMP_SHUT := #dmpT1 >= #dmpS OR #dmpT2 >= #dmpS;
+  #fbEF(MODE := #EF_MODE, AUTO_CMD := #EF_AC, AUTO_SPD := #EF_AV, ILK := #TRIP OR #DMP_SHUT,
         ILK_CMD := FALSE, ILK_SPD := 0.0, FDB := #EF_FDB, DRV_OK := TRUE, SUP_T := 15.0, MIN_SPD := 0.0,
         MAX_SPD := 100.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #EF_MCMD, MAN_SPD := #EF_MSPD);
-  #fbSF(MODE := #SF_MODE, AUTO_CMD := #SF_AC, AUTO_SPD := #SF_AV, ILK := #TRIP OR NOT (#FZ1_OPN AND #FZ2_OPN),
+  #fbSF(MODE := #SF_MODE, AUTO_CMD := #SF_AC, AUTO_SPD := #SF_AV, ILK := #TRIP OR #DMP_SHUT,
         ILK_CMD := FALSE, ILK_SPD := 0.0, FDB := #SF_FDB, DRV_OK := TRUE, SUP_T := 15.0, MIN_SPD := 0.0,
         MAX_SPD := 100.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #SF_MCMD, MAN_SPD := #SF_MSPD);
   // rotor: only with supply air moving
@@ -705,9 +807,9 @@ BEGIN
         RESET := #rstPulse, TS := #TS, MAN_CMD := #P1_MCMD, MAN_SPD := #P1_MSPD);
   // heating valve: the freeze group opens it fully; cooling valve: a trip closes it
   #fbTV1(MODE := #TV1_MODE, AUTO_POS := #TV1_AV, ILK := #FREEZE_GRP, ILK_POS := 100.0, FDB_POS := #TV1_FB,
-         RESET := #rstPulse, TS := #TS, MAN_POS := #TV1_MPOS);
+         SUP_T := 150.0, TOL := 5.0, RESET := #rstPulse, TS := #TS, MAN_POS := #TV1_MPOS);
   #fbTV2(MODE := #TV2_MODE, AUTO_POS := #TV2_AV, ILK := #TRIP, ILK_POS := 0.0, FDB_POS := #TV2_FB,
-         RESET := #rstPulse, TS := #TS, MAN_POS := #TV2_MPOS);
+         SUP_T := 150.0, TOL := 5.0, RESET := #rstPulse, TS := #TS, MAN_POS := #TV2_MPOS);
 
   // ---- device states for screen and tests ----
   #SF_CMD := #fbSF.CMD;  #SF_SPD := #fbSF.SPD;  #SF_ST := #fbSF.STATE;  #SF_FLT := #fbSF.FAULT;
@@ -742,8 +844,11 @@ BEGIN
   #fgE(PDE := #PDE2, FANSPD := #EF_SPD, ACTIVE := #SQ_STEP = 6);
 
   // ---- alarms: 1-8 class A (the latches), 9-21 class B (fault), 22-25 class C (service) ----
+  FOR #idx := 1 TO 16 DO
+    #ALDLY[#idx] := 0.0;
+  END_FOR;
   #ALDLY[17] := #DEV_DLY;  #ALDLY[18] := #DEV_DLY;  #ALDLY[19] := #DEV_DLY;
-  #ALDLY[20] := 180.0;  #ALDLY[21] := 180.0;
+  #ALDLY[21] := 180.0;
   #ALDLY[22] := #FILT_DLY;  #ALDLY[23] := #FILT_DLY;  #ALDLY[24] := #FILT_DLY;
   #ALC[1] := #FRZ_L;  #ALC[2] := #FIRE_L;  #ALC[3] := #STOP_L;  #ALC[4] := #P1_L;
   #ALC[5] := #HNP_L;  #ALC[6] := #HNT_L;  #ALC[7] := #SFIRE_L;  #ALC[8] := #EFIRE_L;
@@ -752,7 +857,7 @@ BEGIN
   #ALC[17] := #SQ_STEP = 6 AND ABS(#TE2 - #ACTIVE_SP) > 5.0;
   #ALC[18] := #SQ_STEP = 6 AND ABS(#PE1 - #SP_PE1_ACT) > 0.25 * #SP_PE1_ACT;
   #ALC[19] := #SQ_STEP = 6 AND ABS(#PE2 - #SP_PE2) > 0.25 * #SP_PE2;
-  #ALC[20] := #BAD_TE00;
+  #ALC[20] := #BAD_TE00 OR #BAD_TE7 OR #SENS_L;
   #ALC[21] := #FROST_COND;
   #ALC[22] := #fgS2.DIRTY;
   #ALC[23] := #fgS1.DIRTY;
@@ -763,7 +868,7 @@ BEGIN
   #N_C := 0;
   FOR #idx := 1 TO 25 DO
     IF #ALC[#idx] THEN
-      #ALD[#idx] := #ALD[#idx] + #TS;
+      #ALD[#idx] := "FC_Within"(INV := #ALD[#idx], MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS;
     ELSE
       #ALD[#idx] := 0.0;
     END_IF;

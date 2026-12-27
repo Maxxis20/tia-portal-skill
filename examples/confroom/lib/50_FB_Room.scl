@@ -7,6 +7,8 @@
 // Command chain of a valve: PI (auto) -> operator manual value -> sensor fault safe position -> condensation
 // guard (cooling) -> interlock "never both open". Guard and interlock act on the value that goes to the valve.
 // "Open" is > 0.5 % everywhere (loop release, interlock, latch). Every blocked loop tracks its real valve.
+// A loop takes over from the other one only when that valve has been shut for Chg_Delay: a wrong temperature inside the sensor
+// range, held for one read of the sensor, would else open the other valve, and the loop in control would lose its integral.
 
 FUNCTION_BLOCK "FB_Room"
 { S7_Optimized_Access := 'TRUE' }
@@ -120,6 +122,7 @@ VAR RETAIN
   PIR_Delay : Real := 900.0;   // occupied held after the last movement
   KP : Real := 20.0;           // % per K (proportional band 5 K)
   TI : Real := 300.0;          // s
+  Chg_Delay : Real := 120.0;   // heating <-> cooling: the other valve must have been shut for this long
   CoolAssist : Real := 80.0;   // cooling valve % from which the airflow helps cooling
   T_FaultDelay : Real := 5.0;  // a temperature fault must last this long before the safe positions
   Flat_Time : Real := 28800.0; // no movement for this long while OCCUPIED: flat-line maintenance warning only
@@ -166,6 +169,8 @@ VAR
   rhBadT : LReal;
   rhGood : Real;               // last good RH
   rhOk : Bool;
+  hShutT : LReal := 1.0E6;     // s since the heating loop last had its valve open (1E6 at a start: no wait)
+  cShutT : LReal := 1.0E6;     // the same for cooling
   cvLast : Real;
   hvLast : Real;
 END_VAR
@@ -311,15 +316,19 @@ BEGIN
   #Cond_Risk := #dCond.Q;
   #Cond_On := #dCond.Q OR #dFlt.Q;             // after a sensor fault the off-delay runs as usual
 
-  // ---- automatic loops: released only while the other valve is shut (> 0.5 % = open), else tracking ----
+  // ---- automatic loops: released only while the other valve is shut (> 0.5 % = open) and has been for
+  // Chg_Delay after its loop had it open, else tracking. The wait keeps a SHUT valve shut; a valve that is open (it was
+  // in manual, say) goes back to its loop at once: a loop that waits would hold it open ----
   #hvMan := #HV_Man >= 0.0;
   #cvMan := #CV_Man >= 0.0;
   #Man := #hvMan OR #cvMan;
-  #heatOn := #tOk AND NOT #T_Fault AND NOT #hvMan AND #cvLast <= 0.5;
+  #heatOn := #tOk AND NOT #T_Fault AND NOT #hvMan AND #cvLast <= 0.5
+             AND (#cShutT >= #Chg_Delay OR #hvLast > 0.5);
   #piH(PV := #T_Used, SP := #SP_H, KP := #KP, TI := #TI, REV := FALSE, ACT := #heatOn, TRK := #hvLast,
        LO := 0.0, HI := 100.0, TS := #TS);
   #HV_Auto := #piH.OUTV;
-  #coolOn := #tOk AND NOT #T_Fault AND NOT #cvMan AND NOT #Cond_On AND #hvLast <= 0.5 AND #HV_Auto <= 0.5;
+  #coolOn := #tOk AND NOT #T_Fault AND NOT #cvMan AND NOT #Cond_On AND #hvLast <= 0.5 AND #HV_Auto <= 0.5
+             AND (#hShutT >= #Chg_Delay OR #cvLast > 0.5);
   #piC(PV := #T_Used, SP := #SP_C, KP := #KP, TI := #TI, REV := TRUE, ACT := #coolOn, TRK := #cvLast,
        LO := 0.0, HI := 100.0, TS := #TS);
   #CV_Auto := #piC.OUTV;
@@ -371,6 +380,21 @@ BEGIN
   END_IF;
   #hvLast := #HV;
   #cvLast := #CV;
+  // no wait after a manual valve or a sensor fault: the loop was not in control
+  IF #T_Fault OR #hvMan THEN
+    #hShutT := 1.0E6;
+  ELSIF #HV > 0.5 THEN
+    #hShutT := 0.0;
+  ELSIF #hShutT < 1.0E6 THEN
+    #hShutT := #hShutT + #TS;
+  END_IF;
+  IF #T_Fault OR #cvMan THEN
+    #cShutT := 1.0E6;
+  ELSIF #CV > 0.5 THEN
+    #cShutT := 0.0;
+  ELSIF #cShutT < 1.0E6 THEN
+    #cShutT := #cShutT + #TS;
+  END_IF;
 
   IF #T_Bad THEN
     #T_Band := 1;

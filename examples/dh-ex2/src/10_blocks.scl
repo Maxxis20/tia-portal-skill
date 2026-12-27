@@ -9,15 +9,26 @@ FUNCTION_BLOCK "FB_Filter"                    // first-order low-pass; starts at
       Yout : Real;
    END_VAR
    VAR
-      state : LReal; mem : LReal; TS : Real; started : Bool;
+      state : LReal; mem : LReal; started : Bool;
+   END_VAR
+   VAR_TEMP
+      TS : Real; x : LReal; v : LReal; t : Real;
    END_VAR
 BEGIN
-   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
-   IF NOT #started THEN
-      #state := #Xin; #started := TRUE;
+   #TS := LREAL_TO_REAL(RUNTIME(#mem));
+   IF #TS > 1.0 THEN #TS := 1.0; ELSIF NOT (#TS >= 0.0) THEN #TS := 0.0; END_IF;
+   // memory and pins as checked copies: an HMI can write between two statements, and a memory that is no number stays one
+   #x := #Xin; #v := #state; #t := #Tc;
+   IF NOT (ABS(#x) <= 1.0E6) THEN #x := #v; END_IF;
+   IF NOT (ABS(#x) <= 1.0E6) THEN #x := 0.0; END_IF;
+   IF NOT #started OR NOT (ABS(#v) <= 1.0E6) THEN
+      #v := #x; #started := TRUE;
    END_IF;
-   #state := #state + (#Xin - #state) * LIMIT(MN := 0.0, IN := #TS / MAX(IN1 := #Tc, IN2 := 0.1), MX := 1.0);
-   #Yout := LREAL_TO_REAL(#state);
+   IF NOT (ABS(#t) <= 1.0E9) THEN #x := #v; END_IF;              // a time that is no number: the filter waits
+   IF NOT (#t >= 0.1) THEN #t := 0.1; END_IF;
+   #v := #v + (#x - #v) * LIMIT(MN := 0.0, IN := #TS / #t, MX := 1.0);
+   #state := #v;
+   #Yout := LREAL_TO_REAL(#v);
 END_FUNCTION_BLOCK
 
 FUNCTION_BLOCK "FB_PI"                        // PI controller, heating direction, output 0...100 %
@@ -34,24 +45,38 @@ FUNCTION_BLOCK "FB_PI"                        // PI controller, heating directio
       OUT : Real;
    END_VAR
    VAR
-      integ : LReal; mem : LReal; TS : Real; dev : Real; gain : Real;
+      integ : LReal; mem : LReal;
+   END_VAR
+   VAR_TEMP
+      TS : Real; dev : Real; gain : Real; band : Real; pb : Real; ti : Real; i : LReal;
    END_VAR
 BEGIN
-   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
+   #TS := LREAL_TO_REAL(RUNTIME(#mem));
+   IF #TS > 1.0 THEN #TS := 1.0; ELSIF NOT (#TS >= 0.0) THEN #TS := 0.0; END_IF;
    IF NOT #Enable THEN
       #integ := 0.0; #OUT := 0.0;
    ELSE
-      #dev := #SP - #PV;
-      IF #dev > #Dband / 2.0 THEN
-         #dev := #dev - #Dband / 2.0;
-      ELSIF #dev < -#Dband / 2.0 THEN
-         #dev := #dev + #Dband / 2.0;
+      #dev := #SP - #PV; #band := #Dband / 2.0; #pb := #Pband; #ti := #Tint; #i := #integ;
+      IF NOT (ABS(#dev) <= 1.0E6) THEN #dev := 0.0; END_IF;         // a value that is no number: the integral stays
+      IF NOT (#band >= 0.0 AND #band <= 1.0E3) THEN #band := 0.0; END_IF;
+      IF #dev > #band THEN
+         #dev := #dev - #band;
+      ELSIF #dev < -#band THEN
+         #dev := #dev + #band;
       ELSE
          #dev := 0.0;
       END_IF;
-      #gain := 100.0 / MAX(IN1 := #Pband, IN2 := 0.1);
-      #integ := LIMIT(MN := 0.0, IN := #integ + #gain * #dev * #TS / MAX(IN1 := #Tint, IN2 := 0.1), MX := 100.0);
-      #OUT := LIMIT(MN := 0.0, IN := #gain * #dev + LREAL_TO_REAL(#integ), MX := 100.0);
+      IF NOT (#pb >= 0.1) THEN #pb := 0.1; END_IF;
+      #gain := 100.0 / #pb;
+      IF NOT (#i >= 0.0 AND #i <= 100.0) THEN                       // no number, or out of its range: start again from the output
+         #i := #OUT - #gain * #dev;
+         IF NOT (#i >= 0.0 AND #i <= 100.0) THEN #i := 0.0; END_IF;
+      END_IF;
+      IF #ti >= 0.1 THEN                                            // no time, or no number: the integral waits
+         #i := LIMIT(MN := 0.0, IN := #i + #gain * #dev * #TS / #ti, MX := 100.0);
+      END_IF;
+      #integ := #i;
+      #OUT := LREAL_TO_REAL(LIMIT(MN := 0.0, IN := #gain * #dev + #i, MX := 100.0));
    END_IF;
 END_FUNCTION_BLOCK
 
@@ -65,16 +90,55 @@ FUNCTION_BLOCK "FB_Delay"                     // on-delay with the time in secon
       Outp : Bool;
    END_VAR
    VAR
-      acc : LReal; mem : LReal; TS : Real;
+      acc : LReal; mem : LReal;
+   END_VAR
+   VAR_TEMP
+      TS : Real; t : LReal; act : Bool;
    END_VAR
 BEGIN
-   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
-   IF #Sig THEN
-      #acc := #acc + #TS;
+   #TS := LREAL_TO_REAL(RUNTIME(#mem));
+   IF #TS > 1.0 THEN #TS := 1.0; ELSIF NOT (#TS >= 0.0) THEN #TS := 0.0; END_IF;
+   #act := #Sig; #t := #acc;
+   IF NOT #act OR NOT (#t >= 0.0 AND #t <= 1.0E7) THEN #t := 0.0; END_IF;
+   IF #act AND #t < 1.0E7 THEN #t := #t + #TS; END_IF;
+   #acc := #t;
+   #Outp := #act AND #t >= #Secs;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "FB_Sensor"                    // range check of a temperature: a value out of range is a fault only when it lasts
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      X : Real;
+      Lo : Real;
+      Hi : Real;
+      Secs : Real;                            // s out of range until the fault
+   END_VAR
+   VAR_OUTPUT
+      Y : Real;                               // for the controller: X, out of range the last good value
+      Bad : Bool;
+   END_VAR
+   VAR
+      good : Real; got : Bool; acc : LReal; mem : LReal;
+   END_VAR
+   VAR_TEMP
+      dtS : Real; v : Real; k : Real; t : LReal; has : Bool; outR : Bool;
+   END_VAR
+BEGIN
+   #dtS := LREAL_TO_REAL(RUNTIME(#mem));
+   IF #dtS > 1.0 THEN #dtS := 1.0; ELSIF NOT (#dtS >= 0.0) THEN #dtS := 0.0; END_IF;
+   #v := #X; #k := #good; #t := #acc;
+   #has := #got AND #k >= #Lo AND #k <= #Hi;                       // a memory somebody wrote is no good value
+   IF NOT (#t >= 0.0 AND #t <= 1.0E7) THEN #t := 0.0; END_IF;
+   #outR := NOT (#v >= #Lo AND #v <= #Hi);                        // also a value that is no number
+   IF #outR THEN
+      IF #t < 1.0E7 THEN #t := #t + #dtS; END_IF;
    ELSE
-      #acc := 0.0;
+      #t := 0.0; #k := #v; #has := TRUE;
    END_IF;
-   #Outp := #Sig AND #acc >= #Secs;
+   IF NOT #has THEN #k := #Lo; END_IF;
+   #good := #k; #got := #has; #acc := #t;
+   #Y := #k;
+   #Bad := #outR AND NOT (#has AND #t < #Secs);
 END_FUNCTION_BLOCK
 
 FUNCTION "FC_Curve" : Real                    // three-point heating curve at -20 / 0 / +20 degC, flat outside, cut by Ymin / Ymax
@@ -122,6 +186,7 @@ FUNCTION_BLOCK "FB_Plant"                     // plant model of the substation: 
    VAR
       s1 : LReal; s2 : LReal; mem : LReal; TS : Real; started : Bool;
       vPos : Real; tgt : Real; oat : Real; tRet : Real; tapL : Real;
+      bad1 : Real; bad2 : Real;               // test: s for which TE1 / TE2A reads 200 degC; any value above 0 is at least one call
    END_VAR
 BEGIN
    #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#mem)), MX := 1.0);
@@ -145,5 +210,7 @@ BEGIN
    #s2 := #s2 + (#tgt - #s2) * #TS / 20.0;
    #TE1 := LREAL_TO_REAL(#s1);
    #TE2A := LREAL_TO_REAL(#s2);
+   IF #bad1 > 0.0 THEN #TE1 := 200.0; #bad1 := #bad1 - #TS; END_IF;
+   IF #bad2 > 0.0 THEN #TE2A := 200.0; #bad2 := #bad2 - #TS; END_IF;
    #TE2B := #Tout;                            // the sensor reads what is given, also out of range
 END_FUNCTION_BLOCK

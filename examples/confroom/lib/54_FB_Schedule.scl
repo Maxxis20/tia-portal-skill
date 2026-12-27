@@ -59,6 +59,19 @@ VAR_TEMP
   m1 : Int;
   m2 : Int;
   nowMin : Int;
+  // copies of this call: a client can write between two statements, and WDay is an index (outside 1..7 the CPU stops)
+  wd : Int;
+  mo : Int;
+  da : Int;
+  ho : Int;
+  mi : Int;
+  nxt : Int;
+  hToday : Bool;
+  hYday : Bool;
+  auto : Bool;
+  tdy : "typDayTimes";
+  ydy : "typDayTimes";
+  h : "typHoliday";
 END_VAR
 BEGIN
   IF NOT #initDone THEN                 // defaults: Mon-Fri 07:00-18:00; New Year, May Day, 24-26 Dec
@@ -79,60 +92,66 @@ BEGIN
     #ret := RD_SYS_T(OUT => #utc);
     #loc := T_ADD(IN1 := #utc, IN2 := DINT_TO_TIME(INT_TO_DINT(#TZ_H) * 3600000));
   END_IF;
-  #WDay := USINT_TO_INT(#loc.WEEKDAY) - 1;               // DTL: 1 = Sunday
-  IF #WDay = 0 THEN #WDay := 7; END_IF;
-  #WDay := LIMIT(MN := 1, IN := #WDay, MX := 7);     // a failed clock read never indexes outside the table
-  #Month := USINT_TO_INT(#loc.MONTH);
-  #Day := USINT_TO_INT(#loc.DAY);
-  #Hour := USINT_TO_INT(#loc.HOUR);
-  #Minute := USINT_TO_INT(#loc.MINUTE);
-  #nowMin := #Hour * 60 + #Minute;
+  #wd := USINT_TO_INT(#loc.WEEKDAY) - 1;               // DTL: 1 = Sunday
+  IF #wd = 0 THEN #wd := 7; END_IF;
+  #wd := LIMIT(MN := 1, IN := #wd, MX := 7);     // a failed clock read never indexes outside the table
+  #mo := USINT_TO_INT(#loc.MONTH);
+  #da := USINT_TO_INT(#loc.DAY);
+  #ho := USINT_TO_INT(#loc.HOUR);
+  #mi := USINT_TO_INT(#loc.MINUTE);
+  #nowMin := #ho * 60 + #mi;
 
   #yday := T_SUB(IN1 := #loc, IN2 := T#24H);           // yesterday's date (month and year ends by the clock)
-  #yd := #WDay - 1;
+  #yd := #wd - 1;
   IF #yd = 0 THEN #yd := 7; END_IF;
-  #Holiday := FALSE;
-  #Hol_Yday := FALSE;
-  #md := #Month * 100 + #Day;
+  #hToday := FALSE;
+  #hYday := FALSE;
+  #md := #mo * 100 + #da;
   #mdy := USINT_TO_INT(#yday.MONTH) * 100 + USINT_TO_INT(#yday.DAY);
   FOR #i := 1 TO 10 DO
-    IF #Hol[#i].M1 > 0 THEN
-      #m1 := #Hol[#i].M1 * 100 + #Hol[#i].D1;
-      #m2 := #Hol[#i].M2 * 100 + #Hol[#i].D2;
+    #h := #Hol[#i];
+    IF #h.M1 > 0 THEN
+      #m1 := #h.M1 * 100 + #h.D1;
+      #m2 := #h.M2 * 100 + #h.D2;
       IF (#m1 <= #m2 AND #md >= #m1 AND #md <= #m2) OR (#m1 > #m2 AND (#md >= #m1 OR #md <= #m2)) THEN
-        #Holiday := TRUE;
+        #hToday := TRUE;
       END_IF;
       IF (#m1 <= #m2 AND #mdy >= #m1 AND #mdy <= #m2) OR (#m1 > #m2 AND (#mdy >= #m1 OR #mdy <= #m2)) THEN
-        #Hol_Yday := TRUE;
+        #hYday := TRUE;
       END_IF;
     END_IF;
   END_FOR;
 
+  #tdy := #Week[#wd];                                   // each entry is read once
+  #ydy := #Week[#yd];
   // today's entry: its period, or for a period over midnight (off before on) the part from on to midnight.
   // The part after midnight belongs to the day it started: yesterday's entry and yesterday's holiday judge it.
-  IF #Week[#WDay].OnMin <= #Week[#WDay].OffMin THEN
-    #inToday := #nowMin >= #Week[#WDay].OnMin AND #nowMin < #Week[#WDay].OffMin;
+  IF #tdy.OnMin <= #tdy.OffMin THEN
+    #inToday := #nowMin >= #tdy.OnMin AND #nowMin < #tdy.OffMin;
   ELSE
-    #inToday := #nowMin >= #Week[#WDay].OnMin;
+    #inToday := #nowMin >= #tdy.OnMin;
   END_IF;
-  #inToday := #inToday AND #Week[#WDay].On AND NOT #Holiday;
-  #inYday := #Week[#yd].On AND NOT #Hol_Yday AND #Week[#yd].OnMin > #Week[#yd].OffMin AND #nowMin < #Week[#yd].OffMin;
-  #Auto_InUse := #inToday OR #inYday;
-  #NextSwitch := -1;                                    // the next switch today (minutes after midnight)
+  #inToday := #inToday AND #tdy.On AND NOT #hToday;
+  #inYday := #ydy.On AND NOT #hYday AND #ydy.OnMin > #ydy.OffMin AND #nowMin < #ydy.OffMin;
+  #auto := #inToday OR #inYday;
+  #nxt := -1;                                    // the next switch today (minutes after midnight)
   IF #inYday THEN
-    #NextSwitch := #Week[#yd].OffMin;
-  ELSIF NOT #Holiday AND #Week[#WDay].On THEN
-    IF #nowMin < #Week[#WDay].OnMin THEN
-      #NextSwitch := #Week[#WDay].OnMin;
-    ELSIF #nowMin < #Week[#WDay].OffMin THEN
-      #NextSwitch := #Week[#WDay].OffMin;
+    #nxt := #ydy.OffMin;
+  ELSIF NOT #hToday AND #tdy.On THEN
+    IF #nowMin < #tdy.OnMin THEN
+      #nxt := #tdy.OnMin;
+    ELSIF #nowMin < #tdy.OffMin THEN
+      #nxt := #tdy.OffMin;
     END_IF;
   END_IF;
+  // outputs: written once, never read again
+  #WDay := #wd;  #Month := #mo;  #Day := #da;  #Hour := #ho;  #Minute := #mi;
+  #Holiday := #hToday;  #Hol_Yday := #hYday;  #Auto_InUse := #auto;  #NextSwitch := #nxt;
   CASE #Ovr OF
     1: #InUse := TRUE;
     2: #InUse := FALSE;
   ELSE
-    #InUse := #Auto_InUse;
+    #InUse := #auto;
   END_CASE;
 END_FUNCTION_BLOCK
 
@@ -175,38 +194,82 @@ VAR
 END_VAR
 VAR_TEMP
   old : Real;
+  // copies of this call, checked: a client can write between two statements
+  sp : Real;
+  dmax : Real;
+  tdt : Real;
+  bLo : Real;
+  bHi : Real;
+  per : Real;
+  frz : Real;
+  pLo : Real;
+  pHi : Real;
+  up : Real;
+  dn : Real;
+  rt : LReal;
+  pt : LReal;
+  fr : Bool;
+  run : Bool;
+  ena : Bool;
 END_VAR
 BEGIN
-  IF NOT #init THEN
-    #P_SP := #P_Start;
+  // each value is read once and checked; a set value that is no number acts as its default
+  #ena := #Enable;
+  #run := #AHU_Run;
+  #tdt := #TS;            IF NOT (#tdt >= 0.0 AND #tdt <= 10.0) THEN #tdt := 0.0; END_IF;
+  #dmax := #Damper_Max;
+  #bLo := #Band_Lo;      IF NOT (ABS(#bLo) <= 1.0E6) THEN #bLo := 70.0; END_IF;
+  #bHi := #Band_Hi;      IF NOT (ABS(#bHi) <= 1.0E6) THEN #bHi := 90.0; END_IF;
+  #per := #Period;       IF NOT (ABS(#per) <= 1.0E6) THEN #per := 120.0; END_IF;
+  #frz := #Freeze;       IF NOT (ABS(#frz) <= 1.0E6) THEN #frz := 300.0; END_IF;
+  #pLo := #P_Min;        IF NOT (ABS(#pLo) <= 1.0E6) THEN #pLo := 50.0; END_IF;
+  #pHi := #P_Max;        IF NOT (ABS(#pHi) <= 1.0E6) THEN #pHi := 150.0; END_IF;
+  IF #pHi < #pLo THEN #pHi := #pLo; END_IF;
+  #up := #Respond;       IF NOT (#up >= 0.0) THEN #up := 0.0; END_IF;
+  IF #up > 4.0 THEN #up := 4.0; END_IF;
+  #dn := #Trim;          IF NOT (#dn >= 0.0) THEN #dn := 0.0; END_IF;
+  IF #dn > 4.0 THEN #dn := 4.0; END_IF;
+  // the memory has the range of its function
+  #rt := #runT;          IF NOT (#rt >= 0.0 AND #rt <= 1.1E6) THEN #rt := 0.0; END_IF;
+  #pt := #perT;          IF NOT (#pt >= 0.0 AND #pt <= 1.1E6) THEN #pt := 0.0; END_IF;
+  #sp := #P_SP;
+  IF NOT #init OR NOT (ABS(#sp) <= 1.0E6) THEN
+    #sp := #P_Start;
+    IF NOT (ABS(#sp) <= 1.0E6) THEN #sp := 80.0; END_IF;
     #init := TRUE;
   END_IF;
-  #Active := #Enable;
-  IF #AHU_Run THEN
-    IF #runT < 1.0E6 THEN #runT := #runT + #TS; END_IF;
+  IF #run THEN
+    IF #rt < 1.0E6 THEN #rt := #rt + #tdt; END_IF;
   ELSE
-    #runT := 0.0;
+    #rt := 0.0;
   END_IF;
-  #Frozen := NOT #Enable OR NOT #AHU_Run OR #runT < #Freeze OR NOT #Valid;
-  IF #Frozen THEN
-    #perT := 0.0;
+  // a damper value that is no number: hold, as without a valid room
+  #fr := NOT #ena OR NOT #run OR #rt < #frz OR NOT #Valid OR NOT (ABS(#dmax) <= 1.0E6);
+  IF #fr THEN
+    #pt := 0.0;
   ELSE
-    #perT := #perT + #TS;
-    IF #perT >= #Period THEN
-      #perT := 0.0;
-      #old := #P_SP;
-      IF #Damper_Max > #Band_Hi THEN
-        #P_SP := #P_SP + LIMIT(MN := 0.0, IN := #Respond, MX := 4.0);
+    #pt := #pt + #tdt;
+    IF #pt >= #per THEN
+      #pt := 0.0;
+      #old := #sp;
+      IF #dmax > #bHi THEN
+        #sp := #sp + #up;
         #Dir := 1;
-      ELSIF #Damper_Max < #Band_Lo THEN
-        #P_SP := #P_SP - LIMIT(MN := 0.0, IN := #Trim, MX := 4.0);
+      ELSIF #dmax < #bLo THEN
+        #sp := #sp - #dn;
         #Dir := -1;
       ELSE
         #Dir := 0;
       END_IF;
-      #P_SP := LIMIT(MN := #P_Min, IN := #P_SP, MX := #P_Max);
-      #LastStep := #P_SP - #old;
+      #sp := LIMIT(MN := #pLo, IN := #sp, MX := #pHi);
+      #LastStep := #sp - #old;
       #Steps := #Steps + 1;
     END_IF;
   END_IF;
+  // memory and outputs: written once
+  #runT := #rt;
+  #perT := #pt;
+  #P_SP := #sp;
+  #Active := #ena;
+  #Frozen := #fr;
 END_FUNCTION_BLOCK

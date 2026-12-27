@@ -1,10 +1,10 @@
 {
     "test":  "P02",
     "stimulus":  "spare pump P02 from one devices.json entry",
-    "started":  "2026-12-10T19:44:55",
+    "started":  "2026-12-27T07:19:22",
     "samples":  [
                     {
-                        "t":  0.27,
+                        "t":  0.25,
                         "label":  "P02 exists, Off (Mode 0), no output, no fault, Status 0",
                         "P02.Mode":  0,
                         "P02.Out":  false,
@@ -14,7 +14,7 @@
                 ],
     "checks":  [
                    {
-                       "t":  0.7,
+                       "t":  0.53,
                        "check":  "P02 exists, Off (Mode 0), no output, no fault, Status 0",
                        "pass":  true
                    }

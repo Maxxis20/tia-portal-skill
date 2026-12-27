@@ -1,0 +1,54 @@
+{
+    S7_Optimized := "TRUE";
+    S7_PreferredLanguage := "FBD";
+    S7_Version := "0.1"
+}
+FUNCTION_BLOCK "FB_Limits"
+    VAR_INPUT
+        TE1 : Real;
+        TE2 : Real;
+        TE7 : Real;
+        FREEZE_SP : Real;
+        FIRE_T_SUP : Real;
+        FIRE_T_EXT : Real;
+    END_VAR
+    VAR_OUTPUT
+        TE1_LOW : Bool;
+        TE2_LOW : Bool;
+        TE2_HOT : Bool;
+        TE7_HOT : Bool;
+    END_VAR
+
+    { S7_Language := "FBD" }
+    NETWORK
+        RUNG
+            { S7_Templates := "SrcType := Real" }
+            LE( in1 := #TE1, in2 := #FREEZE_SP )
+            Coil( #TE1_LOW )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "FBD" }
+    NETWORK
+        RUNG
+            { S7_Templates := "SrcType := Real" }
+            LE( in1 := #TE2, in2 := #FREEZE_SP )
+            Coil( #TE2_LOW )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "FBD" }
+    NETWORK
+        RUNG
+            { S7_Templates := "SrcType := Real" }
+            GE( in1 := #TE2, in2 := #FIRE_T_SUP )
+            Coil( #TE2_HOT )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "FBD" }
+    NETWORK
+        RUNG
+            { S7_Templates := "SrcType := Real" }
+            GE( in1 := #TE7, in2 := #FIRE_T_EXT )
+            Coil( #TE7_HOT )
+        END_RUNG
+    END_NETWORK
+END_FUNCTION_BLOCK

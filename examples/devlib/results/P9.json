@@ -1,17 +1,17 @@
 {
     "test":  "P9",
     "stimulus":  "BadAct 0: Auto, PV goes bad (output held), healed (bumpless)",
-    "started":  "2026-12-10T19:43:22",
+    "started":  "2026-12-27T05:20:57",
     "samples":  [
                     {
-                        "t":  31.47,
-                        "label":  "P9a PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 50.49 -\u003e 50.499 -\u003e 50.499",
+                        "t":  30.56,
+                        "label":  "P9a PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 60.473 -\u003e 60.473 -\u003e 60.473",
                         "TstPid.Pv":  55,
                         "TstPid.Sp":  50,
-                        "TstPid.Out":  50.499,
+                        "TstPid.Out":  60.473,
                         "TstPid.Mode":  2,
                         "TstPid.Err":  5,
-                        "TstPid.Integ":  40.499,
+                        "TstPid.Integ":  50.473,
                         "TstPid.AtLim":  false,
                         "TstPid.OpOut":  50,
                         "TstPid.OpSp":  50,
@@ -21,14 +21,14 @@
                         "TstPidRig.dLeave":  -1
                     },
                     {
-                        "t":  36.34,
+                        "t":  35.09,
                         "label":  "P9b healed: Auto again from the held output, largest step 0.009 % (\u003c 0.5)",
                         "TstPid.Pv":  55,
                         "TstPid.Sp":  50,
-                        "TstPid.Out":  50.83,
+                        "TstPid.Out":  60.796,
                         "TstPid.Mode":  2,
                         "TstPid.Err":  5,
-                        "TstPid.Integ":  40.847,
+                        "TstPid.Integ":  50.813,
                         "TstPid.AtLim":  false,
                         "TstPid.OpOut":  50,
                         "TstPid.OpSp":  50,
@@ -40,12 +40,12 @@
                 ],
     "checks":  [
                    {
-                       "t":  32.21,
-                       "check":  "P9a PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 50.49 -\u003e 50.499 -\u003e 50.499",
+                       "t":  31.07,
+                       "check":  "P9a PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 60.473 -\u003e 60.473 -\u003e 60.473",
                        "pass":  true
                    },
                    {
-                       "t":  36.99,
+                       "t":  35.57,
                        "check":  "P9b healed: Auto again from the held output, largest step 0.009 % (\u003c 0.5)",
                        "pass":  true
                    }

@@ -1,10 +1,10 @@
 {
     "test":  "V5",
     "stimulus":  "FailPos 1 (fail open): closed in Auto, Ilk1 0, healed; TravTime 0.5 limited",
-    "started":  "2026-12-10T19:40:56",
+    "started":  "2026-12-27T04:52:32",
     "samples":  [
                     {
-                        "t":  3.39,
+                        "t":  3.95,
                         "label":  "V5a fail open, Auto closed: solenoid energised (Out True), Closed",
                         "TstValve.Out":  true,
                         "TstValve.Opened":  false,
@@ -20,7 +20,7 @@
                         "TstValve.Status":  0
                     },
                     {
-                        "t":  11.84,
+                        "t":  12.35,
                         "label":  "V5b Ilk1 0: de-energised (False) and opens to its fail position after 6.5 s, FirstOut 1 (1)",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  true,
@@ -36,8 +36,8 @@
                         "TstValve.Status":  5
                     },
                     {
-                        "t":  20.52,
-                        "label":  "V5c healed: Auto closes again after 7.5 s, energised, FirstOut 0",
+                        "t":  21.33,
+                        "label":  "V5c healed: Auto closes again after 8 s, energised, FirstOut 0",
                         "TstValve.Out":  true,
                         "TstValve.Opened":  false,
                         "TstValve.Closed":  true,
@@ -52,7 +52,7 @@
                         "TstValve.Status":  0
                     },
                     {
-                        "t":  22.43,
+                        "t":  23.75,
                         "label":  "V5d TravTime 0.05 (below one cycle): taken as 0.1 s and shown: ParLim, Status 1024 bit 10",
                         "TstValve.Out":  true,
                         "TstValve.Opened":  false,
@@ -70,22 +70,22 @@
                 ],
     "checks":  [
                    {
-                       "t":  4.1,
+                       "t":  4.58,
                        "check":  "V5a fail open, Auto closed: solenoid energised (Out True), Closed",
                        "pass":  true
                    },
                    {
-                       "t":  12.78,
+                       "t":  12.97,
                        "check":  "V5b Ilk1 0: de-energised (False) and opens to its fail position after 6.5 s, FirstOut 1 (1)",
                        "pass":  true
                    },
                    {
-                       "t":  21.33,
-                       "check":  "V5c healed: Auto closes again after 7.5 s, energised, FirstOut 0",
+                       "t":  22.28,
+                       "check":  "V5c healed: Auto closes again after 8 s, energised, FirstOut 0",
                        "pass":  true
                    },
                    {
-                       "t":  23.23,
+                       "t":  25.25,
                        "check":  "V5d TravTime 0.05 (below one cycle): taken as 0.1 s and shown: ParLim, Status 1024 bit 10",
                        "pass":  true
                    }

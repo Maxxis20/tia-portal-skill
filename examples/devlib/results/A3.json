@@ -1,10 +1,10 @@
 {
     "test":  "A3",
     "stimulus":  "91 % for 1.5 s; then Supp 1 and 91 % for 3 s (FiltT 0)",
-    "started":  "2026-12-10T19:41:20",
+    "started":  "2026-12-27T04:52:55",
     "samples":  [
                     {
-                        "t":  6.07,
+                        "t":  7.12,
                         "label":  "A3a 91 % for 1.5 s (scale 1): no HH",
                         "TstAnalog.Raw":  12,
                         "TstAnalog.Pv":  50,
@@ -18,12 +18,12 @@
                         "TstAnalog.AlmBad":  false,
                         "TstAnalogRig.dThr":  0,
                         "TstAnalogRig.dBad":  -1,
-                        "TstAnalogRig.dH":  4.999,
-                        "TstAnalogRig.dHH":  5.169
+                        "TstAnalogRig.dH":  5.082,
+                        "TstAnalogRig.dHH":  5.187
                     },
                     {
-                        "t":  10.87,
-                        "label":  "A3b suppressed, 91 % for 3 s: HH 1 after 2.039 s, AlmHH 0, Status bit 8",
+                        "t":  11.89,
+                        "label":  "A3b suppressed, 91 % for 3 s: HH 1 after 2.03 s, AlmHH 0, Status bit 8",
                         "TstAnalog.Raw":  18.56,
                         "TstAnalog.Pv":  91,
                         "TstAnalog.Bad":  false,
@@ -36,19 +36,19 @@
                         "TstAnalog.AlmBad":  false,
                         "TstAnalogRig.dThr":  0,
                         "TstAnalogRig.dBad":  -1,
-                        "TstAnalogRig.dH":  4.999,
-                        "TstAnalogRig.dHH":  2.039
+                        "TstAnalogRig.dH":  5.082,
+                        "TstAnalogRig.dHH":  2.03
                     }
                 ],
     "checks":  [
                    {
-                       "t":  6.74,
+                       "t":  7.95,
                        "check":  "A3a 91 % for 1.5 s (scale 1): no HH",
                        "pass":  true
                    },
                    {
-                       "t":  11.51,
-                       "check":  "A3b suppressed, 91 % for 3 s: HH 1 after 2.039 s, AlmHH 0, Status bit 8",
+                       "t":  12.43,
+                       "check":  "A3b suppressed, 91 % for 3 s: HH 1 after 2.03 s, AlmHH 0, Status bit 8",
                        "pass":  true
                    }
                ],

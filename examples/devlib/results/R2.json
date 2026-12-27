@@ -1,10 +1,10 @@
 {
     "test":  "R2",
     "stimulus":  "CPU STOP -\u003e RUN for valve, analog, PID, and a motor and a valve as multi-instances in a unit block",
-    "started":  "2026-12-10T19:46:59",
+    "started":  "2026-12-27T05:24:46",
     "samples":  [
                     {
-                        "t":  48.73,
+                        "t":  108.74,
                         "label":  "R2a before: valve fault 1, unit motor Tripped True FirstOut 3 (3, tripped while stopped), Starts 1",
                         "TstValve.Fault":  true,
                         "TstValve.FaultCode":  1,
@@ -24,7 +24,7 @@
                         "Unit.V1.Fault":  false
                     },
                     {
-                        "t":  150.2,
+                        "t":  135.12,
                         "label":  "R2b valve: Fault True code 1 (1), OpMode 1 (1), TravTime 12 (12) kept",
                         "TstValve.Fault":  true,
                         "TstValve.FaultCode":  1,
@@ -44,7 +44,7 @@
                         "Unit.V1.Fault":  false
                     },
                     {
-                        "t":  151.95,
+                        "t":  136.24,
                         "label":  "R2c analog: LimH 77 (77), Supp True kept; PID: OpMode 2 (2), OpSp 42 (42), Kp 3 (3) kept",
                         "TstValve.Fault":  true,
                         "TstValve.FaultCode":  1,
@@ -64,7 +64,7 @@
                         "Unit.V1.Fault":  false
                     },
                     {
-                        "t":  153.76,
+                        "t":  137.31,
                         "label":  "R2d multi-instance in the unit: Tripped True, FirstOut 3 (3), OpMode 1 (1), MaxStarts 9 (9), Starts 1 (1); valve OpMode 1 (1)",
                         "TstValve.Fault":  true,
                         "TstValve.FaultCode":  1,
@@ -86,22 +86,22 @@
                 ],
     "checks":  [
                    {
-                       "t":  49.86,
+                       "t":  109.45,
                        "check":  "R2a before: valve fault 1, unit motor Tripped True FirstOut 3 (3, tripped while stopped), Starts 1",
                        "pass":  true
                    },
                    {
-                       "t":  151.39,
+                       "t":  135.91,
                        "check":  "R2b valve: Fault True code 1 (1), OpMode 1 (1), TravTime 12 (12) kept",
                        "pass":  true
                    },
                    {
-                       "t":  153.18,
+                       "t":  136.95,
                        "check":  "R2c analog: LimH 77 (77), Supp True kept; PID: OpMode 2 (2), OpSp 42 (42), Kp 3 (3) kept",
                        "pass":  true
                    },
                    {
-                       "t":  154.95,
+                       "t":  138.07,
                        "check":  "R2d multi-instance in the unit: Tripped True, FirstOut 3 (3), OpMode 1 (1), MaxStarts 9 (9), Starts 1 (1); valve OpMode 1 (1)",
                        "pass":  true
                    }

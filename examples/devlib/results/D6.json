@@ -1,0 +1,40 @@
+{
+    "test":  "D6",
+    "stimulus":  "plant steady at 50 %: the open switch of XV01 reads wrong for one call, then for 1.5 s; LIC01 beside its steady value",
+    "started":  "2026-12-27T07:16:54",
+    "samples":  [
+                    {
+                        "t":  649.89,
+                        "label":  "D6 one call: the hook has run out (-0.109), LIC01.Out 71.656 %, at most 0.894 % off in 120 s (1), level at most 0.159 % off (1), XV01 no fault",
+                        "LIC01.Out":  70.759,
+                        "LIC01.TrkOn":  false,
+                        "LIC01.Status":  64,
+                        "XV01.Opened":  true,
+                        "XV01.Fault":  false,
+                        "T01.LevelPct":  49.696
+                    },
+                    {
+                        "t":  831.67,
+                        "label":  "D6 1.5 s: the hook has run out (-0.045), LIC01.Out 70.629 %, at most 0.03 % off in 120 s (1), level at most 0.147 % off (1), XV01 no fault",
+                        "LIC01.Out":  70.613,
+                        "LIC01.TrkOn":  false,
+                        "LIC01.Status":  64,
+                        "XV01.Opened":  true,
+                        "XV01.Fault":  false,
+                        "T01.LevelPct":  49.919
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  650.96,
+                       "check":  "D6 one call: the hook has run out (-0.109), LIC01.Out 71.656 %, at most 0.894 % off in 120 s (1), level at most 0.159 % off (1), XV01 no fault",
+                       "pass":  true
+                   },
+                   {
+                       "t":  832.07,
+                       "check":  "D6 1.5 s: the hook has run out (-0.045), LIC01.Out 70.629 %, at most 0.03 % off in 120 s (1), level at most 0.147 % off (1), XV01 no fault",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

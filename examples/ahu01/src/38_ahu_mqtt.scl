@@ -1,0 +1,87 @@
+// MQTT: the same 24 values as the PLCnext AHU01 example publishes, one topic each: ahu01/AHU_<NAME>.
+// FB_Mqtt is the block of the skill example mqtt-publish (35_mqtt.scl, unchanged).
+DATA_BLOCK "AhuMqtt"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+   VAR
+      On : Bool := TRUE;
+      Connected : Bool;
+      Sent : UDInt;
+      Fails : UInt;
+      State : Int;
+      Items : Array[0..23] of "MqttItem";
+   END_VAR
+BEGIN
+   Items[0].Topic := 'AHU_TE00';
+   Items[1].Topic := 'AHU_TE2';
+   Items[2].Topic := 'AHU_SP';
+   Items[3].Topic := 'AHU_TE1';
+   Items[4].Topic := 'AHU_TE7';
+   Items[5].Topic := 'AHU_ROOM';
+   Items[6].Topic := 'AHU_PE1';
+   Items[7].Topic := 'AHU_PE2';
+   Items[8].Topic := 'AHU_SF';
+   Items[9].Topic := 'AHU_EF';
+   Items[10].Topic := 'AHU_SC3';
+   Items[11].Topic := 'AHU_TV1';
+   Items[12].Topic := 'AHU_TV2';
+   Items[13].Topic := 'AHU_STEP';
+   Items[14].Topic := 'AHU_STATE';
+   Items[15].Topic := 'AHU_STAGE';
+   Items[16].Topic := 'AHU_NA';
+   Items[17].Topic := 'AHU_NB';
+   Items[18].Topic := 'AHU_NC';
+   Items[19].Topic := 'AHU_TRIP';
+   Items[20].Topic := 'AHU_SF_RUN';
+   Items[21].Topic := 'AHU_EF_RUN';
+   Items[22].Topic := 'AHU_P1_RUN';
+   Items[23].Topic := 'AHU_DMP_OPEN';
+END_DATA_BLOCK
+
+DATA_BLOCK "AhuMqtt_Client"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+"FB_Mqtt"
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION "FC_AhuMqtt" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_TEMP
+      i : Int;
+   END_VAR
+BEGIN
+   "AhuMqtt".Items[0].Value := "AHU".TE00;
+   "AhuMqtt".Items[1].Value := "AHU".TE2;
+   "AhuMqtt".Items[2].Value := "AHU".ACTIVE_SP;
+   "AhuMqtt".Items[3].Value := "AHU".TE1;
+   "AhuMqtt".Items[4].Value := "AHU".TE7;
+   "AhuMqtt".Items[5].Value := "AHU".ROOM_AVG;
+   "AhuMqtt".Items[6].Value := "AHU".PE1;
+   "AhuMqtt".Items[7].Value := "AHU".PE2;
+   "AhuMqtt".Items[8].Value := "AHU".SF_SPD;
+   "AhuMqtt".Items[9].Value := "AHU".EF_SPD;
+   "AhuMqtt".Items[10].Value := "AHU".RO_SPD;
+   "AhuMqtt".Items[11].Value := "AHU".TV1_POS;
+   "AhuMqtt".Items[12].Value := "AHU".TV2_POS;
+   "AhuMqtt".Items[13].Value := INT_TO_REAL("AHU".SQ_STEP);
+   "AhuMqtt".Items[14].Value := INT_TO_REAL("AHU".UNIT_ST);
+   "AhuMqtt".Items[15].Value := INT_TO_REAL("AHU".TSTAGE);
+   "AhuMqtt".Items[16].Value := INT_TO_REAL("AHU".N_A);
+   "AhuMqtt".Items[17].Value := INT_TO_REAL("AHU".N_B);
+   "AhuMqtt".Items[18].Value := INT_TO_REAL("AHU".N_C);
+   IF "AHU".TRIP THEN "AhuMqtt".Items[19].Value := 1.0; ELSE "AhuMqtt".Items[19].Value := 0.0; END_IF;
+   IF "AHU".SF_ST = 1 THEN "AhuMqtt".Items[20].Value := 1.0; ELSE "AhuMqtt".Items[20].Value := 0.0; END_IF;
+   IF "AHU".EF_ST = 1 THEN "AhuMqtt".Items[21].Value := 1.0; ELSE "AhuMqtt".Items[21].Value := 0.0; END_IF;
+   IF "AHU".P1_ST = 1 THEN "AhuMqtt".Items[22].Value := 1.0; ELSE "AhuMqtt".Items[22].Value := 0.0; END_IF;
+   IF "AHU".FZ1_OPN AND "AHU".FZ2_OPN THEN "AhuMqtt".Items[23].Value := 1.0; ELSE "AhuMqtt".Items[23].Value := 0.0; END_IF;
+   "AhuMqtt_Client"(Enable := "AhuMqtt".On, Ip1 := 192, Ip2 := 168, Ip3 := 10, Ip4 := 2, ClientId := 'ahu01', Base := 'ahu01',
+                    Items := "AhuMqtt".Items);
+   "AhuMqtt".Connected := "AhuMqtt_Client".Connected;
+   "AhuMqtt".Sent := "AhuMqtt_Client".Sent;
+   "AhuMqtt".Fails := "AhuMqtt_Client".Fails;
+   "AhuMqtt".State := "AhuMqtt_Client".State;
+END_FUNCTION

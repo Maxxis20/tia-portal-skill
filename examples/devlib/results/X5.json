@@ -1,11 +1,11 @@
 {
     "test":  "X5",
     "stimulus":  "VSD Local: LocStart held; LocStop pressed and released; reset with the button still held",
-    "started":  "2026-12-10T19:45:20",
+    "started":  "2026-12-27T05:23:17",
     "samples":  [
                     {
-                        "t":  5.22,
-                        "label":  "X5a Local start on the rising edge: running after 1.2 s, Mode 3 (3), Local speed OpSpd 50",
+                        "t":  4.32,
+                        "label":  "X5a Local start on the rising edge: running after 0.9 s, Mode 3 (3), Local speed OpSpd 50",
                         "TstVsd.Out":  true,
                         "TstVsd.Running":  true,
                         "TstVsd.Fault":  false,
@@ -13,18 +13,18 @@
                         "TstVsd.Mode":  3,
                         "TstVsd.OpSpd":  50,
                         "TstVsd.SpdSp":  50,
-                        "TstVsd.SpdRef":  18.469,
-                        "TstVsd.Spd":  18.469,
+                        "TstVsd.SpdRef":  13.163,
+                        "TstVsd.Spd":  12.152,
                         "TstVsd.Starts":  5,
                         "TstVsd.Status":  17,
-                        "TstVsdRig.SpdFb":  21.538,
+                        "TstVsdRig.SpdFb":  15.228,
                         "TstVsdRig.dRamp":  -1,
-                        "TstVsdRig.RefMax":  22.63,
-                        "TstVsdRig.dFltHook":  0.102,
-                        "TstVsdRig.Clock":  7759.308
+                        "TstVsdRig.RefMax":  15.228,
+                        "TstVsdRig.dFltHook":  0.101,
+                        "TstVsdRig.Clock":  6275.179
                     },
                     {
-                        "t":  10.45,
+                        "t":  9.98,
                         "label":  "X5b LocStop pressed and released with LocStart still held: stays off (no edge)",
                         "TstVsd.Out":  false,
                         "TstVsd.Running":  false,
@@ -39,12 +39,12 @@
                         "TstVsd.Status":  16,
                         "TstVsdRig.SpdFb":  0,
                         "TstVsdRig.dRamp":  -1,
-                        "TstVsdRig.RefMax":  23.646,
-                        "TstVsdRig.dFltHook":  0.102,
-                        "TstVsdRig.Clock":  7764.597
+                        "TstVsdRig.RefMax":  16.237,
+                        "TstVsdRig.dFltHook":  0.101,
+                        "TstVsdRig.Clock":  6281.292
                     },
                     {
-                        "t":  19.42,
+                        "t":  17.53,
                         "label":  "X5c drive fault 5 reset with LocStart still held: cleared, stays off",
                         "TstVsd.Out":  false,
                         "TstVsd.Running":  false,
@@ -59,49 +59,49 @@
                         "TstVsd.Status":  16,
                         "TstVsdRig.SpdFb":  0,
                         "TstVsdRig.dRamp":  -1,
-                        "TstVsdRig.RefMax":  23.646,
-                        "TstVsdRig.dFltHook":  0.101,
-                        "TstVsdRig.Clock":  7774.105
+                        "TstVsdRig.RefMax":  16.237,
+                        "TstVsdRig.dFltHook":  0.104,
+                        "TstVsdRig.Clock":  6288.921
                     },
                     {
-                        "t":  22.08,
+                        "t":  19.76,
                         "label":  "X5d released and pressed again: starts (0 s)",
                         "TstVsd.Out":  true,
-                        "TstVsd.Running":  true,
+                        "TstVsd.Running":  false,
                         "TstVsd.Fault":  false,
                         "TstVsd.FaultCode":  0,
                         "TstVsd.Mode":  3,
                         "TstVsd.OpSpd":  50,
                         "TstVsd.SpdSp":  50,
-                        "TstVsd.SpdRef":  9.258,
-                        "TstVsd.Spd":  9.258,
+                        "TstVsd.SpdRef":  6.219,
+                        "TstVsd.Spd":  6.219,
                         "TstVsd.Starts":  6,
                         "TstVsd.Status":  17,
-                        "TstVsdRig.SpdFb":  12.309,
+                        "TstVsdRig.SpdFb":  9.362,
                         "TstVsdRig.dRamp":  -1,
-                        "TstVsdRig.RefMax":  13.311,
-                        "TstVsdRig.dFltHook":  0.101,
-                        "TstVsdRig.Clock":  7776.564
+                        "TstVsdRig.RefMax":  10.399,
+                        "TstVsdRig.dFltHook":  0.104,
+                        "TstVsdRig.Clock":  6291.181
                     }
                 ],
     "checks":  [
                    {
-                       "t":  6.08,
-                       "check":  "X5a Local start on the rising edge: running after 1.2 s, Mode 3 (3), Local speed OpSpd 50",
+                       "t":  4.94,
+                       "check":  "X5a Local start on the rising edge: running after 0.9 s, Mode 3 (3), Local speed OpSpd 50",
                        "pass":  true
                    },
                    {
-                       "t":  11.23,
+                       "t":  10.92,
                        "check":  "X5b LocStop pressed and released with LocStart still held: stays off (no edge)",
                        "pass":  true
                    },
                    {
-                       "t":  20.57,
+                       "t":  18.38,
                        "check":  "X5c drive fault 5 reset with LocStart still held: cleared, stays off",
                        "pass":  true
                    },
                    {
-                       "t":  22.94,
+                       "t":  20.67,
                        "check":  "X5d released and pressed again: starts (0 s)",
                        "pass":  true
                    }

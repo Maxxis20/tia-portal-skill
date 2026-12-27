@@ -1,0 +1,31 @@
+# Added after the run: 11 of 12, as intended. First test 3 as repaired (window from two hours on); then the OLD test with the clock of the CPU set to one minute
+# before the hour: 3d fails as in results-4.txt; then the repaired test with the same clock: it passes. The clock lines are UTC, the program shows local time.
+ahu01 on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2026-12-27: test 3 again. Program as in results-4.txt (new build of the same sources)
+time scale 20
+AHU01 tests loaded
+=== AhuT3
+TEST 3 Auto: time program from the CPU clock
+PASS 3a clock hour 10, window 10 - 10 (empty): no demand, step 0 | step 0 unit 0 trip False alarm False/0 | TE2 19.54 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 3b window 10 - 11: demand, the chain starts after 0 s | step 1 unit 1 trip False alarm False/0 | TE2 19.54 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 3c window 12 - 10 (over midnight, not now) during the start: step 7 after 0 s | step 7 unit 3 trip False alarm False/0 | TE2 19.54 sp 21.50 PE1 2 PE2 13 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 3d stopped in order 40.3 s later | step 0 unit 0 trip False alarm False/0 | TE2 19.54 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+=== . 'C:\agentwork\tia\run\ahu_old.ps1'; function ClkTo($h,$m){ $n=$sim.SystemTime; $u=$n.Date.AddHours($h).AddMinutes($m); if($u -lt $n){ $u=$u.AddDays(1) }; 1..4 | % { $sim.SystemTime=$u }; "clock of the CPU set to " + $sim.SystemTime.ToString("HH:mm:ss") }; AhHome 0; ClkTo 9 59; AhuT3
+AHU01 tests loaded
+clock of the CPU set to 09:59:00
+TEST 3 Auto: time program from the CPU clock
+PASS 3a clock hour 11, window 11 - 11 (empty): no demand, step 0 | step 0 unit 0 trip False alarm False/0 | TE2 19.55 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 3b window 11 - 12: demand, the chain starts after 0 s | step 1 unit 1 trip False alarm False/0 | TE2 19.55 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 3c window 12 - 11 (over midnight, not now) during the start: step 7 after 0 s | step 7 unit 3 trip False alarm False/0 | TE2 19.55 sp 21.50 PE1 2 PE2 12 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+FAIL 3d stopped in order -1 s later | step 4 unit 1 trip False alarm False/0 | TE2 20.14 sp 21.26 PE1 46 PE2 42 | TF 36 PF 29 SC3 100 TV1 75.0 TV2 0.0 P1 True
+=== . 'C:\ahu01\test.ps1'; function ClkTo($h,$m){ $n=$sim.SystemTime; $u=$n.Date.AddHours($h).AddMinutes($m); if($u -lt $n){ $u=$u.AddDays(1) }; 1..4 | % { $sim.SystemTime=$u }; "clock of the CPU set to " + $sim.SystemTime.ToString("HH:mm:ss") }; AhHome 0; ClkTo 9 59; AhuT3
+AHU01 tests loaded
+clock of the CPU set to 09:59:00
+TEST 3 Auto: time program from the CPU clock
+PASS 3a clock hour 11, window 11 - 11 (empty): no demand, step 0 | step 0 unit 0 trip False alarm False/0 | TE2 20.15 sp 21.27 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 3b window 11 - 12: demand, the chain starts after 0 s | step 1 unit 1 trip False alarm False/0 | TE2 20.15 sp 21.27 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+PASS 3c window 13 - 11 (over midnight, not now) during the start: step 7 after 0 s | step 7 unit 3 trip False alarm False/0 | TE2 20.14 sp 21.28 PE1 2 PE2 12 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 3d stopped in order 41.1 s later | step 0 unit 0 trip False alarm False/0 | TE2 20.13 sp 21.29 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+=== AhuEnd
+END unit in Auto, time program 6 - 22, clock 12:1 | step 1 unit 1 trip False alarm False/0 | TE2 20.11 sp 21.31 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 75.0 TV2 0.0 P1 True
+RESULT: 11 of 12 checks passed
+ALLDONE

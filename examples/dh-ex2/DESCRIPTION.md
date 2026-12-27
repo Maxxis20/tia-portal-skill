@@ -50,7 +50,8 @@ Every signal between applications is read by a later application, so it is from 
 
 ### 3.2 Domestic hot water (TC1_DHW)
 
-- TE1 is a fault below −20 °C or above +120 °C (`TE1_FAULT`).
+- TE1 is a fault (`TE1_FAULT`) when it has been below −20 °C or above +120 °C for `SENS_DLY` (5 s); until then the controller
+  goes on with the last good value.
 - P1 runs while `DHW_ENABLE` = 1.
 - The PID controller (`Pid` 5.1, heating direction) is enabled while P1 runs and TE1 is plausible. It keeps TE1 at
   `DHW_SP`. Disabled, its output is 0 %, so TV1 closes on a sensor fault.
@@ -62,7 +63,7 @@ Every signal between applications is read by a later application, so it is from 
 - **Summer stop.** Heating stops when `TE2B_F` has been above `SUM_STOP` for `SUM_DLY` seconds and resumes at once when it
   is below `SUM_START`. A reset-dominant RS latch holds the state between the limits; overlapping limits give heating.
 - P2 runs while `HEAT_ENABLE` = 1 and summer stop is not active.
-- TE2A is a fault below −20 °C or above +120 °C (`TE2A_FAULT`).
+- TE2A is a fault below −20 °C or above +120 °C for `SENS_DLY` (`TE2A_FAULT`), in the same way as TE1.
 - **Set value.** A three-point curve (`Curve_3p`) gives the supply set value `HEAT_SP` from `TE2B_F`: `CRV_N20`, `CRV_0`,
   `CRV_P20` at −20, 0, +20 °C outdoor, cut by `TS_MIN` and `TS_MAX` inside the block.
 - The PID controller is enabled while P2 runs and TE2A is plausible. It keeps TE2A at `HEAT_SP`. Disabled, TV2 closes.
@@ -122,7 +123,7 @@ All points are Holding registers: set values 1000 + n, analog measurements 1100 
 
 ## 7. Deliberately left out
 
-- Pump exercise in summer stop, valve fault position, set value consistency checks, set value offset, sensor fault delay
+- Pump exercise in summer stop, valve fault position, set value consistency checks, set value offset
   (all in `examples/dh2`).
 - Supply deviation alarm (replaced by high / low limits).
 - Time programs, night setback, room compensation.

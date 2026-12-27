@@ -19,7 +19,7 @@
 #                                     stop it / list the runtime's projects
 #   tia.sh dialog list | press "<title part>" "<button>" [wait s]   dialogs on the screen, by name
 #   tia.sh status                     both hosts, TIA Portal, last log lines
-#   tia.sh last [tia|sim]             the output of a command your tool gave up waiting for (or "still running")
+#   tia.sh last [tia|sim] [n]         the output of the command that ended last (n = 2: the one before it), or "still running"
 #   tia.sh stop [tia|sim]             stop a host (sim: powers the simulated CPU off; tia: leaves TIA Portal open)
 #
 # One command at a time per host. A host keeps its variables between commands.
@@ -38,8 +38,9 @@ hwait() { # hwait <kind> <seconds>: until ready or failed
 }
 hrun() { # hrun <kind> <script> <seconds>
   local H="$W\\host-$1" s=$2 secs=$3 id; id=$(date +%H%M%S)$$
-  printf '%s' "$s" | base64 | tr -d '\n' | "$S/vm.sh" pipe $((secs + 30)) "\$c='$H\\cmd'; \$a=\$false; if(Test-Path '$H\\host.pid'){ \$a=[bool](Get-Process -Id (Get-Content '$H\\host.pid') -ErrorAction SilentlyContinue) }; if(-not \$a -or -not (Test-Path '$H\\host.ready')){ 'the $1 host is not running: tia.sh $([ "$1" = tia ] && echo start || echo sim-start)'; exit 3 }; [IO.File]::WriteAllText(\"\$c\\$id.tmp\", [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd())), (New-Object Text.UTF8Encoding \$true)); Rename-Item \"\$c\\$id.tmp\" '$id.ps1'; \$end=(Get-Date).AddSeconds($secs); while(-not (Test-Path \"\$c\\$id.done\") -and (Get-Date) -lt \$end){ Start-Sleep -Milliseconds 200; if(-not (Get-Process -Id (Get-Content '$H\\host.pid') -ErrorAction SilentlyContinue)){ 'THE $1 HOST PROCESS DIED during this command'; exit 5 } }; if(Test-Path \"\$c\\$id.done\"){ Get-Content \"\$c\\$id.out\" -Encoding UTF8; Remove-Item \"\$c\\$id.out\",\"\$c\\$id.done\" } else { 'TIMEOUT: still running in the host (output will be in ' + \"\$c\\$id.out\" + ')'; exit 124 }"
+  printf '%s' "$s" | base64 | tr -d '\n' | "$S/vm.sh" pipe $((secs + 30)) "\$c='$H\\cmd'; \$a=\$false; if(Test-Path '$H\\host.pid'){ \$a=[bool](Get-Process -Id (Get-Content '$H\\host.pid') -ErrorAction SilentlyContinue) }; if(-not \$a -or -not (Test-Path '$H\\host.ready')){ 'the $1 host is not running: tia.sh $([ "$1" = tia ] && echo start || echo sim-start)'; exit 3 }; try { [IO.File]::WriteAllText(\"\$c\\$id.tmp\", [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd())), (New-Object Text.UTF8Encoding \$true)); Rename-Item \"\$c\\$id.tmp\" '$id.ps1' -ErrorAction Stop } catch { 'the command could not be given to the host, nothing was run: ' + \$_.Exception.Message; exit 1 }; \$end=(Get-Date).AddSeconds($secs); while(-not (Test-Path \"\$c\\$id.done\") -and (Get-Date) -lt \$end){ Start-Sleep -Milliseconds 200; if(-not (Get-Process -Id (Get-Content '$H\\host.pid') -ErrorAction SilentlyContinue)){ 'THE $1 HOST PROCESS DIED during this command'; exit 5 } }; if(Test-Path \"\$c\\$id.done\"){ Get-Content \"\$c\\$id.out\" -Encoding UTF8 } else { 'TIMEOUT: still running in the host (output will be in ' + \"\$c\\$id.out\" + ')'; exit 124 }"
 }
+quiet() { local o rc=0; o=$("$@") || { rc=$?; printf '%s\n' "$o" >&2; return $rc; }; }   # output only when it fails
 arg() { local s=${1:-}; [ "$s" = - ] && s=$(cat); printf '%s' "$s"; }
 case "${1:-}" in
   start) mode=WithUserInterface; [ "${2:-ui}" = noui ] && mode=WithoutUserInterface
@@ -62,8 +63,8 @@ case "${1:-}" in
      for f in "$sd"/*.graph; do if [ -f "$f" ]; then g="${TMPDIR:-/tmp}/$(basename "${f%.graph}").xml"; python3 "$S/graph.py" "$f" "$g"; "$S/vm.sh" put "$g" "$W\\src\\$n\\$(basename "$g")"; fi; done
      hrun tia "\$global:SrcDir = '$W\\src\\$n'; TiaBuild '$n' \$SrcDir" 400 ;;
   sources) d=${2:?folder with the sources}; sd=$d; [ -d "$d/src" ] && sd=$d/src
-     hrun tia "if(-not \$global:SrcDir){ \$global:SrcDir = '$W\\src\\' + \$proj.Name }; \$SrcDir" 30 >/dev/null
-     "$S/vm.sh" ps "Remove-Item '$W\\src\\_cur' -Recurse -Force -ErrorAction SilentlyContinue; 'ok'" >/dev/null
+     quiet hrun tia "if(-not \$global:SrcDir){ \$global:SrcDir = '$W\\src\\' + \$proj.Name }; \$SrcDir" 30
+     quiet "$S/vm.sh" ps "Remove-Item '$W\\src\\_cur' -Recurse -Force -ErrorAction SilentlyContinue; 'ok'"
      for f in "$sd"/*.scl "$sd"/*.awl "$sd"/*.xml "$sd"/*.s7dcl; do if [ -f "$f" ]; then "$S/vm.sh" put "$f" "$W\\src\\_cur\\$(basename "$f")"; fi; done
      for f in "$sd"/*.graph; do if [ -f "$f" ]; then g="${TMPDIR:-/tmp}/$(basename "${f%.graph}").xml"; python3 "$S/graph.py" "$f" "$g"; "$S/vm.sh" put "$g" "$W\\src\\_cur\\$(basename "$g")"; fi; done
      hrun tia "TiaSources '$W\\src\\_cur'; TiaCompile; \$proj.Save(); 'saved'" 400 ;;
@@ -76,15 +77,17 @@ case "${1:-}" in
      # the HMI's station in the editor makes it the object of "start simulation"; then the key in the TIA window
      # "Start simulation" acts on the device selected in the project tree: open the device's editor (that puts TIA
      # into the project view), click into the tree, type the device's name (the tree jumps to it), then the key
-     n=$(hrun tia "TiaCompile \$hdev | Out-Null; \$hdev.ShowInEditor([Siemens.Engineering.HW.View]::Device); \$hdev.Name" 300 | tail -1)
-     "$S/vm.sh" gui 'front Siemens.Automation.Portal' 'sleep 1500' 'click 200 183' 'sleep 500' "text $n" 'sleep 800' 'keys ^+x' >/dev/null
+     n=$(hrun tia "TiaCompile \$hdev | Out-Null; \$hdev.ShowInEditor([Siemens.Engineering.HW.View]::Device); \$hdev.Name" 300) || { rc=$?; printf '%s\n' "$n" >&2; exit $rc; }
+     case "$n" in *ERROR*|'') printf 'tia.sh hmi-start: no device to start: %s\n' "$n" >&2; exit 1 ;; esac   # else the error text would be typed into TIA
+     n=$(printf '%s\n' "$n" | tail -1)
+     quiet "$S/vm.sh" gui 'front Siemens.Automation.Portal' 'sleep 1500' 'click 200 183' 'sleep 500' "text $n" 'sleep 800' 'keys ^+x'
      "$S/vm.sh" ui "& '$W\\run\\rt.ps1' wait 240" 300 ;;
   dialog) shift; "$S/vm.sh" put "$S/win/dialog.ps1" "$W\\run\\dialog.ps1"
      a=""; for x in "$@"; do a="$a '${x//\'/\'\'}'"; done
      "$S/vm.sh" ui "& '$W\\run\\dialog.ps1' $a" 90 ;;
   status) "$S/vm.sh" ps "foreach(\$k in 'tia','sim'){ \$H='$W\\host-' + \$k; \$a=\$false; if(Test-Path \"\$H\\host.pid\"){ \$a=[bool](Get-Process -Id (Get-Content \"\$H\\host.pid\") -ErrorAction SilentlyContinue) }; \$k + ' host: ' + \$(if(\$a){'running'}else{'not running'}) + \$(if(Test-Path \"\$H\\host.log\"){ ' | ' + (Get-Content \"\$H\\host.log\" -Tail 1) }) }; 'TIA Portal processes: ' + @(Get-Process Siemens.Automation.Portal -ErrorAction SilentlyContinue).Count + ' | simulated CPUs running: ' + @(Get-Process Siemens.Simatic.Simulation.Runtime.Instance* -ErrorAction SilentlyContinue).Count" ;;
   stop) for k in ${2:-tia sim}; do "$S/vm.sh" ps "\$H='$W\\host-$k'; if(Test-Path \"\$H\\host.pid\"){ Set-Content \"\$H\\cmd\\stop.ps1\" ''; Start-Sleep 6; if(Get-Process -Id (Get-Content \"\$H\\host.pid\" -ErrorAction SilentlyContinue) -ErrorAction SilentlyContinue){ Stop-Process -Id (Get-Content \"\$H\\host.pid\") -Force }; Remove-Item \"\$H\\host.pid\",\"\$H\\host.ready\" -ErrorAction SilentlyContinue }; '$k host stopped'"; done ;;
-  last) k=${2:-tia}
-     "$S/vm.sh" ps "\$c='$W\\host-$k\\cmd'; if(Test-Path \"\$c\\*.run.ps1x\"){ 'still running in the $k host' } else { \$f = Get-ChildItem \"\$c\\*.out\" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1; if(\$f){ Get-Content \$f.FullName -Encoding UTF8; Remove-Item \$f.FullName, (\$f.FullName -replace '\\.out\$','.done') -ErrorAction SilentlyContinue } else { 'no output is waiting in the $k host' } }" ;;
+  last) k=${2:-tia}; nth=${3:-1}; [[ $nth =~ ^[1-9][0-9]?$ ]] || { echo "tia.sh last: 1 = newest, 2 = the one before it ..." >&2; exit 2; }
+     "$S/vm.sh" ps "\$c='$W\\host-$k\\cmd'; if(Test-Path \"\$c\\*.run.ps1x\"){ 'still running in the $k host' } else { \$f = Get-ChildItem \"\$c\\*.out\" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -Skip $((nth - 1)) -First 1; if(\$f){ '(output of a command that ended ' + \$f.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss') + ', the machine''s clock is now ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + ')'; Get-Content \$f.FullName -Encoding UTF8 } else { 'the $k host has no such output' } }" ;;
   *) sed -n 2,27p "$0"; exit 2 ;;
 esac

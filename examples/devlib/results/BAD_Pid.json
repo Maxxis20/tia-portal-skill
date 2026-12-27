@@ -1,0 +1,90 @@
+{
+    "test":  "BAD_Pid",
+    "stimulus":  "no number, infinity, 3E38 into every Real pin and memory",
+    "started":  "2026-12-27T05:25:14",
+    "samples":  [
+                    {
+                        "t":  497.38,
+                        "label":  "Pid, 172 of 172 writes: outputs kept, value repaired, nothing left (0 wrong)",
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  40
+                    },
+                    {
+                        "t":  504.22,
+                        "label":  "A4d Pv = NaN: Forced True, Out 0 = SafeOut 0",
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  0
+                    },
+                    {
+                        "t":  505.69,
+                        "label":  "A4d Pv back at 50: Out 0 is a number within 0..100",
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  0
+                    },
+                    {
+                        "t":  512.02,
+                        "label":  "A4d Pv = Infinity: Forced True, Out 0 = SafeOut 0",
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  0
+                    },
+                    {
+                        "t":  514.12,
+                        "label":  "A4d Pv back at 50: Out 0 is a number within 0..100",
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  0
+                    },
+                    {
+                        "t":  520.16,
+                        "label":  "A4d Pv = 3E+38: Forced True, Out 0 = SafeOut 0",
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  0
+                    },
+                    {
+                        "t":  522.29,
+                        "label":  "A4d Pv back at 50: Out 0 is a number within 0..100",
+                        "TstPid.Sp":  50,
+                        "TstPid.Out":  0
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  497.45,
+                       "check":  "Pid, 172 of 172 writes: outputs kept, value repaired, nothing left (0 wrong)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  504.33,
+                       "check":  "A4d Pv = NaN: Forced True, Out 0 = SafeOut 0",
+                       "pass":  true
+                   },
+                   {
+                       "t":  505.79,
+                       "check":  "A4d Pv back at 50: Out 0 is a number within 0..100",
+                       "pass":  true
+                   },
+                   {
+                       "t":  512.1,
+                       "check":  "A4d Pv = Infinity: Forced True, Out 0 = SafeOut 0",
+                       "pass":  true
+                   },
+                   {
+                       "t":  514.2,
+                       "check":  "A4d Pv back at 50: Out 0 is a number within 0..100",
+                       "pass":  true
+                   },
+                   {
+                       "t":  520.23,
+                       "check":  "A4d Pv = 3E+38: Forced True, Out 0 = SafeOut 0",
+                       "pass":  true
+                   },
+                   {
+                       "t":  522.37,
+                       "check":  "A4d Pv back at 50: Out 0 is a number within 0..100",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS",
+    "wrong":  [
+
+              ]
+}
