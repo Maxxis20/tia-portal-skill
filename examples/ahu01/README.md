@@ -14,7 +14,7 @@ Prompt to reproduce: [PROMPT.md](PROMPT.md)
 its run step. Measured on the simulated CPU on 2026-12-27, written through the interface of the simulator:
 
 - **A fan fault** (the running feedback of one fan lost) **stops only the fan that has it. The other fan keeps its command and the dampers stay open** (watched for 60 s); the alarm is up. Without the write both fans stand after 23 s (supply fan's
-  fault) and 24 s (extract fan's), and the dampers shut. Measured with each of the five values. (With `RT_DATA.MOP.TMS_HALT`, below, both fans stand, the dampers stay open. The other five below: the fan faults not measured yet.)
+  fault) and 24 s (extract fan's), and the dampers shut. Measured with each of the five values.
 - **The stop command does not stop the fans** (watched for 120 s and 120 s more), without an alarm. All five values.
 - Freeze, fire and emergency stop still stop both fans and shut the dampers, because they act on the devices directly: both fans stand 36 s after the freeze begins and 4 s after the fire (38 s and 4 s without the write), with each of the five; the emergency stop
   takes the command from both fans within 1.1 s and the dampers are shut 30 s later at most, after a write into each of the 49.
@@ -22,7 +22,8 @@ its run step. Measured on the simulated CPU on 2026-12-27, written through the i
   time (dampers not open, extract fan, supply fan, duct pressures, pre-heat; alarm 16), the sensor TE1 or TE2 failed (alarm 20, `SENS_L`), the end of the time program or of the extended run. A damper lost while running holds both fans off directly, but
   the rest of that stop goes through the chart too.
 - Six more of the 49 do something else: `OFF_SQ` and `RT_DATA.MOP.OFF` stop the unit without an alarm and the next start does not run; `RT_DATA.MOP.INIT` stops the fans and the chain starts again by itself; `RT_DATA.MOP.OPS_ZERO` stops the unit with
-  an alarm and the next start does not run; with `RT_DATA.MOP.TMS_HALT` TRUE or `SACT_DISP` FALSE the unit runs on, and after the stop command the fans stand but the chart does not get back to step 0 and the dampers stay open. The other 38: no change seen in the run, the emergency stop, the stop and the next start.
+  an alarm and the next start does not run; with `RT_DATA.MOP.TMS_HALT` TRUE or `SACT_DISP` FALSE the unit runs on, and after the stop command the fans stand but the chart does not get back to step 0 and the dampers stay open; the same
+  after a fan fault. `OFF_SQ`, `RT_DATA.MOP.OFF` and `RT_DATA.MOP.OPS_ZERO` have stopped the unit already when a fan fault comes. A fan fault while the unit starts again after `INIT`: "Known weak points". The other 38: no change seen in the run, the emergency stop, the stop and the next start.
 
 Who can do it: any client that may write the CPU's data, for example a page with a tag on such a value, or a program of your own. The page of this example does not write there. The ways in that were tried are in the README of `pump-sequence`.
 **What to do today:** in `scripts/graph_pattern.xml` set every `<BooleanAttribute Name="ExternalWritable" SystemDefined="true">` from `true` to `false` (24 places), build and load again. Clients can still read the
@@ -187,6 +188,9 @@ Time program and season can be tested at any time of day: the tests set the wind
 
 ## Known weak points
 
+- **A fan fault during the start: the other fan runs on until the time of the step is over.** Without any write from outside, measured on the simulated CPU on 2026-12-27: the running feedback of one fan lost in step 4 (duct pressures): that fan goes off after
+  15 s, the other one keeps its command until the 120 s of the step are over; only then alarm 16 comes and the unit stops in order. The supply fan's feedback lost in step 3: the same until its 20 s are over. Only the run step watches the fans.
+  A repair (a fan fault stops both fans at once, in every step) comes with a later version.
 - After a start with pre-heat the supply air overshoots (to 22 ... 26 degC for some minutes, the more the warmer
   the unit already is): the heating valve is loaded with 75 % whatever the temperature, and the coil controller
   winds down from there with its 90 s integral time. The 5 K deviation alarm has a

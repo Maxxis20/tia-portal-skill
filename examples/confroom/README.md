@@ -192,7 +192,8 @@ free, 58 % for 18 min from a limit (offline, 5 %/K, 120 s, beside a twin; `FB_Ro
 **One wrong sample of an input of AHU01** no longer disturbs it in two places where the version before did: the end switch "open" of a damper for one
 call stopped both fans (supply fan 45.9 to 20 %, more than 1 % off for 125 s, duct pressure 79 to 38 Pa), and the outdoor sensor at 15 degC in the call of the start left
 out the pre-heat (supply air down to 7.2 degC at -10 degC outdoors, a freeze trip at -20), also as the first reading after a CPU start. What the unit does now: the README of `ahu01`.
-**Known in AHU01 and not repaired in this version** (offline; more in "Known weak points" of the README of `ahu01`):
+**Known in AHU01 and not repaired in this version** (offline, the first one on the simulated CPU; more in "Known weak points" of the README of `ahu01`):
+- A fan fault during the start: the other fan runs on until the time of the step is over (120 s in step 4, duct pressures), then the unit stops in order. Measured with the same program in `ahu01`, not here.
 - The outdoor sensor wrong or missing at a CPU start (two readings or more far too cold or out of range, or a sensor dead from the start: 0 degC counts then) gives one needless pre-heat in mild weather: at 12 and 15 degC outdoors supply
   air up to 27.4 and 27.9 degC, 12 to 13 K too warm, more than 2 K too warm for 12 to 14 minutes. Likely when inputs are zero or out of range in the first cycles after a power return.
 - One wrong warm first reading at a CPU start between 9 and 11 degC outdoors can leave the automatic season on cooling for hours; no effect was measured in the plant model.
