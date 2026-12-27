@@ -71,6 +71,11 @@ It takes a client with write access to the instance data blocks: let no client w
 buttons that write into these data blocks (mode, start, stop); whether an OPC UA client may write there by default was not
 measured. Measured offline with the plant model, not on a CPU. The repair follows.
 
+**Known fault in this version: a product tank can be overfilled. A full tank stops nothing.** The room in tank P1 or P2 (3000 kg) is looked at only while TRANSFER waits for its route; after that nothing looks at it, and by hand nothing does at all. Offline only, on these sources: by hand (route valve open, transfer pump started) 600 kg
+into a tank at 2800 kg end at 3398 kg, and the pump runs on with the vessel empty; a running TRANSFER of 600 kg into a tank at 2300 kg, while 400 kg come from elsewhere, ends COMPLETE at 3298 kg. No alarm in either case: the picture shows the kg of the tank, and that is all there is to see.
+What stops it is the operator, not the program: HOLD, STOP or ABORT of TRANSFER, or by hand the pump's stop or closing the route or outlet valve; each stopped the flow within 0.6 kg. The tank content is a number of the plant model here, not a measurement. A real tank needs an overfill switch that is wired to the pump, not through this
+program. The repair (a full tank shuts its route valve and stops the pump, by hand too, and holds a running TRANSFER) comes with the next version.
+
 **Known weak point: this program cannot stop the feed when a dosing valve is stuck open.** In the plant as described nothing stands behind the dosing valves: the coarse and the fine valve of a liquid are side by side, there is no shut-off valve, and the program has no hand on the ring main pump. All it can do is
 take the command away from a valve that does not follow. Measured offline, not on the CPU: the coarse valve of A stuck open at about 190 kg in a dose, then ABORT or STOP, or no command at all (the program then holds the dose):
 
