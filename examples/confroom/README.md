@@ -6,6 +6,18 @@ that supplies them (its sources in `ahu01/src`). One room program (`FB_Room`, SC
 temperature from a live Modbus TCP room sensor. The floor's start / stop order is a GRAPH sequence (`Seq_Floor`).
 The prompt a stranger would give their agent for this: [PROMPT.md](PROMPT.md).
 
+**Known fault in this version: one wrong sample of an input disturbs the air handling unit (`ahu01/src/40_ahu.scl`), in two ways.**
+
+- **The end switch "open" of a damper (FZ01 or FZ02) reads wrong for ONE call (0.1 s): both fans stop** and start again from their
+  lowest speed. The supply fan goes from 45.9 to 20 % and is more than 1 % off for 125 s, the supply duct pressure falls from 79 to 38 Pa and is
+  more than 1 Pa off for 166 s, and each fan counts a start. The rooms' air boxes work on that pressure.
+- **Whether a start pre-heats is decided from ONE sample of the outdoor sensor.** If it reads 15 degC in the call in which the start is given, the
+  pre-heat is left out: at -10 degC outdoors the supply air falls to 7.2 degC (19.4 with the pre-heat), at -20 degC the freeze protection
+  trips the unit, which then stands until a Reset.
+
+Measured in an offline simulator (it ships with the next version), the unit alone with its plant model, not on a CPU. The repair
+comes with the next version.
+
 **Known fault in this version: a wrong room temperature INSIDE the sensor range (0 to 50 degC) disturbs the room controllers
 for minutes.** There are two ways:
 
