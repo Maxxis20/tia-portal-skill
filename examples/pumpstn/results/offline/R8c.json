@@ -1,0 +1,58 @@
+{
+ "test": "R8c",
+ "doc": "a dip of 3 s that the voltage signal does not show: two or three pumps running together: no drive fault, they run again without a reset; one pump alone: its own fault, the next one runs",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "3 pumps run",
+   "expected": "within 1800 s",
+   "got": 90.0,
+   "ok": true
+  },
+  {
+   "check": "3 pumps, dip 3 s: all run again, drive faults",
+   "expected": "within 900 s, none",
+   "got": [
+    198.6,
+    [
+     false,
+     false,
+     false
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "2 pumps run",
+   "expected": "within 1800 s",
+   "got": 80.0,
+   "ok": true
+  },
+  {
+   "check": "2 pumps, dip 3 s: all run again, drive faults",
+   "expected": "within 900 s, none",
+   "got": [
+    188.4,
+    [
+     false,
+     false,
+     false
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "one pump alone: its fault, another runs",
+   "expected": "fault, within 300 s",
+   "got": [
+    true,
+    0.2
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.4
+}

@@ -1,0 +1,74 @@
+{
+ "test": "L9",
+ "what": "every BOOL input of every drive, the filling valve and the bowl level written ONCE from outside in production and stopped: none keeps it (the operator's inputs aside); Local on a running drive, then STOP: it stops",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "in production: inputs that keep a write, of 180",
+   "expected": [],
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "scaling and supervision times that keep a write",
+   "expected": [],
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "STOP after Local at four drives: states, drives that still run",
+   "expected": [
+    [
+     2,
+     2,
+     2,
+     2
+    ],
+    [],
+    false
+   ],
+   "got": [
+    [
+     2,
+     2,
+     2,
+     2
+    ],
+    [],
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "stopped: inputs that keep a write",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "parameters a client can change for good": [
+   "BadDly",
+   "DlyHHLL",
+   "DlyHL",
+   "FiltT",
+   "Hyst",
+   "LimH",
+   "LimHH",
+   "LimL",
+   "LimLL",
+   "MaintHrs",
+   "MaxStarts",
+   "RampDn",
+   "RampUp",
+   "SimVal",
+   "SpdMax",
+   "SpdMin",
+   "StartWin",
+   "SubstMode",
+   "SubstVal"
+  ]
+ },
+ "wall_s": 0.2
+}

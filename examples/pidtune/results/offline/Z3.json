@@ -1,0 +1,36 @@
+{
+ "test": "Z3",
+ "what": "the cleaned limits spoiled and a value typed in the same cycle; the sequence moved from Idle to Settle by hand after a test",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "typed 500 with a spoiled limit: Kp",
+   "expected": "0.0 to 20.0",
+   "got": 20.0,
+   "ok": true
+  },
+  {
+   "check": "district heating: band, K",
+   "expected": "5.0 to 1000.0",
+   "got": 5.0,
+   "ok": true
+  },
+  {
+   "check": "5 s after: step",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "output of before the test, %",
+   "expected": "34 to 36",
+   "got": 35.01,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.0
+}

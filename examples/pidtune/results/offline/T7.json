@@ -1,0 +1,76 @@
+{
+ "test": "T7",
+ "what": "plant gain x 5: a result with a fifth of Ku; x 8: PV guard within 1 s",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "x 5: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "x 5: Ku",
+   "expected": "1.0 to 2.0",
+   "got": 1.5665,
+   "ok": true
+  },
+  {
+   "check": "step",
+   "expected": 9,
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "reason",
+   "expected": 3,
+   "got": 3,
+   "ok": true
+  },
+  {
+   "check": "not driven any more, not running",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "Kp, Ti, Td untouched",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "output handed back at, %",
+   "expected": "49.998 to 50.018",
+   "got": 50.008,
+   "ok": true
+  },
+  {
+   "check": "s from the crossing to the hand-back",
+   "expected": "0 to 1",
+   "got": 0.0,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "x 5: half swing, %": 8.1432
+ },
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.9
+}

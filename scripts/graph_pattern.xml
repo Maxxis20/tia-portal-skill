@@ -59,7 +59,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Turn sequence off</MultiLanguageText>
@@ -70,7 +70,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Set sequence to initial state</MultiLanguageText>
@@ -81,7 +81,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Acknowledge all errors and faults</MultiLanguageText>
@@ -92,7 +92,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Output previous step in parameter S_NO</MultiLanguageText>
@@ -103,7 +103,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Indicate next step in parameter S_NO</MultiLanguageText>
@@ -114,7 +114,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Automatic mode</MultiLanguageText>
@@ -125,7 +125,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Semiautomatic/switch with transition</MultiLanguageText>
@@ -136,7 +136,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Semiautomatic/ignore transition</MultiLanguageText>
@@ -147,7 +147,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Manual mode</MultiLanguageText>
@@ -158,7 +158,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Select step to be output to S_NO</MultiLanguageText>
@@ -169,7 +169,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Activate step indicated in S_NO</MultiLanguageText>
@@ -180,7 +180,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Disable step indicated in S_NO</MultiLanguageText>
@@ -191,7 +191,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Enable transition to switch in semi automatic mode</MultiLanguageText>
@@ -204,7 +204,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Step number</MultiLanguageText>
@@ -215,7 +215,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">More steps are available and can be shown in S_NO</MultiLanguageText>
@@ -226,7 +226,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Step indicated in S_NO is active</MultiLanguageText>
@@ -237,7 +237,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Interlock or supervision group error</MultiLanguageText>
@@ -248,7 +248,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Automatic mode is active</MultiLanguageText>
@@ -259,7 +259,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Semiautomatic mode/step with transition enabled</MultiLanguageText>
@@ -270,7 +270,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Semiautomatic mode/ignore transition enabled</MultiLanguageText>
@@ -281,7 +281,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
                 <MultiLanguageText Lang="en-US">Manual mode is active</MultiLanguageText>
@@ -295,7 +295,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
                 <BooleanAttribute Name="SetPoint" Informative="true" SystemDefined="true">true</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
@@ -570,7 +570,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
                 <BooleanAttribute Name="SetPoint" Informative="true" SystemDefined="true">true</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">
@@ -594,7 +594,7 @@
               <AttributeList>
                 <BooleanAttribute Name="ExternalAccessible" SystemDefined="true">true</BooleanAttribute>
                 <BooleanAttribute Name="ExternalVisible" SystemDefined="true">true</BooleanAttribute>
-                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">true</BooleanAttribute>
+                <BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute>
                 <BooleanAttribute Name="SetPoint" Informative="true" SystemDefined="true">true</BooleanAttribute>
               </AttributeList>
               <Comment Informative="true">

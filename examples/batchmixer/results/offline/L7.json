@@ -1,0 +1,119 @@
+{
+ "test": "L7",
+ "what": "two of the three copies of a number written with no number, infinity or 1E13 in one write: the good third is kept",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "no number in V and A: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "no number in V and B: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "no number in A and B: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "no number in V: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "no number in A: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "no number in B: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "infinity in V and A: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "infinity in V and B: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "infinity in A and B: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "infinity in V: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "infinity in A: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "infinity in B: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "1E13 in V and A: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "1E13 in V and B: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "1E13 in A and B: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "1E13 in V: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "1E13 in A: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  },
+  {
+   "check": "1E13 in B: the vote, kg",
+   "expected": "300 to 300",
+   "got": 300.0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 0.7
+}

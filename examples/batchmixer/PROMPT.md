@@ -55,3 +55,14 @@ Skill version: the `tia-portal` skill of this repository as of 2026-12-11, TIA P
 Unified PC runtime. Not in the prompts and decided during the build: the controller tuning (20 %/K, 400 s), the
 pre-act values 12 / 9 / 1 kg, the integral drop at the soak, COOKED-MIX's smallest size 310 kg, and the split of the
 long tests into Start / Poll / Check calls (README, deviations).
+
+Added 2026-12-26, a second prompt on the finished example:
+
+> Rebuild what a dose does with its weight over a hold. There is one scale; the block must not guess whether a change is
+> material or a lying scale. Store the weight at the hold (what is still falling is known from the open feed), compare at
+> RESTART in a narrow band, outside it stay HELD, show both weights and let the operator say "the material is in the
+> vessel" or "the scale is wrong"; weigh dosing by hand with the own valves; hold on a valve of another material; book the
+> last sure weight at STOP / ABORT with a bad scale, and take the consumption from the tank level when the weight is in
+> doubt. The question survives a CPU start. Also: the over-temperature trip stays until acknowledged, no TRANSFER while
+> cleaning liquid may be in the vessel, the content of an aborted batch needs a release. Write a test for each case first
+> and see it fail.

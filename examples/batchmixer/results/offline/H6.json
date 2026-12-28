@@ -1,0 +1,47 @@
+{
+ "test": "H6",
+ "what": "RESTART while the own valve is still open by hand, and right after it was shut",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "valve open: state, refused",
+   "expected": [
+    3,
+    320
+   ],
+   "got": [
+    3,
+    320
+   ],
+   "ok": true
+  },
+  {
+   "check": "just shut: state, refused (not at rest, or not proven shut)",
+   "expected": [
+    3,
+    true
+   ],
+   "got": [
+    3,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "then: ends, vessel kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 0.9
+}

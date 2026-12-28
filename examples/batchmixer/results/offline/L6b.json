@@ -1,0 +1,53 @@
+{
+ "test": "L6b",
+ "what": "as L6, one of the three copies written before EVERY statement of the cycle: a write that lands while they are compared does not go into all three",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "DoseA.Tgt and its copies, 26710 statements: wrong one cycle later",
+   "expected": [
+    true,
+    0,
+    []
+   ],
+   "got": [
+    true,
+    0,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "Proc.Rc.S[1].V[1] and its copies, 26710 statements: wrong one cycle later",
+   "expected": [
+    true,
+    0,
+    []
+   ],
+   "got": [
+    true,
+    0,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "Proc.shP[1,1] and its copies, 26710 statements: wrong one cycle later",
+   "expected": [
+    true,
+    0,
+    []
+   ],
+   "got": [
+    true,
+    0,
+    []
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 15.1
+}

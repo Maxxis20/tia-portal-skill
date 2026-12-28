@@ -136,7 +136,7 @@ def build(q, pattern):
     tm = '\n'.join(T.replace('Name="Trans1"', 'Name="%s"' % n).replace(one, one.replace('>1<', '>%d<' % (k + 1))) for k, n in enumerate(tn))
     sm = '\n'.join(Sx.replace('Name="Step1"', 'Name="%s"' % n).replace(one, one.replace('>1<', '>%d<' % (k + 1))) for k, n in enumerate(names))
     out = s[:ti] + tm + '\n' + sm + s[sj:]
-    mem = lambda k: ''.join('<Member Name="%s" Datatype="%s" />\n' % (n, t) for kk, n, t in q['vars'] if kk == k)
+    mem = lambda k: ''.join('<Member Name="%s" Datatype="%s"><AttributeList><BooleanAttribute Name="ExternalWritable" SystemDefined="true">false</BooleanAttribute></AttributeList></Member>\n' % (n, t) for kk, n, t in q['vars'] if kk == k)
     out = out.replace('<Member Name="OFF_SQ" Datatype="Bool"', mem('IN') + '<Member Name="OFF_SQ" Datatype="Bool"', 1)
     out = out.replace('<Member Name="S_NO" Datatype="Int"', mem('OUT') + '<Member Name="S_NO" Datatype="Int"', 1)
     out = out.replace('<Member Name="RT_DATA" Datatype="G7_RTDataPlus_V6"', mem('VAR') + '<Member Name="RT_DATA" Datatype="G7_RTDataPlus_V6"', 1)

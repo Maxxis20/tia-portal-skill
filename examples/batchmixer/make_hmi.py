@@ -242,13 +242,18 @@ def own_tags():
     """the members of the program the pages use (device members come from devlib's MEMBERS)"""
     P = []
     for m in ('Weight', 'Net', 'Tare', 'TempSp', 'Clean', 'CleanAt', 'Clock', 'CleanHrs', 'DecisionPh', 'BatchActive',
-              'CipActive', 'Route', 'RouteWait', 'OtTrip', 'OtAlarm', 'HeatOpen', 'CoolOpen', 'DoseActive',
-              'OutletClosed', 'WeightBad', 'CipMedium', 'CipTempSp'):
+              'CipActive', 'P1Full', 'P2Full', 'Route', 'RouteWait', 'OtTrip', 'OtAlarm', 'HeatOpen', 'CoolOpen', 'DoseActive',
+              'OutletClosed', 'WeightBad', 'CipMedium', 'CipTempSp', 'CipLiq', 'Reject'):
         P.append('"G".%s' % m)
+    P.append('"Xfer".OpRelease')
+    P += ['"Ilk".OpNoLiq', '"Ilk".NoLiqWhy']
+    P += ['"Rep".View.Stray[%d]' % i for i in (1, 2, 3)]
+    for i in range(1, 4):
+        P += ['"G".Hw[%d].%s' % (i, m) for m in ('Say', 'WHold', 'Now', 'Hand', 'HandNo', 'Pend')]
     for i in range(1, 9):
         for m in ('State', 'HoldCause', 'AckNeeded', 'Refused', 'RefCnt', 'Decision', 'StepNo', 'StepSec', 'Target',
-                  'Actual', 'Remain', 'Reason', 'IngAlarm', 'CmdStart', 'CmdHold', 'CmdRestart', 'CmdStop',
-                  'CmdAbort', 'CmdReset', 'CmdAck', 'CmdAccept'):
+                  'Actual', 'Remain', 'Reason', 'IngAlarm', 'NotShut', 'CmdStart', 'CmdHold', 'CmdRestart', 'CmdStop',
+                  'CmdAbort', 'CmdReset', 'CmdAck', 'CmdAccept', 'CmdWtIn', 'CmdWtOff'):
             P.append('"G".Ph[%d].%s' % (i, m))
         for j in range(1, 5):
             P.append('"G".Ph[%d].P[%d]' % (i, j))
@@ -284,6 +289,8 @@ def own_tags():
     for i in range(1, 13):
         P += ['"Rep".View.Stp[%d].%s' % (i, m) for m in ('Ph', 'Target', 'Actual', 'DevKg', 'DevPct', 'Dur', 'Holds',
                                                           'HoldSec', 'Alarms', 'OpActs')]
+        P += ['"Rep".View.Stp[%d].Hw.%s' % (i, m) for m in ('NDec', 'DecWas', 'DecNow', 'Choice', 'Added', 'Hand', 'HandNo',
+                                                             'Other', 'Last', 'Leak', 'Used', 'Src')]
     for h in range(10):
         P += ['"Rep".Hist[%d].%s' % (h, m) for m in ('BDate', 'BNo', 'RcpId', 'RcpVer', 'Size', 'Result')]
     return [(tagname(p), p) for p in P]
@@ -322,12 +329,13 @@ def js_lib(steps):
         'var STB = [%s];' % ', '.join(js_col(c) for c in ('#FFFFFF', '#DFF3E4', '#FFE9C7', '#FFE9C7', '#DFF3E4', '#DCE8F7',
                                                             '#E4E8EC', '#E4E8EC', '#F9D6D5', '#F9D6D5')),
         "var CAUSE = ['none', 'time-out', 'no flow', 'weighing fault', 'device fault', 'operator', 'procedure', 'power loss', "
-        "'interlock / condition lost', 'dry run', 'over-temperature trip', 'return blocked'];",
+        "'interlock / condition lost', 'dry run', 'over-temperature trip', 'return blocked', 'weight changed in the hold', 'valve of another material', 'vessel does not get empty: check the return and the scale zero', 'product tank full'];",
         "var WHY = ['', 'wrong state', 'stock too low', 'outlet not closed', 'another dose active', 'weight below 150 kg', "
         "'route busy / no room', 'vessel not empty', 'CIP active', 'not clean', 'batch active', 'cause not acknowledged', "
-        "'device fault or not in auto', 'parameter out of range', 'start checks not all passed'];",
+        "'device fault or not in auto', 'parameter out of range', 'start checks not all passed', 'cleaning liquid in the vessel', 'aborted batch: release first', 'weight not at rest yet', 'weight changed: decide', 'scale bad', 'a dosing valve is open'];",
         "var CMD = ['', 'START', 'HOLD', 'RESTART', 'STOP', 'ABORT', 'RESET'];",
-        "var DEC = ['none', 'under tolerance after 3 fine pulses', 'over tolerance', 'held by a fault'];",
+        "var DEC = ['none', 'under tolerance after 3 fine pulses', 'over tolerance', 'held by a fault', 'weight changed during the hold'];",
+        "var SAY = ['', 'weight comes to rest', 'weight at rest, RESTART goes on from the scale', 'question', 'a dosing valve is open', 'scale bad'];",
         "var RES = ['open', 'complete', 'aborted', 'stopped'];",
         "var REASON = {1: 'material short', 2: 'within customer spec', 3: 'test', 9: 'other'};",
         "var MED = ['none', 'water', 'caustic', 'acid'];",
@@ -686,7 +694,7 @@ def page_process(plant):
     pg.text('p_skid_s', 1100, 110, 156, 20, '', INK2, 12, sample='supply 75.0 degC',
             up="R('G_CipMedium') ? 'supply ' + fx(R('G_CipTempSp'), 1) + ' degC' : 'supply off'")
     pg.text('p_skid_c', 1100, 132, 156, 20, '', INK2, 12, sample='vessel NOT CLEAN',
-            up="R('G_Clean') ? 'vessel clean' : 'vessel NOT CLEAN'", fc="R('G_Clean') ? %s : %s" % (js_col(GREEN_T), js_col(RED_T)))
+            up="R('G_CipLiq') ? 'CLEANING LIQUID' : (R('G_Clean') ? 'vessel clean' : 'vessel NOT CLEAN')", fc="R('G_Clean') ? %s : %s" % (js_col(GREEN_T), js_col(RED_T)))
     pg.cardn = None
 
     # ---- outlet, transfer pump, routes to P1 / P2; CIP return
@@ -772,8 +780,8 @@ def phase_view(pg):
              "R('G_Ph' + kk + '_Refused') > 0 ? %s : %s" % (js_col(AMBER_T), js_col(INK2))),
             ('ph_dec', 'Decision: under tolerance after 3 fine pulses (Sequence)',
              "'Decision: ' + (DEC[R('G_Ph' + kk + '_Decision')] || '?') + (R('G_Ph' + kk + '_Decision') > 0 ? ' (Sequence)' : '')", None),
-            ('ph_ing', 'An -ing state ran into its 10 s limit',
-             "R('G_Ph' + kk + '_IngAlarm') ? 'An -ing state ran into its 10 s limit' : ''",
+            ('ph_ing', 'NOT CLOSED, liquid may be flowing: shut the supply by hand, then ACK',
+             "R('G_Ph' + kk + '_NotShut') ? 'NOT CLOSED, liquid may be flowing: shut the supply by hand, then ACK' : R('G_Ph' + kk + '_IngAlarm') ? 'An -ing state ran into its 10 s limit' : ''",
              js_col(RED_T))]
     y = Y + 86
     for n, sample, up, fc in rows:
@@ -788,8 +796,9 @@ def phase_view(pg):
                 hide=True)
         for sgn, key, x in (('-', 'dn', 334), ('+', 'up', 414)):
             pg.button('ph_p%d_%s' % (j, key), X + x, yy, 74, 30, sgn, phase_step_js(j, sgn), hide=True)
-    pg.group('base')
+    pg.group('norel')
     pg.text('ph_pnote', X + 12, Y + 428, 488, 20, 'In a batch the procedure writes them; PROCEDURE takes its own from the recipe.', INK2, 11, hide=True)
+    pg.group('base')
     pg.text('ph_cmdh', X + 12, Y + 452, 488, 22, 'Commands', INK, 13, True, hide=True)
     for j, c in enumerate(('Start', 'Hold', 'Restart', 'Stop')):
         pg.button('ph_%s' % c.lower(), X + 12 + 122 * j, Y + 478, 116, 36, c.upper(), phase_cmd_js(c), 13, hide=True)
@@ -797,6 +806,14 @@ def phase_view(pg):
         js = ("let k = Screen.Items('phsel').Left; if(k >= 1 && k <= 8){ Screen.Items('pharm').Left = "
               "(Screen.Items('pharm').Left == k) ? 0 : k; }") if c == 'Abort' else phase_cmd_js(c)
         pg.button('ph_%s' % c.lower(), X + 12 + 122 * j, Y + 522, 116, 36, lab, js, 13, hide=True)
+    pg.group('rel')
+    pg.button('ph_rel', X + 256, Y + 426, 244, 25, 'Release the aborted batch',
+              "if(Screen.Items('phsel').Left == 6 && Tags('G_Reject').Read()){ Tags('Xfer_OpRelease').Write(true); }", 12, hide=True)
+    pg.group('liq')                                       # two taps: the word of a person who has looked into the vessel
+    pg.button('ph_liq', X + 256, Y + 426, 244, 25, 'Confirm: no cleaning liquid',
+              "if(Screen.Items('phsel').Left == 6 && Tags('G_CipLiq').Read()){ if(Screen.Items('pharm').Left == 60){ Tags('Ilk_OpNoLiq').Write(true); Screen.Items('pharm').Left = 0; } "
+              "else { Screen.Items('pharm').Left = 60; } }", 12, hide=True)
+    pg.up('ph_liq', 'Text', "arm == 60 ? 'Confirm: no cleaning liquid' : ['Vessel looked at: no liquid', 'Refused: CIP active', 'Refused: XV_CS not closed'][R('Ilk_NoLiqWhy')] || ''")
     pg.group('arm')
     pg.button('ph_conf', X + 378, Y + 522, 116, 36, 'Confirm ABORT',
               "let k = Screen.Items('phsel').Left; if(k >= 1 && k <= 8 && Screen.Items('pharm').Left == k){ "
@@ -817,6 +834,12 @@ def phase_view(pg):
         cond = 'k > 0'
         if g.startswith('p') and g[1:].isdigit():
             cond = 'k > 0 && PAR[kk].length >= %s' % g[1:]
+        elif g == 'rel':
+            cond = "k == 6 && R('G_Reject') && !R('G_CipLiq')"
+        elif g == 'liq':
+            cond = "k == 6 && R('G_CipLiq')"
+        elif g == 'norel':
+            cond = "k > 0 && !(k == 6 && (R('G_Reject') || R('G_CipLiq')))"
         elif g == 'arm':
             cond = 'k > 0 && arm == k'
         pg.up(it['name'], 'Visible', cond)
@@ -1064,22 +1087,35 @@ def page_sequence():
     pg.card('sq_dc', 776, 552, 488, 160, 'Operator decision')
     pg.group('nodec')
     pg.text('sq_dnone', 788, 588, 464, 22, 'No decision waits.', INK2, 12, vis='dk == 0')
-    pg.group('dec')
+    pg.text('sq_hwt', 788, 614, 464, 22, '', INK, 12, sample='DOSE_A held at 8888.88 kg: weight at rest, RESTART goes on from the scale',
+            up="hk > 0 ? PHN[hk] + ' held at ' + fx(R('G_Hw' + hk + '_WHold'), 2) + ' kg: ' + SAY[R('G_Hw' + hk + '_Say')] : ''", vis='dk == 0')
+    pg.text('sq_hand', 788, 638, 464, 22, '', INK, 12, sample='By hand in this dose: 888.88 kg counted, 888.88 kg not weighed',
+            up="hk > 0 && (R('G_Hw' + hk + '_Hand') || R('G_Hw' + hk + '_HandNo')) ? 'By hand in this dose: ' + fx(R('G_Hw' + hk + '_Hand'), 2) + ' kg counted, ' + fx(R('G_Hw' + hk + '_HandNo'), 2) + ' kg not weighed' : ''", vis='dk == 0')
+    pg.group('ask')
+    pg.text('sq_qwas', 788, 608, 464, 22, '', INK, 12, True, sample='At the hold 8888.88 kg, on the scale now 8888.88 kg (+8888.88 kg)',
+            up="dq ? 'At the hold ' + fx(R('G_Hw' + dk + '_WHold'), 2) + ' kg, on the scale now ' + fx(R('G_Hw' + dk + '_Now'), 2) + ' kg (' + (qd >= 0 ? '+' : '') + fx(qd, 2) + ' kg)' : ''", vis='dq')
+    for n, x, lab, c in (('in', 788, 'The material is in the vessel', 'WtIn'), ('off', 1024, 'The scale is wrong', 'WtOff')):
+        pg.button('sq_q%s' % n, x, 636, 228, 40, lab,
+                  "let k = Tags('G_DecisionPh').Read(); if(k >= 1 && k <= 3 && Tags('G_Ph' + k + '_Decision').Read() == 4){ Tags('G_Ph' + k + '_Cmd%s').Write(true); }" % c,
+                  13, vis='dq')
+    pg.text('sq_qhint', 788, 682, 464, 20, 'Then RESTART: the dose goes on to its target.', INK2, 11, vis='dq')
+    pg.group('what')
     pg.text('sq_dwhat', 788, 584, 464, 22, '', RED_T, 13, True, sample='DOSE_B: under tolerance after 3 fine pulses',
             up="dk > 0 ? PHN[dk] + ': ' + (DEC[R('G_Ph' + dk + '_Decision')] || '?') : ''", vis='dk > 0')
+    pg.group('dec')
     pg.text('sq_ddet', 788, 608, 464, 22, '', INK, 12, sample='Target 888.88 kg, actual 888.88 kg (-88.88 kg); reason:',
             up="dk > 0 ? 'Target ' + pv(dk, R('G_Ph' + dk + '_Target')) + ', actual ' + pv(dk, R('G_Ph' + dk + '_Actual')) + ' (' + fx(R('G_Ph' + dk + '_Actual') - R('G_Ph' + dk + '_Target'), 2) + ' kg); reason:' : ''",
-            vis='dk > 0')
+            vis='dk > 0 && !dq')
     for j, (code, lab) in enumerate(((1, 'Material short'), (2, 'Within spec'), (3, 'Test'), (9, 'Other'))):
         pg.button('sq_rs%d' % code, 788 + 118 * j, 636, 112, 30, lab,
                   "let k = Tags('G_DecisionPh').Read(); if(k >= 1 && k <= 8){ Tags('G_Ph' + k + '_Reason').Write(%d); }" % code, 12,
-                  vis='dk > 0', bc="dk > 0 && R('G_Ph' + dk + '_Reason') == %d ? %s : %s" % (code, js_col(SEL_BG), js_col(BTN_BG)),
+                  vis='dk > 0 && !dq', bc="dk > 0 && R('G_Ph' + dk + '_Reason') == %d ? %s : %s" % (code, js_col(SEL_BG), js_col(BTN_BG)),
                   fc="dk > 0 && R('G_Ph' + dk + '_Reason') == %d ? %s : %s" % (code, js_col(SEL_INK), js_col(BTN_INK)))
     pg.button('sq_acc', 788, 674, 230, 30, 'ACCEPT with the reason',
               "let k = Tags('G_DecisionPh').Read(); if(k >= 1 && k <= 8 && Tags('G_Ph' + k + '_Reason').Read() > 0){ Tags('G_Ph' + k + '_CmdAccept').Write(true); }",
-              12, vis='dk > 0')
+              12, vis='dk > 0 && !dq')
     pg.button('sq_dab', 1024, 674, 228, 30, 'ABORT (confirm above)',
-              "let k = Tags('G_DecisionPh').Read(); if(k >= 1 && k <= 8){ Screen.Items('sq_arm').Left = k; }", 12, vis='dk > 0')
+              "let k = Tags('G_DecisionPh').Read(); if(k >= 1 && k <= 8){ Screen.Items('sq_arm').Left = k; }", 12, vis='dk > 0 && !dq')
     pg.group('base')
     pg.cardn = None
     pg.pre += ['var SP = [0], SV = [0], SON = [0], SA = [0], SD = [0], SW = [0];',
@@ -1093,7 +1129,9 @@ def page_sequence():
                "var ast = ak ? R('G_Ph' + ak + '_State') : 0, acs = ak ? R('G_Ph' + ak + '_HoldCause') : 0, aack = ak ? R('G_Ph' + ak + '_AckNeeded') : false;",
                "var IF = [0, R('DoseA_InFlight'), R('DoseB_InFlight'), R('DoseC_InFlight')];",
                "var arm = Screen.Items('sq_arm').Left; if(!(arm >= 1 && arm <= 8)) arm = 0;",
-               "var dk = R('G_DecisionPh'); if(!(dk >= 1 && dk <= 8)) dk = 0;"]
+               "var dk = R('G_DecisionPh'); if(!(dk >= 1 && dk <= 8)) dk = 0;",
+               "var dq = dk >= 1 && dk <= 3 && R('G_Ph' + dk + '_Decision') == 4, qd = dq ? R('G_Hw' + dk + '_Now') - R('G_Hw' + dk + '_WHold') : 0;",
+               "var hk = 0; for(var hi = 1; hi <= 3; hi++){ if(R('G_Hw' + hi + '_Say') > 0){ hk = hi; } }"]
     return pg
 
 
@@ -1161,10 +1199,23 @@ def page_report():
         for n, x, w, _ in cols:
             up, sample = cells[n]
             pg.text('rp_r%d_%s' % (i, n), x, y, w, 24, '', INK, 12, n == 'ph', sample=sample, up=up, vis=on)
-    pg.text('rp_note', 404, 666, 848, 20, 'Deviation: kg for a dose, K for TEMP, % for AGITATE. The page shows one record for all stations.',
+    for q in (0, 1):                                      # the weight over the holds, doses with something to say
+        pg.text('rp_hw%d' % q, 404, 661 + 17 * q, 848, 17, '', INK, 11, vis='HWT[%d] != ""' % q, up='HWT[%d]' % q,
+                sample='Step 12: decided the material is in the vessel, 888.8 / 888.8 kg; added 888.8 kg; by hand 888.8 kg; tank use 888.8 kg (tank level)')
+    pg.text('rp_note', 404, 695, 848, 17, 'Deviation: kg for a dose, K for TEMP, % for AGITATE. The page shows one record for all stations.',
             INK2, 11)
     pg.cardn = None
-    pg.pre += ["var vs = R('Rep_ViewSel'); var arm = Screen.Items('rp_arm').Left;"]
+    pg.pre += ["var vs = R('Rep_ViewSel'); var arm = Screen.Items('rp_arm').Left;",
+               "var HWT = [], hx = []; for(var hm = 1; hm <= 3; hm++){ if(R('Rep_View_Stray' + hm) > 0.05){ hx.push(fx(R('Rep_View_Stray' + hm), 1) + ' kg of ' + 'ABC'.charAt(hm - 1)); } } "
+               "if(hx.length){ HWT.push('Ran in while no dose was on (valve time): ' + hx.join(', ')); } for(var hs = 1; hs <= Math.min(12, R('Rep_View_NSteps')); hs++){ var hp = 'Rep_View_Stp' + hs + '_'; if(R(hp + 'Ph') <= 3){ "
+               "var hq = hp + 'Hw_', ht = []; if(R(hq + 'NDec') > 0){ ht.push('decided ' + (R(hq + 'Choice') == 1 ? 'the material is in the vessel' : 'the scale is wrong') "
+               "+ ', ' + fx(R(hq + 'DecWas'), 1) + ' / ' + fx(R(hq + 'DecNow'), 1) + ' kg'); } "
+               "if(Math.abs(R(hq + 'Added')) > 0.05){ ht.push('added ' + fx(R(hq + 'Added'), 1) + ' kg'); } if(R(hq + 'Hand') > 0.05){ ht.push('by hand ' + fx(R(hq + 'Hand'), 1) + ' kg'); } "
+               "if(R(hq + 'HandNo') > 0.05){ ht.push('not weighed ' + fx(R(hq + 'HandNo'), 1) + ' kg'); } if(R(hq + 'Other') > 0.05){ ht.push('other material ' + fx(R(hq + 'Other'), 1) + ' kg'); } "
+               "if(R(hq + 'Leak')){ ht.push('valve did not shut'); } if(R(hq + 'Last')){ ht.push('last sure weight'); } "
+               "if(R(hq + 'Src') > 0){ ht.push('tank use ' + fx(R(hq + 'Used'), 1) + ' kg (' + (R(hq + 'Src') == 1 ? 'tank level' : 'valve time') + ')'); } "
+               "if(ht.length){ HWT.push('Step ' + hs + ': ' + ht.join('; ')); } } }",
+               "if(HWT.length > 2){ HWT = [HWT[0], HWT.slice(1).join(' | ')]; } while(HWT.length < 2){ HWT.push(''); }"]
     return pg
 
 
@@ -1255,7 +1306,11 @@ def build_alarms(plant):
     for i in range(1, 9):
         prow.append('@(%s, %s, %s)' % (ps('G_Ph%d_AckNeeded' % i), ps('%s: hold / abort cause waits for ACK' % PHN[i]), ps('Alarm')))
         prow.append('@(%s, %s, %s)' % (ps('G_Ph%d_IngAlarm' % i), ps('%s: a holding / stopping / aborting state ran past 10 s' % PHN[i]), ps('Warning')))
-    prow.append('@(%s, %s, %s)' % (ps('G_OtTrip'), ps('Vessel over-temperature trip (95 degC): heating shut, cooling on'), ps('Alarm')))
+    for i in range(1, 4):
+        prow.append('@(%s, %s, %s)' % (ps('G_Ph%d_NotShut' % i), ps('%s: valve or pump NOT closed, liquid may be flowing: shut the supply by hand' % PHN[i]), ps('Alarm')))
+    prow.append('@(%s, %s, %s)' % (ps('G_OtTrip'), ps('Vessel over-temperature trip (95 degC, or TT01 not believable): heating shut, cooling on'), ps('Alarm')))
+    for n in (1, 2):
+        prow.append('@(%s, %s, %s)' % (ps('G_P%dFull' % n), ps('Product tank P%d full (2950 of 3000 kg): route valve commanded shut, transfer pump held off' % n), ps('Alarm')))
     prow.append('@(%s, %s, %s)' % (ps('G_OtAlarm'), ps('Vessel temperature above the set value + 5 K'), ps('Warning')))
     L = [prelude(), '# discrete alarms: per device (classes by type, devlib), per phase, over-temperature; screen Alarms',
          '$al = @(\n  %s)' % ',\n  '.join(rows),
@@ -1513,6 +1568,10 @@ T('Process', () => { const store = Object.assign({}, INIT); const A = station(S.
   B.tap('ph_conf'); B.tick(); ok(store.G_Ph2_CmdAbort === true && B.it.ph_conf.Visible === false, 'Confirm ABORT wrote G_Ph2_CmdAbort');
   B.tap('p_ph5_b'); B.tick(); ok(B.it.ph_title.Text.indexOf('TEMP') == 0 && B.it.ph_p3.Visible === true, 'TEMP: three parameter rows');
   store.G_Ph5_State = 3; store.G_Ph5_HoldCause = 10; B.tick(); ok(B.it.ph_state.Text == 'HELD' && B.it.ph_cause.Text.indexOf('over-temperature') > 0, 'held text ' + B.it.ph_cause.Text);
+  B.tap('p_ph6_b'); B.tick(); ok(B.it.ph_rel.Visible === false, 'no release without an aborted batch'); store.G_Reject = true; B.tick();
+  ok(B.it.ph_rel.Visible === true && B.it.ph_pnote.Visible === false, 'release shown'); B.tap('ph_rel'); ok(store.Xfer_OpRelease === true, 'release written');
+  store.G_CipLiq = true; B.tick(); ok(B.it.ph_rel.Visible === false && B.it.ph_liq.Visible === true, 'cleaning liquid first'); B.tap('ph_liq'); B.tick(); ok(store.Ilk_OpNoLiq !== true && B.it.ph_liq.Text.indexOf('Confirm') == 0 && B.it.ph_conf.Visible === false, 'one tap arms');
+  B.tap('ph_liq'); ok(store.Ilk_OpNoLiq === true, 'two taps write'); store.Ilk_NoLiqWhy = 2; B.tick(); ok(B.it.ph_liq.Text === 'Refused: XV_CS not closed', 'the reason is shown'); store.Ilk_NoLiqWhy = 0; store.G_CipLiq = false; store.G_Reject = false;
   A.tap('vv_close'); A.tick(); ok(vis(A, 'vv_') == 0, 'device Close hides the view');
   B.tap('ph_close'); B.tick(); ok(vis(B, 'ph_') == 0, 'phase Close hides the phase view');
   B.tap('p_AG01_b'); B.tick(); ok(vis(B, 'vd_') > 5, 'AG01 opens the VSD motor view');
@@ -1543,6 +1602,11 @@ T('Sequence', () => { const store = Object.assign({}, INIT); const A = station(S
   store.G_DecisionPh = 2; store.G_Ph2_Decision = 1; A.tick(); ok(A.it.sq_dwhat.Visible === true && A.it.sq_dwhat.Text.indexOf('DOSE_B: under') == 0, 'decision ' + A.it.sq_dwhat.Text);
   A.tap('sq_acc'); ok(store.G_Ph2_CmdAccept === false, 'ACCEPT needs a reason');
   A.tap('sq_rs2'); A.tap('sq_acc'); ok(store.G_Ph2_Reason == 2 && store.G_Ph2_CmdAccept === true, 'reason 2 then ACCEPT');
+  store.G_Ph2_Decision = 4; store.G_Hw2_Say = 3; store.G_Hw2_WHold = 150; store.G_Hw2_Now = 165; store.G_Ph2_CmdAccept = false; A.tick();
+  ok(A.it.sq_qin.Visible === true && A.it.sq_acc.Visible === false && A.it.sq_dwhat.Visible === true && A.it.sq_qwas.Text.indexOf('(+15.00 kg)') > 0, 'question ' + A.it.sq_qwas.Text);
+  A.tap('sq_qoff'); ok(store.G_Ph2_CmdWtOff === true && store.G_Ph2_CmdWtIn !== true && store.G_Ph2_CmdAccept === false, 'scale is wrong wrote CmdWtOff only');
+  store.G_Ph2_CmdWtOff = false; store.G_Ph2_Decision = 1; A.tap('sq_qin'); ok(store.G_Ph2_CmdWtIn !== true, 'no answer without the question');
+  store.G_Hw2_Say = 0; store.G_Ph2_CmdAccept = true; A.tick(); ok(A.it.sq_qin.Visible === false && A.it.sq_acc.Visible === true, 'the other decision is back');
   A.tap('sq_abort'); A.tick(); B.tick(); ok(store.G_Ph8_CmdAbort === false && A.it.sq_conf.Visible === true && B.it.sq_conf.Visible === false, 'ABORT arms the confirm (A only)');
   A.tap('sq_conf'); ok(store.G_Ph8_CmdAbort === true, 'Confirm wrote G_Ph8_CmdAbort');
   A.tap('sq_dab'); A.tap('sq_conf'); ok(store.G_Ph2_CmdAbort === true, 'decision ABORT + confirm wrote G_Ph2_CmdAbort');
@@ -1552,6 +1616,10 @@ T('Report', () => { const store = Object.assign({}, INIT); const A = station(S.R
   ok(A.it.rp_id.Text.indexOf('Batch B20261211-001: BASE-SYRUP') == 0, A.it.rp_id.Text);
   ok(A.it.rp_l1.Text == 'B20261210-003 LIGHT-BLEND complete' && A.it.rp_b4.Visible === false, 'list ' + A.it.rp_l1.Text);
   A.tap('rp_b3'); ok(store.Rep_ViewSel == 2, 'row 3 -> ViewSel 2'); A.tap('rp_b0'); ok(store.Rep_ViewSel == -1, 'Now -> -1');
+  ok(A.it.rp_hw0.Visible === false, 'no remark without one');
+  store.Rep_View_Stp1_Hw_NDec = 1; store.Rep_View_Stp1_Hw_Choice = 2; store.Rep_View_Stp1_Hw_DecWas = 150; store.Rep_View_Stp1_Hw_DecNow = 165; A.tick();
+  ok(A.it.rp_hw0.Text == 'Step 1: decided the scale is wrong, 150.0 / 165.0 kg', 'remark ' + A.it.rp_hw0.Text);
+  store.Rep_View_Stray2 = 3.4; A.tick(); ok(A.it.rp_hw0.Text == 'Ran in while no dose was on (valve time): 3.4 kg of B' && A.it.rp_hw1.Text.indexOf('Step 1') == 0, 'stray ' + A.it.rp_hw0.Text); store.Rep_View_Stray2 = 0;
   A.tap('rp_treset'); ok(store.Rep_OpTotReset === false, 'totals reset needs a confirm'); A.tap('rp_tconf'); ok(store.Rep_OpTotReset === true, 'confirmed');
   ok(A.it.rp_r1_dv.Text.indexOf('+0.00 kg') == 0 || A.it.rp_r1_dv.Text.length > 0, 'step row ' + A.it.rp_r1_dv.Text);
 });

@@ -1,0 +1,91 @@
+{
+ "test": "H18",
+ "what": "a dosing valve stuck open, then ABORT, STOP or nothing: alarm within 11 s, never ABORTED or STOPPED while it is open, however the scale stands; a person's ACK ends it, the procedure's does not, and the alarm stays",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Abort, 100 % open: alarm after, s",
+   "expected": "7 to 11",
+   "got": 10.1,
+   "ok": true
+  },
+  {
+   "check": "Abort, 100 % open: states in 40 min",
+   "expected": [
+    8
+   ],
+   "got": [
+    8
+   ],
+   "ok": true
+  },
+  {
+   "check": "Abort, 100 % open: alarm still there",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "Abort, 100 % open: a person's ACK ends it, alarm stays",
+   "expected": [
+    9,
+    true
+   ],
+   "got": [
+    9,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Abort, 100 % open: valve shut: alarm gone",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Abort, 30 % open: alarm after, s",
+   "expected": "7 to 11",
+   "got": 10.1,
+   "ok": true
+  },
+  {
+   "check": "Abort, 30 % open: states in 40 min",
+   "expected": [
+    8
+   ],
+   "got": [
+    8
+   ],
+   "ok": true
+  },
+  {
+   "check": "Abort, 30 % open: alarm still there",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "Abort, 30 % open: a person's ACK ends it, alarm stays",
+   "expected": [
+    9,
+    true
+   ],
+   "got": [
+    9,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Abort, 30 % open: valve shut: alarm gone",
+   "expected": false,
+   "got": false,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 2.6
+}

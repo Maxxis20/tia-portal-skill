@@ -1,0 +1,62 @@
+{
+ "test": "T14",
+ "what": "one loop in its test does not move another; the other loop of the group is refused; a second start is refused",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "time of the two plants apart, s",
+   "expected": "0 to 0.11",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "outputs of the others beside a plant without a test, %",
+   "expected": "0 to 0.2",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "second start: refused, the test goes on",
+   "expected": [
+    17,
+    3
+   ],
+   "got": [
+    17,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "the other loop of the plant: step, refused, who",
+   "expected": [
+    0,
+    16,
+    4
+   ],
+   "got": [
+    0,
+    16,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "a loop of another plant: step",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "after it the other one: step",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.4
+}

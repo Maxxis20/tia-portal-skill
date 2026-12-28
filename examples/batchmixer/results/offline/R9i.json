@@ -1,0 +1,19 @@
+{
+ "test": "R9i",
+ "what": "R9 for C, seed 3",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "holds with a question",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "holds": 80
+ },
+ "warnings": [],
+ "wall_s": 68.6
+}

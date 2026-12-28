@@ -1,4 +1,4 @@
-// Device library 1.0, stage 5: control valve with position feedback (positioner, spring return to FailPos).
+// Device library 1.2, stage 5: control valve with position feedback (positioner, spring return to FailPos).
 // The position request comes from AutoPos (Auto, e.g. a PID Out) or OpPos (Man); PosRef is the reference in
 // effect, Out the analog output to the positioner (= PosRef; held at FailPos while Sim, like LibValve's Out 0).
 // Priority: interlock Ilk1..4 (1 = healthy) or Fault: PosRef = FailPos at once (no rate limit); Man; Auto.
@@ -14,9 +14,12 @@
 // Restart (CPU stop / start): Fault, FaultCode, FirstOut, the unacknowledged state, OpMode, OpPos and the parameters
 // are kept (VAR RETAIN copies, restored in the first cycle; a download starts from the start values); PosRef starts
 // from the measured position (no jump), then follows its mode. A parameter out of range is limited and ParLim shown.
+// Numbers that are none (NaN, infinity, beyond 1E12): a set value goes back to its last good number, ParLim for 60 s;
+// AutoPos holds the reference (ParLim); PosFb counts as a deviation (fault after DevTime, ParLim); a spoiled reference
+// comes back from its copy, else from the feedback.
 FUNCTION_BLOCK "LibValvePos"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.0
+VERSION : 1.2
 VAR_INPUT
   AutoPos : Real := 0.0;       // %, program's position request (Auto)
   PosFb : Real;                // %, position feedback
@@ -68,27 +71,58 @@ VAR
   mem : LReal;
   started : Bool;              // FALSE in the first cycle after a CPU start or a download
   modeOld : Int := -1;
-  tDev : Real;                 // s, deviation without a break
-  simPos : Real;
+  tDev : LReal;                 // s, deviation without a break
+  simPos : LReal;
   unack : Bool;
   forcedOld : Bool;
+  refK : LReal;                 // last good PosRef, last good position
+  posK : Real;
+  tNum : Real;                 // s the sign for a number that was none still stays (ParLim)
 END_VAR
 VAR_TEMP
+  dtS : LReal;
   dtR : Real;
   posx : Real;
   ilkOk : Bool;
   cause : Int;
   mNew : Int;
   forced : Bool;
-  tgt : Real;
-  stp : Real;
+  tgt : LReal;
+  stp : LReal;
   sw : Int;
   failx : Real;
   devx : Real;
+  fbBad : Bool;                // PosFb is no number
+  bn : Bool;                   // a set value or signal was no number in this call
+  fx : Bool;
+  // copies of this call (NOTE 1 in 08_LibFix): x + the name
+  xOpPos : Real;
+  xFailPos : Real;
+  xPosRate : Real;
+  xDevLim : Real;
+  xDevTime : Real;
+  xSimLag : Real;
+  xAutoPos : Real;
+  xPosFb : Real;
+  xSim : Bool;
+  xOpMode : Int;
+  xTDev : LReal;
+  xSimPos : LReal;
+  xRefK : LReal;
+  xPosK : Real;
+  xTNum : Real;
+  xPosRef : Real;
+  xPos : Real;
 END_VAR
 BEGIN
-  #dtR := LREAL_TO_REAL(RUNTIME(#mem));
-  IF #dtR < 0.0 OR #dtR > 1.0 THEN #dtR := 0.0; END_IF;
+  #xTDev := #tDev;
+  #xSimPos := #simPos;
+  #xRefK := #refK;
+  #xPosK := #posK;
+  #xTNum := #tNum;
+  #dtS := RUNTIME(#mem);
+  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+  #dtR := LREAL_TO_REAL(#dtS);
 
   // ---- first cycle after a CPU start: restore the latches and what an operator set (not after a download) ----
   IF NOT #started AND #rInit THEN
@@ -96,114 +130,155 @@ BEGIN
     #OpMode := #rMode;  #OpPos := #rOpPos;  #FailPos := #rFail;  #PosRate := #rRate;  #DevLim := #rDevLim;
     #DevTime := #rDevT;  #SimLag := #rSimLag;
   END_IF;
-  #ParLim := #FailPos < 0.0 OR #FailPos > 100.0 OR #DevLim < 0.5 OR #DevTime < 0.0 OR #PosRate < 0.0 OR #SimLag < 0.0;
-  #failx := LIMIT(MN := 0.0, IN := #FailPos, MX := 100.0);
-  IF #DevLim >= 0.5 THEN #devx := #DevLim; ELSE #devx := 0.5; END_IF;
+  IF NOT #rInit THEN                                         // nothing kept yet: the defaults below
+    #rOpPos := 1.0E30;  #rFail := 1.0E30;  #rRate := 1.0E30;  #rDevLim := 1.0E30;  #rDevT := 1.0E30;  #rSimLag := 1.0E30;
+  END_IF;
+  #bn := FALSE;
+  #xAutoPos := #AutoPos;
+  #xPosFb := #PosFb;
+  #xSim := #Sim;
+  #xOpMode := #OpMode;
+  #xOpPos := #OpPos;
+  IF "LibKeep"(D := 0.0, V := #xOpPos, K := #rOpPos) THEN #OpPos := #xOpPos;  #bn := TRUE; END_IF;
+  #xFailPos := #FailPos;
+  IF "LibKeep"(D := 0.0, V := #xFailPos, K := #rFail) THEN #FailPos := #xFailPos;  #bn := TRUE; END_IF;
+  #xPosRate := #PosRate;
+  IF "LibKeep"(D := 0.0, V := #xPosRate, K := #rRate) THEN #PosRate := #xPosRate;  #bn := TRUE; END_IF;
+  #xDevLim := #DevLim;
+  IF "LibKeep"(D := 10.0, V := #xDevLim, K := #rDevLim) THEN #DevLim := #xDevLim;  #bn := TRUE; END_IF;
+  #xDevTime := #DevTime;
+  IF "LibKeep"(D := 15.0, V := #xDevTime, K := #rDevT) THEN #DevTime := #xDevTime;  #bn := TRUE; END_IF;
+  #xSimLag := #SimLag;
+  IF "LibKeep"(D := 2.0, V := #xSimLag, K := #rSimLag) THEN #SimLag := #xSimLag;  #bn := TRUE; END_IF;
+  #fbBad := NOT #xSim AND NOT (ABS(#xPosFb) <= 1.0E12);
+  IF #fbBad OR (#xOpMode <> 1 AND NOT (ABS(#xAutoPos) <= 1.0E12)) THEN #bn := TRUE; END_IF;
+  IF NOT (#xTNum <= 60.0 AND #xTNum >= -60.0) THEN #xTNum := 60.0; END_IF;
+  IF #bn THEN #xTNum := 60.0; ELSIF #xTNum > 0.0 THEN #xTNum := #xTNum - #dtR; END_IF;
+  #fx := "LibFixT"(V := #xTDev);
+  #fx := "LibFix"(D := #xFailPos, V := #xPosK);
+  #fx := "LibFixL"(D := REAL_TO_LREAL(#xPosK), V := #xSimPos);
+  #fx := "LibFixL"(D := REAL_TO_LREAL(#xPosK), V := #xRefK);
+  #xRefK := LIMIT(MN := 0.0, IN := #xRefK, MX := 100.0);     // its range: from 1E11 a slow PosRate would come back in years
+  #ParLim := #xFailPos < 0.0 OR #xFailPos > 100.0 OR #xDevLim < 0.5 OR #xDevTime < 0.0 OR #xPosRate < 0.0 OR #xSimLag < 0.0 OR #xTNum > 0.0;
+  #failx := LIMIT(MN := 0.0, IN := #xFailPos, MX := 100.0);
+  IF #xDevLim >= 0.5 THEN #devx := #xDevLim; ELSE #devx := 0.5; END_IF;
 
   // ---- field side: real or simulated (the lag follows the reference of the last cycle) ----
-  IF #Sim THEN
-    IF #SimLag > 0.0 THEN
-      #simPos := #simPos + (#PosRef - #simPos) * (1.0 - EXP(-#dtR / #SimLag));
+  IF #xSim THEN
+    IF #xSimLag > 0.0 THEN
+      #xSimPos := #xSimPos + (#xRefK - #xSimPos) * (1.0 - EXP(-1.0 * #dtS / REAL_TO_LREAL(#xSimLag)));
     ELSE
-      #simPos := #PosRef;
+      #xSimPos := #xRefK;
     END_IF;
-    #posx := #simPos;
+    #posx := LREAL_TO_REAL(#xSimPos);
   ELSE
-    #simPos := #PosFb;                                       // Sim switched on later starts from the real position
-    #posx := #PosFb;
+    IF NOT #fbBad THEN #xPosK := #xPosFb; ELSIF NOT #started THEN #xPosK := #xFailPos; END_IF;
+    #xSimPos := #xPosK;                                        // Sim switched on later starts from the real position
+    #posx := #xPosK;
   END_IF;
   IF NOT #started THEN
-    #PosRef := LIMIT(MN := 0.0, IN := #posx, MX := 100.0);    // restart: from the measured position
-    #simPos := #PosRef;
+    #xRefK := LIMIT(MN := 0.0, IN := REAL_TO_LREAL(#posx), MX := 100.0);    // restart: from the measured position
+    #xSimPos := #xRefK;
   END_IF;
 
-  #ilkOk := #Ilk1 AND #Ilk2 AND #Ilk3 AND #Ilk4;
+  #xPosRef := LREAL_TO_REAL(#xRefK);                         // the reference of the last call
   #cause := 0;
   IF NOT #Ilk1 THEN #cause := 1;
   ELSIF NOT #Ilk2 THEN #cause := 2;
   ELSIF NOT #Ilk3 THEN #cause := 3;
   ELSIF NOT #Ilk4 THEN #cause := 4;
   END_IF;
+  #ilkOk := #cause = 0;
 
   // ---- mode; Auto -> Man keeps the position ----
-  IF #OpMode = 1 THEN #mNew := 1; ELSE #mNew := 2; END_IF;
+  IF #xOpMode = 1 THEN #mNew := 1; ELSE #mNew := 2; END_IF;
   IF #mNew <> #modeOld THEN
-    IF #mNew = 1 AND #modeOld > 0 THEN #OpPos := #PosRef; END_IF;   // not in the first cycle: OpPos was kept
+    IF #mNew = 1 AND #modeOld > 0 THEN #xOpPos := #xPosRef;  #OpPos := #xOpPos;  #rOpPos := #xOpPos; END_IF;   // not in the first cycle: OpPos was kept
     #modeOld := #mNew;
   END_IF;
   #Mode := #mNew;
 
   // ---- reset: a fault only at the fail position ----
   IF #OpReset THEN
-    IF #Fault AND ABS(#posx - #failx) <= #devx THEN
-      #Fault := FALSE;  #FaultCode := 0;  #tDev := 0.0;
+    #OpReset := FALSE;
+    IF #Fault AND NOT #fbBad AND ABS(#posx - #failx) <= #devx THEN
+      #Fault := FALSE;  #FaultCode := 0;  #xTDev := 0.0;
     END_IF;
     IF #ilkOk THEN #FirstOut := 0; END_IF;
     #unack := FALSE;
   END_IF;
-  IF #OpAck THEN #unack := FALSE; END_IF;
-  #OpReset := FALSE;
-  #OpAck := FALSE;
+  IF #OpAck THEN #OpAck := FALSE;  #unack := FALSE; END_IF;
 
   // ---- supervision: position against the reference of the last cycle ----
-  IF ABS(#posx - #PosRef) > #devx THEN
-    #tDev := #tDev + #dtR;
-    IF #tDev >= #DevTime AND NOT #Fault THEN
+  IF ABS(#posx - #xPosRef) > #devx OR #fbBad THEN
+    #xTDev := #xTDev + #dtS;
+    IF #xTDev >= #xDevTime AND NOT #Fault THEN
       #Fault := TRUE;  #FaultCode := 1;  #unack := TRUE;
     END_IF;
   ELSE
-    #tDev := 0.0;
+    #xTDev := 0.0;
   END_IF;
 
   // ---- priority: interlock, Fault (both: FailPos at once), Man, Auto ----
   #forced := NOT #ilkOk OR #Fault;
   IF #forced THEN
-    #PosRef := #failx;
-    #OpPos := #failx;                                      // Man waits for the operator
+    #xRefK := REAL_TO_LREAL(#failx);
+    #OpPos := #failx;  #rOpPos := #failx;                  // Man waits for the operator
   ELSE
-    IF #Mode = 1 THEN #tgt := #OpPos; ELSE #tgt := #AutoPos; END_IF;
+    #tgt := #xRefK;
+    IF #mNew = 1 THEN #tgt := REAL_TO_LREAL(#xOpPos); ELSIF ABS(#xAutoPos) <= 1.0E12 THEN #tgt := REAL_TO_LREAL(#xAutoPos); END_IF;
     #tgt := LIMIT(MN := 0.0, IN := #tgt, MX := 100.0);
-    #stp := #PosRate * #dtR;
-    IF #PosRate <= 0.0 OR ABS(#tgt - #PosRef) <= #stp THEN
-      #PosRef := #tgt;
-    ELSIF #tgt > #PosRef THEN
-      #PosRef := #PosRef + #stp;
+    #stp := REAL_TO_LREAL(#xPosRate) * #dtS;
+    IF #xPosRate <= 0.0 OR ABS(#tgt - #xRefK) <= #stp THEN
+      #xRefK := #tgt;
+    ELSIF #tgt > #xRefK THEN
+      #xRefK := #xRefK + #stp;
     ELSE
-      #PosRef := #PosRef - #stp;
+      #xRefK := #xRefK - #stp;
     END_IF;
   END_IF;
+  #xPosRef := LREAL_TO_REAL(#xRefK);
 
   // first-out: latched when an interlock forces the valve; cleared by the next move away from FailPos
   IF #forced AND NOT #forcedOld AND #cause > 0 AND #FirstOut = 0 THEN
     #FirstOut := #cause;
   END_IF;
-  IF NOT #forced AND ABS(#PosRef - #failx) > 0.5 THEN
+  IF NOT #forced AND ABS(#xPosRef - #failx) > 0.5 THEN
     #FirstOut := 0;
   END_IF;
   #forcedOld := #forced;
 
-  IF #Sim THEN #Out := #failx; ELSE #Out := #PosRef; END_IF;
-  #Pos := #posx;
-  #Track := #forced OR #Mode = 1;
+  IF #xSim THEN #Out := #failx; ELSE #Out := #xPosRef; END_IF;
+  #xPos := #posx;
+  #xPosK := #posx;
+  #Track := #forced OR #mNew = 1;
 
   // one acknowledgement: the HMI alarm list writes AckIn; AckCtl rising acknowledges the device's alarms in the list
   IF #AckIn <> 16#0 THEN #unack := FALSE;  #AckIn := 16#0; END_IF;
   IF #unack THEN #AckCtl := 16#0; ELSE #AckCtl := 16#FFFF; END_IF;
   #sw := 0;
-  IF #Pos > 1.0 THEN #sw := #sw + 1; END_IF;
+  IF #xPos > 1.0 THEN #sw := #sw + 1; END_IF;
   IF #Fault THEN #sw := #sw + 2; END_IF;
   IF NOT #ilkOk THEN #sw := #sw + 4; END_IF;
-  IF #Mode = 1 THEN #sw := #sw + 8; END_IF;
-  IF #Sim THEN #sw := #sw + 32; END_IF;
+  IF #mNew = 1 THEN #sw := #sw + 8; END_IF;
+  IF #xSim THEN #sw := #sw + 32; END_IF;
   IF #unack THEN #sw := #sw + 64; END_IF;
-  IF ABS(#Pos - #PosRef) > 1.0 THEN #sw := #sw + 256; END_IF;
+  IF ABS(#xPos - #xPosRef) > 1.0 THEN #sw := #sw + 256; END_IF;
   IF #ParLim THEN #sw := #sw + 1024; END_IF;
   #Status := INT_TO_WORD(#sw);
 
   // ---- retentive copies ----
   #rFault := #Fault;  #rFCode := #FaultCode;  #rFirst := #FirstOut;  #rUnack := #unack;
-  #rMode := #OpMode;  #rOpPos := #OpPos;  #rFail := #FailPos;  #rRate := #PosRate;  #rDevLim := #DevLim;
-  #rDevT := #DevTime;  #rSimLag := #SimLag;
+  #rMode := #xOpMode;                                      // the set values: LibKeep above
   #rInit := TRUE;
   #started := TRUE;
+
+  // ---- memory and outputs: written once, at the end, never read again ----
+  #tDev := #xTDev;
+  #simPos := #xSimPos;
+  #refK := #xRefK;
+  #posK := #xPosK;
+  #tNum := #xTNum;
+  #PosRef := #xPosRef;
+  #Pos := #xPos;
 END_FUNCTION_BLOCK

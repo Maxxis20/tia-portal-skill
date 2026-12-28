@@ -1,0 +1,24 @@
+{
+ "test": "Y6",
+ "what": "an interlock whose value is no number: the relay's level does not stay",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "reason",
+   "expected": 6,
+   "got": 6,
+   "ok": true
+  },
+  {
+   "check": "output: the last good value of the interlock, %",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.1
+}

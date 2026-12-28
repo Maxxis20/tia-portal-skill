@@ -1,0 +1,24 @@
+{
+ "test": "Z5",
+ "what": "every BOOL input of the three controllers and tuners of the library written ONCE from outside: none keeps it (Dir was open: heating turned into cooling for good)",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "BOOL inputs written",
+   "expected": "9 to 99",
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "inputs that keep it",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

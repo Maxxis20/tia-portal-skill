@@ -1,0 +1,89 @@
+{
+ "test": "R15",
+ "what": "a closed limit lost on a shut valve for 10 min while no dose of it runs: the batch holds, nothing is booked",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "TEMP, valve A: batch held, cause",
+   "expected": [
+    3,
+    true
+   ],
+   "got": [
+    3,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "TEMP, valve A: really gone, booked",
+   "expected": [
+    0.0,
+    0.0
+   ],
+   "got": [
+    0.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "TEMP, valve A: consumption of it, kg",
+   "expected": "-1.0 to 1.0",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "dose A, valve B: batch held, cause",
+   "expected": [
+    3,
+    true
+   ],
+   "got": [
+    3,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "dose A, valve B: really gone, booked",
+   "expected": [
+    0.0,
+    0.0
+   ],
+   "got": [
+    0.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "dose A, valve B: consumption of it, kg",
+   "expected": "-1.0 to 1.0",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "a valve really open: kg gone",
+   "expected": "20.0 to 400.0",
+   "got": 72.02,
+   "ok": true
+  },
+  {
+   "check": "booked minus gone, share",
+   "expected": "-0.35 to 3.0",
+   "got": 2.3074,
+   "ok": true
+  },
+  {
+   "check": "a valve open while the tank is filled: booked minus gone, share",
+   "expected": "-0.35 to 3.0",
+   "got": 2.3006,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 4.3
+}

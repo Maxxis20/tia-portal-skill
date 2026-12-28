@@ -1,0 +1,59 @@
+{
+ "test": "R16",
+ "what": "the question about the tolerance waits, then HOLD or a power loss: the batch RESTART goes on, no loop",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "jump 6 kg, hold: step 1 done, batch",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "jump 6 kg, power: step 1 done, batch",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "jump -8 kg, hold: step 1 done, batch",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "jump -8 kg, power: step 1 done, batch",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 4.4
+}

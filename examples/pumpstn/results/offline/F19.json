@@ -1,0 +1,41 @@
+{
+ "test": "F19",
+ "doc": "alarms that stay on over a restart: their bits do not go off and come again (the alarm list would raise them as new, unacknowledged); a dead link and a dead transmitter",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "link and transmitter alarm on",
+   "expected": "within 900 s",
+   "got": 181.0,
+   "ok": true
+  },
+  {
+   "check": "400 s after the restart: the link alarm, the transmitter alarm were off for a moment",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "both causes gone: alarms",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.6
+}

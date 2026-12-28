@@ -1,0 +1,721 @@
+{
+ "test": "D1",
+ "what": "dead time 3, 4, 6 and 10 times the lag, noise 0, 0.6 and 1.2 %: no PID rule, whatever is asked for; the proposal applied and the loop closed",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "dead 15 s, lag 5 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.37107 to 0.46107",
+   "got": 0.40374,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.52076 to 0.52276",
+   "got": 0.52176,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.21697,
+   "ok": true
+  },
+  {
+   "check": "dead 15 s, lag 5 s, noise 0.6 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.3556 to 0.4456",
+   "got": 0.39844,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.4949 to 0.4969",
+   "got": 0.4959,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.2361,
+   "ok": true
+  },
+  {
+   "check": "dead 15 s, lag 5 s, noise 1.2 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.33145 to 0.42145",
+   "got": 0.38171,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.49244 to 0.49444",
+   "got": 0.49344,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.25601,
+   "ok": true
+  },
+  {
+   "check": "dead 20 s, lag 5 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.39017 to 0.48017",
+   "got": 0.42227,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.50557 to 0.50757",
+   "got": 0.50657,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.21371,
+   "ok": true
+  },
+  {
+   "check": "dead 20 s, lag 5 s, noise 0.6 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.37377 to 0.46377",
+   "got": 0.41327,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.48265 to 0.48465",
+   "got": 0.48365,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.23822,
+   "ok": true
+  },
+  {
+   "check": "dead 20 s, lag 5 s, noise 1.2 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.35936 to 0.44936",
+   "got": 0.4002,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.48352 to 0.48552",
+   "got": 0.48452,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.24476,
+   "ok": true
+  },
+  {
+   "check": "dead 30 s, lag 5 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.41379 to 0.50379",
+   "got": 0.44527,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.49842 to 0.50042",
+   "got": 0.49942,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.20458,
+   "ok": true
+  },
+  {
+   "check": "dead 30 s, lag 5 s, noise 0.6 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.4029 to 0.4929",
+   "got": 0.43841,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.47523 to 0.47723",
+   "got": 0.47623,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.22729,
+   "ok": true
+  },
+  {
+   "check": "dead 30 s, lag 5 s, noise 1.2 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.38686 to 0.47686",
+   "got": 0.42608,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.47557 to 0.47757",
+   "got": 0.47657,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.24357,
+   "ok": true
+  },
+  {
+   "check": "dead 50 s, lag 5 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.43468 to 0.52468",
+   "got": 0.46561,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.49735 to 0.49935",
+   "got": 0.49835,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.19537,
+   "ok": true
+  },
+  {
+   "check": "dead 50 s, lag 5 s, noise 0.6 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.4276 to 0.5176",
+   "got": 0.46154,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.47313 to 0.47513",
+   "got": 0.47413,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.2177,
+   "ok": true
+  },
+  {
+   "check": "dead 50 s, lag 5 s, noise 1.2 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID not offered, rule",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "turn of the PV / Tu",
+   "expected": "0.41643 to 0.50643",
+   "got": 0.45459,
+   "ok": true
+  },
+  {
+   "check": "asked for again: rule, Td proposed",
+   "expected": [
+    1,
+    0.0
+   ],
+   "got": [
+    1,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "asked for in the call of Apply: Td in use",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "Kp in use = Ku / 3.2",
+   "expected": "0.47145 to 0.47345",
+   "got": 0.47245,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.23937,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "dead 15, noise 0: DeadF, Ku, Tu": [
+   1.1875,
+   1.6696,
+   37.4
+  ],
+  "dead 15, noise 0.6: DeadF, Ku, Tu": [
+   1.1719,
+   1.5869,
+   38.9
+  ],
+  "dead 15, noise 1.2: DeadF, Ku, Tu": [
+   1.1227,
+   1.579,
+   41.5
+  ],
+  "dead 20, noise 0: DeadF, Ku, Tu": [
+   1.242,
+   1.621,
+   47.6
+  ],
+  "dead 20, noise 0.6: DeadF, Ku, Tu": [
+   1.2155,
+   1.5477,
+   49.533
+  ],
+  "dead 20, noise 1.2: DeadF, Ku, Tu": [
+   1.177,
+   1.5505,
+   51.367
+  ],
+  "dead 30, noise 0: DeadF, Ku, Tu": [
+   1.3096,
+   1.5981,
+   67.6
+  ],
+  "dead 30, noise 0.6: DeadF, Ku, Tu": [
+   1.2894,
+   1.5239,
+   69.3
+  ],
+  "dead 30, noise 1.2: DeadF, Ku, Tu": [
+   1.2532,
+   1.525,
+   71.967
+  ],
+  "dead 50, noise 0: DeadF, Ku, Tu": [
+   1.3695,
+   1.5947,
+   107.6
+  ],
+  "dead 50, noise 0.6: DeadF, Ku, Tu": [
+   1.3575,
+   1.5172,
+   109.27
+  ],
+  "dead 50, noise 1.2: DeadF, Ku, Tu": [
+   1.337,
+   1.5119,
+   112.0
+  ]
+ },
+ "warnings": [],
+ "data": {},
+ "wall_s": 3.7
+}

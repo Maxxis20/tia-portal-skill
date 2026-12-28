@@ -1,0 +1,17 @@
+{
+ "test": "L2",
+ "what": "a number far out of range in the memory of tick, clock and phase timers: the plant goes on, and a second batch is made",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "dose A ends within 900 s after a write; not so",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 0.8
+}

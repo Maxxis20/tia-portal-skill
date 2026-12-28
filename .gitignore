@@ -39,6 +39,10 @@ __pycache__/
 !examples/devlib/shots/ov1_letters.png
 !examples/devlib/shots/ov2_LT01_bad.png
 !examples/devlib/shots/ov2_letters_P02_fault.png
+!examples/pidtune/img/page_plant.png
+!examples/pidtune/img/page_result.png
+!examples/pidtune/img/T6.png
+!examples/pidtune/img/T13.png
 !examples/pumpstn/shots/alarms.png
 !examples/pumpstn/shots/kpi.png
 !examples/pumpstn/shots/network.png

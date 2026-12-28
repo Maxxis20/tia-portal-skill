@@ -1,0 +1,59 @@
+pidtune on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2026-12-27, sources of 010d0ca4 of the private repository. Third part, new build (sensor block of the district heating): T13, T13b, T14 again, T15 new
+time scale 20
+tuner tests loaded
+=== PtT13
+TEST T13 district heating, hot water loop: tuned, applied, steps of 5 K
+PASS T1: last step 4 (4), reason 0
+PASS T1: band applied, K (100 / 2.1696): 46.092 (46.041 to 46.141)
+PASS T1: overshoot, % of the step: 0 (0 to 10)
+PASS T1: peak to peak at the end, K: 0 (0 to 0.5)
+verdict T13: PASS, 4902 CPU s -> C:\pidtune\results\T13.json
+=== PtT13b
+TEST T13b district heating, heating loop: tuned, applied, steps of 5 K
+PASS T2: last step 4 (4), reason 0
+PASS T2: band applied, K (100 / 1.9852): 50.373 (50.323 to 50.423)
+PASS T2: overshoot, % of the step: 0 (0 to 10)
+PASS T2: peak to peak at the end, K: 0.002 (0 to 0.5)
+PASS the hot water loop is the faster one: Tu 13.2135 and 44.032 s
+verdict T13b: PASS, 4127 CPU s -> C:\pidtune\results\T13b.json
+=== PtT15
+TEST T15 district heating, a temperature out of range for one call, 2 s, 10 s; in a relay test
+PASS TE1 out of range for one call: valve 41.0132 %, at most 0 % off in 40 s (2), fault seen False, hook run out True
+PASS TE1 out of range for 2 s: valve 41.0132 %, at most 0 % off in 40 s (2), fault seen False, hook run out True
+PASS TE1 out of range for 10 s: fault seen True, valve 41.0132 % to 0 (moved 41 %)
+PASS T1 relay test, one sample out of range: step 9 (9), reason 2 (2), driven False
+PASS T1 after the ended test: valve 39.7544 %, no fault
+PASS TE2A out of range for one call: valve 25.149 %, at most 0 % off in 40 s (2), fault seen False, hook run out True
+PASS TE2A out of range for 2 s: valve 25.149 %, at most 0 % off in 40 s (2), fault seen False, hook run out True
+PASS TE2A out of range for 10 s: fault seen True, valve 25.149 % to 0 (moved 25 %)
+PASS T2 relay test, one sample out of range: step 9 (9), reason 2 (2), driven False
+PASS T2 after the ended test: valve 23.8578 %, no fault
+verdict T15: PASS, 4094 CPU s -> C:\pidtune\results\T15.json
+=== PtT14
+TEST T14 one loop in its test does not move another, group lock
+home A after 0 s: PV 50, output 50, step 0
+PASS TC1 in its relay after 53 s
+PASS outputs of the others moved, %: 0 (0 to 0.5)
+PASS second start: refused 17 (17), step 3 (3)
+PASS TC2: step 0 (0), refused 16 (16), holder 4 (4)
+PASS a loop of another plant: step 2 (1 or 2)
+PASS after it TC2 starts: step 2 (1 or 2)
+verdict T14: PASS, 1410 CPU s -> C:\pidtune\results\T14.json
+=== PtT1
+TEST T1 model A: steps, Ku, Tu, PV within 5 %, under 10 min
+home A after 0 s: PV 49.9939, output 49.9965, step 0
+PASS A last step 4 (4)
+PASS A steps seen, in order: 2 3 4
+PASS Ku: 6.551 (5.5 to 11)
+PASS Tu, s: 48.78 (36 to 56)
+PASS lowest PV, %: 47.978 (45 to 55)
+PASS highest PV, %: 52.004 (45 to 55)
+PASS duration, s: 263.197 (0 to 600)
+verdict T1: PASS, 668 CPU s -> C:\pidtune\results\T1.json
+=== . 'C:\agentwork\tia\run\pins.ps1'; PinTest 'C:\agentwork\tia\run\pins_pidtune.txt'
+pins loaded
+FAIL pins: 9 BOOL inputs written once, 3 keep the value, 0 not found, CPU Run, 21 CPU s
+  kept: PID_A.Dir
+  kept: PID_B.Dir
+  kept: PID_C.Dir
+ALLDONE

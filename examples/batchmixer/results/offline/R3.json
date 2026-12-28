@@ -1,0 +1,65 @@
+{
+ "test": "R3",
+ "what": "a dose whose START was refused books nothing of the batch before it",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "the first batch took something",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "START of the dose refused, batch held: cause",
+   "expected": [
+    0,
+    3,
+    8
+   ],
+   "got": [
+    0,
+    3,
+    8
+   ],
+   "ok": true
+  },
+  {
+   "check": "records",
+   "expected": [
+    7,
+    2
+   ],
+   "got": [
+    7,
+    2
+   ],
+   "ok": true
+  },
+  {
+   "check": "actual, consumption, totals moved",
+   "expected": [
+    0.0,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    true
+   ],
+   "got": [
+    0.0,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 0.8
+}

@@ -1,0 +1,62 @@
+{
+ "test": "T8",
+ "what": "stuck valve (gain 0): time-out, TMax set to 240 s for the test",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "step",
+   "expected": 9,
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "reason",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "not driven any more, not running",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "Kp, Ti, Td untouched",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "output handed back at, %",
+   "expected": "49.993 to 50.013",
+   "got": 50.003,
+   "ok": true
+  },
+  {
+   "check": "s to the time-out",
+   "expected": "239 to 241",
+   "got": 240.0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.6
+}

@@ -1,0 +1,35 @@
+{
+ "test": "F3",
+ "doc": "a converter pump beside the fixed-speed pump runs at 100 % (below that it gives no flow), no dry run",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Pump01 and Pump03 ran together",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "lowest speed of Pump01 beside Pump03",
+   "expected": ">= 99 %",
+   "got": 100,
+   "ok": true
+  },
+  {
+   "check": "lowest flow of Pump01 beside Pump03",
+   "expected": "> 5 l/s",
+   "got": 20.9,
+   "ok": true
+  },
+  {
+   "check": "dry-run stops",
+   "expected": false,
+   "got": false,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.8
+}

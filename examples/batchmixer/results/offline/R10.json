@@ -1,0 +1,251 @@
+{
+ "test": "R10",
+ "what": "CPU starts while HELD, one to three, A, B and C: no question; with the own valve open by hand: counted",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "phase 3, 1 starts: refusal, kg of others",
+   "expected": [
+    0,
+    0.0
+   ],
+   "got": [
+    0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 3, 1 starts: ends right",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 3, 2 starts: refusal, kg of others",
+   "expected": [
+    0,
+    0.0
+   ],
+   "got": [
+    0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 3, 2 starts: ends right",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 3, 3 starts: refusal, kg of others",
+   "expected": [
+    0,
+    0.0
+   ],
+   "got": [
+    0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 3, 3 starts: ends right",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 1, 1 starts: refusal, kg of others",
+   "expected": [
+    0,
+    0.0
+   ],
+   "got": [
+    0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 1, 1 starts: ends right",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 1, 2 starts: refusal, kg of others",
+   "expected": [
+    0,
+    0.0
+   ],
+   "got": [
+    0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 1, 2 starts: ends right",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 1, 3 starts: refusal, kg of others",
+   "expected": [
+    0,
+    0.0
+   ],
+   "got": [
+    0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 1, 3 starts: ends right",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 2, 1 starts: refusal, kg of others",
+   "expected": [
+    0,
+    0.0
+   ],
+   "got": [
+    0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 2, 1 starts: ends right",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 2, 2 starts: refusal, kg of others",
+   "expected": [
+    0,
+    0.0
+   ],
+   "got": [
+    0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 2, 2 starts: ends right",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 2, 3 starts: refusal, kg of others",
+   "expected": [
+    0,
+    0.0
+   ],
+   "got": [
+    0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "phase 2, 3 starts: ends right",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "XV_A2 open over the start: counted, or asked",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "XV_A2: vessel, kg",
+   "expected": "298.4 to 301.6",
+   "got": 300.72,
+   "ok": true
+  },
+  {
+   "check": "XV_A1 open over the start: counted, or asked",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "XV_A1: vessel, kg",
+   "expected": "298.4 to 301.6",
+   "got": 300.72,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 10.4
+}

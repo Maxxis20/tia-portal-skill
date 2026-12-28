@@ -41,6 +41,7 @@ BEGIN
    H0 := 30.0;
    Acurve := 0.006;
    MainD := 0.2;
+   GaugeZ := 3.5;
    GenMax := 1;
    LvlStop := 0.6;
    LvlVsd := 0.9;
@@ -75,12 +76,14 @@ BEGIN
    PwrStag := 30.0;
    TransferGap := 2.0;
    FrozenM := 0.005;
-   FrozenT := 600.0;
+   FrozenT := 180.0;
+   FrozenQ := 5.0;
+   MeterT := 30.0;
    HoldStale := 300.0;
    Dly[1] := 0.0; Prio[1] := 1;
    Dly[2] := 30.0; Prio[2] := 1;
    Dly[3] := 0.0; Prio[3] := 1;
-   Dly[4] := 5.0; Prio[4] := 1;
+   Dly[4] := 20.0; Prio[4] := 1;
    Dly[5] := 10.0; Prio[5] := 2;
    Dly[6] := 0.0; Prio[6] := 2;
    Dly[7] := 0.0; Prio[7] := 2;
@@ -90,9 +93,13 @@ BEGIN
    Dly[11] := 0.0; Prio[11] := 2;
    Dly[12] := 0.0; Prio[12] := 2;
    Dly[13] := 0.0; Prio[13] := 3;
-   Dly[14] := 0.0; Prio[14] := 3;
-   Dly[15] := 0.0; Prio[15] := 3;
-   Dly[16] := 0.0; Prio[16] := 3;
+   Dly[14] := 2.0; Prio[14] := 2;
+   Dly[15] := 2.0; Prio[15] := 1;
+   Dly[16] := 5.0; Prio[16] := 1;
+   Dly[17] := 2.0; Prio[17] := 2;
+   Dly[18] := 0.0; Prio[18] := 3;
+   Dly[19] := 0.0; Prio[19] := 3;
+   Dly[20] := 0.0; Prio[20] := 3;
    LIC.OpMode := 2;
 END_DATA_BLOCK
 
@@ -174,6 +181,8 @@ BEGIN
    Dly[8] := 0.0; Prio[8] := 3;
    Dly[9] := 60.0; Prio[9] := 3;
    Dly[10] := 2.0; Prio[10] := 2;
+   Dly[11] := 2.0; Prio[11] := 2;
+   Dly[12] := 0.0; Prio[12] := 3;
    Drv.OpMode := 2;
 END_DATA_BLOCK
 
@@ -224,6 +233,8 @@ BEGIN
    Dly[8] := 0.0; Prio[8] := 3;
    Dly[9] := 60.0; Prio[9] := 3;
    Dly[10] := 2.0; Prio[10] := 2;
+   Dly[11] := 2.0; Prio[11] := 2;
+   Dly[12] := 0.0; Prio[12] := 3;
    Drv.OpMode := 2;
 END_DATA_BLOCK
 
@@ -274,6 +285,8 @@ BEGIN
    Dly[8] := 0.0; Prio[8] := 3;
    Dly[9] := 60.0; Prio[9] := 3;
    Dly[10] := 2.0; Prio[10] := 2;
+   Dly[11] := 2.0; Prio[11] := 2;
+   Dly[12] := 0.0; Prio[12] := 3;
    Drv.OpMode := 2;
 END_DATA_BLOCK
 
@@ -324,6 +337,7 @@ BEGIN
    H0 := 22.0;
    Acurve := 0.002;
    MainD := 0.25;
+   GaugeZ := 3.5;
    GenMax := 2;
    LvlStop := 0.6;
    LvlVsd := 0.9;
@@ -358,12 +372,14 @@ BEGIN
    PwrStag := 30.0;
    TransferGap := 2.0;
    FrozenM := 0.005;
-   FrozenT := 600.0;
+   FrozenT := 180.0;
+   FrozenQ := 5.0;
+   MeterT := 30.0;
    HoldStale := 300.0;
    Dly[1] := 0.0; Prio[1] := 1;
    Dly[2] := 30.0; Prio[2] := 1;
    Dly[3] := 0.0; Prio[3] := 1;
-   Dly[4] := 5.0; Prio[4] := 1;
+   Dly[4] := 20.0; Prio[4] := 1;
    Dly[5] := 10.0; Prio[5] := 2;
    Dly[6] := 0.0; Prio[6] := 2;
    Dly[7] := 0.0; Prio[7] := 2;
@@ -373,9 +389,13 @@ BEGIN
    Dly[11] := 0.0; Prio[11] := 2;
    Dly[12] := 0.0; Prio[12] := 2;
    Dly[13] := 0.0; Prio[13] := 3;
-   Dly[14] := 0.0; Prio[14] := 3;
-   Dly[15] := 0.0; Prio[15] := 3;
-   Dly[16] := 0.0; Prio[16] := 3;
+   Dly[14] := 2.0; Prio[14] := 2;
+   Dly[15] := 2.0; Prio[15] := 1;
+   Dly[16] := 5.0; Prio[16] := 1;
+   Dly[17] := 2.0; Prio[17] := 2;
+   Dly[18] := 0.0; Prio[18] := 3;
+   Dly[19] := 0.0; Prio[19] := 3;
+   Dly[20] := 0.0; Prio[20] := 3;
    LIC.OpMode := 2;
 END_DATA_BLOCK
 
@@ -457,6 +477,8 @@ BEGIN
    Dly[8] := 0.0; Prio[8] := 3;
    Dly[9] := 60.0; Prio[9] := 3;
    Dly[10] := 2.0; Prio[10] := 2;
+   Dly[11] := 2.0; Prio[11] := 2;
+   Dly[12] := 0.0; Prio[12] := 3;
    Drv.OpMode := 2;
 END_DATA_BLOCK
 
@@ -507,6 +529,8 @@ BEGIN
    Dly[8] := 0.0; Prio[8] := 3;
    Dly[9] := 60.0; Prio[9] := 3;
    Dly[10] := 2.0; Prio[10] := 2;
+   Dly[11] := 2.0; Prio[11] := 2;
+   Dly[12] := 0.0; Prio[12] := 3;
    Drv.OpMode := 2;
 END_DATA_BLOCK
 
@@ -557,6 +581,8 @@ BEGIN
    Dly[8] := 0.0; Prio[8] := 3;
    Dly[9] := 60.0; Prio[9] := 3;
    Dly[10] := 2.0; Prio[10] := 2;
+   Dly[11] := 2.0; Prio[11] := 2;
+   Dly[12] := 0.0; Prio[12] := 3;
    Drv.OpMode := 2;
 END_DATA_BLOCK
 
@@ -607,6 +633,7 @@ BEGIN
    H0 := 20.0;
    Acurve := 0.0016;
    MainD := 0.25;
+   GaugeZ := 3.5;
    GenMax := 2;
    LvlStop := 0.6;
    LvlVsd := 0.9;
@@ -641,12 +668,14 @@ BEGIN
    PwrStag := 30.0;
    TransferGap := 2.0;
    FrozenM := 0.005;
-   FrozenT := 600.0;
+   FrozenT := 180.0;
+   FrozenQ := 5.0;
+   MeterT := 30.0;
    HoldStale := 300.0;
    Dly[1] := 0.0; Prio[1] := 1;
    Dly[2] := 30.0; Prio[2] := 1;
    Dly[3] := 0.0; Prio[3] := 1;
-   Dly[4] := 5.0; Prio[4] := 1;
+   Dly[4] := 20.0; Prio[4] := 1;
    Dly[5] := 10.0; Prio[5] := 2;
    Dly[6] := 0.0; Prio[6] := 2;
    Dly[7] := 0.0; Prio[7] := 2;
@@ -656,9 +685,13 @@ BEGIN
    Dly[11] := 0.0; Prio[11] := 2;
    Dly[12] := 0.0; Prio[12] := 2;
    Dly[13] := 0.0; Prio[13] := 3;
-   Dly[14] := 0.0; Prio[14] := 3;
-   Dly[15] := 0.0; Prio[15] := 3;
-   Dly[16] := 0.0; Prio[16] := 3;
+   Dly[14] := 2.0; Prio[14] := 2;
+   Dly[15] := 2.0; Prio[15] := 1;
+   Dly[16] := 5.0; Prio[16] := 1;
+   Dly[17] := 2.0; Prio[17] := 2;
+   Dly[18] := 0.0; Prio[18] := 3;
+   Dly[19] := 0.0; Prio[19] := 3;
+   Dly[20] := 0.0; Prio[20] := 3;
    LIC.OpMode := 2;
 END_DATA_BLOCK
 
@@ -740,6 +773,8 @@ BEGIN
    Dly[8] := 0.0; Prio[8] := 3;
    Dly[9] := 60.0; Prio[9] := 3;
    Dly[10] := 2.0; Prio[10] := 2;
+   Dly[11] := 2.0; Prio[11] := 2;
+   Dly[12] := 0.0; Prio[12] := 3;
    Drv.OpMode := 2;
 END_DATA_BLOCK
 
@@ -790,6 +825,8 @@ BEGIN
    Dly[8] := 0.0; Prio[8] := 3;
    Dly[9] := 60.0; Prio[9] := 3;
    Dly[10] := 2.0; Prio[10] := 2;
+   Dly[11] := 2.0; Prio[11] := 2;
+   Dly[12] := 0.0; Prio[12] := 3;
    Drv.OpMode := 2;
 END_DATA_BLOCK
 
@@ -840,6 +877,8 @@ BEGIN
    Dly[8] := 0.0; Prio[8] := 3;
    Dly[9] := 60.0; Prio[9] := 3;
    Dly[10] := 2.0; Prio[10] := 2;
+   Dly[11] := 2.0; Prio[11] := 2;
+   Dly[12] := 0.0; Prio[12] := 3;
    Drv.OpMode := 2;
 END_DATA_BLOCK
 
@@ -857,38 +896,60 @@ FUNCTION_BLOCK "FB_Unit"
 VERSION : 0.1
    VAR
       mem : LReal;
-      acc : Real;
-      dayOld : DInt;
+      acc : Real := 0.1;            // the first cycle after a CPU start is a tick: no output stays empty
+   END_VAR
+   VAR RETAIN
+      dayOld : DInt;                // retentive as the clock: a CPU start is no midnight
    END_VAR
    VAR_TEMP
       dtS : Real;
+      xAcc : Real;                  // copies of this call: a client can write between two statements
+      tick : Real;
+      warp : Real;
+      clk : LReal;
+      setClk : LReal;
       todNow : LReal;
+      todS : Real;
+      day : DInt;
+      hour : Int;
    END_VAR
 BEGIN
    #dtS := LREAL_TO_REAL(RUNTIME(#mem));
-   IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
-   #acc := #acc + #dtS;
-   "G".Tick := #acc >= 0.1;
-   IF NOT "G".Tick THEN
+   IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+   #xAcc := #acc;
+   IF NOT (#xAcc >= 0.0 AND #xAcc <= 1.0) THEN #xAcc := 0.0; END_IF;      // no number here would stop the ticks for good
+   #xAcc := #xAcc + #dtS;
+   "G".Tick := #xAcc >= 0.1;
+   IF #xAcc < 0.1 THEN
+      #acc := #xAcc;
       RETURN;
    END_IF;
-   "G".Warp := LIMIT(MN := 0.1, IN := "G".Warp, MX := 120.0);
-   "G".Dts := MIN(IN1 := #acc, IN2 := 0.5) * "G".Warp;
+   #warp := "G".Warp;
+   IF NOT (#warp >= 0.1) THEN #warp := 1.0; "G".Warp := #warp; ELSIF #warp > 120.0 THEN #warp := 120.0; "G".Warp := #warp; END_IF;   // also no number
+   #clk := "G".Clock;
+   IF NOT (#clk >= 0.0 AND #clk < 3.0E9) THEN #clk := 28800.0; END_IF;
+   #tick := MIN(IN1 := #xAcc, IN2 := 0.5) * #warp;
+   "G".Dts := #tick;
    #acc := 0.0;
    IF "G".SetClockCmd THEN
-      "G".Clock := "G".SetClock;
-      #dayOld := LREAL_TO_DINT("G".Clock / 86400.0 - 0.4999999);
+      #setClk := "G".SetClock;
+      IF #setClk >= 0.0 AND #setClk < 3.0E9 THEN #clk := #setClk; END_IF;
+      #dayOld := LREAL_TO_DINT(#clk / 86400.0 - 0.4999999);
       "G".SetClockCmd := FALSE;
    END_IF;
-   "G".Clock := "G".Clock + REAL_TO_LREAL("G".Dts);
-   "G".ClockR := LREAL_TO_REAL("G".Clock);
-   "G".Day := LREAL_TO_DINT("G".Clock / 86400.0 - 0.4999999);
-   #todNow := "G".Clock - DINT_TO_LREAL("G".Day) * 86400.0;
-   "G".TodS := LREAL_TO_REAL(#todNow);
-   "G".Hour := LIMIT(MN := 0, IN := REAL_TO_INT("G".TodS / 3600.0 - 0.49999), MX := 23);
-   "G".Minute := LIMIT(MN := 0, IN := REAL_TO_INT(("G".TodS - INT_TO_REAL("G".Hour) * 3600.0) / 60.0 - 0.49999), MX := 59);
-   "G".NewDay := "G".Day <> #dayOld;
-   #dayOld := "G".Day;
+   #clk := #clk + REAL_TO_LREAL(#tick);
+   "G".Clock := #clk;
+   "G".ClockR := LREAL_TO_REAL(#clk);
+   #day := LREAL_TO_DINT(#clk / 86400.0 - 0.4999999);
+   "G".Day := #day;
+   #todNow := #clk - DINT_TO_LREAL(#day) * 86400.0;
+   #todS := LREAL_TO_REAL(#todNow);
+   "G".TodS := #todS;
+   #hour := LIMIT(MN := 0, IN := REAL_TO_INT(#todS / 3600.0 - 0.49999), MX := 23);
+   "G".Hour := #hour;
+   "G".Minute := LIMIT(MN := 0, IN := REAL_TO_INT((#todS - INT_TO_REAL(#hour) * 3600.0) / 60.0 - 0.49999), MX := 59);
+   "G".NewDay := #day <> #dayOld;
+   #dayOld := #day;
    "G".Ticks := "G".Ticks + 1;
 
    // ===== Station 1 =====
@@ -897,8 +958,8 @@ BEGIN
    "S1W".Run[2] := "S1P2".Out; "S1W".RefSpd[2] := "S1P2".SpdRef; "S1W".Rev[2] := "S1P2".Rev;
    "S1W".Run[3] := "S1P3".Out; "S1W".RefSpd[3] := "S1P3".SpdRef; "S1W".Rev[3] := "S1P3".Rev;
    "S1W"();
-   "S1_FltT"(SNo := "S1_Flt".S_NO);
-   "S1_Flt"(HF := "S1W".HighFloat, LF := "S1W".LowFloat, Wait2 := "S1_FltT".Wait2);
+   "S1_FltT"(SNo := "S1_Flt".S_NO, HF := "S1W".HighFloat, LF := "S1W".LowFloat, LtOk := "S1".LevelOk);
+   "S1_Flt"(HF := "S1_FltT".HfUse, LF := "S1W".LowFloat OR "S1".bkEnd, Wait2 := "S1_FltT".Wait2);
    "S1".P[1] := "S1P1".St;
    "S1".P[2] := "S1P2".St;
    "S1".P[3] := "S1P3".St;
@@ -906,6 +967,7 @@ BEGIN
         OvfSensor := "S1W".OvfSensor, Meter := "S1W".Meter, Press := "S1W".Press,
         Mains := "S1W".Mains, GenReady := "S1W".GenReady, Powered := "S1W".Powered,
         SnoSup := "S1_Sup".S_NO, SnoPd := "S1_Pd".S_NO, SnoSpd := "S1_Spd".S_NO, SnoFlt := "S1_Flt".S_NO,
+        HfStuck := "S1_FltT".HfStuck,
         DnHiAlm := "Net".Rx[2].HiAlm, DnAge := "Net".Age[2], ComStale := "Net".Stale[1]);
    "S1_Sup"(Lost := "S1".tLost, SupplyOn := "S1".tSupplyOn, NoPower := "S1".tNoPower, Stable := "S1".tStable,
             AllOnMains := "S1".tAllOnMains, AllOnGen := "S1".tAllOnGen, RelLost := "S1".tRelLost,
@@ -932,7 +994,7 @@ BEGIN
    "S1P3_Rag"(Detect := "S1P3".tDetect, GiveUp := "S1P3".tGiveUp, Stopped := "S1P3".tStopped,
           RestDone := "S1P3".tRestDone, RestFixed := "S1P3".tRestFixed, RevDone := "S1P3".tRevDone,
           FlushDone := "S1P3".tFlushDone, Abort := "S1P3".tAbort, Reset := "S1P3".tReset);
-   "S1_Tlm"(Rec := "S1".Tlm);
+   "S1_Tlm"(Id := 1, Rec := "S1".Tlm);
 
    // ===== Station 2 =====
    "S2W".Qup := "S1W".Qtot;
@@ -940,8 +1002,8 @@ BEGIN
    "S2W".Run[2] := "S2P2".Out; "S2W".RefSpd[2] := "S2P2".SpdRef; "S2W".Rev[2] := "S2P2".Rev;
    "S2W".Run[3] := "S2P3".Out; "S2W".RefSpd[3] := "S2P3".SpdRef; "S2W".Rev[3] := "S2P3".Rev;
    "S2W"();
-   "S2_FltT"(SNo := "S2_Flt".S_NO);
-   "S2_Flt"(HF := "S2W".HighFloat, LF := "S2W".LowFloat, Wait2 := "S2_FltT".Wait2);
+   "S2_FltT"(SNo := "S2_Flt".S_NO, HF := "S2W".HighFloat, LF := "S2W".LowFloat, LtOk := "S2".LevelOk);
+   "S2_Flt"(HF := "S2_FltT".HfUse, LF := "S2W".LowFloat OR "S2".bkEnd, Wait2 := "S2_FltT".Wait2);
    "S2".P[1] := "S2P1".St;
    "S2".P[2] := "S2P2".St;
    "S2".P[3] := "S2P3".St;
@@ -949,6 +1011,7 @@ BEGIN
         OvfSensor := "S2W".OvfSensor, Meter := "S2W".Meter, Press := "S2W".Press,
         Mains := "S2W".Mains, GenReady := "S2W".GenReady, Powered := "S2W".Powered,
         SnoSup := "S2_Sup".S_NO, SnoPd := "S2_Pd".S_NO, SnoSpd := "S2_Spd".S_NO, SnoFlt := "S2_Flt".S_NO,
+        HfStuck := "S2_FltT".HfStuck,
         DnHiAlm := "Net".Rx[3].HiAlm, DnAge := "Net".Age[3], ComStale := "Net".Stale[2]);
    "S2_Sup"(Lost := "S2".tLost, SupplyOn := "S2".tSupplyOn, NoPower := "S2".tNoPower, Stable := "S2".tStable,
             AllOnMains := "S2".tAllOnMains, AllOnGen := "S2".tAllOnGen, RelLost := "S2".tRelLost,
@@ -975,7 +1038,7 @@ BEGIN
    "S2P3_Rag"(Detect := "S2P3".tDetect, GiveUp := "S2P3".tGiveUp, Stopped := "S2P3".tStopped,
           RestDone := "S2P3".tRestDone, RestFixed := "S2P3".tRestFixed, RevDone := "S2P3".tRevDone,
           FlushDone := "S2P3".tFlushDone, Abort := "S2P3".tAbort, Reset := "S2P3".tReset);
-   "S2_Tlm"(Rec := "S2".Tlm);
+   "S2_Tlm"(Id := 2, Rec := "S2".Tlm);
 
    // ===== Station 3 =====
    "S3W".Qup := "S2W".Qtot;
@@ -983,8 +1046,8 @@ BEGIN
    "S3W".Run[2] := "S3P2".Out; "S3W".RefSpd[2] := "S3P2".SpdRef; "S3W".Rev[2] := "S3P2".Rev;
    "S3W".Run[3] := "S3P3".Out; "S3W".RefSpd[3] := "S3P3".SpdRef; "S3W".Rev[3] := "S3P3".Rev;
    "S3W"();
-   "S3_FltT"(SNo := "S3_Flt".S_NO);
-   "S3_Flt"(HF := "S3W".HighFloat, LF := "S3W".LowFloat, Wait2 := "S3_FltT".Wait2);
+   "S3_FltT"(SNo := "S3_Flt".S_NO, HF := "S3W".HighFloat, LF := "S3W".LowFloat, LtOk := "S3".LevelOk);
+   "S3_Flt"(HF := "S3_FltT".HfUse, LF := "S3W".LowFloat OR "S3".bkEnd, Wait2 := "S3_FltT".Wait2);
    "S3".P[1] := "S3P1".St;
    "S3".P[2] := "S3P2".St;
    "S3".P[3] := "S3P3".St;
@@ -992,6 +1055,7 @@ BEGIN
         OvfSensor := "S3W".OvfSensor, Meter := "S3W".Meter, Press := "S3W".Press,
         Mains := "S3W".Mains, GenReady := "S3W".GenReady, Powered := "S3W".Powered,
         SnoSup := "S3_Sup".S_NO, SnoPd := "S3_Pd".S_NO, SnoSpd := "S3_Spd".S_NO, SnoFlt := "S3_Flt".S_NO,
+        HfStuck := "S3_FltT".HfStuck,
         DnHiAlm := FALSE, DnAge := 0.0, ComStale := "Net".Stale[3]);
    "S3_Sup"(Lost := "S3".tLost, SupplyOn := "S3".tSupplyOn, NoPower := "S3".tNoPower, Stable := "S3".tStable,
             AllOnMains := "S3".tAllOnMains, AllOnGen := "S3".tAllOnGen, RelLost := "S3".tRelLost,
@@ -1018,7 +1082,7 @@ BEGIN
    "S3P3_Rag"(Detect := "S3P3".tDetect, GiveUp := "S3P3".tGiveUp, Stopped := "S3P3".tStopped,
           RestDone := "S3P3".tRestDone, RestFixed := "S3P3".tRestFixed, RevDone := "S3P3".tRevDone,
           FlushDone := "S3P3".tFlushDone, Abort := "S3P3".tAbort, Reset := "S3P3".tReset);
-   "S3_Tlm"(Rec := "S3".Tlm);
+   "S3_Tlm"(Id := 3, Rec := "S3".Tlm);
 
 END_FUNCTION_BLOCK
 

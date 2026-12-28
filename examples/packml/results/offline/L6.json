@@ -1,0 +1,106 @@
+{
+ "test": "L6",
+ "what": "the number of the machine being started, chosen when a step starts and then written away: the line still comes up",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "step 3, machine 4 reached; written numbers after which the line is not up within 200 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "step 4, machine 4 reached; written numbers after which the line is not up within 200 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "step 3, machine 3 reached; written numbers after which the line is not up within 200 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "step 4, machine 3 reached; written numbers after which the line is not up within 200 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "step 3, machine 2 reached; written numbers after which the line is not up within 200 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "step 4, machine 2 reached; written numbers after which the line is not up within 200 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "step 3, machine 1 reached; written numbers after which the line is not up within 200 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "step 4, machine 1 reached; written numbers after which the line is not up within 200 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "wall_s": 0.3
+}

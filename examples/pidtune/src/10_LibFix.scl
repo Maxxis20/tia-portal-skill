@@ -1,0 +1,79 @@
+// COPY of ../devlib/src/08_LibFix.scl by make_src.py - change it there.
+// Device library 1.2: numbers that are none. A client (HMI, OPC UA) can write NaN, infinity or 3E38 into any published
+// Real, set value or memory. A comparison with NaN is false on this CPU, so the test always asks for the GOOD case.
+//
+// NOTE 1, every block of the library: a client's write can land between two statements of a block (communication runs at
+// priority 15, the program cycle at 1). A value that is checked in place and read again is then used unchecked. So each
+// block reads a pin or a memory value ONCE, into a VAR_TEMP (x + the name), checks the copy, works with the copy, and
+// writes memory and outputs once, at the end; it never reads an output back. A pin is written only when its value had
+// to change, a pulse is cleared only when it was seen: what an operator enters during the call is not lost.
+//
+// LibKeep: V is the copy of a set value, K its retained last good number, D the default when both are spoiled.
+// Returns TRUE when V had to be replaced (the caller writes the pin and shows it: Status bit 10).
+FUNCTION "LibKeep" : Bool
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.2
+VAR_INPUT
+  D : Real;
+END_VAR
+VAR_IN_OUT
+  V : Real;
+  K : Real;
+END_VAR
+VAR_TEMP
+  xK : Real;
+END_VAR
+BEGIN
+  #LibKeep := FALSE;
+  IF ABS(#V) <= 1.0E12 THEN
+    #K := #V;
+  ELSE
+    #xK := #K;
+    IF NOT (ABS(#xK) <= 1.0E12) THEN #xK := #D; END_IF;
+    #K := #xK;
+    #V := #xK;
+    #LibKeep := TRUE;
+  END_IF;
+END_FUNCTION
+
+// LibFix, LibFixL: V is the copy of a block's memory; spoiled, it starts again from D. TRUE = it was spoiled.
+FUNCTION "LibFix" : Bool
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.2
+VAR_INPUT
+  D : Real;
+END_VAR
+VAR_IN_OUT
+  V : Real;
+END_VAR
+BEGIN
+  #LibFix := NOT (ABS(#V) <= 1.0E12);
+  IF #LibFix THEN #V := #D; END_IF;
+END_FUNCTION
+
+FUNCTION "LibFixL" : Bool
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.2
+VAR_INPUT
+  D : LReal;
+END_VAR
+VAR_IN_OUT
+  V : LReal;
+END_VAR
+BEGIN
+  #LibFixL := NOT (ABS(#V) <= 1.0E12);
+  IF #LibFixL THEN #V := #D; END_IF;
+END_FUNCTION
+
+// LibFixT: V is the copy of a running time: below 0 it would hold an alarm back, none or far too large it means nothing.
+// LReal: in single precision a time stands still (0.001 s added to 16384 s gives 16384 s).
+FUNCTION "LibFixT" : Bool
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.2
+VAR_IN_OUT
+  V : LReal;
+END_VAR
+BEGIN
+  #LibFixT := NOT (#V >= 0.0 AND #V <= 1.0E12);
+  IF #LibFixT THEN #V := 0.0; END_IF;
+END_FUNCTION

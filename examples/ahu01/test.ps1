@@ -147,12 +147,12 @@ function AhuT11 { 'TEST 11 a requirement not met in its time (class B): orderly 
   AhCheck "11d injection off, Reset: the chain starts again after $c s" ($c -ge 0 -and -not (AhB SQ_ALARM) -and -not (AhB FZ1_FLT))
   AhSetB INJ_SF $true; [void](AhStep 3 80)
   $d = SimWait { AhB SQ_ALARM } 40 0
-  AhCheck "11e no supply fan feedback: alarm $(AhF AL_T) s into step 3 (supervision 20 s), fan module fault (15 s)" ($d -ge 0 -and (AhF AL_T) -ge 20 -and (AhF AL_T) -le 21 -and (AhI AL_STEP) -eq 3 -and (AhB SF_FLT))
+  AhCheck "11e no supply fan feedback: alarm $(AhF AL_T) s into step 3, with the fan module's fault (15 s), before the supervision (20 s)" ($d -ge 0 -and (AhF AL_T) -ge 13 -and (AhF AL_T) -le 18 -and (AhI AL_STEP) -eq 3 -and (AhB SF_FLT))
   $e = AhStep 0 150; AhCheck "11f stopped in order after $e s" ($e -ge 0 -and (AhB FZ1_CLS))
   AhSetB INJ_SF $false; AhReset; $f = AhStep 6 600
   AhCheck "11g Reset: run step after $f s" ($f -ge 0)
   AhSetB INJ_EF $true; $g = SimWait { AhB EF_FLT } 30 0; $h = SimWait { AhB SQ_ALARM } 20 0
-  AhCheck "11h extract fan feedback lost in the run step: fan fault after $g s (15), alarm of the chain $h s later (5), from step 6" ($g -ge 12 -and $g -le 18 -and $h -ge 3 -and $h -le 8 -and (AhI AL_STEP) -eq 6)
+  AhCheck "11h extract fan feedback lost in the run step: fan fault after $g s (15), the unit's alarm $h s later (with it), from step 6" ($g -ge 12 -and $g -le 18 -and $h -ge 0 -and $h -le 2 -and (AhI AL_STEP) -eq 6)
   $i = AhStep 0 150; AhCheck "11i stopped in order after $i s" ($i -ge 0)
   AhSetB INJ_EF $false; AhReset }
 
@@ -261,6 +261,66 @@ function AhuT17 { 'TEST 17 the same after a CPU start (STOP, RUN), the unit in a
     while(($sim.SystemTime - $t0).TotalSeconds -lt 700){ if((AhI SQ_STEP) -eq 5){ $p = $true }; if((AhI SQ_STEP) -ge 3){ $lo = [Math]::Min($lo, (AhF TE2)) } }
     AhCheck "17 CPU start at outdoor $($c[0]), first reading $read for $($c[3]) (hook used: $used): pre-heat $p, supply air lowest $lo degC from the supply fan on, season cooling $(AhB SEASON), mean $(AhF OT_MEAN), freeze latch $(AhB FRZ_L)" ($used -and $read -eq $c[1] -and $p -eq ($c[0] -lt 9) -and (AhI SQ_STEP) -eq 6 -and -not (AhB FRZ_L) -and ($c[0] -gt 9 -or $lo -ge 15)) }
   AhHome 0 }
+
+function AhuT18 { 'TEST 18 one call or a few with a wrong input that used to cost more: both end switches of a damper, the outdoor sensor at a CPU start in mild weather, the clock of the outdoor mean'
+  AhRunning 0; SimSleep 200
+  foreach($d in 'FZ1', 'FZ2'){ $f0 = AhF SF_SPD
+    $sim.WriteFloat("AHU.fbPlant.SBAD_$d", [single]0.3); $sim.WriteFloat("AHU.fbPlant.SCLS_$d", [single]0.3); $m = 0.0; $t0 = $sim.SystemTime
+    while(($sim.SystemTime - $t0).TotalSeconds -lt 20){ $m = [Math]::Max($m, [Math]::Abs((AhF SF_SPD) - $f0)) }
+    AhCheck "18a $d for 0.3 s closed and not open (hooks run out: $($sim.ReadFloat("AHU.fbPlant.SBAD_$d") -le 0 -and $sim.ReadFloat("AHU.fbPlant.SCLS_$d") -le 0)): supply fan at most $([Math]::Round($m, 2)) % moved in 20 s, no alarm, still in the run step" ($m -le 1 -and -not (AhB SQ_ALARM) -and (AhI SQ_STEP) -eq 6)
+    if((AhB SQ_ALARM)){ [void](SimWait { (AhI SQ_STEP) -eq 0 } 150 0); AhReset; [void](AhStep 6 700); SimSleep 200 } }
+  foreach($c in @(12, 200, 2, '2 s'), @(12, -30, 2, '2 s'), @(15, 200, 0.15, '2 steps'), @(10, 25, 0.0001, 'one step')){
+    AhHome $c[0]; $sim.WriteFloat('AHU.fbPlant.BOOT_S', [single]$c[2]); $sim.WriteFloat('AHU.fbPlant.BOOT_VAL', [single]$c[1]); $sim.WriteBool('AHU.fbPlant.BOOT', $true); SimSleep 1
+    AhuBoot; AhSetF TOUT $c[0]; AhSetI SEASON_SEL 0; AhSetI AOM 1; $read = $sim.ReadFloat('AHU.fbPlant.SBAD_VAL'); $used = -not $sim.ReadBool('AHU.fbPlant.BOOT')
+    $p = $false; $hi = -99.0; $t0 = $sim.SystemTime
+    while(($sim.SystemTime - $t0).TotalSeconds -lt 700){ if((AhI SQ_STEP) -eq 5){ $p = $true }; if((AhI SQ_STEP) -ge 3){ $hi = [Math]::Max($hi, (AhF TE2)) } }
+    AhCheck "18b CPU start at outdoor $($c[0]), first reading $read for $($c[3]) (hook used: $used): pre-heat $p, supply air highest $hi degC, season cooling $(AhB SEASON) (wanted: $($c[0] -ge 11)), mean $(AhF OT_MEAN)" ($used -and $read -eq $c[1] -and -not $p -and $hi -le 23 -and (AhI SQ_STEP) -eq 6 -and (AhB SEASON) -eq ($c[0] -ge 11)) }
+  AhSetF TOUT -10; AhSetI AOM 0; AhuBoot; AhSetF TOUT -10; SimSleep 900; AhSetF TOUT 12; SimSleep 60; $m0 = AhF OT_MEAN
+  foreach($v in 0, -5){ AhSetF otmT $v; SimSleep 2; $m1 = AhF OT_MEAN
+    AhCheck "18c otmT written with ${v}: outdoor mean $m0 -> $m1 degC, season by the mean: cooling $(AhB seasAuto)" ([Math]::Abs($m1 - $m0) -le 1 -and -not (AhB seasAuto)) }
+  AhHome 0 }
+
+# ---- test 19: every stop with the step chain held by a write into its data ----
+$global:AhuStops = 'stop', 'supply fan fault', 'extract fan fault', 'TE1 out of range', 'TE2 out of range', 'damper FZ01 lost', 'damper FZ02 lost'
+$global:AhuTrips = 'freeze', 'fire contact', 'emergency stop', 'heat supply pressure', 'heat supply temperature', 'supply air fire temperature', 'extract air fire temperature', 'pump P1 fault'
+function AhuCause([string]$c, [bool]$on){ $v = [single]$(if($on){ 3000 } else { 0 }); if($on -and $c -like 'TE*'){ $sim.WriteFloat('AHU.fbPlant.SBAD_VAL', [single]200) }
+  switch($c){ 'stop' { AhSetI AOM $(if($on){ 0 } else { 1 }) } 'supply fan fault' { AhSetB INJ_SF $on } 'extract fan fault' { AhSetB INJ_EF $on }
+    'TE1 out of range' { $sim.WriteFloat('AHU.fbPlant.SBAD_TE1', $v) } 'TE2 out of range' { $sim.WriteFloat('AHU.fbPlant.SBAD_TE2', $v) }
+    'damper FZ01 lost' { $sim.WriteFloat('AHU.fbPlant.SBAD_FZ1', $v) } 'damper FZ02 lost' { $sim.WriteFloat('AHU.fbPlant.SBAD_FZ2', $v) }
+    'freeze' { AhSetB INJ_FREEZE $on } 'fire contact' { AhSetB INJ_FIRE $on } 'emergency stop' { AhSetB INJ_ESTOP $on } 'heat supply pressure' { AhSetB HN_PRES $on } 'heat supply temperature' { AhSetB HN_TEMP $on }
+    'supply air fire temperature' { AhSetF FIRE_T_SUP $(if($on){ 15 } else { 50 }) } 'extract air fire temperature' { AhSetF FIRE_T_EXT $(if($on){ 15 } else { 50 }) } 'pump P1 fault' { AhSetB INJ_P1 $on } } }
+function AhuStart([int]$step, [double]$tout){      # a cold CPU start, then the unit up to this step; the short start steps at 5 times real time, or they are over before the write
+  AhuBoot; $AhuStops[1..6] + $AhuTrips | % { AhuCause $_ $false }; AhHome $tout; AhSetI AOM 1
+  if($step -le 4){ SimSpeed 5 | Out-Null }; $r = AhStep $step 600; if($step -eq 6){ SimSleep 20 }; $r }
+function AhuHeld([string]$id, [string]$mode, [int]$step, [string[]]$causes, [double]$tout = 12){
+  foreach($c in $causes){ $r = AhuStart $step $tout; $al0 = AhB SQ_ALARM
+    if($mode){ try { $sim.WriteBool("Seq_AHU_DB.$mode", $true) } catch { "write into the chart refused: $($_.Exception.Message)" }; SimSleep 0.5 }
+    $s0 = AhI SQ_STEP; $ran = (AhB SF_CMD) -or (AhB EF_CMD); if($c -ne 'step time'){ AhuCause $c $true }; SimSpeed 20 | Out-Null
+    $most = $(if($c -eq 'freeze'){ 60 } elseif($c -eq 'step time'){ @(0, 75, 35, 35, 135, 315)[$step] } else { 20 })
+    $a = SimWait { (AhB SQ_ALARM) -or (AhB TRIP) -or ($c -ne 'step time' -and -not (AhB SF_CMD) -and -not (AhB EF_CMD)) } ($most + 60) 0
+    $f = SimWait { -not (AhB SF_CMD) -and -not (AhB EF_CMD) } 30 0; $t = $(if($a -ge 0 -and $f -ge 0){ $a + $f } else { -1 })
+    $d = SimWait { (AhB FZ1_CLS) -and (AhB FZ2_CLS) } 120 0; $al = (AhB SQ_ALARM) -or (AhB TRIP); $s1 = AhI SQ_STEP
+    $kept = $(if($mode){ $sim.ReadBool("Seq_AHU_DB.$mode") } else { $true }); $again = $false
+    if($mode){ if($c -ne 'step time'){ AhuCause $c $false }; AhReset; AhSetI AOM 1; $again = (SimWait { (AhB SF_CMD) -or (AhB EF_CMD) } 30 0) -ge 0 }
+    AhCheck "19$id $(if($mode){ "chart held by $mode" } else { 'chart free' }), $c in step $s0 (a fan on before: $ran): both fans off after $([Math]::Round($t, 1)) s (at most $most), dampers shut $([int]$d) s later, alarm or trip $al, chart in step $s1 (write kept: $kept); Reset and a new start: fans on $again" ($r -ge 0 -and -not $al0 -and ($ran -or $step -eq 1) -and $s0 -eq $step -and $kept -and $t -ge 0 -and $t -le $most + 2 -and $d -ge 0 -and -not $again -and ($al -or (-not $mode -and $c -in 'stop', 'TE1 out of range', 'TE2 out of range'))) }
+  AhuBoot; AhHome 0 }
+function AhuT19a { 'TEST 19a chart held by SW_MAN in the run step: the orderly stops'; AhuHeld a SW_MAN 6 $AhuStops }
+function AhuT19a2 { 'TEST 19a2 chart held by SW_MAN in the run step: the trips'; AhuHeld a2 SW_MAN 6 $AhuTrips[0..6]; AhuHeld a2 SW_MAN 6 @('pump P1 fault') 0 }
+function AhuT19a3 { 'TEST 19a3 chart held by SW_MAN in each start step: the time of the step ends it'; 1..4 | % { AhuHeld a3 SW_MAN $_ @('step time') }; AhuHeld a3 SW_MAN 5 @('step time') -10 }
+function AhuT19b { 'TEST 19b chart held by SW_TAP in the run step: the orderly stops'; AhuHeld b SW_TAP 6 $AhuStops }
+function AhuT19b2 { 'TEST 19b2 chart held by SW_TAP in the run step: the trips'; AhuHeld b2 SW_TAP 6 $AhuTrips[0..6]; AhuHeld b2 SW_TAP 6 @('pump P1 fault') 0 }
+function AhuT19b3 { 'TEST 19b3 chart held by SW_TAP in each start step: the time of the step ends it'; 1..4 | % { AhuHeld b3 SW_TAP $_ @('step time') }; AhuHeld b3 SW_TAP 5 @('step time') -10 }
+function AhuT19c { 'TEST 19c chart held by RT_DATA.MOP.MAN in the run step: the orderly stops'; AhuHeld c RT_DATA.MOP.MAN 6 $AhuStops }
+function AhuT19c2 { 'TEST 19c2 chart held by RT_DATA.MOP.MAN in the run step: the trips'; AhuHeld c2 RT_DATA.MOP.MAN 6 $AhuTrips[0..6]; AhuHeld c2 RT_DATA.MOP.MAN 6 @('pump P1 fault') 0 }
+function AhuT19c3 { 'TEST 19c3 chart held by RT_DATA.MOP.MAN in each start step: the time of the step ends it'; 1..4 | % { AhuHeld c3 RT_DATA.MOP.MAN $_ @('step time') }; AhuHeld c3 RT_DATA.MOP.MAN 5 @('step time') -10 }
+function AhuT19d { 'TEST 19d chart held by RT_DATA.MOP.TAP in the run step: the orderly stops'; AhuHeld d RT_DATA.MOP.TAP 6 $AhuStops }
+function AhuT19d2 { 'TEST 19d2 chart held by RT_DATA.MOP.TAP in the run step: the trips'; AhuHeld d2 RT_DATA.MOP.TAP 6 $AhuTrips[0..6]; AhuHeld d2 RT_DATA.MOP.TAP 6 @('pump P1 fault') 0 }
+function AhuT19d3 { 'TEST 19d3 chart held by RT_DATA.MOP.TAP in each start step: the time of the step ends it'; 1..4 | % { AhuHeld d3 RT_DATA.MOP.TAP $_ @('step time') }; AhuHeld d3 RT_DATA.MOP.TAP 5 @('step time') -10 }
+function AhuT19e { 'TEST 19e chart held by RT_DATA.MOP.HALT in the run step: the orderly stops'; AhuHeld e RT_DATA.MOP.HALT 6 $AhuStops }
+function AhuT19e2 { 'TEST 19e2 chart held by RT_DATA.MOP.HALT in the run step: the trips'; AhuHeld e2 RT_DATA.MOP.HALT 6 $AhuTrips[0..6]; AhuHeld e2 RT_DATA.MOP.HALT 6 @('pump P1 fault') 0 }
+function AhuT19e3 { 'TEST 19e3 chart held by RT_DATA.MOP.HALT in each start step: the time of the step ends it'; 1..4 | % { AhuHeld e3 RT_DATA.MOP.HALT $_ @('step time') }; AhuHeld e3 RT_DATA.MOP.HALT 5 @('step time') -10 }
+function AhuT19f { 'TEST 19f a fan fault in every start step, the chart free: both fans off with the fault, not at the end of the step time'
+  AhuHeld f '' 2 @('extract fan fault'); 3, 4 | % { AhuHeld f '' $_ @('supply fan fault', 'extract fan fault') }; AhuHeld f '' 5 @('supply fan fault', 'extract fan fault') -10 }
 
 function AhuEnd { AhHome 0; AhSetI SEASON_SEL 0; AhSetI AOM 2; SimSleep 2
   'END unit in Auto, time program ' + (AhI SCH_START) + ' - ' + (AhI SCH_STOP) + ', clock ' + (AhI CLK_H) + ':' + (AhI CLK_M) + ' | ' + (AhLine)

@@ -1,0 +1,53 @@
+{
+ "test": "B3",
+ "what": "over-temperature trip while TEMP is held: it stays until acknowledged below 90 degC; without it no heating",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "trip at 97 degC in HELD",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "cooled, not acknowledged: trip still on",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "RESTART without acknowledge: heating",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "state",
+   "expected": 3,
+   "got": 3,
+   "ok": true
+  },
+  {
+   "check": "acknowledged below 90: trip",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "TEMP idle, cooled, nobody acknowledged: trip still on",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "acknowledged",
+   "expected": false,
+   "got": false,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 1.9
+}

@@ -1,0 +1,29 @@
+{
+ "test": "F17",
+ "doc": "a valve on the rising main almost shut, then half shut, the meter healthy: the meter is not blamed; with the main half shut a meter at 0 is still found",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "main almost shut (meter 0.68 l/s, true): flow meter alarm",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "main half shut 2 h: flow meter alarm",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "then the meter at 0: flow meter alarm",
+   "expected": "within 30 min",
+   "got": 31.0,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.6
+}

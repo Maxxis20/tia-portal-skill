@@ -1,0 +1,65 @@
+{
+ "test": "L3b",
+ "what": "as L3, HOLD and ACK of the batch and the answer ACCEPT of a dose before EVERY statement of the cycle: none is lost",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "HOLD: to be done",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "HOLD before each of 26710 statements: lost at",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "ACK: to be done",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "ACK before each of 26612 statements: lost at",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "ACCEPT: to be done",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "ACCEPT before each of 26660 statements: lost at",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 26.8
+}

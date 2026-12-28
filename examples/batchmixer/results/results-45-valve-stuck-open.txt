@@ -1,0 +1,10 @@
+test 45 valve-stuck-open
+stimulus: H18: XV_A1 stuck fully open in a dose, ABORT: alarm of its own within 11 s, ABORTING until a person acknowledges, however the scale stands
+started: 2026-12-28T03:25:02 (plant clock 7472.1 s, ended 8471.3 s)
+
+PASS alarm 'not closed' 10.5 s after ABORT (at most 14 with the poll); 900 s later: state 8 (8 ABORTING), other states seen 0, scale 1590.611 kg, bad True, vessel 2844.97 kg
+PASS ACK of a person: ABORTED after 1.2 s, the alarm stays True
+PASS dose reset after 0 s, valve still open, START of A, B, C, TRANSFER, CIP and the batch all refused: phase 1 state 0 refused 112; phase 2 state 0 refused 104; phase 3 state 0 refused 104; phase 6 state 0 refused 104; phase 7 state 0 refused 104; phase 8 state 0 refused 114
+PASS valve shut: the alarm goes after 0 s
+
+verdict: PASS (4 of 4 checks passed)

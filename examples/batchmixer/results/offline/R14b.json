@@ -1,0 +1,20 @@
+{
+ "test": "R14b",
+ "what": "R14 while the batch stirs",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "stirring: 5044 writes, the program stopped at",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [
+  "FB_Plant:510: integer overflow, 1 x",
+  "FB_Proc:471: integer overflow, 1 x"
+ ],
+ "wall_s": 1.8
+}

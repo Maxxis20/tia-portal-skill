@@ -1,0 +1,34 @@
+{
+ "test": "Y10",
+ "what": "accepted, but not possible any more one cycle later: the result that waits stays, the refusal is in the log",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "refused, result still to apply, newest event, its code",
+   "expected": [
+    15,
+    true,
+    4,
+    15
+   ],
+   "got": [
+    15,
+    true,
+    4,
+    15
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

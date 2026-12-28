@@ -1,0 +1,20 @@
+{
+ "test": "R12c",
+ "what": "R12, the third",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "wrong ends",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "numbers of the dose": 72,
+  "held until the set value is there again": "DoseA.PreAct feed DoseA.PreAct hold DoseA.PreAct settling DoseA.IfMin feed DoseA.IfMin hold DoseA.IfMin settling DoseA.LagT feed DoseA.LagT hold DoseA.LagT settling DoseA.Fall feed DoseA.Fall hold DoseA.Fall settling"
+ },
+ "warnings": [],
+ "wall_s": 41.2
+}

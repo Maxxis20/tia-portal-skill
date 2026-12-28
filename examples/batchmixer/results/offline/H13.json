@@ -1,0 +1,91 @@
+{
+ "test": "H13",
+ "what": "a weighing by hand that was spoilt by a step, also one that cancels the kg by hand: the question, only an answer closes it",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "step 15.0: state, question, by hand booked",
+   "expected": [
+    3,
+    4,
+    0.0
+   ],
+   "got": [
+    3,
+    4,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "step 15.0: shown as not weighed, kg",
+   "expected": "5 to 7",
+   "got": 6.0,
+   "ok": true
+  },
+  {
+   "check": "step -4.0: state, question, by hand booked",
+   "expected": [
+    3,
+    4,
+    0.0
+   ],
+   "got": [
+    3,
+    4,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "step -4.0: shown as not weighed, kg",
+   "expected": "5 to 7",
+   "got": 6.0,
+   "ok": true
+  },
+  {
+   "check": "step None: state, question, by hand booked",
+   "expected": [
+    3,
+    4,
+    0.0
+   ],
+   "got": [
+    3,
+    4,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "step None: shown as not weighed, kg",
+   "expected": "5 to 7",
+   "got": 6.0,
+   "ok": true
+  },
+  {
+   "check": "STOP after it: marked, source",
+   "expected": [
+    7,
+    true,
+    1
+   ],
+   "got": [
+    7,
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "STOP after it: tank minus booked use, kg",
+   "expected": "-3 to 3",
+   "got": 0.0048828,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 4.3
+}

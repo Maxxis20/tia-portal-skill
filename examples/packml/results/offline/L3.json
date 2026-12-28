@@ -1,0 +1,18 @@
+{
+ "test": "L3",
+ "what": "an index a client can write (hour of the OEE, line events, machine number): never outside its array",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "136 indexes and numbers; the CPU would stop",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "wrong": []
+ },
+ "wall_s": 0.7
+}

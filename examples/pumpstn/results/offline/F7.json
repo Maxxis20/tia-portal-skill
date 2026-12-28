@@ -1,0 +1,39 @@
+{
+ "test": "F7",
+ "doc": "voltage at the pumps lost, mains signal on: an alarm; when it is back 60 s wait, then 30 s apart",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "three pumps run",
+   "expected": "within 900 s",
+   "got": 90.0,
+   "ok": true
+  },
+  {
+   "check": "60 s without voltage at the pumps",
+   "expected": "an alarm that names the supply",
+   "got": [
+    [
+     "supply at the pumps",
+     0,
+     1
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "starts after the voltage is back, s",
+   "expected": "3, first >= 55, then >= 25 apart",
+   "got": [
+    60.6,
+    90.8,
+    121.0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.5
+}

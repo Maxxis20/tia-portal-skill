@@ -1,0 +1,89 @@
+{
+ "test": "R8",
+ "what": "no number as target, tolerance or recipe value: refused; a DOSE into cleaning liquid: refused",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "target: state, refused, vessel",
+   "expected": [
+    0,
+    113,
+    0.0
+   ],
+   "got": [
+    0,
+    113,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "tolerance: state, refused, vessel",
+   "expected": [
+    0,
+    113,
+    0.0
+   ],
+   "got": [
+    0,
+    113,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "tare lost in the feed: held, the question",
+   "expected": [
+    3,
+    4
+   ],
+   "got": [
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "typed into the recipe: value, refused",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "in the memory of the recipe: valid",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "as batch size: refused",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "cleaning liquid: state, refused, vessel gained",
+   "expected": [
+    0,
+    115,
+    true
+   ],
+   "got": [
+    0,
+    115,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 5.2
+}

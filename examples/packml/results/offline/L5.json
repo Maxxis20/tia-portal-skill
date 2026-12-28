@@ -1,0 +1,31 @@
+{
+ "test": "L5",
+ "what": "a shift of 8 h in planned downtime: the seconds of the stop reason are the seconds of the shift",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "FILLER.Oee: shift 28401 s, reason 31 28401 s, within 2 s",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "Line.LineOee: shift 28401 s, reason 31 28401 s, within 2 s",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "FILLER.Oee": [
+   28401.0,
+   28401.0
+  ],
+  "Line.LineOee": [
+   28401.0,
+   28401.0
+  ]
+ },
+ "wall_s": 0.5
+}

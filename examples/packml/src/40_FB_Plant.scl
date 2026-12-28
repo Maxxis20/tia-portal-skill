@@ -104,6 +104,50 @@ VERSION : 1.0
       isRej : Bool;
       drvOk : Bool;
       fillPct : Real;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xSrcCut : Bool;
+      xSrcForce : Bool;
+      xRandOn : Bool;
+      xAutoRepair : Bool;
+      xTstFault : Array[1..8] of Bool;
+      xJamBuf : Array[0..7] of Bool;
+      xSinkBuf : Int;
+      xFmtSec : Real;
+      xRejForce : Array[1..8] of Int;
+      xRejEvery : Array[1..8] of Int;
+      xWip : Array[1..8] of DInt;
+      xRejects : DInt;
+      xPacked : DInt;
+      xSinkCnt : DInt;
+      xBalance : DInt;
+      xBalanceBad : DInt;
+      xOutM : Array[1..8] of DInt;
+      xRejM : Array[1..8] of DInt;
+      xMissM : Array[1..8] of DInt;
+      xFltOn : Array[1..8] of Bool;
+      xFaultCnt : Array[1..8] of DInt;
+      xFltNext : Array[1..8] of Real;
+      xFltLeft : Array[1..8] of Real;
+      xTechResets : DInt;
+      xTechReels : DInt;
+      xSrcOn : Bool;
+      xBowlLvl : Real;
+      xValvePos : Real;
+      xFmtLeft : Real;
+      xFmtBusy : Bool;
+      xCarry : Array[1..8] of LReal;
+      xSrcCarry : LReal;
+      xSrcLatch : Bool;
+      xRng : Array[1..8] of DInt;
+      xFltArm : Array[1..8] of Bool;
+      xOkSec : Array[1..8] of Real;
+      xReelSec : Array[1..8] of Real;
+      xSpdFb : Array[1..8] of Real;
+      xConvSpd : Array[1..8] of Real;
+      xFmtOld : Bool;
+      xTICK : Real;
+      xTICKL : LReal;
+      xLAG : Real;
    END_VAR
    VAR CONSTANT
       TICK : Real := 0.1;                // s, one model step
@@ -111,6 +155,65 @@ VERSION : 1.0
       LAG : Real := 0.5;                 // s, drive speed feedback lag
    END_VAR
 BEGIN
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xSrcCut := #SrcCut;
+   #xSrcForce := #SrcForce;
+   #xRandOn := #RandOn;
+   #xAutoRepair := #AutoRepair;
+   #xTstFault := #TstFault;
+   #xJamBuf := #JamBuf;
+   #xSinkBuf := #SinkBuf;
+   #xFmtSec := #FmtSec;
+   #xRejForce := #RejForce;
+   #xRejEvery := #RejEvery;
+   #xWip := #Wip;
+   #xRejects := #Rejects;
+   #xPacked := #Packed;
+   #xSinkCnt := #SinkCnt;
+   #xBalance := #Balance;
+   #xBalanceBad := #BalanceBad;
+   #xOutM := #OutM;
+   #xRejM := #RejM;
+   #xMissM := #MissM;
+   #xFltOn := #FltOn;
+   #xFaultCnt := #FaultCnt;
+   #xFltNext := #FltNext;
+   #xFltLeft := #FltLeft;
+   #xTechResets := #TechResets;
+   #xTechReels := #TechReels;
+   #xSrcOn := #SrcOn;
+   #xBowlLvl := #BowlLvl;
+   #xValvePos := #ValvePos;
+   #xFmtLeft := #FmtLeft;
+   #xFmtBusy := #FmtBusy;
+   #xCarry := #carry;
+   #xSrcCarry := #srcCarry;
+   #xSrcLatch := #srcLatch;
+   #xRng := #rng;
+   #xFltArm := #fltArm;
+   #xOkSec := #okSec;
+   #xReelSec := #reelSec;
+   #xSpdFb := #spdFb;
+   #xConvSpd := #convSpd;
+   #xFmtOld := #fmtOld;
+   #xTICK := #TICK;
+   #xTICKL := #TICKL;
+   #xLAG := #LAG;
+   FOR #i := 1 TO 8 DO
+      IF NOT (ABS(#xCarry[#i]) <= 1.0E6) THEN #xCarry[#i] := 0.0; END_IF;
+      IF NOT (ABS(#xSpdFb[#i]) <= 1.0E6) THEN #xSpdFb[#i] := 0.0; END_IF;
+      IF NOT (ABS(#xConvSpd[#i]) <= 1.0E6) THEN #xConvSpd[#i] := 0.0; END_IF;
+      IF NOT (ABS(#xOkSec[#i]) <= 1.0E6) THEN #xOkSec[#i] := 0.0; END_IF;
+      IF NOT (ABS(#xReelSec[#i]) <= 1.0E6) THEN #xReelSec[#i] := 0.0; END_IF;
+      IF NOT (ABS(#xFltNext[#i]) <= 1.0E6) THEN #xFltNext[#i] := 0.0; END_IF;
+      IF NOT (ABS(#xFltLeft[#i]) <= 1.0E6) THEN #xFltLeft[#i] := 0.0; END_IF;
+   END_FOR;
+   IF NOT (ABS(#xSrcCarry) <= 1000.0) THEN #xSrcCarry := 0.0; END_IF;
+   IF NOT (#xBowlLvl >= 0.0 AND #xBowlLvl <= 100.0) THEN #xBowlLvl := 70.0; END_IF;
+   IF NOT (ABS(#xValvePos) <= 1.0) THEN #xValvePos := 0.0; END_IF;
+   IF NOT (ABS(#xFmtLeft) <= 1.0E6) THEN #xFmtLeft := 0.0; END_IF;
+   IF NOT (#xFmtSec >= 0.0 AND #xFmtSec <= 1.0E6) THEN #xFmtSec := 600.0; END_IF;
+
    #nm := "G".NM;
    IF #nm < 0 THEN
       #nm := 0;
@@ -128,61 +231,63 @@ BEGIN
          "G".Buf[#b].Fill := 0.0;
       END_FOR;
       FOR #i := 1 TO 8 DO
-         #Wip[#i] := 0;
-         #carry[#i] := 0.0;
-         #rng[#i] := 0;
-         #OutM[#i] := 0;
-         #RejM[#i] := 0;
-         #MissM[#i] := 0;
-         #FltOn[#i] := FALSE;
-         #fltArm[#i] := FALSE;
-         #FaultCnt[#i] := 0;
-         #FltNext[#i] := 0.0;
-         #FltLeft[#i] := 0.0;
-         #okSec[#i] := 0.0;
-         #reelSec[#i] := 0.0;
+         #xWip[#i] := 0;
+         #xCarry[#i] := 0.0;
+         #xRng[#i] := 0;
+         #xOutM[#i] := 0;
+         #xRejM[#i] := 0;
+         #xMissM[#i] := 0;
+         #xFltOn[#i] := FALSE;
+         #xFltArm[#i] := FALSE;
+         #xFaultCnt[#i] := 0;
+         #xFltNext[#i] := 0.0;
+         #xFltLeft[#i] := 0.0;
+         #xOkSec[#i] := 0.0;
+         #xReelSec[#i] := 0.0;
       END_FOR;
-      #Rejects := 0;
-      #Packed := 0;
-      #SinkCnt := 0;
-      #BalanceBad := 0;
-      #TechResets := 0;
-      #TechReels := 0;
-      #srcCarry := 0.0;
-      #srcLatch := FALSE;
+      #xRejects := 0;
+      #xPacked := 0;
+      #xSinkCnt := 0;
+      #xBalanceBad := 0;
+      #xTechResets := 0;
+      #xTechReels := 0;
+      #xSrcCarry := 0.0;
+      #xSrcLatch := FALSE;
       "G".SrcFed := 0;
       #TstClear := FALSE;
    END_IF;
 
    // ---- generators: seeded from machines.json (once the unit block has written the seeds) ----
    FOR #i := 1 TO #nm DO
-      IF #rng[#i] <= 0 AND "G".Mx[#i].Seed > 0 THEN
-         #rng[#i] := "G".Mx[#i].Seed;
+      IF #xRng[#i] <= 0 AND "G".Mx[#i].Seed > 0 THEN
+         #xRng[#i] := "G".Mx[#i].Seed;
       END_IF;
    END_FOR;
 
    // ---- source: feeds the infeed buffer of the first machine at 1.20 x line rate ----
-   #SrcOn := FALSE;
+   #xSrcOn := FALSE;
    IF #nm >= 1 THEN
       #b := "G".Mx[1].BufIn;
-      IF #b >= 0 AND #b <= 7 AND "G".Buf[#b].Cap > 0 THEN
+      IF #b < 0 OR #b > 7 THEN #b := 0; END_IF;              // before the AND: SCL evaluates both sides of it
+      IF "G".Buf[#b].Cap > 0 THEN
          #fillPct := DINT_TO_REAL("G".Buf[#b].Cnt) * 100.0 / DINT_TO_REAL("G".Buf[#b].Cap);
          IF #fillPct < 80.0 THEN
-            #srcLatch := TRUE;
+            #xSrcLatch := TRUE;
          ELSIF #fillPct > 95.0 THEN
-            #srcLatch := FALSE;
+            #xSrcLatch := FALSE;
          END_IF;
-         #SrcOn := ("G".SrcCmd OR #SrcForce) AND NOT #SrcCut AND #srcLatch;
-         IF #SrcOn THEN
-            #srcCarry := #srcCarry + REAL_TO_LREAL(1.2 * "G".Prod.Rate / 60.0) * #TICKL;
-            #moves := LREAL_TO_DINT(#srcCarry);
-            IF DINT_TO_LREAL(#moves) > #srcCarry THEN
+         #xSrcOn := ("G".SrcCmd OR #xSrcForce) AND NOT #xSrcCut AND #xSrcLatch;
+         IF #xSrcOn THEN
+            #xSrcCarry := #xSrcCarry + REAL_TO_LREAL(1.2 * "G".Prod.Rate / 60.0) * #xTICKL;
+            IF NOT (ABS(#xSrcCarry) <= 1000.0) THEN #xSrcCarry := 0.0; END_IF;
+            #moves := LREAL_TO_DINT(#xSrcCarry);
+            IF DINT_TO_LREAL(#moves) > #xSrcCarry THEN
                #moves := #moves - 1;
             END_IF;
             IF #moves < 0 THEN
                #moves := 0;
             END_IF;
-            #srcCarry := #srcCarry - DINT_TO_LREAL(#moves);
+            #xSrcCarry := #xSrcCarry - DINT_TO_LREAL(#moves);
             #room := "G".Buf[#b].Cap - "G".Buf[#b].Cnt;
             IF #room < 0 THEN
                #room := 0;
@@ -192,11 +297,11 @@ BEGIN
             "G".SrcFed := "G".SrcFed + #moves;
             #put[#b] := #put[#b] + #moves;
          ELSE
-            #srcCarry := 0.0;
+            #xSrcCarry := 0.0;
          END_IF;
       END_IF;
    END_IF;
-   "G".SrcRun := #SrcOn;
+   "G".SrcRun := #xSrcOn;
 
    // ---- machines in line order ----
    #filler := 0;
@@ -216,23 +321,24 @@ BEGIN
 
       // bottle moves of this tick: speed / 60 x tick, with carry
       IF "G".Mx[#i].DrvRun AND "G".Mx[#i].DrvSpd > 0.0 AND "G".Mx[#i].Design > 0.0 THEN
-         #carry[#i] := #carry[#i] + REAL_TO_LREAL("G".Mx[#i].DrvSpd / 100.0 * "G".Mx[#i].Design / 60.0) * #TICKL;
-         #moves := LREAL_TO_DINT(#carry[#i]);
-         IF DINT_TO_LREAL(#moves) > #carry[#i] THEN
+         #xCarry[#i] := #xCarry[#i] + REAL_TO_LREAL("G".Mx[#i].DrvSpd / 100.0 * "G".Mx[#i].Design / 60.0) * #xTICKL;
+         IF NOT (ABS(#xCarry[#i]) <= 1000.0) THEN #xCarry[#i] := 0.0; END_IF;
+         #moves := LREAL_TO_DINT(#xCarry[#i]);
+         IF DINT_TO_LREAL(#moves) > #xCarry[#i] THEN
             #moves := #moves - 1;
          END_IF;
          IF #moves < 0 THEN
             #moves := 0;
          END_IF;
-         #carry[#i] := #carry[#i] - DINT_TO_LREAL(#moves);
+         #xCarry[#i] := #xCarry[#i] - DINT_TO_LREAL(#moves);
       ELSE
-         #carry[#i] := 0.0;
+         #xCarry[#i] := 0.0;
       END_IF;
 
       IF #moves > 0 THEN
          // intake from the infeed buffer: conveyor running, exit not jammed, room inside
          IF "G".Mx[#i].WipCap > 0 THEN
-            #want := MIN(IN1 := #moves, IN2 := "G".Mx[#i].WipCap - #Wip[#i]);
+            #want := MIN(IN1 := #moves, IN2 := "G".Mx[#i].WipCap - #xWip[#i]);
          ELSE
             #want := #moves;           // no inside store: passes straight through
          END_IF;
@@ -241,14 +347,14 @@ BEGIN
          END_IF;
          #avail := 0;
          IF #bi >= 0 AND #bi <= 7 THEN
-            IF "G".Mx[#i].ConvRun AND NOT #JamBuf[#bi] THEN
+            IF "G".Mx[#i].ConvRun AND NOT #xJamBuf[#bi] THEN
                #avail := "G".Buf[#bi].Cnt;
             END_IF;
          END_IF;
          #inN := MIN(IN1 := #want, IN2 := #avail);
          IF #inN > 0 THEN
             "G".Buf[#bi].Cnt := "G".Buf[#bi].Cnt - #inN;
-            #Wip[#i] := #Wip[#i] + #inN;
+            #xWip[#i] := #xWip[#i] + #inN;
          END_IF;
          IF #kind = 1 THEN
             #missed := #want - #inN;   // a pocket without a bottle: no fill
@@ -256,7 +362,7 @@ BEGIN
          END_IF;
 
          // discharge: when the machine is full (or drains on a run-out), limited by room in the outfeed
-         IF #Wip[#i] >= "G".Mx[#i].WipCap OR "G".Mx[#i].Drain THEN
+         IF #xWip[#i] >= "G".Mx[#i].WipCap OR "G".Mx[#i].Drain THEN
             IF #bo >= 0 AND #bo <= 7 THEN
                #room := "G".Buf[#bo].Cap - "G".Buf[#bo].Cnt;
                IF #room < 0 THEN
@@ -265,21 +371,22 @@ BEGIN
             ELSE
                #room := #moves;        // the last machine packs into cases: no outfeed limit
             END_IF;
-            #outN := MIN(IN1 := #moves, IN2 := MIN(IN1 := #Wip[#i], IN2 := #room));
+            #outN := MIN(IN1 := #moves, IN2 := MIN(IN1 := #xWip[#i], IN2 := #room));
             FOR #j := 1 TO #outN DO
                #isRej := FALSE;
-               IF #RejForce[#i] > 0 THEN
+               IF #xRejForce[#i] > 0 THEN
                   #isRej := TRUE;
-                  #RejForce[#i] := #RejForce[#i] - 1;
-               ELSIF #RejEvery[#i] > 0 THEN
-                  #isRej := ((#OutM[#i] + 1) MOD INT_TO_DINT(#RejEvery[#i])) = 0;
+                  #xRejForce[#i] := #xRejForce[#i] - 1;
+                  #RejForce[#i] := #xRejForce[#i];
+               ELSIF #xRejEvery[#i] > 0 THEN
+                  #isRej := ((#xOutM[#i] + 1) MOD INT_TO_DINT(#xRejEvery[#i])) = 0;
                ELSIF "G".Mx[#i].PRej > 0.0 THEN
-                  #s := #rng[#i];
+                  #s := #xRng[#i];
                   #u := "PlRnd01"(State := #s);
-                  #rng[#i] := #s;
+                  #xRng[#i] := #s;
                   #isRej := #u < REAL_TO_LREAL("G".Mx[#i].PRej);
                END_IF;
-               #OutM[#i] := #OutM[#i] + 1;
+               #xOutM[#i] := #xOutM[#i] + 1;
                IF #isRej THEN
                   #rej := #rej + 1;
                ELSE
@@ -287,19 +394,19 @@ BEGIN
                END_IF;
             END_FOR;
             IF #outN > 0 THEN
-               #Wip[#i] := #Wip[#i] - #outN;
-               #Rejects := #Rejects + #rej;
-               #RejM[#i] := #RejM[#i] + #rej;
+               #xWip[#i] := #xWip[#i] - #outN;
+               #xRejects := #xRejects + #rej;
+               #xRejM[#i] := #xRejM[#i] + #rej;
                IF #bo >= 0 AND #bo <= 7 THEN
                   "G".Buf[#bo].Cnt := "G".Buf[#bo].Cnt + #good;
                   #put[#bo] := #put[#bo] + #good;
                ELSE
-                  #Packed := #Packed + #good;
+                  #xPacked := #xPacked + #good;
                END_IF;
             END_IF;
          END_IF;
       END_IF;
-      #MissM[#i] := #MissM[#i] + #missed;
+      #xMissM[#i] := #xMissM[#i] + #missed;
       "G".Mx[#i].PeIn := DINT_TO_INT(#inN);
       "G".Mx[#i].PeOut := DINT_TO_INT(#good);
       "G".Mx[#i].RejNow := DINT_TO_INT(#rej);
@@ -307,9 +414,9 @@ BEGIN
    END_FOR;
 
    // ---- bench sink ----
-   IF #SinkBuf >= 0 AND #SinkBuf <= 7 THEN
-      #SinkCnt := #SinkCnt + "G".Buf[#SinkBuf].Cnt;
-      "G".Buf[#SinkBuf].Cnt := 0;
+   IF #xSinkBuf >= 0 AND #xSinkBuf <= 7 THEN
+      #xSinkCnt := #xSinkCnt + "G".Buf[#xSinkBuf].Cnt;
+      "G".Buf[#xSinkBuf].Cnt := 0;
    END_IF;
 
    // ---- bottles put into each machine's infeed this tick (for the machine's count check) ----
@@ -324,125 +431,125 @@ BEGIN
 
    // ---- drives, random faults, technician ----
    FOR #i := 1 TO #nm DO
-      IF #RandOn THEN
-         IF NOT #fltArm[#i] THEN
-            #s := #rng[#i];
+      IF #xRandOn THEN
+         IF NOT #xFltArm[#i] THEN
+            #s := #xRng[#i];
             #u := "PlRnd01"(State := #s);
-            #rng[#i] := #s;
-            #FltNext[#i] := LREAL_TO_REAL(-LN(#u) * REAL_TO_LREAL("G".Mx[#i].MtbfMin) * 60.0);
-            #fltArm[#i] := TRUE;
+            #xRng[#i] := #s;
+            #xFltNext[#i] := LREAL_TO_REAL(-LN(#u) * REAL_TO_LREAL("G".Mx[#i].MtbfMin) * 60.0);
+            #xFltArm[#i] := TRUE;
          END_IF;
-         IF #FltOn[#i] THEN
-            #FltLeft[#i] := #FltLeft[#i] - #TICK;
-            IF #FltLeft[#i] <= 0.0 THEN
-               #FltOn[#i] := FALSE;
-               #FltLeft[#i] := 0.0;
-               #fltArm[#i] := FALSE;    // next time to fault drawn in the next tick
+         IF #xFltOn[#i] THEN
+            #xFltLeft[#i] := #xFltLeft[#i] - #xTICK;
+            IF #xFltLeft[#i] <= 0.0 THEN
+               #xFltOn[#i] := FALSE;
+               #xFltLeft[#i] := 0.0;
+               #xFltArm[#i] := FALSE;    // next time to fault drawn in the next tick
             END_IF;
          ELSIF "G".Mx[#i].St = 6 THEN   // time to the next fault counts in Execute only
-            #FltNext[#i] := #FltNext[#i] - #TICK;
-            IF #FltNext[#i] <= 0.0 THEN
-               #FltOn[#i] := TRUE;
-               #FaultCnt[#i] := #FaultCnt[#i] + 1;
-               #s := #rng[#i];
+            #xFltNext[#i] := #xFltNext[#i] - #xTICK;
+            IF #xFltNext[#i] <= 0.0 THEN
+               #xFltOn[#i] := TRUE;
+               #xFaultCnt[#i] := #xFaultCnt[#i] + 1;
+               #s := #xRng[#i];
                #u := "PlRnd01"(State := #s);
-               #rng[#i] := #s;
-               #FltLeft[#i] := LREAL_TO_REAL(-LN(#u) * REAL_TO_LREAL("G".Mx[#i].MttrMin) * 60.0);
-               IF #FltLeft[#i] < 1.0 THEN
-                  #FltLeft[#i] := 1.0;
+               #xRng[#i] := #s;
+               #xFltLeft[#i] := LREAL_TO_REAL(-LN(#u) * REAL_TO_LREAL("G".Mx[#i].MttrMin) * 60.0);
+               IF #xFltLeft[#i] < 1.0 THEN
+                  #xFltLeft[#i] := 1.0;
                END_IF;
             END_IF;
          END_IF;
       ELSE
-         #FltOn[#i] := FALSE;
-         #fltArm[#i] := FALSE;
-         #FltLeft[#i] := 0.0;
+         #xFltOn[#i] := FALSE;
+         #xFltArm[#i] := FALSE;
+         #xFltLeft[#i] := 0.0;
       END_IF;
 
-      #drvOk := NOT (#TstFault[#i] OR #FltOn[#i]);
+      #drvOk := NOT (#xTstFault[#i] OR #xFltOn[#i]);
       "G".Mx[#i].DrvOk := #drvOk;
       // the drive runs when it is told to (run command of the last tick) and is healthy
       "G".Mx[#i].DrvFb := "G".Mx[#i].RunCmd AND #drvOk;
       IF "G".Mx[#i].DrvFb THEN
-         #spdFb[#i] := #spdFb[#i] + ("G".Mx[#i].RefIn - #spdFb[#i]) * #TICK / #LAG;
+         #xSpdFb[#i] := #xSpdFb[#i] + ("G".Mx[#i].RefIn - #xSpdFb[#i]) * #xTICK / #xLAG;
       ELSE
-         #spdFb[#i] := #spdFb[#i] - #spdFb[#i] * #TICK / #LAG;
+         #xSpdFb[#i] := #xSpdFb[#i] - #xSpdFb[#i] * #xTICK / #xLAG;
       END_IF;
-      IF #spdFb[#i] < 0.01 THEN
-         #spdFb[#i] := 0.0;
+      IF #xSpdFb[#i] < 0.01 THEN
+         #xSpdFb[#i] := 0.0;
       END_IF;
-      "G".Mx[#i].DrvSpdFb := #spdFb[#i];
+      "G".Mx[#i].DrvSpdFb := #xSpdFb[#i];
       "G".Mx[#i].ConvFb := "G".Mx[#i].ConvCmd;
       IF "G".Mx[#i].ConvCmd THEN
-         #convSpd[#i] := #convSpd[#i] + ("G".Mx[#i].ConvRefIn - #convSpd[#i]) * #TICK / #LAG;
+         #xConvSpd[#i] := #xConvSpd[#i] + ("G".Mx[#i].ConvRefIn - #xConvSpd[#i]) * #xTICK / #xLAG;
       ELSE
-         #convSpd[#i] := #convSpd[#i] - #convSpd[#i] * #TICK / #LAG;
+         #xConvSpd[#i] := #xConvSpd[#i] - #xConvSpd[#i] * #xTICK / #xLAG;
       END_IF;
-      IF #convSpd[#i] < 0.01 THEN
-         #convSpd[#i] := 0.0;
+      IF #xConvSpd[#i] < 0.01 THEN
+         #xConvSpd[#i] := 0.0;
       END_IF;
-      "G".Mx[#i].ConvSpdFb := #convSpd[#i];
+      "G".Mx[#i].ConvSpdFb := #xConvSpd[#i];
 
       // technician: 1 s after the drive is healthy again, reset it and unhold (again every 10 s while held)
       "G".Mx[#i].TechReset := FALSE;
       "G".Mx[#i].TechReel := FALSE;
-      IF #AutoRepair AND "G".Mx[#i].St = 11 AND "G".Mx[#i].Reason = 15 AND #drvOk THEN
-         #okSec[#i] := #okSec[#i] + #TICK;
-         IF #okSec[#i] >= 1.0 THEN
+      IF #xAutoRepair AND "G".Mx[#i].St = 11 AND "G".Mx[#i].Reason = 15 AND #drvOk THEN
+         #xOkSec[#i] := #xOkSec[#i] + #xTICK;
+         IF #xOkSec[#i] >= 1.0 THEN
             "G".Mx[#i].TechReset := TRUE;
-            #TechResets := #TechResets + 1;
+            #xTechResets := #xTechResets + 1;
             "LogEv"(Src := #i, Code := 9, A := 1, B := 0);
-            #okSec[#i] := -9.0;
+            #xOkSec[#i] := -9.0;
          END_IF;
       ELSE
-         #okSec[#i] := 0.0;
+         #xOkSec[#i] := 0.0;
       END_IF;
       // technician: 60 s after the label reel ran out, a new reel (again every 60 s while held)
-      IF #AutoRepair AND "G".Mx[#i].St = 11 AND "G".Mx[#i].Reason = 12 THEN
-         #reelSec[#i] := #reelSec[#i] + #TICK;
-         IF #reelSec[#i] >= 60.0 THEN
+      IF #xAutoRepair AND "G".Mx[#i].St = 11 AND "G".Mx[#i].Reason = 12 THEN
+         #xReelSec[#i] := #xReelSec[#i] + #xTICK;
+         IF #xReelSec[#i] >= 60.0 THEN
             "G".Mx[#i].TechReel := TRUE;
-            #TechReels := #TechReels + 1;
+            #xTechReels := #xTechReels + 1;
             "LogEv"(Src := #i, Code := 9, A := 2, B := 0);
-            #reelSec[#i] := 0.0;
+            #xReelSec[#i] := 0.0;
          END_IF;
       ELSE
-         #reelSec[#i] := 0.0;
+         #xReelSec[#i] := 0.0;
       END_IF;
    END_FOR;
 
    // ---- filler bowl: product valve travel 1 s, level + 4 %/s while open, - 0.02 % per fill ----
    IF "G".FillCmd THEN
-      #ValvePos := #ValvePos + #TICK;
+      #xValvePos := #xValvePos + #xTICK;
    ELSE
-      #ValvePos := #ValvePos - #TICK;
+      #xValvePos := #xValvePos - #xTICK;
    END_IF;
-   #ValvePos := LIMIT(MN := 0.0, IN := #ValvePos, MX := 1.0);
-   "G".FillZso := #ValvePos >= 0.99;
-   "G".FillZsc := #ValvePos <= 0.01;
-   #BowlLvl := #BowlLvl + 4.0 * #ValvePos * #TICK - 0.02 * DINT_TO_REAL(#fills);
-   #BowlLvl := LIMIT(MN := 0.0, IN := #BowlLvl, MX := 100.0);
-   "G".FillMa := 4.0 + 0.16 * #BowlLvl;
+   #xValvePos := LIMIT(MN := 0.0, IN := #xValvePos, MX := 1.0);
+   "G".FillZso := #xValvePos >= 0.99;
+   "G".FillZsc := #xValvePos <= 0.01;
+   #xBowlLvl := #xBowlLvl + 4.0 * #xValvePos * #xTICK - 0.02 * DINT_TO_REAL(#fills);
+   #xBowlLvl := LIMIT(MN := 0.0, IN := #xBowlLvl, MX := 100.0);
+   "G".FillMa := 4.0 + 0.16 * #xBowlLvl;
 
    // ---- format change (changeover): FmtStart pulse, FmtSec later every machine is format ready ----
-   IF "G".FmtStart AND NOT #fmtOld THEN
-      #FmtBusy := TRUE;
-      #FmtLeft := #FmtSec;
+   IF "G".FmtStart AND NOT #xFmtOld THEN
+      #xFmtBusy := TRUE;
+      #xFmtLeft := #xFmtSec;
    END_IF;
-   #fmtOld := "G".FmtStart;
-   IF #FmtBusy THEN
-      #FmtLeft := #FmtLeft - #TICK;
-      IF #FmtLeft <= 0.0 THEN
-         #FmtLeft := 0.0;
-         #FmtBusy := FALSE;
+   #xFmtOld := "G".FmtStart;
+   IF #xFmtBusy THEN
+      #xFmtLeft := #xFmtLeft - #xTICK;
+      IF #xFmtLeft <= 0.0 THEN
+         #xFmtLeft := 0.0;
+         #xFmtBusy := FALSE;
       END_IF;
    END_IF;
    FOR #i := 1 TO #nm DO
-      "G".Mx[#i].FmtReady := NOT #FmtBusy;
+      "G".Mx[#i].FmtReady := NOT #xFmtBusy;
    END_FOR;
 
    // ---- buffer fill and the balance ----
-   #tot := #Rejects + #Packed + #SinkCnt;
+   #tot := #xRejects + #xPacked + #xSinkCnt;
    FOR #b := 0 TO 7 DO
       IF "G".Buf[#b].Cap > 0 THEN
          "G".Buf[#b].Fill := DINT_TO_REAL("G".Buf[#b].Cnt) * 100.0 / DINT_TO_REAL("G".Buf[#b].Cap);
@@ -452,12 +559,44 @@ BEGIN
       #tot := #tot + "G".Buf[#b].Cnt;
    END_FOR;
    FOR #i := 1 TO 8 DO
-      #tot := #tot + #Wip[#i];
+      #tot := #tot + #xWip[#i];
    END_FOR;
-   #Balance := "G".SrcFed - #tot;
-   IF #Balance <> 0 THEN
-      #BalanceBad := #BalanceBad + 1;
+   #xBalance := "G".SrcFed - #tot;
+   IF #xBalance <> 0 THEN
+      #xBalanceBad := #xBalanceBad + 1;
    END_IF;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #Wip := #xWip;
+   #Rejects := #xRejects;
+   #Packed := #xPacked;
+   #SinkCnt := #xSinkCnt;
+   #Balance := #xBalance;
+   #BalanceBad := #xBalanceBad;
+   #OutM := #xOutM;
+   #RejM := #xRejM;
+   #MissM := #xMissM;
+   #FltOn := #xFltOn;
+   #FaultCnt := #xFaultCnt;
+   #FltNext := #xFltNext;
+   #FltLeft := #xFltLeft;
+   #TechResets := #xTechResets;
+   #TechReels := #xTechReels;
+   #SrcOn := #xSrcOn;
+   #BowlLvl := #xBowlLvl;
+   #ValvePos := #xValvePos;
+   #FmtLeft := #xFmtLeft;
+   #FmtBusy := #xFmtBusy;
+   #carry := #xCarry;
+   #srcCarry := #xSrcCarry;
+   #srcLatch := #xSrcLatch;
+   #rng := #xRng;
+   #fltArm := #xFltArm;
+   #okSec := #xOkSec;
+   #reelSec := #xReelSec;
+   #spdFb := #xSpdFb;
+   #convSpd := #xConvSpd;
+   #fmtOld := #xFmtOld;
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Plant"

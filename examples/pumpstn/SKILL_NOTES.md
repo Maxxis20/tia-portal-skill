@@ -60,3 +60,35 @@ Found while building the pumping stations (TIA Portal V21, S7-PLCSIM Advanced, W
     10 min with a pump at full speed: the model's forced level carries a 1 cm wave.
 14. **Inflow while pumping**: a volume balance over the window (meter mean, trapezoid, + area x level change over
     the same 120 s) is exact where the regression slope is biased by a PI moving the speed inside the window.
+
+## Fault round of 2026-12 (offline)
+
+15. **Repairs bring faults.** Of six must-fix findings of the reader after the first round, four came from the repairs; the
+    second read found two more, one of them from the reader's own proposal. Read repairs again, and again.
+16. **A test must fail without its repair.** 11 guards were taken out one at a time; three tests did not notice. Two of
+    them compared a counter that could not see the event (a gap of one cycle): watch the pump, not its counter.
+17. **A strange number in a test is worth a look.** A backup came after 340 s instead of 300: a wave at the low float
+    started the second pump again for 40 s, because stop requests were dropped one after the other while the wired stop
+    takes all at once. Whatever stops by wire must also clear every request in the same cycle.
+18. **A run feedback alone must not hold a shared place** (generator, changeover): a hanging contact then stops the
+    station for good. Drive fault plus no current = the pump does not run.
+19. **An array index must not hang on a number that a client can write.** All members of a block are writable by default over
+    OPC UA and from a page, also the inner ones: a pointer of a ring buffer, a counter, the number of the station. Out of
+    range means a program error, and without its OB the CPU stops. Limit the index in the line before it is used. To find
+    them, write -1, 0, 33 and 32767 into every whole number of the running program and see whether it goes on.
+20. **Two pumps running dry together hide from a check that looks at a pump alone.** If all running pumps draw too little and
+    nothing knows the level, they are dry.
+21. **A dry stop that is the normal end of an emptying must not count towards the lock** of the pump.
+22. **Loss of several feedbacks at once is one event with one cause**: look for the common cause before latching a fault in
+    each drive.
+
+23. **offline**: a repair against drive faults after a voltage dip hides the pump that causes the dip: the station restarted 109
+times in 6 h. A limit on the number of dips made it worse (all three drives in fault). What works: note which pump started
+last before each dip, and keep that one out after the second time, never more than one pump.
+
+24. **offline**: "all running pumps draw little current" means a dry well or a shut main. Ask a second signal (the high
+float) before stopping them.
+
+25. **offline**: in the first call after a CPU start a library block has not restored its own latched state yet. A caller that
+reads it before the call (`IF ready AND NOT #Drv.Tripped THEN #Drv.OpReset := TRUE`) resets a trip nobody has looked at. Leave
+such decisions out of the first call.

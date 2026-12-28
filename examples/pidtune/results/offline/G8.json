@@ -1,0 +1,36 @@
+{
+ "test": "G8",
+ "what": "tuning written past the pop-up after an Apply, then a restart: the last written one is there",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "hot water: band, Ti",
+   "expected": [
+    55.0,
+    21.0
+   ],
+   "got": [
+    55.0,
+    21.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "hot water, never applied before: band",
+   "expected": 52.0,
+   "got": 52.0,
+   "ok": true
+  },
+  {
+   "check": "LibPid: Kp",
+   "expected": 1.5,
+   "got": 1.5,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.0
+}

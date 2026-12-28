@@ -1,0 +1,76 @@
+{
+ "test": "G13",
+ "what": "span or direction changed while a result waits, and in the relay",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PvHi changed: Kp, result, reason",
+   "expected": [
+    2.0,
+    false,
+    21
+   ],
+   "got": [
+    2.0,
+    false,
+    21
+   ],
+   "ok": true
+  },
+  {
+   "check": "PvHi changed in the relay: step, reason",
+   "expected": [
+    9,
+    21
+   ],
+   "got": [
+    9,
+    21
+   ],
+   "ok": true
+  },
+  {
+   "check": "last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "Dir changed: Kp, result, reason",
+   "expected": [
+    2.0,
+    false,
+    21
+   ],
+   "got": [
+    2.0,
+    false,
+    21
+   ],
+   "ok": true
+  },
+  {
+   "check": "Dir changed in the relay: step, reason",
+   "expected": [
+    9,
+    21
+   ],
+   "got": [
+    9,
+    21
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.2
+}

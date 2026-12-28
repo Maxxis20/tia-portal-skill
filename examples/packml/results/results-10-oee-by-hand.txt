@@ -1,17 +1,17 @@
 test 10 oee-by-hand
 stimulus: FILLER alone (endless source and sink), planned 60 min, MachSpeed 270 bpm, a 6 min drive fault at minute 20 (Held; the model technician resets the drive and unholds), every 90th bottle rejected. By hand: run 54 min, total 14 580, good 14 418, A 0.900, P 0.900, Q 0.9889, OEE 0.801; each within 0.005
-started: 2026-12-11T13:54:42 (plant clock 10773 s, ended 14410.1 s)
+started: 2026-12-27T15:36:51 (plant clock 11056.7 s, ended 14833 s)
 
-     bench: FILLER state 6 after 3.9 s, sink buffer 1, C0 64 bottles (home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00 home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0)
+     bench: FILLER state 6 after 3.8 s, sink buffer 1, C0 70 bottles (home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00 home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0)
 PASS FILLER in Execute (state 6) at set value 270 bpm (270)
-     planned 60.57 min, run 54.51 min, total 14710, good 14547
-PASS A 0.8999 (0.900 +- 0.005)
+     planned 62.88 min, run 56.82 min, total 15334, good 15164
+PASS A 0.9037 (0.900 +- 0.005)
 PASS P 0.8995 (0.900 +- 0.005)
 PASS Q 0.9889 (0.9889 +- 0.005)
-PASS OEE 0.8005 (0.801 +- 0.005)
-PASS counts: total 14710 (270 bpm x run time = 14717 +- 0.5 %; 14 580 at exactly 54 min), good 14547 (total - total / 90 = 14547 +- 2)
-PASS out of Execute for the fault: 364 s (6 min + holding, technician, unholding: 360 .. 400 s)
-PASS booked under reason 15 (drive fault): 363.813 s (340 .. 400)
+PASS OEE 0.8039 (0.801 +- 0.005)
+PASS counts: total 15334 (270 bpm x run time = 15342 +- 0.5 %; 14 580 at exactly 54 min), good 15164 (total - total / 90 = 15164 +- 2)
+PASS out of Execute for the fault: 363 s (6 min + holding, technician, unholding: 360 .. 400 s)
+PASS booked under reason 15 (drive fault): 363.2 s (340 .. 400)
      drive reset and Unhold: by the model technician
 
 verdict: PASS (8 of 8 checks passed)

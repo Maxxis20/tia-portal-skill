@@ -1,0 +1,20 @@
+test 18 again on the repaired program, both end switches wrong for 0.3 s
+fingerprint of the sources (scripts/srcid.py): 84f9d9ec
+time scale 20
+AHU01 tests loaded
+=== AhuT0
+TEST 0 at rest
+PASS 0a unit off: step 0, no trip, no alarm | step 0 unit 0 trip False alarm False/0 | TE2 19.60 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 0b dampers closed, fans and rotor off: FZ01 0 % FZ02 0 % | step 0 unit 0 trip False alarm False/0 | TE2 19.60 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 0c outdoor 0 degC: pump P1 on, return water TE1 18.5 kept above 10 | step 0 unit 0 trip False alarm False/0 | TE2 19.60 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+=== AhuT18
+TEST 18 one call or a few with a wrong input that used to cost more: both end switches of a damper, the outdoor sensor at a CPU start in mild weather, the clock of the outdoor mean
+PASS 18a FZ1 for 0.3 s closed and not open (hooks run out: True): supply fan at most 0.2 % moved in 20 s, no alarm, still in the run step | step 6 unit 2 trip False alarm False/0 | TE2 25.04 sp 20.08 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 51.0 TV2 0.0 P1 True
+PASS 18a FZ2 for 0.3 s closed and not open (hooks run out: True): supply fan at most 0 % moved in 20 s, no alarm, still in the run step | step 6 unit 2 trip False alarm False/0 | TE2 25.21 sp 20.01 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 48.1 TV2 0.0 P1 True
+PASS 18b CPU start at outdoor 12, first reading 200 for 2 s (hook used: True): pre-heat False, supply air highest 19.6 degC, season cooling True (wanted: True), mean 12 | step 6 unit 2 trip False alarm False/0 | TE2 17.06 sp 19.33 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 9.7 TV2 0.0 P1 True
+PASS 18b CPU start at outdoor 12, first reading -30 for 2 s (hook used: True): pre-heat False, supply air highest 19.6 degC, season cooling True (wanted: True), mean 11.89 | step 6 unit 2 trip False alarm False/0 | TE2 16.73 sp 19.33 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 9.4 TV2 0.0 P1 True
+PASS 18b CPU start at outdoor 15, first reading 200 for 2 steps (hook used: True): pre-heat False, supply air highest 19.6 degC, season cooling True (wanted: True), mean 15 | step 6 unit 2 trip False alarm False/0 | TE2 16.82 sp 19.32 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 1.4 TV2 0.0 P1 True
+PASS 18b CPU start at outdoor 10, first reading 25 for one step (hook used: True): pre-heat False, supply air highest 19.6 degC, season cooling False (wanted: False), mean 10 | step 6 unit 2 trip False alarm False/0 | TE2 18.30 sp 19.34 PE1 79 PE2 59 | TF 46 PF 34 SC3 100 TV1 12.6 TV2 0.0 P1 True
+PASS 18c otmT written with 0: outdoor mean -8.6 -> -8.59 degC, season by the mean: cooling False | step 0 unit 0 trip False alarm False/0 | TE2 19.60 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+PASS 18c otmT written with -5: outdoor mean -8.6 -> -8.57 degC, season by the mean: cooling False | step 0 unit 0 trip False alarm False/0 | TE2 19.60 sp 21.50 PE1 2 PE2 2 | TF 0 PF 0 SC3 0 TV1 0.0 TV2 0.0 P1 True
+ALLDONE

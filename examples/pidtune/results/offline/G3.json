@@ -1,0 +1,38 @@
+{
+ "test": "G3",
+ "what": "a start that is refused while a result waits: the result stays and can be applied",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "refused, step, result still to apply",
+   "expected": [
+    15,
+    4,
+    true
+   ],
+   "got": [
+    15,
+    4,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "applied Kp",
+   "expected": "2.05 to 2.15",
+   "got": 2.0933,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

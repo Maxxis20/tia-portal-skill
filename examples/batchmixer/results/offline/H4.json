@@ -1,0 +1,149 @@
+{
+ "test": "H4",
+ "what": "by hand in the hold with the valve of the own material: tare, counted, W_hold moves; also right after START, twice, and past the target",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "hold at 150 kg: kg by hand",
+   "expected": "29 to 34",
+   "got": 31.709,
+   "ok": true
+  },
+  {
+   "check": "hold at 150 kg: by hand minus taken from the tank meanwhile, kg",
+   "expected": "-0.9 to 0.9",
+   "got": -0.13351,
+   "ok": true
+  },
+  {
+   "check": "hold at 150 kg: question, refusal",
+   "expected": [
+    false,
+    0
+   ],
+   "got": [
+    false,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "hold at 150 kg: ends",
+   "expected": 5,
+   "got": 5,
+   "ok": true
+  },
+  {
+   "check": "hold at 150 kg: A in the vessel, kg",
+   "expected": "298.4 to 301.6",
+   "got": 300.77,
+   "ok": true
+  },
+  {
+   "check": "hold at 150 kg: taken from the tank, kg",
+   "expected": "298 to 302",
+   "got": 300.71,
+   "ok": true
+  },
+  {
+   "check": "while it still falls: kg by hand",
+   "expected": "29 to 34",
+   "got": 31.17,
+   "ok": true
+  },
+  {
+   "check": "while it still falls: by hand minus taken from the tank meanwhile, kg",
+   "expected": "-0.9 to 0.9",
+   "got": -0.75018,
+   "ok": true
+  },
+  {
+   "check": "while it still falls: question, refusal",
+   "expected": [
+    false,
+    0
+   ],
+   "got": [
+    false,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "while it still falls: ends",
+   "expected": 5,
+   "got": 5,
+   "ok": true
+  },
+  {
+   "check": "while it still falls: A in the vessel, kg",
+   "expected": "298.4 to 301.6",
+   "got": 300.72,
+   "ok": true
+  },
+  {
+   "check": "while it still falls: taken from the tank, kg",
+   "expected": "298 to 302",
+   "got": 300.67,
+   "ok": true
+  },
+  {
+   "check": "hold 1 s after START: kg by hand",
+   "expected": "29 to 34",
+   "got": 31.649,
+   "ok": true
+  },
+  {
+   "check": "hold 1 s after START: by hand minus taken from the tank meanwhile, kg",
+   "expected": "-0.9 to 0.9",
+   "got": -0.1421,
+   "ok": true
+  },
+  {
+   "check": "hold 1 s after START: question, refusal",
+   "expected": [
+    false,
+    0
+   ],
+   "got": [
+    false,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "hold 1 s after START: ends",
+   "expected": 5,
+   "got": 5,
+   "ok": true
+  },
+  {
+   "check": "hold 1 s after START: A in the vessel, kg",
+   "expected": "298.4 to 301.6",
+   "got": 300.74,
+   "ok": true
+  },
+  {
+   "check": "hold 1 s after START: taken from the tank, kg",
+   "expected": "298 to 302",
+   "got": 300.69,
+   "ok": true
+  },
+  {
+   "check": "past the target: over tolerance, a decision",
+   "expected": [
+    1,
+    2
+   ],
+   "got": [
+    1,
+    2
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 4.3
+}

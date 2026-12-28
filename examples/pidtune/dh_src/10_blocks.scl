@@ -1,0 +1,249 @@
+FUNCTION_BLOCK "FB_LAG1"
+TITLE = First-order low-pass
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      X : Real;      // input
+      TAU : Real;    // time constant, s
+      TS : Real;     // time since the last call, s
+   END_VAR
+   VAR_OUTPUT
+      Y : Real;
+   END_VAR
+   VAR
+      xInit : Bool;
+      rY : LReal;    // LReal: at 1 ms and 900 s one step is too small for a Real, the filter would stand still short of its input
+   END_VAR
+   VAR_TEMP
+      dtS : Real;
+      xIn : LReal;
+      v : LReal;
+      tc : LReal;
+   END_VAR
+BEGIN
+   #dtS := #TS;
+   IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+   // Memory and pins are read once, checked and used as copies: an HMI can write between two statements.
+   #xIn := #X;
+   #v := #rY;
+   #tc := #TAU;
+   IF NOT (ABS(#xIn) <= 1.0E6) THEN #xIn := #v; END_IF;         // no number: the filter waits
+   IF NOT (ABS(#xIn) <= 1.0E6) THEN #xIn := 0.0; END_IF;
+   // The first call takes the input as it is; so does a memory that is no number.
+   IF NOT #xInit OR NOT (ABS(#v) <= 1.0E6) THEN
+      #v := #xIn;
+      #xInit := TRUE;
+   END_IF;
+   IF #tc > #dtS THEN
+      #v := #v + (#xIn - #v) * #dtS / #tc;
+   ELSIF #tc <= #dtS THEN                                        // a time that is no number: the filter waits
+      #v := #xIn;
+   END_IF;
+   #rY := #v;
+   #Y := LREAL_TO_REAL(#v);
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "FB_DELAY"
+TITLE = On-delay in seconds
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      X : Bool;
+      DELAY : Real;  // s
+      TS : Real;     // time since the last call, s
+   END_VAR
+   VAR_OUTPUT
+      Q : Bool;
+   END_VAR
+   VAR
+      rT : LReal;    // LReal: a Real gains nothing from 1 ms steps after some hours
+   END_VAR
+   VAR_TEMP
+      dtS : Real;
+      t : LReal;
+      act : Bool;
+   END_VAR
+BEGIN
+   #dtS := #TS;
+   IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+   #act := #X;
+   #t := #rT;
+   IF NOT #act OR NOT (#t >= 0.0 AND #t <= 1.0E7) THEN
+      #t := 0.0;
+   END_IF;
+   IF #act AND #t < 1.0E7 THEN
+      #t := #t + #dtS;
+   END_IF;
+   #rT := #t;
+   #Q := #act AND (#t >= #DELAY);
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "FB_PI"
+TITLE = PI controller, heating direction
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      PV : Real;       // measured value
+      SP : Real;       // set value
+      ENABLE : Bool;   // FALSE: output 0 %, integral cleared
+      PBAND : Real;    // proportional band, degC for 100 %
+      TI : Real;       // integral time, s; 0 = P only
+      DZ : Real;       // dead band, degC
+      TS : Real;       // time since the last call, s
+   END_VAR
+   VAR_OUTPUT
+      Y : Real;        // 0...100 %
+   END_VAR
+   VAR
+      rI : LReal;      // integral, %. LReal: the steps of 1 ms are lost in a Real
+      rI2 : LReal;     // the same number again
+   END_VAR
+   VAR_TEMP
+      dtS : Real;
+      rErr : Real;
+      rKp : Real;
+      pb : Real;
+      tInt : Real;
+      rP : LReal;
+      i : LReal;
+      rU : LReal;
+   END_VAR
+BEGIN
+   #dtS := #TS;
+   IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+   // Output rises when PV is below SP. Gain = 100 / proportional band.
+   // Anti wind-up: no integrating while the output stands at a limit and the error pushes further. The integral has no limit
+   // worked out from P: one bad sample of PV would pull it away for good. rI2, written last, shows a write from outside.
+   IF NOT #ENABLE THEN
+      #rI := 0.0;
+      #rI2 := 0.0;
+      #Y := 0.0;
+   ELSE
+      #rErr := #SP - #PV;
+      IF NOT (ABS(#rErr) <= 1.0E6) THEN      // a value that is no number: the output stays
+         #rErr := 0.0;
+      END_IF;
+      #pb := #PBAND;
+      #tInt := #TI;
+      IF ABS(#rErr) < #DZ THEN
+         #rErr := 0.0;
+      END_IF;
+      IF #pb > 0.0 THEN
+         #rKp := 100.0 / #pb;
+      ELSE
+         #rKp := 0.0;
+      END_IF;
+      #rP := #rKp * #rErr;
+      #i := #rI;
+      IF NOT (#i = #rI2) THEN                        // somebody else has written it, or no number: start again from the output
+         #i := #Y - #rP;
+         IF NOT (ABS(#i) <= 100.0 + ABS(#rP)) THEN #i := 0.0; END_IF;
+      END_IF;
+      #rU := #rP + #i;
+      IF #tInt > 0.0 THEN
+         IF NOT ((#rU >= 100.0 AND #rErr > 0.0) OR (#rU <= 0.0 AND #rErr < 0.0)) THEN
+            #i := #i + REAL_TO_LREAL(#rKp) * #rErr * #dtS / #tInt;
+         END_IF;
+      ELSIF #tInt <= 0.0 THEN                        // a time that is no number: the integral waits
+         #i := 0.0;
+      END_IF;
+      #rU := LIMIT(MN := 0.0, IN := #rP + #i, MX := 100.0);
+      #rI := #i;
+      #rI2 := #i;
+      #Y := LREAL_TO_REAL(#rU);
+   END_IF;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "FB_SENSOR"                    // range check of a temperature: a value out of range is a fault only when it lasts
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      X : Real;
+      Lo : Real;
+      Hi : Real;
+      Secs : Real;                            // s out of range until the fault
+      TS : Real;                              // s since the last call
+   END_VAR
+   VAR_OUTPUT
+      Y : Real;                               // for the controller: X, out of range the last good value
+      Bad : Bool;
+      Held : Bool;                            // out of range now: Y is not measured
+   END_VAR
+   VAR
+      good : Real; got : Bool; acc : LReal;
+   END_VAR
+   VAR_TEMP
+      dtS : Real; v : Real; k : Real; t : LReal; has : Bool; outR : Bool;
+   END_VAR
+BEGIN
+   #dtS := #TS;
+   IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+   #v := #X; #k := #good; #t := #acc;
+   #has := #got AND #k >= #Lo AND #k <= #Hi;                       // a memory somebody wrote is no good value
+   IF NOT (#t >= 0.0 AND #t <= 1.0E7) THEN #t := 0.0; END_IF;
+   #outR := NOT (#v >= #Lo AND #v <= #Hi);                        // also a value that is no number
+   IF #outR THEN
+      IF #t < 1.0E7 THEN #t := #t + #dtS; END_IF;
+   ELSE
+      #t := 0.0; #k := #v; #has := TRUE;
+   END_IF;
+   IF NOT #has THEN #k := #Lo; END_IF;
+   #good := #k; #got := #has; #acc := #t;
+   #Y := #k;
+   #Bad := #outR AND NOT (#has AND #t < #Secs);
+   #Held := #outR;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "FB_DH_PLANT"
+TITLE = Teaching model of the substation, not calibrated
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      TV1_CMD : Real;   // valve commands from the controller, %
+      TV2_CMD : Real;
+      P1_CMD : Bool;
+      P2_CMD : Bool;
+      TOUT : Real;      // operator: outdoor temperature, degC
+      DHW_TAP : Real;   // operator: hot water tapping, l/min
+      P1_TRIP : Bool;   // operator: motor protection of P1 tripped
+      P2_TRIP : Bool;
+      TS : Real;
+   END_VAR
+   VAR_OUTPUT
+      TE2B : Real;
+      TE1 : Real;
+      TE2A : Real;
+      TV1_POS : Real;
+      TV2_POS : Real;
+      P1_ON : Bool;
+      P2_ON : Bool;
+   END_VAR
+   VAR
+      rTap : Real;
+      rTe1s : Real;
+      rTe2s : Real;
+      fbTe1 : "FB_LAG1";
+      fbTe2 : "FB_LAG1";
+      rBad1 : Real;               // test: s for which TE1 / TE2A reads 200 degC; any value above 0 is at least one call
+      rBad2 : Real;
+   END_VAR
+BEGIN
+   // Hot water exchanger: TE1 -> 8 + 82 * v / (v + 3.66 * (1 + tap)), cold water 8, primary 90 degC, lag 8 s.
+   // Heating exchanger:   TE2A -> 25 + 70 * v / (v + 60), return 25, primary 95 degC, lag 30 s.
+   // P1 is the circulation pump: the hot water exchanger works without it. P2 stopped: TE2A settles at 20 degC.
+   #TE2B := LIMIT(MN := -50.0, IN := #TOUT, MX := 50.0);
+   #rTap := LIMIT(MN := 0.0, IN := #DHW_TAP, MX := 30.0);
+   #TV1_POS := LIMIT(MN := 0.0, IN := #TV1_CMD, MX := 100.0);
+   #TV2_POS := LIMIT(MN := 0.0, IN := #TV2_CMD, MX := 100.0);
+   #P1_ON := #P1_CMD AND NOT #P1_TRIP;
+   #P2_ON := #P2_CMD AND NOT #P2_TRIP;
+
+   #rTe1s := 8.0 + 82.0 * #TV1_POS / (#TV1_POS + 3.66 * (1.0 + #rTap));
+   #fbTe1(X := #rTe1s, TAU := 8.0, TS := #TS);
+   #TE1 := #fbTe1.Y;
+
+   IF #P2_ON THEN
+      #rTe2s := 25.0 + 70.0 * #TV2_POS / (#TV2_POS + 60.0);
+   ELSE
+      #rTe2s := 20.0;
+   END_IF;
+   #fbTe2(X := #rTe2s, TAU := 30.0, TS := #TS);
+   #TE2A := #fbTe2.Y;
+   IF #rBad1 > 0.0 THEN #TE1 := 200.0; #rBad1 := #rBad1 - #TS; END_IF;
+   IF #rBad2 > 0.0 THEN #TE2A := 200.0; #rBad2 := #rBad2 - #TS; END_IF;
+END_FUNCTION_BLOCK

@@ -187,7 +187,9 @@ $i = Tx 'rp_r12_dv' 768 626 176 24 '' '#1E2830' 12 $false 'Left'
 $i = Tx 'rp_r12_du' 948 626 110 24 '' '#1E2830' 12 $false 'Left'
 $i = Tx 'rp_r12_ho' 1062 626 96 24 '' '#1E2830' 12 $false 'Left'
 $i = Tx 'rp_r12_al' 1162 626 90 24 '' '#1E2830' 12 $false 'Left'
-$i = Tx 'rp_note' 404 666 848 20 'Deviation: kg for a dose, K for TEMP, % for AGITATE. The page shows one record for all stations.' '#4A5866' 11 $false 'Left'
+$i = Tx 'rp_hw0' 404 661 848 17 '' '#1E2830' 11 $false 'Left'
+$i = Tx 'rp_hw1' 404 678 848 17 '' '#1E2830' 11 $false 'Left'
+$i = Tx 'rp_note' 404 695 848 17 'Deviation: kg for a dose, K for TEMP, % for AGITATE. The page shows one record for all stations.' '#4A5866' 11 $false 'Left'
 # Loaded: the screen's timer(s)
 foreach($o in @($scr.EventHandlers)){ $o.Delete() }
 $scr.EventHandlers.Create([Enum]::Parse((HmiType 'HmiScreenEventType'), 'Loaded')).Script.ScriptCode = @'
@@ -195,10 +197,11 @@ var PHN = ["","DOSE_A","DOSE_B","DOSE_C","AGITATE","TEMP","TRANSFER","CIP","PROC
 var STN = ['IDLE', 'RUNNING', 'HOLDING', 'HELD', 'RESTARTING', 'COMPLETE', 'STOPPING', 'STOPPED', 'ABORTING', 'ABORTED'];
 var STC = [0xFF4A5866, 0xFF1E7E34, 0xFF8A4B00, 0xFF8A4B00, 0xFF1E7E34, 0xFF1F5FA8, 0xFF4A5866, 0xFF4A5866, 0xFFC62828, 0xFFC62828];
 var STB = [0xFFFFFFFF, 0xFFDFF3E4, 0xFFFFE9C7, 0xFFFFE9C7, 0xFFDFF3E4, 0xFFDCE8F7, 0xFFE4E8EC, 0xFFE4E8EC, 0xFFF9D6D5, 0xFFF9D6D5];
-var CAUSE = ['none', 'time-out', 'no flow', 'weighing fault', 'device fault', 'operator', 'procedure', 'power loss', 'interlock / condition lost', 'dry run', 'over-temperature trip', 'return blocked'];
-var WHY = ['', 'wrong state', 'stock too low', 'outlet not closed', 'another dose active', 'weight below 150 kg', 'route busy / no room', 'vessel not empty', 'CIP active', 'not clean', 'batch active', 'cause not acknowledged', 'device fault or not in auto', 'parameter out of range', 'start checks not all passed'];
+var CAUSE = ['none', 'time-out', 'no flow', 'weighing fault', 'device fault', 'operator', 'procedure', 'power loss', 'interlock / condition lost', 'dry run', 'over-temperature trip', 'return blocked', 'weight changed in the hold', 'valve of another material', 'vessel does not get empty: check the return and the scale zero', 'product tank full'];
+var WHY = ['', 'wrong state', 'stock too low', 'outlet not closed', 'another dose active', 'weight below 150 kg', 'route busy / no room', 'vessel not empty', 'CIP active', 'not clean', 'batch active', 'cause not acknowledged', 'device fault or not in auto', 'parameter out of range', 'start checks not all passed', 'cleaning liquid in the vessel', 'aborted batch: release first', 'weight not at rest yet', 'weight changed: decide', 'scale bad', 'a dosing valve is open'];
 var CMD = ['', 'START', 'HOLD', 'RESTART', 'STOP', 'ABORT', 'RESET'];
-var DEC = ['none', 'under tolerance after 3 fine pulses', 'over tolerance', 'held by a fault'];
+var DEC = ['none', 'under tolerance after 3 fine pulses', 'over tolerance', 'held by a fault', 'weight changed during the hold'];
+var SAY = ['', 'weight comes to rest', 'weight at rest, RESTART goes on from the scale', 'question', 'a dosing valve is open', 'scale bad'];
 var RES = ['open', 'complete', 'aborted', 'stopped'];
 var REASON = {1: 'material short', 2: 'within customer spec', 3: 'test', 9: 'other'};
 var MED = ['none', 'water', 'caustic', 'acid'];
@@ -231,6 +234,8 @@ var AGIT = ["ramping to speed","at speed","done"];
 function upd(){
   try {
     var vs = R('Rep_ViewSel'); var arm = Screen.Items('rp_arm').Left;
+    var HWT = [], hx = []; for(var hm = 1; hm <= 3; hm++){ if(R('Rep_View_Stray' + hm) > 0.05){ hx.push(fx(R('Rep_View_Stray' + hm), 1) + ' kg of ' + 'ABC'.charAt(hm - 1)); } } if(hx.length){ HWT.push('Ran in while no dose was on (valve time): ' + hx.join(', ')); } for(var hs = 1; hs <= Math.min(12, R('Rep_View_NSteps')); hs++){ var hp = 'Rep_View_Stp' + hs + '_'; if(R(hp + 'Ph') <= 3){ var hq = hp + 'Hw_', ht = []; if(R(hq + 'NDec') > 0){ ht.push('decided ' + (R(hq + 'Choice') == 1 ? 'the material is in the vessel' : 'the scale is wrong') + ', ' + fx(R(hq + 'DecWas'), 1) + ' / ' + fx(R(hq + 'DecNow'), 1) + ' kg'); } if(Math.abs(R(hq + 'Added')) > 0.05){ ht.push('added ' + fx(R(hq + 'Added'), 1) + ' kg'); } if(R(hq + 'Hand') > 0.05){ ht.push('by hand ' + fx(R(hq + 'Hand'), 1) + ' kg'); } if(R(hq + 'HandNo') > 0.05){ ht.push('not weighed ' + fx(R(hq + 'HandNo'), 1) + ' kg'); } if(R(hq + 'Other') > 0.05){ ht.push('other material ' + fx(R(hq + 'Other'), 1) + ' kg'); } if(R(hq + 'Leak')){ ht.push('valve did not shut'); } if(R(hq + 'Last')){ ht.push('last sure weight'); } if(R(hq + 'Src') > 0){ ht.push('tank use ' + fx(R(hq + 'Used'), 1) + ' kg (' + (R(hq + 'Src') == 1 ? 'tank level' : 'valve time') + ')'); } if(ht.length){ HWT.push('Step ' + hs + ': ' + ht.join('; ')); } } }
+    if(HWT.length > 2){ HWT = [HWT[0], HWT.slice(1).join(' | ')]; } while(HWT.length < 2){ HWT.push(''); }
   } catch(e){ ERR(e); }
   try { qv('rp_b0', 'BackColor', vs < 0 ? 0xFF22313F : 0xFFE4E8EC); } catch(e){ ERR(e); }
   try { qv('rp_b0', 'ForeColor', vs < 0 ? 0xFFFFFFFF : 0xFF22313F); } catch(e){ ERR(e); }
@@ -473,6 +478,10 @@ function upd(){
   try { qv('rp_r12_ho', 'Visible', 12 <= R('Rep_View_NSteps')); } catch(e){ ERR(e); }
   try { qv('rp_r12_al', 'Text', R('Rep_View_Stp12_Alarms') + ' / ' + R('Rep_View_Stp12_OpActs')); } catch(e){ ERR(e); }
   try { qv('rp_r12_al', 'Visible', 12 <= R('Rep_View_NSteps')); } catch(e){ ERR(e); }
+  try { qv('rp_hw0', 'Text', HWT[0]); } catch(e){ ERR(e); }
+  try { qv('rp_hw0', 'Visible', HWT[0] != ""); } catch(e){ ERR(e); }
+  try { qv('rp_hw1', 'Text', HWT[1]); } catch(e){ ERR(e); }
+  try { qv('rp_hw1', 'Visible', HWT[1] != ""); } catch(e){ ERR(e); }
 }
 HMIRuntime.Timers.SetInterval(upd, 500);
 upd();

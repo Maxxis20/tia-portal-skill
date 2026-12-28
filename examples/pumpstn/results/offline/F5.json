@@ -1,0 +1,33 @@
+{
+ "test": "F5",
+ "doc": "the high float hangs: the start limit holds (at most 10 starts per pump in the hour)",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "starts per pump in 1 h with the high float stuck",
+   "expected": "<= 10 each",
+   "got": [
+    3,
+    4,
+    2
+   ],
+   "ok": true
+  },
+  {
+   "check": "highest level",
+   "expected": "< 2.70 m",
+   "got": 1.22,
+   "ok": true
+  },
+  {
+   "check": "high float alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.5
+}

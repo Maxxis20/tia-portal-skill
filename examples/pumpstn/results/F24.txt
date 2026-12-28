@@ -1,0 +1,12 @@
+test F24 feedback-gap
+stimulus: run feedback of Pump01 missing for one tick, 0.5 s and 2 s while the level controller sets the speed
+started: 2026-12-28T02:09:53
+model time: 2455271.428 .. 2458332.562 s (span 3061.1 s = 0.85 h, model day 28)
+warp: 10, 1 model s per CPU s, x sim-speed 20
+
+     home: idle after 0 s, rested after 126.5 s (model), clock 2455265.2 s (tod 36066.2 s), S1 level 0.8648 m, inflow 28 l/s, S1 pumps 0/0/0, S2 0.6944 m, S3 0.6922 m, pumps not ready: , 
+PASS one tick: speed 90.4421 %, at most 0.1 % off in 60 s (1), another phase seen False, starts 377 -> 377, fault False
+PASS 0.5 s: speed 89.7282 %, at most 0.02 % off in 60 s (1), another phase seen False, starts 377 -> 377, fault False
+PASS 2 s: fault of the drive True
+
+verdict: PASS (3 of 3 checks passed)

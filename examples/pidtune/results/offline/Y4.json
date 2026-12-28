@@ -1,0 +1,60 @@
+{
+ "test": "Y4",
+ "what": "district heating, a temperature that is no number: held, a fault after 5 s, the valve does not run open; one sample out of range: a running test ends, the controller goes on",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "valve after 300 s, %",
+   "expected": "0.0 to 47.911",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "PV given to the controller: the last good one",
+   "expected": "59.206 to 60.206",
+   "got": 59.706,
+   "ok": true
+  },
+  {
+   "check": "fault, sum alarm",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "relay test, one sample out of range: it ends",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "reason: the measurement",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "the controller goes on: no fault, lowest valve in 60 s, %",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.7
+}

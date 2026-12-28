@@ -1,0 +1,17 @@
+{
+ "test": "L4",
+ "doc": "a finite number far out of its range (+-1E11) in the memory of a time or of a measured value: the station pumps again and the pump comes back within 20 min (alarm times, delays, dry-run wait, voltage gone, baseline, the clock of the tick)",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "96 values written: no pump after 20 min above the start level",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.8
+}

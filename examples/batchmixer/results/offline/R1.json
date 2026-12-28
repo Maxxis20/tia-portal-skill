@@ -1,0 +1,139 @@
+{
+ "test": "R1",
+ "what": "a valve that hangs at the end of the feed: no dose COMPLETE, no ACCEPT, while a device is not proven closed; what is booked is in the vessel",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "XV_A2 at 30 %: ticks COMPLETE with the valve open; state, cause",
+   "expected": [
+    0,
+    3,
+    4
+   ],
+   "got": [
+    0,
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "XV_A2 at 30 %: shut, RESTART: the question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "XV_A2 at 30 %: accepted: actual minus vessel, kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "XV_A2 at 60 %: ticks COMPLETE with the valve open; state, cause",
+   "expected": [
+    0,
+    3,
+    4
+   ],
+   "got": [
+    0,
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "XV_A2 at 60 %: shut, RESTART: the question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "XV_A2 at 60 %: accepted: actual minus vessel, kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "XV_A1 at 10 %: ticks COMPLETE with the valve open; state, cause",
+   "expected": [
+    0,
+    3,
+    4
+   ],
+   "got": [
+    0,
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "XV_A1 at 10 %: shut, RESTART: the question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "XV_A1 at 10 %: accepted: actual minus vessel, kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "XV_A1 at 60 %: ticks COMPLETE with the valve open; state, cause",
+   "expected": [
+    0,
+    3,
+    4
+   ],
+   "got": [
+    0,
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "XV_A1 at 60 %: shut, RESTART: the question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "XV_A1 at 60 %: accepted: actual minus vessel, kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 4.3
+}

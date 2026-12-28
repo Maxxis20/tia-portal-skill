@@ -1,0 +1,137 @@
+{
+ "test": "H10",
+ "what": "a power loss in the feed: no question by itself, the end is right; with a step of the scale meanwhile: the question",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "at 20 kg: goes on, question",
+   "expected": [
+    true,
+    false
+   ],
+   "got": [
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "at 20 kg: vessel, kg",
+   "expected": "298.4 to 301.6",
+   "got": 300.78,
+   "ok": true
+  },
+  {
+   "check": "at 20 kg, +15 kg: question",
+   "expected": [
+    3,
+    4
+   ],
+   "got": [
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "at 20 kg, -15 kg: question",
+   "expected": [
+    3,
+    4
+   ],
+   "got": [
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "at 100 kg: goes on, question",
+   "expected": [
+    true,
+    false
+   ],
+   "got": [
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "at 100 kg: vessel, kg",
+   "expected": "298.4 to 301.6",
+   "got": 300.8,
+   "ok": true
+  },
+  {
+   "check": "at 100 kg, +15 kg: question",
+   "expected": [
+    3,
+    4
+   ],
+   "got": [
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "at 100 kg, -15 kg: question",
+   "expected": [
+    3,
+    4
+   ],
+   "got": [
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "at 291 kg: goes on, question",
+   "expected": [
+    true,
+    false
+   ],
+   "got": [
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "at 291 kg: vessel, kg",
+   "expected": "298.4 to 301.6",
+   "got": 300.73,
+   "ok": true
+  },
+  {
+   "check": "at 291 kg, +15 kg: question",
+   "expected": [
+    3,
+    4
+   ],
+   "got": [
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "at 291 kg, -15 kg: question",
+   "expected": [
+    3,
+    4
+   ],
+   "got": [
+    3,
+    4
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 8.6
+}

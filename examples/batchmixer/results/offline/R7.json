@@ -1,0 +1,111 @@
+{
+ "test": "R7",
+ "what": "a raw valve by hand while no dose runs holds the batch and is booked; the way to a product tank by hand: not before TRANSFER, not from an aborted batch without a release",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "A: batch, cause, by",
+   "expected": [
+    true,
+    13,
+    1
+   ],
+   "got": [
+    true,
+    13,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "A: RESTART with it open",
+   "expected": 320,
+   "got": 320,
+   "ok": true
+  },
+  {
+   "check": "A: something ran in",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "A: booked by time and rate / really",
+   "expected": "0.6 to 1.4",
+   "got": 1.277,
+   "ok": true
+  },
+  {
+   "check": "A: goes on",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "A: in the consumption",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "C: batch, cause, by",
+   "expected": [
+    true,
+    13,
+    3
+   ],
+   "got": [
+    true,
+    13,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "C: RESTART with it open",
+   "expected": 320,
+   "got": 320,
+   "ok": true
+  },
+  {
+   "check": "C: something ran in",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "C: booked by time and rate / really",
+   "expected": "0.6 to 1.4",
+   "got": 0.94602,
+   "ok": true
+  },
+  {
+   "check": "C: goes on",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "C: in the consumption",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "temp: in P1 by hand, kg",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "reject: in P1 by hand, kg",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 4.3
+}

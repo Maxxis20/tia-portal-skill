@@ -611,24 +611,30 @@ BEGIN
   #a_TCV_H := #atry AND NOT #ok;
 
   // ---- XV_P1: commands against an interlock ----
-  #ok := "XV_P1".Ilk1;
+  #ok := "XV_P1".Ilk1 AND "XV_P1".Ilk2 AND "XV_P1".Ilk3 AND "XV_P1".Ilk4;
   #mtry := "XV_P1".OpOpen AND "XV_P1".Mode = 1;
   #atry := "XV_P1".AutoCmd AND "XV_P1".Mode = 2;
   IF NOT #ok AND (#mtry OR (#atry AND NOT #a_XV_P1)) THEN
     #no := 0;
     IF NOT "XV_P1".Ilk1 THEN #no := 1;
+    ELSIF NOT "XV_P1".Ilk2 THEN #no := 2;
+    ELSIF NOT "XV_P1".Ilk3 THEN #no := 3;
+    ELSIF NOT "XV_P1".Ilk4 THEN #no := 4;
     END_IF;
     "LogEv"(Code := 7, Src := 118, Val := INT_TO_REAL(#no));
   END_IF;
   #a_XV_P1 := #atry AND NOT #ok;
 
   // ---- XV_P2: commands against an interlock ----
-  #ok := "XV_P2".Ilk1;
+  #ok := "XV_P2".Ilk1 AND "XV_P2".Ilk2 AND "XV_P2".Ilk3 AND "XV_P2".Ilk4;
   #mtry := "XV_P2".OpOpen AND "XV_P2".Mode = 1;
   #atry := "XV_P2".AutoCmd AND "XV_P2".Mode = 2;
   IF NOT #ok AND (#mtry OR (#atry AND NOT #a_XV_P2)) THEN
     #no := 0;
     IF NOT "XV_P2".Ilk1 THEN #no := 1;
+    ELSIF NOT "XV_P2".Ilk2 THEN #no := 2;
+    ELSIF NOT "XV_P2".Ilk3 THEN #no := 3;
+    ELSIF NOT "XV_P2".Ilk4 THEN #no := 4;
     END_IF;
     "LogEv"(Code := 7, Src := 119, Val := INT_TO_REAL(#no));
   END_IF;
@@ -647,12 +653,13 @@ BEGIN
   #a_XV_OUT := #atry AND NOT #ok;
 
   // ---- P_TR: commands against an interlock ----
-  #ok := "P_TR".PrcIlk1;
+  #ok := "P_TR".PrcIlk1 AND "P_TR".PrcIlk2;
   #mtry := "P_TR".OpStart AND "P_TR".Mode = 1;
   #atry := "P_TR".AutoCmd AND "P_TR".Mode = 2 AND NOT "P_TR".Out;
   IF NOT #ok AND (#mtry OR (#atry AND NOT #a_P_TR)) THEN
     #no := 0;
     IF NOT "P_TR".PrcIlk1 THEN #no := 5;
+    ELSIF NOT "P_TR".PrcIlk2 THEN #no := 6;
     END_IF;
     "LogEv"(Code := 7, Src := 121, Val := INT_TO_REAL(#no));
   END_IF;
@@ -683,12 +690,13 @@ BEGIN
   #a_P_CR := #atry AND NOT #ok;
 
   // ---- XV_CS: commands against an interlock ----
-  #ok := "XV_CS".Ilk1;
+  #ok := "XV_CS".Ilk1 AND "XV_CS".Ilk2;
   #mtry := "XV_CS".OpOpen AND "XV_CS".Mode = 1;
   #atry := "XV_CS".AutoCmd AND "XV_CS".Mode = 2;
   IF NOT #ok AND (#mtry OR (#atry AND NOT #a_XV_CS)) THEN
     #no := 0;
     IF NOT "XV_CS".Ilk1 THEN #no := 1;
+    ELSIF NOT "XV_CS".Ilk2 THEN #no := 2;
     END_IF;
     "LogEv"(Code := 7, Src := 124, Val := INT_TO_REAL(#no));
   END_IF;

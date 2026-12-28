@@ -9,20 +9,30 @@ FUNCTION_BLOCK "FB_Ilk"
 VERSION : 1.0
    VAR_INPUT
       DoseOpen : Bool;           // wired by FB_Unit: a dosing valve / pump not proven closed, or commanded
-      SetClean : Bool;           // pulse (test, commissioning): the clean flag set now
+      SetClean : Bool;           // pulse (test, commissioning): the clean flag set now; only with an empty vessel
+      OpNoLiq : Bool;            // pulse: a person has looked, no cleaning liquid in the vessel; only with CIP idle and shut
       OtLim : Real := 95.0;      // degC, trip
       OtRst : Real := 90.0;      // degC, the trip can be acknowledged below this
+   END_VAR
+   VAR_OUTPUT
+      NoLiqWhy : Int;            // OpNoLiq refused: 1 CIP active, 2 supply valve not proven closed; gone with the cause
    END_VAR
    VAR RETAIN
       otLatch : Bool;
       rClean : Bool;
       rCleanAt : LReal;
+      rLiq : Bool;               // cleaning liquid may be in the vessel
+      rRej : Bool;               // content of an aborted or stopped batch
       rCleanHrs : Real := 24.0;
       rLogN : DInt;
       rLog : Array[0..199] of "LogRec";
    END_VAR
    VAR
       started : Bool;
+      started2 : Bool;           // the devices have run once
+      tCs : Real;                // s the CIP supply valve is not proven closed
+      tOt : Real;                // s the measurement of the trip cannot be believed
+      agS : Real := 1000.0;     // s since the agitator last turned at 20 % or more
    END_VAR
    VAR_TEMP
       i : Int;
@@ -30,23 +40,74 @@ VERSION : 1.0
       ix : DInt;
       s : Int;
       da : Bool;
+      wt : Real;
+      tt : Real;
+      age : LReal;
+      ch : Real;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xDoseOpen : Bool;
+      xOtLim : Real;
+      xOtRst : Real;
+      xNoLiqWhy : Int;
+      xOtLatch : Bool;
+      xRClean : Bool;
+      xRCleanAt : LReal;
+      xRLiq : Bool;
+      xRRej : Bool;
+      xRCleanHrs : Real;
+      xRLogN : DInt;
+      xStarted : Bool;
+      xStarted2 : Bool;
+      xTCs : Real;
+      xTOt : Real;
+      xAgS : Real;
+      ma : Real;
+      ttw : Real;                // the vessel temperature from the current itself, degC
+      ttOk : Bool;
    END_VAR
 BEGIN
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xDoseOpen := #DoseOpen;
+   #xOtLim := #OtLim;
+   #xOtRst := #OtRst;
+   #xNoLiqWhy := #NoLiqWhy;
+   #xOtLatch := #otLatch;
+   #xRClean := #rClean;
+   #xRCleanAt := #rCleanAt;
+   #xRLiq := #rLiq;
+   #xRRej := #rRej;
+   #xRCleanHrs := #rCleanHrs;
+   #xRLogN := #rLogN;
+   #xStarted := #started;
+   #xStarted2 := #started2;
+   #xTCs := #tCs;
+   #xTOt := #tOt;
+   #xAgS := #agS;
+   #xOtLim := "DzNum"(V := #xOtLim, D := 95.0);
+   #xOtRst := "DzNum"(V := #xOtRst, D := 90.0);
+   #xTCs := "DzS"(V := #xTCs);
+   #xTOt := "DzS"(V := #xTOt);
+   #xAgS := "DzS"(V := #xAgS);
+   #xRCleanHrs := "DzNum"(V := #xRCleanHrs, D := 24.0);
+
    // ---- first tick after a CPU start: the retained copies back into "G" ----
-   IF NOT #started THEN
-      #started := TRUE;
-      "G".Clean := #rClean;
-      "G".CleanAt := #rCleanAt;
-      "G".CleanHrs := #rCleanHrs;
-      "G".LogN := #rLogN;
+   IF NOT #xStarted THEN
+      #xStarted := TRUE;
+      "G".Clean := #xRClean;
+      "G".CleanAt := #xRCleanAt;
+      "G".CleanHrs := #xRCleanHrs;
+      "G".LogN := #xRLogN;
       FOR #i := 0 TO 199 DO
          "G".Log[#i] := #rLog[#i];
       END_FOR;
    END_IF;
 
    // ---- measurements ----
-   "G".Weight := "WT01".Pv;
-   "G".WeightBad := "WT01".Bad;
+   #wt := "WT01".Pv;
+   "G".WeightBad := "WT01".Bad OR NOT (ABS(#wt) <= 1.0E6);      // no number is a bad scale too
+   IF NOT "WT01".Bad AND ABS(#wt) <= 1.0E6 THEN "G".Weight := #wt; END_IF;
+   #tt := "TT01".Pv;
+   #xOtLim := MIN(IN1 := #xOtLim, IN2 := 100.0);                 // a trip set beyond the boiling point is none
 
    // ---- dosing active: a DOSE phase running, holding or restarting, or a dosing device not proven closed ----
    #da := FALSE;
@@ -56,7 +117,7 @@ BEGIN
          #da := TRUE;
       END_IF;
    END_FOR;
-   "G".DoseActive := #da OR #DoseOpen;
+   "G".DoseActive := #da OR #xDoseOpen;
    "G".OutletClosed := "XV_OUT".Closed AND NOT "XV_OUT".Out;
    "G".CipActive := "G".Ph[7].Active;
    "G".BatchActive := "G".Ph[8].Active;
@@ -64,25 +125,87 @@ BEGIN
    // heating counts as open while the shut-off and the control valve are both open (by command or feedback);
    // from the last tick: it feeds the cooling valve's interlock of this tick
    "G".HeatOpen := (NOT "XV_ST".Closed OR "XV_ST".Out) AND ("TCV_H".Pos > 1.0 OR "TCV_H".PosRef > 0.0);
-   "G".AgitOk20 := "AG01".Running AND "AG01".Spd >= 20.0;
+   // a feedback that is missing for a call or two holds no phase, shuts no steam and costs the controller no integral: the
+   // condition falls after 1.5 s, and at once when the drive is off, in fault or tripped
+   IF "AG01".Running AND "AG01".Spd >= 20.0 THEN #xAgS := 0.0; ELSE #xAgS := MIN(IN1 := #xAgS + "TickS"(), IN2 := 1000.0); END_IF;
+   "G".AgitOk20 := #xAgS < 1.5 AND "AG01".Out AND NOT "AG01".Fault AND NOT "AG01".Tripped;
 
-   // ---- over-temperature trip, latched; acknowledged on TEMP (CmdAck) or with TEMP idle, below OtRst ----
-   IF "TT01".Pv >= #OtLim AND NOT "TT01".Bad THEN
-      #otLatch := TRUE;
+   // ---- over-temperature trip, latched; acknowledged by a person (CmdAck of TEMP, in any state, or of the
+   //      procedure), below OtRst; the procedure's own acknowledgements (AckProc) do not reset it ----
+   //      The trip does not trust "TT01" alone: it works out the temperature from the current itself (scaling 4 to 20 mA =
+   //      0 to 150 degC, constants here), and it trips as well when "TT01" is simulated or shows more than 5 K away from
+   //      the current for 2 s. It is still the ONE sensor of the controller: a sensor that reads low is not seen. A plant
+   //      needs a second sensor with its own trip for this.
+   #ma := "Plant".TT01_mA;
+   #ttw := (#ma - 4.0) / 16.0 * 150.0;
+   #ttOk := #ma >= 3.6 AND #ma <= 21.0;                          // else "TT01" goes Bad, which shuts the heating
+   IF "TT01".Sim OR (#ttOk AND NOT "TT01".Bad AND NOT (ABS(#tt - #ttw) <= 5.0)) THEN
+      #xTOt := MIN(IN1 := #xTOt + "TickS"(), IN2 := 1000.0);
+   ELSE
+      #xTOt := 0.0;
    END_IF;
-   IF #otLatch AND "TT01".Pv < #OtRst AND ("G".Ph[5].CmdAck OR "G".Ph[5].State = 0) THEN
-      #otLatch := FALSE;
+   IF NOT (#tt < #xOtLim) AND NOT "TT01".Bad OR #ttOk AND #ttw >= #xOtLim OR #xTOt >= 2.0 THEN
+      #xOtLatch := TRUE;
    END_IF;
-   "G".OtTrip := #otLatch;
+   IF #xOtLatch AND #tt < #xOtRst AND #ttOk AND #ttw < #xOtRst AND #xTOt = 0.0 AND NOT "TT01".Bad AND ("G".Ph[5].CmdAck OR "G".Ph[8].CmdAck) THEN
+      #xOtLatch := FALSE;
+   END_IF;
+   "G".OtTrip := #xOtLatch;
+
+   // ---- cleaning liquid: in the vessel as soon as the supply can bring any (valve commanded, or not closed with the pump
+   //      on, or not closed for 3 s: a limit switch that blinks is none), gone only when a CIP has finished with an empty
+   //      vessel (it sets the clean flag after this block, seen here one tick later), by SetClean, or by a person's word ----
+   IF "G".Clean AND NOT #xRClean THEN #xRLiq := FALSE; END_IF;
+   IF #SetClean AND "G".Weight < 5.0 AND NOT "G".WeightBad THEN #xRLiq := FALSE; END_IF;
+   IF #OpNoLiq THEN
+      #OpNoLiq := FALSE;
+      IF "G".Ph[7].State = 0 AND "XV_CS".Closed AND NOT "XV_CS".Out THEN
+         IF #xRLiq THEN "LogEv"(Code := 19, Src := 7, Val := "G".Weight); END_IF;
+         #xRLiq := FALSE;
+         #xNoLiqWhy := 0;
+      ELSE
+         IF "G".Ph[7].State <> 0 THEN #xNoLiqWhy := 1; "LogEv"(Code := 2, Src := 7, Val := 8.0); ELSE #xNoLiqWhy := 2; "LogEv"(Code := 2, Src := 7, Val := 21.0); END_IF;
+      END_IF;
+   END_IF;
+   IF NOT #xRLiq OR (#xNoLiqWhy = 2 AND "XV_CS".Closed AND NOT "XV_CS".Out) OR (#xNoLiqWhy = 1 AND "G".Ph[7].State = 0) THEN #xNoLiqWhy := 0; END_IF;
+   IF "XV_CS".Closed THEN #xTCs := 0.0; ELSE #xTCs := MIN(IN1 := "DzNum"(V := #xTCs, D := 3.0) + "TickS"(), IN2 := 1000.0); END_IF;
+   IF #xStarted2 AND ("XV_CS".Out OR (NOT "XV_CS".Closed AND ("P_CS".Running OR "P_CS".Out)) OR #xTCs >= 3.0) THEN
+      #xRLiq := TRUE;
+      IF "G".Clean THEN                              // an old clean flag ends here, not only with the next batch
+         "G".Clean := FALSE;
+         "LogEv"(Code := 15, Src := 7, Val := 2.0);
+      END_IF;
+   END_IF;
+   #xStarted2 := TRUE;
+   "G".CipLiq := #xRLiq;
+
+   // ---- content of an aborted batch: until the vessel is empty ----
+   IF "G".Reject THEN #xRRej := TRUE; END_IF;
+   IF "G".Weight < 5.0 AND NOT "G".WeightBad THEN #xRRej := FALSE; END_IF;
+   "G".Reject := #xRRej;
+   // ---- product tank full: at 2950 of 3000 kg, or when the content is no number; free again below 2900 kg ----
+   IF NOT ("Plant".P1 < 2950.0) THEN "G".P1Full := TRUE; ELSIF "Plant".P1 < 2900.0 THEN "G".P1Full := FALSE; END_IF;
+   IF NOT ("Plant".P2 < 2950.0) THEN "G".P2Full := TRUE; ELSIF "Plant".P2 < 2900.0 THEN "G".P2Full := FALSE; END_IF;
+   "G".RouteFull := ("G".P1Full AND NOT "XV_P1".Closed) OR ("G".P2Full AND NOT "XV_P2".Closed);
+   // the way to a product tank: only in a TRANSFER while a batch is on or its rest is not released
+   #s := "G".Ph[6].State;
+   "G".ProdOk := (#s >= 1 AND #s <= 4) OR #s = 6 OR #s = 8 OR NOT ("G".BatchActive OR #xRRej);
 
    // ---- clean flag ----
    IF #SetClean THEN
-      "G".Clean := TRUE;
-      "G".CleanAt := "G".Clock;
-      "LogEv"(Code := 14, Src := 7, Val := 0.0);
+      IF "G".Weight < 5.0 AND NOT "G".WeightBad THEN
+         "G".Clean := TRUE;
+         "G".CleanAt := "G".Clock;
+         "LogEv"(Code := 14, Src := 7, Val := 0.0);
+      ELSE
+         "LogEv"(Code := 2, Src := 7, Val := 7.0);     // vessel not empty
+      END_IF;
       #SetClean := FALSE;
    END_IF;
-   IF "G".Clean AND ("G".Clock - "G".CleanAt) > REAL_TO_LREAL("G".CleanHrs) * 3600.0 THEN
+   #age := "G".Clock - "G".CleanAt;
+   #ch := "DzNum"(V := "G".CleanHrs, D := #xRCleanHrs);
+   "G".CleanHrs := #ch;
+   IF "G".Clean AND NOT (#age >= 0.0 AND #age <= REAL_TO_LREAL(#ch) * 3600.0) THEN      // a time that is none, or to come, is no proof of a cleaning
       "G".Clean := FALSE;
       "LogEv"(Code := 15, Src := 7, Val := 1.0);
    END_IF;
@@ -92,17 +215,34 @@ BEGIN
    "G".Tare := 0.0;
 
    // ---- retained copies (events logged later in the tick are copied in the next one) ----
-   #rClean := "G".Clean;
-   #rCleanAt := "G".CleanAt;
-   #rCleanHrs := "G".CleanHrs;
-   IF "G".LogN - #rLogN > 200 THEN
-      #rLogN := "G".LogN - 200;
+   #xRClean := "G".Clean;
+   #xRCleanAt := "G".CleanAt;
+   #xRCleanHrs := #ch;
+   IF "G".LogN < 0 OR "G".LogN > 2000000000 THEN "G".LogN := 0; END_IF;    // an index is made of it, and a client can write it
+   IF #xRLogN < 0 OR #xRLogN > "G".LogN THEN #xRLogN := "G".LogN; END_IF;
+   IF "G".LogN - #xRLogN > 200 THEN
+      #xRLogN := "G".LogN - 200;
    END_IF;
-   FOR #j := #rLogN TO "G".LogN - 1 DO
+   FOR #j := #xRLogN TO "G".LogN - 1 DO
       #ix := #j MOD 200;
       #rLog[#ix] := "G".Log[#ix];
    END_FOR;
-   #rLogN := "G".LogN;
+   #xRLogN := "G".LogN;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #NoLiqWhy := #xNoLiqWhy;
+   #otLatch := #xOtLatch;
+   #rClean := #xRClean;
+   #rCleanAt := #xRCleanAt;
+   #rLiq := #xRLiq;
+   #rRej := #xRRej;
+   #rCleanHrs := #xRCleanHrs;
+   #rLogN := #xRLogN;
+   #started := #xStarted;
+   #started2 := #xStarted2;
+   #tCs := #xTCs;
+   #tOt := #xTOt;
+   #agS := #xAgS;
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Ilk"

@@ -1,0 +1,30 @@
+{
+ "test": "G10",
+ "what": "cycles that differ are not counted as alike, and end the test at ten",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "most cycles shown as alike (each differs from the one before)",
+   "expected": "0 to 1",
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "reason, cycles",
+   "expected": [
+    7,
+    10
+   ],
+   "got": [
+    7,
+    10
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

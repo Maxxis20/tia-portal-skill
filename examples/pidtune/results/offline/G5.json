@@ -1,0 +1,24 @@
+{
+ "test": "G5",
+ "what": "Abort, Man and a manual output in one cycle: it stands; PV bad and Man in one cycle: the output of before the test",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "manual output, %",
+   "expected": 40.0,
+   "got": 40.0,
+   "ok": true
+  },
+  {
+   "check": "PV bad and Man, %",
+   "expected": "49.9 to 50.1",
+   "got": 50.008,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.7
+}

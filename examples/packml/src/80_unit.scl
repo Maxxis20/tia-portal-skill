@@ -125,24 +125,38 @@ VAR
   mem : LReal;
   acc : LReal;
   techUnh : Array[1..8] of Bool;   // technician reset in the last tick: Unhold now
+  prodA : "ProdPar";          // the product in use, second and third copy of "G".Prod
+  prodB : "ProdPar";
 END_VAR
 VAR_TEMP
   dtS : LReal;
+  xAcc : LReal;                // checked copies: a client can write between two statements (note 1 of 08_LibFix)
+  clk : LReal;
   lnc : Int;
   pk : Int;
+  pG : "ProdPar";
+  pA : "ProdPar";
+  pB : "ProdPar";
 END_VAR
 BEGIN
   // one tick = 0.1 s of the CPU clock (any time scale of the simulator); the remainder is kept
   #dtS := RUNTIME(#mem);
-  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
-  #acc := #acc + #dtS;
-  IF #acc < 0.1 OR NOT #On THEN RETURN; END_IF;
-  #acc := #acc - 0.1;
-  IF #acc > 0.5 THEN #acc := 0.0; END_IF;
+  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+  #xAcc := #acc;
+  IF NOT (#xAcc >= 0.0 AND #xAcc <= 1.0) THEN #xAcc := 0.0; END_IF;     // no number, or far below 0: the ticks would stop for good
+  #xAcc := #xAcc + #dtS;
+  IF #xAcc < 0.1 OR NOT #On THEN #acc := #xAcc; RETURN; END_IF;
+  #xAcc := #xAcc - 0.1;
+  IF #xAcc > 0.5 THEN #xAcc := 0.0; END_IF;
+  #acc := #xAcc;
   #Ticks := #Ticks + 1;
-  #Clock := #Clock + 0.1;
-  "G".Clock := #Clock;
-  "G".ClockR := LREAL_TO_REAL(#Clock);
+  #clk := #Clock;
+  IF NOT (#clk >= 0.0 AND #clk <= 2.0E9) THEN #clk := "G".Clock; END_IF;      // the copy in "G" is one tick old
+  IF NOT (#clk >= 0.0 AND #clk <= 2.0E9) THEN #clk := 0.0; END_IF;
+  #clk := #clk + 0.1;
+  #Clock := #clk;
+  "G".Clock := #clk;
+  "G".ClockR := LREAL_TO_REAL(#clk);
 
   // ---- constants from the json files ----
   "G".NM := 4;
@@ -188,9 +202,21 @@ BEGIN
   "G".Mx[4].MtbfMin := 30.0;
   "G".Mx[4].MttrMin := 3.0;
   "G".Mx[4].Seed := 4409;
-  IF "G".Prod.Id = 0 THEN
-    "G".Prod := "Products".P[1];   // first tick: product 1
+  // the product in use is loaded at the start and in a changeover only, so it is kept three times: one of them written
+  // from outside (a rate, a fill time) comes back from the other two, else it would be wrong until the next changeover
+  #pG := "G".Prod;
+  #pA := #prodA;
+  #pB := #prodB;
+  IF NOT (#pA.Id = #pB.Id AND #pA.FillT = #pB.FillT AND #pA.Rate = #pB.Rate AND #pA.CaseSz = #pB.CaseSz AND #pA.Vol = #pB.Vol)
+     AND #pG.Id = #pB.Id AND #pG.FillT = #pB.FillT AND #pG.Rate = #pB.Rate AND #pG.CaseSz = #pB.CaseSz AND #pG.Vol = #pB.Vol THEN
+    #pA := #pB;
   END_IF;
+  IF #pA.Id = 0 THEN
+    #pA := "Products".P[1];   // first tick: product 1
+  END_IF;
+  "G".Prod := #pA;
+  #prodA := #pA;
+  #prodB := #pA;
 
   // ---- plant model (test reject inputs of the machines in, the rest back) ----
   "Plant".RejForce[1] := "FILLER".TstRejRow;
@@ -503,7 +529,10 @@ BEGIN
   "Line"();
   IF "Line".LoadProd >= 1 AND "Line".LoadProd <= INT_TO_DINT("Products".Cnt) THEN
     #pk := DINT_TO_INT("Line".LoadProd);
-    "G".Prod := "Products".P[#pk];
+    #pA := "Products".P[#pk];
+    "G".Prod := #pA;
+    #prodA := #pA;
+    #prodB := #pA;
   END_IF;
   "Shift"();
 
@@ -513,12 +542,51 @@ BEGIN
              RunFb := "G".Mx[1].DrvFb,
              SpdFb := "G".Mx[1].DrvSpdFb,
              DrvOk := "G".Mx[1].DrvOk,
-             OvlOk := TRUE);
+             OvlOk := TRUE,
+             LocRem := TRUE,
+             LocStart := FALSE,
+             LocStop := TRUE,
+             ResetIn := FALSE,
+             SafIlk1 := TRUE,
+             SafIlk2 := TRUE,
+             SafIlk3 := TRUE,
+             SafIlk4 := TRUE,
+             PrcIlk1 := TRUE,
+             PrcIlk2 := TRUE,
+             PrcIlk3 := TRUE,
+             PrcIlk4 := TRUE,
+             Perm1 := TRUE,
+             Perm2 := TRUE,
+             Perm3 := TRUE,
+             Perm4 := TRUE,
+             Sim := FALSE,
+             FbTime := 5.0,
+             FbLoss := 1.0);
   "M_C0"(AutoCmd := "FILLER".ConvCmd,
          AutoSpd := 80.0,
          RunFb := "G".Mx[1].ConvFb,
          SpdFb := "G".Mx[1].ConvSpdFb,
-         OvlOk := TRUE);
+         OvlOk := TRUE,
+         DrvOk := TRUE,
+         LocRem := TRUE,
+         LocStart := FALSE,
+         LocStop := TRUE,
+         ResetIn := FALSE,
+         SafIlk1 := TRUE,
+         SafIlk2 := TRUE,
+         SafIlk3 := TRUE,
+         SafIlk4 := TRUE,
+         PrcIlk1 := TRUE,
+         PrcIlk2 := TRUE,
+         PrcIlk3 := TRUE,
+         PrcIlk4 := TRUE,
+         Perm1 := TRUE,
+         Perm2 := TRUE,
+         Perm3 := TRUE,
+         Perm4 := TRUE,
+         Sim := FALSE,
+         FbTime := 5.0,
+         FbLoss := 1.0);
   "G".Mx[1].RunCmd := "M_FILLER".Out;
   "G".Mx[1].ConvCmd := "M_C0".Out;
   "G".Mx[1].DrvRun := "M_FILLER".Running;
@@ -531,12 +599,51 @@ BEGIN
              RunFb := "G".Mx[2].DrvFb,
              SpdFb := "G".Mx[2].DrvSpdFb,
              DrvOk := "G".Mx[2].DrvOk,
-             OvlOk := TRUE);
+             OvlOk := TRUE,
+             LocRem := TRUE,
+             LocStart := FALSE,
+             LocStop := TRUE,
+             ResetIn := FALSE,
+             SafIlk1 := TRUE,
+             SafIlk2 := TRUE,
+             SafIlk3 := TRUE,
+             SafIlk4 := TRUE,
+             PrcIlk1 := TRUE,
+             PrcIlk2 := TRUE,
+             PrcIlk3 := TRUE,
+             PrcIlk4 := TRUE,
+             Perm1 := TRUE,
+             Perm2 := TRUE,
+             Perm3 := TRUE,
+             Perm4 := TRUE,
+             Sim := FALSE,
+             FbTime := 5.0,
+             FbLoss := 1.0);
   "M_C1"(AutoCmd := "CAPPER".ConvCmd,
          AutoSpd := 80.0,
          RunFb := "G".Mx[2].ConvFb,
          SpdFb := "G".Mx[2].ConvSpdFb,
-         OvlOk := TRUE);
+         OvlOk := TRUE,
+         DrvOk := TRUE,
+         LocRem := TRUE,
+         LocStart := FALSE,
+         LocStop := TRUE,
+         ResetIn := FALSE,
+         SafIlk1 := TRUE,
+         SafIlk2 := TRUE,
+         SafIlk3 := TRUE,
+         SafIlk4 := TRUE,
+         PrcIlk1 := TRUE,
+         PrcIlk2 := TRUE,
+         PrcIlk3 := TRUE,
+         PrcIlk4 := TRUE,
+         Perm1 := TRUE,
+         Perm2 := TRUE,
+         Perm3 := TRUE,
+         Perm4 := TRUE,
+         Sim := FALSE,
+         FbTime := 5.0,
+         FbLoss := 1.0);
   "G".Mx[2].RunCmd := "M_CAPPER".Out;
   "G".Mx[2].ConvCmd := "M_C1".Out;
   "G".Mx[2].DrvRun := "M_CAPPER".Running;
@@ -549,12 +656,51 @@ BEGIN
                RunFb := "G".Mx[3].DrvFb,
                SpdFb := "G".Mx[3].DrvSpdFb,
                DrvOk := "G".Mx[3].DrvOk,
-               OvlOk := TRUE);
+               OvlOk := TRUE,
+               LocRem := TRUE,
+               LocStart := FALSE,
+               LocStop := TRUE,
+               ResetIn := FALSE,
+               SafIlk1 := TRUE,
+               SafIlk2 := TRUE,
+               SafIlk3 := TRUE,
+               SafIlk4 := TRUE,
+               PrcIlk1 := TRUE,
+               PrcIlk2 := TRUE,
+               PrcIlk3 := TRUE,
+               PrcIlk4 := TRUE,
+               Perm1 := TRUE,
+               Perm2 := TRUE,
+               Perm3 := TRUE,
+               Perm4 := TRUE,
+               Sim := FALSE,
+               FbTime := 5.0,
+               FbLoss := 1.0);
   "M_C2"(AutoCmd := "LABELLER".ConvCmd,
          AutoSpd := 80.0,
          RunFb := "G".Mx[3].ConvFb,
          SpdFb := "G".Mx[3].ConvSpdFb,
-         OvlOk := TRUE);
+         OvlOk := TRUE,
+         DrvOk := TRUE,
+         LocRem := TRUE,
+         LocStart := FALSE,
+         LocStop := TRUE,
+         ResetIn := FALSE,
+         SafIlk1 := TRUE,
+         SafIlk2 := TRUE,
+         SafIlk3 := TRUE,
+         SafIlk4 := TRUE,
+         PrcIlk1 := TRUE,
+         PrcIlk2 := TRUE,
+         PrcIlk3 := TRUE,
+         PrcIlk4 := TRUE,
+         Perm1 := TRUE,
+         Perm2 := TRUE,
+         Perm3 := TRUE,
+         Perm4 := TRUE,
+         Sim := FALSE,
+         FbTime := 5.0,
+         FbLoss := 1.0);
   "G".Mx[3].RunCmd := "M_LABELLER".Out;
   "G".Mx[3].ConvCmd := "M_C2".Out;
   "G".Mx[3].DrvRun := "M_LABELLER".Running;
@@ -567,12 +713,51 @@ BEGIN
              RunFb := "G".Mx[4].DrvFb,
              SpdFb := "G".Mx[4].DrvSpdFb,
              DrvOk := "G".Mx[4].DrvOk,
-             OvlOk := TRUE);
+             OvlOk := TRUE,
+             LocRem := TRUE,
+             LocStart := FALSE,
+             LocStop := TRUE,
+             ResetIn := FALSE,
+             SafIlk1 := TRUE,
+             SafIlk2 := TRUE,
+             SafIlk3 := TRUE,
+             SafIlk4 := TRUE,
+             PrcIlk1 := TRUE,
+             PrcIlk2 := TRUE,
+             PrcIlk3 := TRUE,
+             PrcIlk4 := TRUE,
+             Perm1 := TRUE,
+             Perm2 := TRUE,
+             Perm3 := TRUE,
+             Perm4 := TRUE,
+             Sim := FALSE,
+             FbTime := 5.0,
+             FbLoss := 1.0);
   "M_C3"(AutoCmd := "PACKER".ConvCmd,
          AutoSpd := 80.0,
          RunFb := "G".Mx[4].ConvFb,
          SpdFb := "G".Mx[4].ConvSpdFb,
-         OvlOk := TRUE);
+         OvlOk := TRUE,
+         DrvOk := TRUE,
+         LocRem := TRUE,
+         LocStart := FALSE,
+         LocStop := TRUE,
+         ResetIn := FALSE,
+         SafIlk1 := TRUE,
+         SafIlk2 := TRUE,
+         SafIlk3 := TRUE,
+         SafIlk4 := TRUE,
+         PrcIlk1 := TRUE,
+         PrcIlk2 := TRUE,
+         PrcIlk3 := TRUE,
+         PrcIlk4 := TRUE,
+         Perm1 := TRUE,
+         Perm2 := TRUE,
+         Perm3 := TRUE,
+         Perm4 := TRUE,
+         Sim := FALSE,
+         FbTime := 5.0,
+         FbLoss := 1.0);
   "G".Mx[4].RunCmd := "M_PACKER".Out;
   "G".Mx[4].ConvCmd := "M_C3".Out;
   "G".Mx[4].DrvRun := "M_PACKER".Running;
@@ -582,10 +767,26 @@ BEGIN
   "G".Mx[4].ConvRefIn := "M_C3".SpdRef;
   "XV_FILL"(AutoCmd := "FILLER".FillValve,
             ZSO := "G".FillZso,
-            ZSC := "G".FillZsc);
+            ZSC := "G".FillZsc,
+            Ilk1 := TRUE,
+            Ilk2 := TRUE,
+            Ilk3 := TRUE,
+            Ilk4 := TRUE,
+            ResetIn := FALSE,
+            Sim := FALSE,
+            FailPos := FALSE,
+            TravTime := 5.0);
   "G".FillCmd := "XV_FILL".Out;
   "G".FillOpen := "XV_FILL".Opened;
-  "LT_FILL"(Raw := "G".FillMa);
+  "LT_FILL"(Raw := "G".FillMa,
+            Supp := FALSE,
+            Sim := FALSE,
+            RawLo := 4.0,
+            RawHi := 20.0,
+            EuLo := 0.0,
+            EuHi := 100.0,
+            BadLo := 3.6,
+            BadHi := 21.0);
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Unit"

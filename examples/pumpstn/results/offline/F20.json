@@ -1,0 +1,35 @@
+{
+ "test": "F20",
+ "doc": "a dead transmitter and an almost shut main together: the flow meter is not blamed",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "15 min: transmitter alarm, flow meter alarm",
+   "expected": [
+    true,
+    false
+   ],
+   "got": [
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "held 2.0 m, true 0.6 m, Pump01 by hand into the almost shut main: ran, flow meter alarm",
+   "expected": [
+    true,
+    false
+   ],
+   "got": [
+    true,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.1
+}

@@ -1,0 +1,53 @@
+{
+ "test": "R1",
+ "doc": "over a restart: a blocked pump stays blocked until it is reset, the start limit still counts the old starts",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Pump01 blocked",
+   "expected": "within 1800 s",
+   "got": 417.8,
+   "ok": true
+  },
+  {
+   "check": "30 min after the restart: Pump01 was started, its block was off",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "after the reset: blocked",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Pump01 and Pump02 at their start limit",
+   "expected": "within 3000 s",
+   "got": 931.0,
+   "ok": true
+  },
+  {
+   "check": "after the restart: at the limit",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.8
+}

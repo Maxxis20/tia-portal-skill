@@ -1,0 +1,18 @@
+{
+ "test": "L3",
+ "what": "buttons and typed values of the pop-up that land anywhere in the cycle: none is lost, none is doubled",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "lost",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.5
+}

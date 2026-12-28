@@ -1,0 +1,247 @@
+# pidtune: a PID auto-tuner beside every control loop (TIA Portal)
+
+**On a real plant a person must be present during a test.** The tuner steps the valve up and down for some minutes and the
+measured value swings. It only proposes: the controller keeps its tuning until somebody presses Apply, and Undo puts the old
+values back.
+
+> **State.** Built in TIA Portal (0 errors) and tested on the simulated CPU (S7-PLCSIM Advanced) in the night of 2026-12-27 to 28: 23 of 23 tests, 107 checks, in one run, see
+> "Results on the simulated CPU". 69 of 69 tests pass offline: the sources translated to C and run on a PC by the skill's
+> `scripts/sclsim.py`. The page was opened in the panel runtime on 2026-12-28 with the simulated CPU at real time: one whole test of loop A was started, watched and applied from it; the two pictures below are from there. Undo, Abort and the other loops were not tried on the page. Not done: a real CPU.
+
+One block, `FB_Tune`, measures a loop with a relay test (Astrom and Hagglund, 1984) and works out `Kp`, `Ti` and `Td`. Five
+loops use it here: three plant models with `LibPid` of the library [devlib](../devlib/README.md), and the two loops of the
+district heating example `dh-ex2`. One pop-up serves all of them. [PROMPT.md](PROMPT.md) says the task in a user's words.
+
+| Plant page, a loop being tuned (marker TUNE) | The pop-up with a proposal |
+|---|---|
+| ![plant page](img/page_plant.png) | ![result](img/page_result.png) |
+
+## What it does for a loop
+
+![T6](img/T6.png)
+
+Model B with a gain that is too high for it, a set value step of 10 %: overshoot 23 % before and 0 % after, inside +-0.5 % for
+good after 112 s instead of 184 s. The curves are of the offline run; on the simulated CPU: 24 % before, 0 % after.
+
+## How a test runs
+
+The steps are a real GRAPH sequence (`src/30_Seq_Tune.graph`), one instance per loop.
+
+| Step | What happens | Goes on when |
+|---|---|---|
+| 1 Check | in Auto, PV good, no interlock, no other test in the group, room for the relay | all true; otherwise "not started" and the reason |
+| 2 Settle | nothing is moved; the output is averaged, the noise measured | the PV stayed within 2 % of the set value for 30 s |
+| 3 Relay | the output steps between mean + 10 % and mean - 10 %, each time the PV passes the set value by the hysteresis `h` | the last three cycles agree within 10 %; the first is dropped |
+| 4 Result | the controller has the loop again; `Ku`, `Tu` and the proposal are shown | Apply, Discard (its own command, `OpDiscard`; `OpClose` only closes a message), or a new start |
+
+`Ku = 4 d / (pi * sqrt(a2 - h2))` with a2, h2 = squares; `Tu` = length of a cycle, `d` = relay step, `a` = half of the PV
+swing. `h` is 0.5 % of span, or three times the measured noise if that is more. A result needs `a >= 2 h`.
+
+| Rule | Kp | Ti | Td | Measured on model A, step of 10 % |
+|---|---|---|---|---|
+| Calm PI (default) | Ku / 3.2 | 2.2 Tu | 0 | no overshoot here (no promise for another loop), settled in 201 s |
+| Fast PI | 0.45 Ku | Tu / 1.2 | 0 | overshoot 17 %, 80 s |
+| PID | Ku / 2.2 | 2.2 Tu | Tu / 6.3 | no overshoot, 92 s; not offered where the controller has no D part, or for a long dead time (below) |
+
+**The measured `Ku` is about a third below the true one** on these models (6.70 against 10.1, 2.63 against 3.5), because the
+hysteresis makes the relay switch late, so the proposal is calmer. The measured `Tu` is too long: 27 % on model A, 8 % on model B (a reader's offline model, not run on the CPU). That is not so everywhere: with a dead time much longer than
+the lag the relay shows `Ku` too HIGH, by 17 % at 6 times the lag and 23 % at 10 times.
+
+**No PID rule where the dead time rules the loop.** `LibPid` filters its D part with Td / 10, which lets 11 times `Kp` through at
+high frequency. A loop with dead time passes -180 degrees again and again, and with a long dead time the second and third pass
+lie above gain 1: the loop swings up, though the first pass looks safe. With a lag of 5 s and a dead time of 30 s the PID rule
+swings by 37 % peak to peak after a set value step of 5 %; the same `Kp` and `Ti` without `Td` settle (D2). So the relay test
+also measures how late the PV turns after a switch: 0.5 `Tu` would be dead time only, and above 0.34 `Tu` there is no PID rule
+(`DeadF` = turn / 0.34 Tu, above 1). The turn is the LAST moment at which the PV is within 0.7 h of its extreme: noise puts the
+highest point anywhere on a flat top, mostly too early, and `h` is at least three times the noise.
+
+The limit comes from a calculation over 36 plants (one to four lags, dead time 0.1 to 10 times the lag) with this filter and
+noise up to 1.2 %: the worst loop gain let through is 0.59, and no plant where the PID rule is calm is refused. For one lag the PID
+rule stays up to a dead time equal to the lag and is gone at twice the lag; between them gain and noise decide. The tuner refuses it in the PLC, whatever the page writes, and
+falls back to the calm PI. **Another controller with another D filter needs its own limit.**
+
+**What ends a test** without a result: Abort; a bad PV; the PV more than 10 % of span from the set value; the time limit;
+leaving Auto; an interlock; a changed set value, span or direction; output limits that would cut the relay; a loop that does
+not become steady; cycles that differ; two halves of a cycle that differ by more than 30 % of their sum (one about 1.9 times
+the other: a load came in, or the valve works on one side only); a swing whose half `a` is below twice the hysteresis; too much noise; a swing
+too fast for the calls of the tuner. The output then goes back to its value before the test, in the same call. The
+controller's own action on a bad PV, an interlock and a manual output are stronger.
+
+**Noise makes the proposal calmer, or ends the test.** With about 0.3 % noise `Ku` comes out 13 to 28 % lower and `Tu` longer; from about +-0.5 % the test ends with reason 10, whose message speaks of the hysteresis and does not name noise. On a noisy PV with dead time the PID rule is still offered and shakes the valve: 13 to 15 % peak to peak, against 1.1 to
+1.3 % without `Td`. Take a PI rule there (a reader's offline model, not run on the CPU).
+
+**Kept over a CPU start**: the applied tuning, the old values for Undo, a result that waits, times and the log. A test that was
+running is over; nothing is applied by itself.
+
+## The page
+
+`make_hmi.py` writes it: one screen, dark with a button for light. Every loop has a button **i** beside its controller. The
+pop-up is ONE set of items for all loops: values and tuner on the left, the trend of the test on the right.
+
+- **Which loop, the question before a start, dark or light belong to the station**, in three hidden items. Two panels can
+  work on two loops at the same time.
+- **Start asks first**, and the answer is a button at another place: a double click cannot start a test.
+- `Kp`, `Ti`, `Td` can be typed: each inside its limits, none while a test runs, a value that is no number is thrown away.
+- **The whole curve is there when the pop-up opens** in the middle of a test, which a trend control cannot do without a data
+  log. `FB_TuneCurve` packs the 240 points into four strings per loop; narrow rectangles draw them.
+- **No users and roles are set up**: anybody at the panel can start a test and apply. On a plant give Start, Apply and Undo to
+  the service role, and log who applied.
+
+## One conversion worked out
+
+`LibPid` counts in % of output per % of span: no conversion. The district heating controller wants a proportional band in
+kelvin; its span is 100 K. `Ku` 7.00, calm PI: `Kp` = 7.00 / 3.2 = 2.19 % per %. Band = span / Kp = 100 K / 2.19 = **45.7 K**;
+a smaller band is a higher gain. `Ti` is in seconds on both sides: 2.2 x 13.1 s = 28.8 s.
+
+## The two district heating loops (T13)
+
+| | TC1 hot water | TC2 heating |
+|---|---|---|
+| dead time added in the copy | 3 s | 10 s |
+| Ku, Tu | 7.00, 13.1 s | 6.46, 43.3 s |
+| before: band, Ti | 60.0 K, 15 s | 40.0 K, 60 s |
+| applied (calm PI): band, Ti | 45.7 K, 28.8 s | 49.5 K, 95.3 s |
+| overshoot of the step, before / after | 0 / 0 % | 0 / 0 % |
+| settled, before / after | 52 / 77 s | 144 / 264 s |
+
+![T13](img/T13.png)
+
+Table and curves are of the offline run; on the simulated CPU (T13, T13b) the bands came out at 46.1 K and 49.8 K.
+
+**Both loops rest about 0.5 K from the set value, before and after tuning.** That is the dead band of this example's controller, not the tuning: `FB_PI` takes a difference of less than 0.5 K as zero, so its integral stops there. Coming from below, TC1 rests 0.47 K under the set value, on the way back from above 0.47 K over it; TC2
+0.43 to 0.47 K. **It also hides overshoot in the checks:** they measure against the set value, so up to 0.47 K (9.4 % of the 5 K step) is not seen, and the limit of 10 % lets about 19 % through. "Settled" means within 0.6 K of the end value.
+
+TE1 or TE2A out of range: the controller goes on with the last good value and only 5 s of it are a fault (`FB_SENSOR` of dh-ex2, since
+2026-12-27). A tuner test ends with the first such sample, so that nothing is measured on a held value (test Y4, offline only).
+
+**The new values are not better here.** Both loops were calm before, and the calm rule makes them slower. The test shows that
+the tuner measures and binds correctly. As it is, the plant model of dh-ex2 has no dead time: the swing is only as wide as the
+hysteresis and both tests end with "the swing is no wider than the hysteresis" (T13a). So the copy here delays the measured
+value for controller and tuner alike. The hot water loop needs a steady draw: without one its test ends as "not steady".
+
+## Bind it to your loop
+
+- **LibPid**: `FB_TunePid`, called between the measured value and the controller, the sequence after them. The lines are at
+  the top of `src/42_bind.scl`; `src/80_unit.scl` has them for three loops. The tracking inputs of the controller then belong
+  to the tuner: an interlock goes in at the tuner (`Held`, `HeldVal`) and is stronger than a test.
+- **Another controller**: a binding like `FB_TunePb`. It gives the tuner PV and set value in % of span, the output and its
+  limits, Auto and a bad PV, drives the output while `Drv` is TRUE, and converts `Kp` and `Ti` both ways.
+- **Call it in every cycle**, better in a cyclic interrupt. A tuner that is no longer called in the middle of a test leaves the
+  output at the last level of the relay.
+- **Loops that influence each other** get the same `group` in `loops.json`: only one of them can be tested at a time.
+
+## Files
+
+| File | What |
+|---|---|
+| `loops.json` | every loop with its model, limits and times |
+| `make_src.py` | writes `10_*`, `11_*` (copies of the library), `46_dh.scl` (from `dh_src/`, an earlier state of the district heating program that `../dh-ex2` does not have), `80_unit.scl`, `90_main.scl` |
+| `src/20_types.scl`, `30_Seq_Tune.graph`, `40_FB_Tune.scl`, `42_bind.scl` | **the tuner**: data and log, the steps, the block, the bindings |
+| `src/43_FB_TuneCurve.scl` | the curve for the page |
+| `src/44_model.scl` | plant models, for the demo and the tests |
+| `make_hmi.py`, `hmi/*.ps1` | the page and its checks |
+| `tests.py`, `results/offline/`, `plot.py`, `img/` | the tests, one result file each, the pictures |
+
+## Build and test
+
+```
+python3 make_src.py; python3 make_hmi.py            # needs ../devlib, ../batchmixer, ../pumpstn (page tools)
+python3 tests.py all                                # offline, a C compiler is enough
+scripts/tia.sh build <this folder> pidtune          # 0 errors
+scripts/tia.sh sim-on pidtune 192.168.10.1; scripts/tia.sh load   # then test.ps1
+scripts/tia.sh hmi                                  # the page; its hand step: SKILL.md, "By hand"
+scripts/tia.sh run - 900 < hmi/hmi_tags1.ps1        # then hmi_tags2, hmi_loops, hmi_loops2, hmi_loops3
+```
+
+## Called too seldom: the test ends, by design
+
+The swing gives `Tu` from times that the block adds up call by call. If one call comes more than **1.0 s** after the one before (CPU time), a
+turn of the measured value can lie anywhere in the gap, so the tuner gives no result: a running test ends with reason 23, the output goes back
+to the controller and the old tuning stays; a start in such a call is refused with the same number. That is the answer it is meant to give,
+not a fault. On a real CPU it takes a call every second or slower.
+
+On the simulated CPU it is met sooner: at 20 times real time 1.0 s is a gap of 50 ms on the PC. In one whole run at that speed two tests, T7
+and T11, ended this way (`results/2026-12-27-cpu-4.log`, kept as the record that the refusal works on the CPU; T7 prints the reason and shows that the old
+tuning stayed, T11 fails there without printing it). `test.ps1` therefore runs at 10 times real time now.
+
+## Results on the simulated CPU
+
+`test.ps1`, CPU 1511-1 PN, 10 times real time, all tests in ONE run on one build (sources cbadf79a by `scripts/srcid.py`): **23 of 23 tests, 107 checks, all pass**, and the check of the inputs (`results/2026-12-27-cpu.log`; the check: `scripts/pins.ps1`, list from `scripts/pins_list.py`). The log's line "time scale 20" is from before the first test; every test sets 10. The picture of the result above is of a test by hand and has no log. Commit ids in the heads of
+the older logs are of the author's working repository and cannot be looked up here.
+
+**Two things seen once each, cause not known.** (1) At 20 times real time the simulated CPU did not go to STOP within 30 s of the stop command in T12c, and the run ended there (`results/2026-12-27-cpu-4.log`). In the last run it stopped at the first command. If it happens: stop the CPU by hand and run `PtT12c` again.
+(2) While the pictures were taken, the simulated CPU went to STOP on cycle time (60 020 ms) right after the time factor had been changed from 10 to 2 as a test was started. 14 more changes of the factor, 8 of them just after a start command, did not bring it back, and the program has no loop without a limit. **We suspect the simulator;
+that is a suspicion, not shown.** Do not change the time factor while a test runs; after such a STOP set RUN and start the test again.
+
+| Test | What | Checks |
+|---|---|---|
+| T13 | district heating, hot water loop: tuned, applied, steps of 5 K | 4 |
+| T13b | district heating, heating loop: tuned, applied, steps of 5 K | 5 |
+| T14 | one loop in its test does not move another, group lock | 6 |
+| T15 | district heating, a temperature out of range for one call, 2 s, 10 s; in a relay test | 10 |
+| T1 | model A: steps, Ku, Tu, PV within 5 %, under 10 min | 7 |
+| T2 | model B | 3 |
+| T3 | no jump at the start and at the end (time scale 4) | 4 |
+| T4 | rule 1 applied on model A, set value step of 10 % | 5 |
+| T5 | rule 2 applied on model A, set value step of 10 % | 5 |
+| T5b | rule 3 applied on model A, set value step of 10 % | 5 |
+| T6 | model B before and after calm PI, set value step of 10 % | 4 |
+| T7 | plant gain x 5: a result; x 8: the PV guard | 4 |
+| T8 | stuck valve: time-out, TMax 240 s | 3 |
+| T9 | Abort; Man with 40 % in the test | 7 |
+| T10 | PV bad in the test | 3 |
+| T11 | noise of +-0.3 % on the PV | 6 |
+| T12 | output at 95 %: d cut to 5 %; at 99 %: refused | 3 |
+| T12b | direct acting loop | 7 |
+| T12c | a result and an applied tuning over CPU STOP -> RUN, Undo | 4 |
+| D1 | dead time 20 s, lag 5 s: PID rule offered False; applied, a set value step settles | 3 |
+| D1b | dead time 30 s, lag 5 s: PID rule offered False; applied, a set value step settles | 3 |
+| D1c | dead time 50 s, lag 5 s: PID rule offered False; applied, a set value step settles | 3 |
+| D3 | dead time 20 s, lag 20 s: PID rule offered True; applied, a set value step settles | 3 |
+
+Runs before it found these, and their logs are kept (`results/2026-12-27-cpu-1.log` to `-4.log`):
+
+- **One fault of the program**: `Dir` (the direction of the controller) was not assigned in the call of the three `LibPid`, so one write from outside stayed for good and would turn a heating controller into a cooling one. The offline tests had not asked for it.
+  Repaired (offline test Z5); in the last run none of the 9 BOOL inputs keeps a write.
+- **T3**, a fault of the test: it asked that the output stays within 2 % of its value from before the test for 30 s after it. The controller is in control again by then and rightly works off what is left of the swing: 3.11 % here, 3.09 % offline. The test now
+  checks the hand-over itself: the first output after the test, and no jump between two reads.
+- **T8**, a fault of the test: it ran on a spoiled plant model. T7 turns up the gain of the model, which turns its line round the point where it stands; back at gain 1 the line did not go through its first point any more, and 50 % was out of reach. `PtHome` now
+  puts that point back too.
+- **T7 and T11 at 20 times real time**: ended by reason 23, as designed ("Called too seldom" above).
+
+## Tests (offline)
+
+T1 to T14 test the functions, G1 to G17 faults known from builds of the same task on other platforms (G16, two pages at the
+same time, is checked with two copies of the page scripts in `make_hmi.py`), X, Y and Z more of the same kind, most of them found by a second agent that read the
+finished blocks twice; C1 the curve; L1 to L4 a client that writes in the middle of a cycle (no test on, relay on, buttons and typed
+values) and ten hours at a cycle of 1 ms (all five failed on the sources before; L1 was cut into three parts afterwards). L2c: what the relay rests on is set once,
+when the loop has settled. A number written into it that looks right gave a wrong `Ku`, or put the valve back to a wrong place. The
+output of before the test is now kept three times, hysteresis and relay height twice, and the test ends with reason 20. Measured values in `results/offline/<test>.json`.
+
+| Test | What | Measured |
+|---|---|---|
+| T1, T2 | models A and B | Ku 6.70, Tu 47.8 s; Ku 2.63, Tu 19.8 s |
+| T4 to T6 | what the proposals do | above |
+| T7 | plant gain times 5 and times 8 | a result at x5 (Ku 1.57); at x8 the PV guard ends the test |
+| T11 | noise of +-0.3 % | h 0.94 %, Ku 5.81, Tu 52.7 s |
+| T12 | output near its limit; cooling; restart | step cut or refused; as T1; result and proposal are back |
+| D1 | dead time 3, 4, 6, 10 times the lag, noise 0, 0.6 and 1.2 %, PID asked for | not offered; calm PI applied, the loop settles |
+| D2 | the same loops with the PID rule written by hand | swings of 37 % and 53 % peak to peak; without Td they settle |
+| D3, D4 | dead time 0.25 to 1 times the lag; fast PI on a long dead time | PID offered, settles; settles |
+| D5 | "settled" written by a client right after a start | the test ends (20), the valve stands; before, it was driven around the output of the LAST test |
+| T13, T13a, T14 | district heating; group lock | above; the other loop does not move |
+
+## Limits
+
+- **Values that a client can write are not all checked, let no client write there except through the page** (a reader's offline model, not run on the CPU): `T_T2.Par.Grp` written once lifts the group lock for good, TC2 then tunes while TC1 is in its relay test; `Par.D0` and `Par.Guard` = 50 give a relay of 0 to 100 %. The kept `Tu`, `Ku` and `Old*` go into Apply and
+  Undo unchecked: `Tu` 1e9 gives Td 1.6e8 s, `Tu` -50 gives Ti 5 s and Td -7.9 s, `OldKp` 50 passes `KpMax` 20; each makes the loop swing from 0 to 100 %.
+- Two quick changes of the tuning from OUTSIDE the page, less than 2 s apart: the second can move the valve (the controller is
+  made to follow its own output once per 2 s at most, so that a program writing `Kp` all the time does not stop the control).
+- The proportional band controller has no tracking input: a new band moves its output by the change of its P part.
+- A value typed in the very moment the CPU copies the fields: 400 writes spread over the cycle, none lost (L3), offline only.
+- The PID rule is refused by one sign in the swing, tried on models with one to four lags. `Td` typed by hand is not checked: on a loop
+  with a long dead time leave it 0. Near the limit, where PID is still
+  offered, it leaves less margin than the two PI rules.
+- Not tested: a real valve with dead band and stiction, integrating processes such as a level, a noisy flow loop, real I/O.
+- The auto-tuning of PID_Compact was not compared.
+- Not built: step test, correction for uneven half cycles, integrating processes, two parameter sets, loop report.

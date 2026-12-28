@@ -57,6 +57,7 @@ VAR
   FinalCondMax : Real := 0.2;
   FinalMaxSec : Real := 1800.0;
   DrainTimeSec : Real := 120.0;
+  DrainMaxSec : Real := 900.0; // s to an empty vessel, at the end and before the first rinse
   HoldRepeatSec : Real := 600.0;
   WeightMax : Real := 50.0;
   CleanHrs : Real := 24.0;
@@ -67,6 +68,7 @@ VAR RETAIN
   Waiting : Bool;
   WaitLogged : Bool;
   CleanSet : Bool;             // clean flag written for this run
+  DrFirst : Bool;              // liquid of a CIP that was broken off drains before the first rinse
   WorkNo : Int;                // work step the timers belong to (S_NO 2..8)
   CntSec : Real;               // step timer, s (counted while RUNNING and its condition holds)
   ElapSec : Real;              // s in the step while RUNNING (time-out)
@@ -74,6 +76,15 @@ VAR RETAIN
   TimeOut : Bool;
   Blocked : Bool;
   stOld : Int;
+  // set once at a start and used until the end: kept three times; one written from outside is overruled by the two that agree
+  kAcidOnA : Bool;
+  kAcidOnB : Bool;
+  kOwnRouteA : Bool;
+  kOwnRouteB : Bool;
+  kCleanSetA : Bool;
+  kCleanSetB : Bool;
+  kWorkNoA : Int;
+  kWorkNoB : Int;
 END_VAR
 VAR_TEMP
   phs : Int;
@@ -98,13 +109,116 @@ VAR_TEMP
   supCmd : Bool;
   retCmd : Bool;
   inWork : Bool;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xRunDone : Bool;
+      xHoldDone : Bool;
+      xRestartDone : Bool;
+      xStopDone : Bool;
+      xAbortDone : Bool;
+      xStarted : Bool;
+      xPreMedium : Int;
+      xPreTempSp : Real;
+      xPreTimeSec : Real;
+      xPreMaxSec : Real;
+      xCausMedium : Int;
+      xCausTempSp : Real;
+      xCausTimeSec : Real;
+      xCausRetMin : Real;
+      xCausMaxSec : Real;
+      xRinseMedium : Int;
+      xRinseTempSp : Real;
+      xRinseTimeSec : Real;
+      xRinseCondMax : Real;
+      xRinseMaxSec : Real;
+      xAcidMedium : Int;
+      xAcidTempSp : Real;
+      xAcidTimeSec : Real;
+      xAcidRetMin : Real;
+      xAcidMaxSec : Real;
+      xFinalMedium : Int;
+      xFinalTempSp : Real;
+      xFinalTimeSec : Real;
+      xFinalCondMax : Real;
+      xFinalMaxSec : Real;
+      xDrainTimeSec : Real;
+      xDrainMaxSec : Real;
+      xHoldRepeatSec : Real;
+      xWeightMax : Real;
+      xCleanHrs : Real;
+      xAcidOn : Bool;
+      xOwnRoute : Bool;
+      xWaiting : Bool;
+      xWaitLogged : Bool;
+      xCleanSet : Bool;
+      xDrFirst : Bool;
+      xWorkNo : Int;
+      xCntSec : Real;
+      xElapSec : Real;
+      xHeldSec : Real;
+      xTimeOut : Bool;
+      xBlocked : Bool;
+      xStOld : Int;
 END_VAR
 BEGIN
-  IF NOT #started THEN
-    "G".CleanHrs := #CleanHrs;
-    #started := TRUE;
+  // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+  #xRunDone := #runDone;
+  #xHoldDone := #holdDone;
+  #xRestartDone := #restartDone;
+  #xStopDone := #stopDone;
+  #xAbortDone := #abortDone;
+  #xStarted := #started;
+  #xPreMedium := #PreMedium;
+  #xPreTempSp := #PreTempSp;
+  #xPreTimeSec := #PreTimeSec;
+  #xPreMaxSec := #PreMaxSec;
+  #xCausMedium := #CausMedium;
+  #xCausTempSp := #CausTempSp;
+  #xCausTimeSec := #CausTimeSec;
+  #xCausRetMin := #CausRetMin;
+  #xCausMaxSec := #CausMaxSec;
+  #xRinseMedium := #RinseMedium;
+  #xRinseTempSp := #RinseTempSp;
+  #xRinseTimeSec := #RinseTimeSec;
+  #xRinseCondMax := #RinseCondMax;
+  #xRinseMaxSec := #RinseMaxSec;
+  #xAcidMedium := #AcidMedium;
+  #xAcidTempSp := #AcidTempSp;
+  #xAcidTimeSec := #AcidTimeSec;
+  #xAcidRetMin := #AcidRetMin;
+  #xAcidMaxSec := #AcidMaxSec;
+  #xFinalMedium := #FinalMedium;
+  #xFinalTempSp := #FinalTempSp;
+  #xFinalTimeSec := #FinalTimeSec;
+  #xFinalCondMax := #FinalCondMax;
+  #xFinalMaxSec := #FinalMaxSec;
+  #xDrainTimeSec := #DrainTimeSec;
+  #xDrainMaxSec := #DrainMaxSec;
+  #xHoldRepeatSec := #HoldRepeatSec;
+  #xWeightMax := #WeightMax;
+  #xCleanHrs := #CleanHrs;
+  #xAcidOn := "VoteB"(V := #AcidOn, A := #kAcidOnA, B := #kAcidOnB);
+  #xOwnRoute := "VoteB"(V := #OwnRoute, A := #kOwnRouteA, B := #kOwnRouteB);
+  #xWaiting := #Waiting;
+  #xWaitLogged := #WaitLogged;
+  #xCleanSet := "VoteB"(V := #CleanSet, A := #kCleanSetA, B := #kCleanSetB);
+  #xDrFirst := #DrFirst;
+  #xWorkNo := "VoteI"(V := #WorkNo, A := #kWorkNoA, B := #kWorkNoB);
+  #xCntSec := #CntSec;
+  #xElapSec := #ElapSec;
+  #xHeldSec := #HeldSec;
+  #xTimeOut := #TimeOut;
+  #xBlocked := #Blocked;
+  #xStOld := #stOld;
+  #xCntSec := "DzS"(V := #xCntSec);
+  #xElapSec := "DzS"(V := #xElapSec);
+  #xHeldSec := "DzS"(V := #xHeldSec);
+  #xCleanHrs := "DzNum"(V := #xCleanHrs, D := 24.0);
+
+  IF NOT #xStarted THEN
+    "G".CleanHrs := #xCleanHrs;
+    #xStarted := TRUE;
   END_IF;
-  #wgt := "G".Weight;
+  #wgt := "WtNow"();
   #p1 := "G".Ph[7].P[1];
   #devFault := "P_CS".Fault OR "P_CS".Tripped OR "P_CR".Fault OR "P_CR".Tripped OR "XV_CS".Fault OR "XV_CR".Fault
                OR "XV_OUT".Fault;
@@ -113,11 +227,11 @@ BEGIN
   #startOk := FALSE;
   IF "G".BatchActive THEN
     #startWhy := 10;
-  ELSIF "G".WeightBad OR #wgt >= 5.0 THEN
+  ELSIF "G".WeightBad OR (#wgt >= 5.0 AND NOT "G".CipLiq) THEN      // cleaning liquid of a CIP that was broken off drains to the return
     #startWhy := 7;
   ELSIF "G".DoseActive THEN
     #startWhy := 4;
-  ELSIF #p1 <> 0.0 AND #p1 <> 1.0 THEN
+  ELSIF NOT (#p1 = 0.0 OR #p1 = 1.0) THEN
     #startWhy := 13;
   ELSIF #devFault THEN
     #startWhy := 12;
@@ -128,118 +242,124 @@ BEGIN
 
   // ---- fault requests (state and timers of the last tick) ----
   #phs := "G".Ph[7].State;
-  #Blocked := #wgt > #WeightMax;
+  #xBlocked := #wgt > #xWeightMax AND NOT #xDrFirst AND #xWorkNo <> 8;     // only while something is supplied
   #faultReq := FALSE;
   #faultCause := 0;
   IF #phs = 1 OR #phs = 4 THEN
-    IF #Blocked THEN
+    IF #xBlocked THEN
       #faultReq := TRUE;  #faultCause := 11;
     ELSIF #devFault OR "G".WeightBad THEN
       #faultReq := TRUE;  #faultCause := 4;
-    ELSIF #TimeOut THEN
-      #faultReq := TRUE;  #faultCause := 1;
+    ELSIF #xTimeOut THEN
+      #faultReq := TRUE;
+      IF #xWorkNo = 8 OR (#xWorkNo = 3 AND #xDrFirst) THEN #faultCause := 14; ELSE #faultCause := 1; END_IF;     // the vessel does not get empty
     END_IF;
   END_IF;
 
   #SM(Idx := 7, StartOk := #startOk, StartWhy := #startWhy, FaultReq := #faultReq, FaultCause := #faultCause,
-      SelfStop := FALSE, RunDone := #runDone, HoldDone := #holdDone, RestartDone := #restartDone,
-      StopDone := #stopDone, AbortDone := #abortDone);
+      SelfStop := FALSE, RunDone := #xRunDone, HoldDone := #xHoldDone, RestartDone := #xRestartDone,
+      StopDone := #xStopDone, AbortDone := #xAbortDone);
   #phs := #SM.State;
   #cause := "G".Ph[7].HoldCause;
 
   // ---- START ----
-  IF #phs = 1 AND #stOld = 0 THEN
-    #AcidOn := #p1 >= 0.5;
-    #OwnRoute := FALSE;
-    #WaitLogged := FALSE;
-    #CleanSet := FALSE;
-    #WorkNo := 0;
-    #CntSec := 0.0;
-    #ElapSec := 0.0;
-    #HeldSec := 0.0;
-    #TimeOut := FALSE;
+  IF #phs = 1 AND #xStOld = 0 THEN
+    #xAcidOn := #p1 >= 0.5;
+    #xDrFirst := #wgt >= 5.0;
+    #xOwnRoute := FALSE;
+    #xWaitLogged := FALSE;
+    #xCleanSet := FALSE;
+    #xWorkNo := 0;
+    #xCntSec := 0.0;
+    #xElapSec := 0.0;
+    #xHeldSec := 0.0;
+    #xTimeOut := FALSE;
   END_IF;
 
   // ---- step bookkeeping: a new work step starts its timers (back from Held into the same step keeps them) ----
   #sNo := "Seq_Cip_DB".S_NO;                         // step of the last call
   #inWork := #sNo >= 2 AND #sNo <= 8;
-  IF #inWork AND #sNo <> #WorkNo THEN
-    #WorkNo := #sNo;
-    #CntSec := 0.0;
-    #ElapSec := 0.0;
-    #TimeOut := FALSE;
+  IF #inWork AND #sNo <> #xWorkNo THEN
+    #xWorkNo := #sNo;
+    #xCntSec := 0.0;
+    #xElapSec := 0.0;
+    #xTimeOut := FALSE;
   END_IF;
 
   // values of the work step
   #medium := 0;  #tempSp := 0.0;  #timeSec := 0.0;  #maxSec := 0.0;
   #counting := TRUE;
   #endOk := FALSE;
-  CASE #WorkNo OF
+  CASE #xWorkNo OF
     3:  // pre-rinse
-      #medium := #PreMedium;  #tempSp := #PreTempSp;  #timeSec := #PreTimeSec;  #maxSec := #PreMaxSec;
-      #endOk := #CntSec >= #PreTimeSec;
+      #medium := #xPreMedium;  #tempSp := #xPreTempSp;  #timeSec := #xPreTimeSec;  #maxSec := #xPreMaxSec;
+      #endOk := #xCntSec >= #xPreTimeSec;
+      IF #xDrFirst THEN
+        #counting := FALSE;  #maxSec := #xDrainMaxSec;
+        IF #wgt < 5.0 AND NOT "G".WeightBad THEN #xDrFirst := FALSE;  #xElapSec := 0.0; END_IF;
+      END_IF;
     4:  // caustic: counted with the return hot enough
-      #medium := #CausMedium;  #tempSp := #CausTempSp;  #timeSec := #CausTimeSec;  #maxSec := #CausMaxSec;
-      #counting := "TT02".Pv >= #CausRetMin;
-      #endOk := #CntSec >= #CausTimeSec;
+      #medium := #xCausMedium;  #tempSp := #xCausTempSp;  #timeSec := #xCausTimeSec;  #maxSec := #xCausMaxSec;
+      #counting := "TT02".Pv >= #xCausRetMin;
+      #endOk := #xCntSec >= #xCausTimeSec;
     5:  // rinse to the conductivity limit
-      #medium := #RinseMedium;  #tempSp := #RinseTempSp;  #timeSec := #RinseTimeSec;  #maxSec := #RinseMaxSec;
-      #endOk := #CntSec >= #RinseTimeSec AND "CT01".Pv < #RinseCondMax;
+      #medium := #xRinseMedium;  #tempSp := #xRinseTempSp;  #timeSec := #xRinseTimeSec;  #maxSec := #xRinseMaxSec;
+      #endOk := #xCntSec >= #xRinseTimeSec AND "CT01".Pv < #xRinseCondMax;
     6:  // acid
-      #medium := #AcidMedium;  #tempSp := #AcidTempSp;  #timeSec := #AcidTimeSec;  #maxSec := #AcidMaxSec;
-      #counting := "TT02".Pv >= #AcidRetMin;
-      #endOk := #CntSec >= #AcidTimeSec;
+      #medium := #xAcidMedium;  #tempSp := #xAcidTempSp;  #timeSec := #xAcidTimeSec;  #maxSec := #xAcidMaxSec;
+      #counting := "TT02".Pv >= #xAcidRetMin;
+      #endOk := #xCntSec >= #xAcidTimeSec;
     7:  // final rinse
-      #medium := #FinalMedium;  #tempSp := #FinalTempSp;  #timeSec := #FinalTimeSec;  #maxSec := #FinalMaxSec;
-      #endOk := #CntSec >= #FinalTimeSec AND "CT01".Pv < #FinalCondMax;
+      #medium := #xFinalMedium;  #tempSp := #xFinalTempSp;  #timeSec := #xFinalTimeSec;  #maxSec := #xFinalMaxSec;
+      #endOk := #xCntSec >= #xFinalTimeSec AND "CT01".Pv < #xFinalCondMax;
     8:  // drain
-      #timeSec := #DrainTimeSec;
-      #endOk := #CntSec >= #DrainTimeSec;
+      #timeSec := #xDrainTimeSec;  #maxSec := #xDrainMaxSec;
+      #endOk := #xCntSec >= #xDrainTimeSec AND #wgt < 5.0 AND NOT "G".WeightBad;      // empty, not only waited
   END_CASE;
 
   // timers: RUNNING in the work step only (frozen in a hold)
-  IF #phs = 1 AND #inWork AND #sNo = #WorkNo THEN
-    #ElapSec := #ElapSec + "G".TS;
+  IF #phs = 1 AND #inWork AND #sNo = #xWorkNo THEN
+    #xElapSec := #xElapSec + "TickS"();
     IF #counting THEN
-      #CntSec := #CntSec + "G".TS;
+      #xCntSec := #xCntSec + "TickS"();
     END_IF;
-    IF #maxSec > 0.0 AND #ElapSec > #maxSec THEN
-      #TimeOut := TRUE;
+    IF #maxSec > 0.0 AND #xElapSec > #maxSec THEN
+      #xTimeOut := TRUE;
     END_IF;
   END_IF;
-  #stepEnd := #phs = 1 AND #sNo >= 3 AND #sNo <= 8 AND #sNo = #WorkNo AND #endOk;
+  #stepEnd := #phs = 1 AND #sNo >= 3 AND #sNo <= 8 AND #sNo = #xWorkNo AND #endOk;
 
   IF #phs = 3 THEN
-    #HeldSec := #HeldSec + "G".TS;
+    #xHeldSec := #xHeldSec + "TickS"();
   END_IF;
 
   // ---- RESTART: back into the step it left; held too long: the step again ----
   IF #phs = 4 AND "Seq_Cip_DB".Held.X THEN
-    IF #HeldSec > #HoldRepeatSec THEN
-      #CntSec := 0.0;
+    IF #xHeldSec > #xHoldRepeatSec THEN
+      #xCntSec := 0.0;
     END_IF;
-    #ElapSec := 0.0;
-    #TimeOut := FALSE;
-    #HeldSec := 0.0;
+    #xElapSec := 0.0;
+    #xTimeOut := FALSE;
+    #xHeldSec := 0.0;
   END_IF;
 
   // ---- WaitRoute ----
   #routeOk := FALSE;
-  #Waiting := FALSE;
+  #xWaiting := FALSE;
   IF #phs = 1 AND "Seq_Cip_DB".WaitRoute.X THEN
     IF "G".Route = 0 OR "G".Route = 7 THEN
-      #OwnRoute := TRUE;
+      #xOwnRoute := TRUE;
       #routeOk := TRUE;
     ELSE
-      #Waiting := TRUE;
-      IF NOT #WaitLogged THEN
+      #xWaiting := TRUE;
+      IF NOT #xWaitLogged THEN
         "LogEv"(Code := 9, Src := 7, Val := 22.0);
         "G".Ph[7].Alarms := "G".Ph[7].Alarms + 1;
-        #WaitLogged := TRUE;
+        #xWaitLogged := TRUE;
       END_IF;
     END_IF;
   END_IF;
-  IF #Waiting THEN
+  IF #xWaiting THEN
     "G".RouteWait := 7;
   ELSIF "G".RouteWait = 7 THEN
     "G".RouteWait := 0;
@@ -251,43 +371,43 @@ BEGIN
   "Seq_Cip_DB"(StartReq := #phs = 1 AND "Seq_Cip_DB".Idle.X,
                Resume := #phs >= 2 AND #phs <= 4 AND "Seq_Cip_DB".Idle.X,
                HoldReq := #phs = 2 OR #phs = 3,
-               RouteOk := #routeOk, StepEnd := #stepEnd, AcidOn := #AcidOn,
-               BackWait := #phs = 4 AND "Seq_Cip_DB".Held.X AND #WorkNo <= 2,
-               BackPre := #phs = 4 AND "Seq_Cip_DB".Held.X AND #WorkNo = 3,
-               BackCaus := #phs = 4 AND "Seq_Cip_DB".Held.X AND #WorkNo = 4,
-               BackRinse := #phs = 4 AND "Seq_Cip_DB".Held.X AND #WorkNo = 5,
-               BackAcid := #phs = 4 AND "Seq_Cip_DB".Held.X AND #WorkNo = 6,
-               BackFinal := #phs = 4 AND "Seq_Cip_DB".Held.X AND #WorkNo = 7,
-               BackDrain := #phs = 4 AND "Seq_Cip_DB".Held.X AND #WorkNo = 8,
+               RouteOk := #routeOk, StepEnd := #stepEnd, AcidOn := #xAcidOn,
+               BackWait := #phs = 4 AND "Seq_Cip_DB".Held.X AND #xWorkNo <= 2,
+               BackPre := #phs = 4 AND "Seq_Cip_DB".Held.X AND #xWorkNo = 3,
+               BackCaus := #phs = 4 AND "Seq_Cip_DB".Held.X AND #xWorkNo = 4,
+               BackRinse := #phs = 4 AND "Seq_Cip_DB".Held.X AND #xWorkNo = 5,
+               BackAcid := #phs = 4 AND "Seq_Cip_DB".Held.X AND #xWorkNo = 6,
+               BackFinal := #phs = 4 AND "Seq_Cip_DB".Held.X AND #xWorkNo = 7,
+               BackDrain := #phs = 4 AND "Seq_Cip_DB".Held.X AND #xWorkNo = 8,
                Quit := #initSq);
   #sNo := "Seq_Cip_DB".S_NO;
 
   // ---- done: clean flag once, route freed ----
-  IF #phs = 1 AND "Seq_Cip_DB".Finished.X AND NOT #CleanSet THEN
+  IF #phs = 1 AND "Seq_Cip_DB".Finished.X AND NOT #xCleanSet THEN
     "G".Clean := TRUE;
     "G".CleanAt := "G".Clock;
     "LogEv"(Code := 14, Src := 7, Val := 0.0);
-    #CleanSet := TRUE;
+    #xCleanSet := TRUE;
   END_IF;
   IF #phs = 0 OR #phs = 5 OR #phs = 7 OR #phs = 9 OR "Seq_Cip_DB".Finished.X THEN
-    #OwnRoute := FALSE;
+    #xOwnRoute := FALSE;
   END_IF;
-  IF #OwnRoute THEN
+  IF #xOwnRoute THEN
     "G".Route := 7;
   ELSIF "G".Route = 7 THEN
     "G".Route := 0;
   END_IF;
 
   // ---- outputs: from the step, gated by the state ----
-  #supCmd := (#phs = 1 OR #phs = 4) AND #sNo >= 3 AND #sNo <= 7;
-  #retCmd := #OwnRoute AND (((#phs = 1 OR #phs = 4) AND #sNo >= 3 AND #sNo <= 8)
+  #supCmd := (#phs = 1 OR #phs = 4) AND #sNo >= 3 AND #sNo <= 7 AND NOT #xDrFirst;
+  #retCmd := #xOwnRoute AND (((#phs = 1 OR #phs = 4) AND #sNo >= 3 AND #sNo <= 8)
              OR ((#phs = 2 OR #phs = 3) AND #cause <> 7));               // the return drains in a hold
   "G".CipSupCmd := #supCmd;
-  "G".CipSupPump := #supCmd AND "XV_CS".Opened AND #wgt < #WeightMax;
+  "G".CipSupPump := #supCmd AND "XV_CS".Opened AND #wgt < #xWeightMax;
   "G".CipOutlet := #retCmd;
   "G".CipRetCmd := #retCmd;
   "G".CipRetPump := #retCmd AND "XV_OUT".Opened AND "XV_CR".Opened;
-  IF #phs >= 1 AND #phs <= 4 AND NOT (#phs = 3 AND #cause = 7) AND #WorkNo >= 3 AND #WorkNo <= 7 THEN
+  IF #phs >= 1 AND #phs <= 4 AND NOT (#phs = 3 AND #cause = 7) AND #xWorkNo >= 3 AND #xWorkNo <= 7 THEN
     "G".CipMedium := #medium;
     "G".CipTempSp := #tempSp;
   ELSE
@@ -296,27 +416,85 @@ BEGIN
   END_IF;
 
   // ---- done inputs for the next tick ----
-  #runDone := #phs = 1 AND "Seq_Cip_DB".Finished.X;
-  #holdDone := #phs = 2 AND "Seq_Cip_DB".Held.X AND NOT "P_CS".Running;
-  #restartDone := #phs = 4 AND NOT "Seq_Cip_DB".Held.X AND NOT "Seq_Cip_DB".Idle.X;
-  #stopDone := #phs = 6 AND NOT "P_CS".Running AND NOT "P_CR".Running;
-  #abortDone := #phs = 8 AND NOT "P_CS".Running AND NOT "P_CR".Running;
+  #xRunDone := #phs = 1 AND "Seq_Cip_DB".Finished.X;
+  #xHoldDone := #phs = 2 AND "Seq_Cip_DB".Held.X AND NOT "P_CS".Running;
+  #xRestartDone := #phs = 4 AND NOT "Seq_Cip_DB".Held.X AND NOT "Seq_Cip_DB".Idle.X;
+  #xStopDone := #phs = 6 AND NOT "P_CS".Running AND NOT "P_CR".Running;
+  #xAbortDone := #phs = 8 AND NOT "P_CS".Running AND NOT "P_CR".Running;
 
   // ---- interface ----
   "G".Ph[7].StepNo := #sNo;
-  "G".Ph[7].StepSec := #CntSec;
+  "G".Ph[7].StepSec := #xCntSec;
   "G".Ph[7].Done := #phs = 5;
   "G".Ph[7].Target := #timeSec;
-  "G".Ph[7].Actual := #CntSec;
+  "G".Ph[7].Actual := #xCntSec;
   IF #phs >= 1 AND #phs <= 4 THEN
-    "G".Ph[7].Remain := MAX(IN1 := 0.0, IN2 := #timeSec - #CntSec);
+    "G".Ph[7].Remain := MAX(IN1 := 0.0, IN2 := #timeSec - #xCntSec);
   ELSE
     "G".Ph[7].Remain := 0.0;
   END_IF;
-  IF #phs = 3 AND (#cause = 1 OR #cause = 4 OR #cause = 11) THEN
+  IF #phs = 3 AND (#cause = 1 OR #cause = 4 OR #cause = 11 OR #cause = 14) THEN
     "G".Ph[7].Decision := 3;
   ELSE
     "G".Ph[7].Decision := 0;
   END_IF;
-  #stOld := #phs;
+  #xStOld := #phs;
+
+  // ---- memory and outputs: written once, at the end, never read again ----
+  #runDone := #xRunDone;
+  #holdDone := #xHoldDone;
+  #restartDone := #xRestartDone;
+  #stopDone := #xStopDone;
+  #abortDone := #xAbortDone;
+  #started := #xStarted;
+  #PreMedium := #xPreMedium;
+  #PreTempSp := #xPreTempSp;
+  #PreTimeSec := #xPreTimeSec;
+  #PreMaxSec := #xPreMaxSec;
+  #CausMedium := #xCausMedium;
+  #CausTempSp := #xCausTempSp;
+  #CausTimeSec := #xCausTimeSec;
+  #CausRetMin := #xCausRetMin;
+  #CausMaxSec := #xCausMaxSec;
+  #RinseMedium := #xRinseMedium;
+  #RinseTempSp := #xRinseTempSp;
+  #RinseTimeSec := #xRinseTimeSec;
+  #RinseCondMax := #xRinseCondMax;
+  #RinseMaxSec := #xRinseMaxSec;
+  #AcidMedium := #xAcidMedium;
+  #AcidTempSp := #xAcidTempSp;
+  #AcidTimeSec := #xAcidTimeSec;
+  #AcidRetMin := #xAcidRetMin;
+  #AcidMaxSec := #xAcidMaxSec;
+  #FinalMedium := #xFinalMedium;
+  #FinalTempSp := #xFinalTempSp;
+  #FinalTimeSec := #xFinalTimeSec;
+  #FinalCondMax := #xFinalCondMax;
+  #FinalMaxSec := #xFinalMaxSec;
+  #DrainTimeSec := #xDrainTimeSec;
+  #DrainMaxSec := #xDrainMaxSec;
+  #HoldRepeatSec := #xHoldRepeatSec;
+  #WeightMax := #xWeightMax;
+  #CleanHrs := #xCleanHrs;
+  #AcidOn := #xAcidOn;
+  #kAcidOnA := #xAcidOn;
+  #kAcidOnB := #xAcidOn;
+  #OwnRoute := #xOwnRoute;
+  #kOwnRouteA := #xOwnRoute;
+  #kOwnRouteB := #xOwnRoute;
+  #Waiting := #xWaiting;
+  #WaitLogged := #xWaitLogged;
+  #CleanSet := #xCleanSet;
+  #kCleanSetA := #xCleanSet;
+  #kCleanSetB := #xCleanSet;
+  #DrFirst := #xDrFirst;
+  #WorkNo := #xWorkNo;
+  #kWorkNoA := #xWorkNo;
+  #kWorkNoB := #xWorkNo;
+  #CntSec := #xCntSec;
+  #ElapSec := #xElapSec;
+  #HeldSec := #xHeldSec;
+  #TimeOut := #xTimeOut;
+  #Blocked := #xBlocked;
+  #stOld := #xStOld;
 END_FUNCTION_BLOCK

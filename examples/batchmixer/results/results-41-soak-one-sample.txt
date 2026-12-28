@@ -1,0 +1,8 @@
+test 41 soak-one-sample
+stimulus: D2: 1000 kg, ramp 2 K/min to 60 degC; at the start of the soak TT01 reads 60 degC for one tick while the vessel lags: the integral stays; D1: it is dropped once when the vessel is in the band
+started: 2026-12-28T03:20:14 (plant clock 1940.7 s, ended 4337.5 s)
+
+PASS soak after 667.9 s, vessel 57 degC (more than 1 K below 60), integral 40.009 %; one wrong sample (hook run out: True): in the next 8 s tracking seen False, integral at least 40.009 %
+PASS vessel in the band: integral dropped 122.6 s later; highest vessel temperature in 25 min 60.204 degC (60 to 61.2)
+
+verdict: PASS (2 of 2 checks passed)

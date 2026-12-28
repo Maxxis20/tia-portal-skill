@@ -1,0 +1,46 @@
+{
+ "test": "L7",
+ "what": "the reason of a suspend, set when the machine leaves Execute and then written away: it runs again by itself",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "the capper is suspended, starved",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "no write : the capper runs again by itself",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "CAPPER.SuspWhy := 0: the capper runs again by itself",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "CAPPER.SuspWhy := 77: the capper runs again by itself",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "CAPPER.PT.Admin.StopReason.ID := 0: the capper runs again by itself",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "CAPPER.PT.Admin.StopReason.ID := 77: the capper runs again by itself",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "wall_s": 0.2
+}

@@ -1,0 +1,52 @@
+{
+ "test": "F15",
+ "doc": "a restart of the CPU during an overflow: the model clock goes on, the event is kept and logged with its true start and volume; counters, totals and the clean state of the pumps stay",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "overflow event running",
+   "expected": "within 3 h",
+   "got": 395.0,
+   "ok": true
+  },
+  {
+   "check": "model clock after the restart",
+   "expected": "33097 s (+- 60)",
+   "got": 33099,
+   "ok": true
+  },
+  {
+   "check": "overflow event after the restart",
+   "expected": "running, volume >= 9.9 m3",
+   "got": [
+    true,
+    10.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "totals and counters after the restart",
+   "expected": "kept",
+   "got": "kept",
+   "ok": true
+  },
+  {
+   "check": "logged once with its start and volume",
+   "expected": [
+    1,
+    32787,
+    ">= 9.9"
+   ],
+   "got": [
+    1,
+    32787,
+    10.5
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.6
+}

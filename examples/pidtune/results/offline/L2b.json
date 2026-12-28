@@ -1,0 +1,18 @@
+{
+ "test": "L2b",
+ "what": "with the relay on, the value the tuner gives and the output limits, written far outside a percentage before every second statement: the valve never leaves the relay's levels",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "valve outside 50.0077 +- 10 %",
+   "expected": {},
+   "got": {},
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.9
+}

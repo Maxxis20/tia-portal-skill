@@ -1,0 +1,51 @@
+{
+ "test": "R2",
+ "doc": "two faults together: the high float hangs and the transmitter is dead: the backup goes on, no overflow",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "4 h: highest level, overflow",
+   "expected": "< 2.6 m, 0 m3",
+   "got": [
+    1.12,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "starts in the last hour",
+   "expected": "<= 10 each",
+   "got": [
+    4,
+    4,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "20 l/s: the next backup after the low float, its second pump, s",
+   "expected": "290..330, 110..130",
+   "got": [
+    298.0,
+    121.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "the transmitter dies 3 h later: highest level",
+   "expected": "< 2.6 m",
+   "got": 1.6904425621032715,
+   "ok": true
+  },
+  {
+   "check": "storm, dead transmitter, the low float's wire flickers twice: a pump runs again",
+   "expected": "within 360 s",
+   "got": 202.0,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.4
+}

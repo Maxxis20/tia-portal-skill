@@ -38,8 +38,10 @@ Every GRAPH DB: `S_NO` (Int, active step number), `<Step>.X`.
 `PdPump` `PdEnd` (1 snore 2 low current 3 time 4 abort 5 start failed) `PdLevel` `PdCount` `SupSec` `PdSec` `SpdSec`
 (DInt, model s in the step) `OvfActive` `OvfVolNow` `OvfStart` `OvfCount` `OvfToday` `Ovf[1..8]` (OvfRec: `StartS`
 `EndS` LReal, `DurS` `Vol` Real, `NoLevel`) `VolToday` `VolYday` `KwhToday` `KwhYday` `KwhM3Today` `KwhM3Yday`
-`InToday` `InYday` `RunHToday` `StartsToday` `StartsYday` `VolTot` `KwhTot` `KwhM3Tot` `Alm[1..16]` `AlmCnt`
+`InToday` `InYday` `RunHToday` `StartsToday` `StartsYday` `VolTot` `KwhTot` `KwhM3Tot` `Alm[1..18]` `AlmCnt`
 `MaxPrio` `HiAlm`; transition Bools `t...` (what each step waits for). `LIC.Out`, `LIC.Sp`, `LT.Pv`, `LT.Bad`.
+Flow meter check: `Flow` (l/s in use), `FlowExp` (worked out from pressure and pump curves), `MeterBad`. `bkEnd`: float
+backup ended by the level because the low float did not make.
 
 ### Station inputs (operator, write)
 
@@ -51,7 +53,7 @@ Set values `LvlStop` `LvlVsd` `LvlDuty` `LvlAssist` `LvlAssist2` `LvlHigh` `LvlH
 Outputs: `PState` (0 stopped 1 running 2 fault 3 blocked 4 thermal wait 5 thermal lockout 6 dry-run wait 7 dry-run
 fault 8 anti-ragging 9 resting 10 start limit 11 off 12 manual 13 no supply), `Out` `SpdRef` `Rev` `St` (PumpSt:
 `Auto Avail StartOk AtLimit Running InUse RagBusy Full FullSec RunSec IsVsd Spd Cur CurRel Kw RunHrs CapBase
-FlowShare MaxPrio`), `Alm[1..10]` `AlmCnt` `RunHrs` `RunHrsToday` `Starts` `StartsHour` `StartsToday` `VolTotal`
+FlowShare MaxPrio`), `Alm[1..12]` `AlmCnt` `RunHrs` `RunHrsToday` `Starts` `StartsHour` `StartsToday` `VolTotal`
 `VolToday` `KwhTotal` `KwhToday` `RagCycles` `RagTotal` `ThTripsWin` `DryCnt` `DryWaitS` `ThWaitS` `CapLast`
 `CapMean` `CapBase` `CapPct` `CapN` `CapHist[1..10]` `ThLock` `DryFault` `Blocked` `Resting` `RestS` `SeqSec`
 `SeqStep`.
@@ -63,7 +65,7 @@ Operator: `OpReset` (pulse); mode `Drv.OpMode` (0 Off 1 Man 2 Auto), in Man `Drv
 `InQ` (l/s, >= 0 replaces the diurnal inflow; -1 = diurnal), `InFactor`, `StormGo` (rising edge), `Rag[1..3]`
 (0..1), `RagSticky[1..3]`, `Therm[1..3]`, `Seal[1..3]`, `DrvFail[1..3]`, `LtMode` (0 ok 1 frozen at `LtFreezeAt`
 2 3.0 mA 3 22 mA), `HfForce`, `MainsOff`, `GenOff`, `ForceLvl` (m, >= 0 holds the level; -1 off), `SetLvl` (m, set
-once), `NoiseOn`, `ResetTotals`. Read: `Level` (truth), `mA`, `LowFloat`, `HighFloat`, `OvfSensor`, `Meter`,
+once), `NoiseOn`, `ResetTotals`; faults for `faults.py`: `NanAt` `FlowZero` `RunStick[1..3]` `PumpVLoss` `DipHid` (voltage gone, its signal does not show it) `Weld[1..3]` (welded contactor) `LfBroken` `LowFloatAt`. Read: `Level` (truth), `mA`, `LowFloat`, `HighFloat`, `OvfSensor`, `Meter`,
 `Press`, `Mains`, `GenReady`, `Powered`, `RunFb[]`, `SpdFb[]`, `Amps[]`, `Kw[]`, `Qp[]`, `Qtot`, `Qin`, `Qstorm`,
 `Qovf`, `Head`, `VolIn`, `VolPumped`, `VolOvf` (LReal m3 truth), `StormS`.
 

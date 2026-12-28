@@ -11,6 +11,8 @@ VERSION : 0.1
       StartOk : Bool;      // Avail and not resting (min rest) and not at the start limit (unless override)
       AtLimit : Bool;      // start limit reached (10 per rolling hour)
       Running : Bool;      // run feedback
+      Hand : Bool;         // running or commanded, but not in Auto
+      HandReq : Bool;      // the operator asks for a start in Man (kept 1 s, granted by the station)
       InUse : Bool;        // running, or held by its minimum run, or in an anti-ragging cycle
       RagBusy : Bool;      // anti-ragging cycle active (the station keeps it counted, does not start another)
       Full : Bool;         // running at >= 99 % (fixed pump: running)
@@ -19,6 +21,9 @@ VERSION : 0.1
       IsVsd : Bool;
       Spd : Real;          // % actual
       Cur : Real;          // A
+      Lost : Bool;         // feedback gone from a pump that ran, its command still on
+      LowCur : Bool;       // runs with the current of a dry pump
+      DryNew : Bool;       // has just stopped for dry run (one tick)
       CurRel : Real;       // % of the expected current at this speed (baseline x n^3)
       Kw : Real;
       RunHrs : Real;       // h, total
@@ -32,17 +37,18 @@ TYPE "PumpCmd"
 VERSION : 0.1
    STRUCT
       Req : Bool;          // station wants this pump running
+      KeepOut : Bool;      // it pulls the supply down at its start: trip, until an operator resets it
       Spd : Real;          // shared VSD speed, %
       Override : Bool;     // level above the high alarm: start limit does not hold
       PowerOk : Bool;      // supply present for the drives
+      HandOk : Bool;       // a start in Man is allowed (supply there; on the generator within its pump limit)
+      MeterOk : Bool;      // the flow meter is believed (Meter is the main's flow; else no cleaning, no capacity)
       LowFloat : Bool;     // low float made (water below 0.30 m): wired stop in every mode
       Backup : Bool;       // float backup is driving (low float is its normal stop, not a dry run)
       Alone : Bool;        // the only pump in use of the station
       Level : Real;        // m (transmitter, for the capacity measurement)
       LevelOk : Bool;
-      QinEst : Real;       // l/s, inflow estimate (frozen by the pump at its start)
-      Area : Real;         // m2
-      Meter : Real;        // l/s, rising main meter
+      Meter : Real;        // l/s, rising main meter (while the meter is not believed: worked out from the pressure)
       NMin : Real;         // %, minimum speed
       SumShare : Real;     // sum of CapBase x n of the running pumps (meter split)
       PdRun : Bool;
@@ -81,11 +87,102 @@ VERSION : 0.1
    END_STRUCT;
 END_TYPE
 
+// Numbers a client can write. Its write can land between two statements of a block (note 1 in 08_LibFix.scl), so every
+// block here copies pins and memory at its start, checks the copies, works with them and writes back at the end.
+//
+// KeepNum gives the checked copy of the set value V: NaN, infinity or a number beyond 1.0E12 is replaced by its last good
+// number K (V is put back, Bad is set). Rst: first cycle after a CPU start, the kept value comes back.
+FUNCTION "KeepNum" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.2
+   VAR_INPUT
+      Rst : Bool;
+   END_VAR
+   VAR_IN_OUT
+      V : Real;
+      K : Real;
+      Bad : Bool;
+   END_VAR
+   VAR_TEMP
+      xV : Real;
+      xK : Real;
+   END_VAR
+BEGIN
+   #xV := #V;
+   IF #Rst OR NOT (ABS(#xV) <= 1.0E12) THEN
+      IF NOT #Rst THEN #Bad := TRUE; END_IF;
+      #xK := #K;
+      IF NOT (ABS(#xK) <= 1.0E12) THEN #xK := 0.0; END_IF;       // both spoiled in one cycle: 0, and the alarm shows it
+      #xV := #xK;
+      #V := #xV;
+   END_IF;
+   #K := #xV;
+   #KeepNum := #xV;
+END_FUNCTION
+
+// Copies of memory. FixS a running time (s): none, below 0 or far too large it starts again from 0; FixV another number;
+// FixD a total (LReal).
+FUNCTION "FixS" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.2
+   VAR_IN_OUT
+      V : Real;
+   END_VAR
+BEGIN
+   IF NOT (#V >= 0.0 AND #V <= 1.0E7) THEN #V := 0.0; END_IF;
+END_FUNCTION
+
+FUNCTION "FixV" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.2
+   VAR_IN_OUT
+      V : Real;
+   END_VAR
+BEGIN
+   IF NOT (ABS(#V) <= 1.0E12) THEN #V := 0.0; END_IF;
+END_FUNCTION
+
+FUNCTION "FixD" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.2
+   VAR_IN_OUT
+      V : LReal;
+   END_VAR
+BEGIN
+   IF NOT (#V >= 0.0 AND #V <= 1.0E12) THEN #V := 0.0; END_IF;
+END_FUNCTION
+
+// The checked model seconds of this tick (0.1 s x Warp, 60 s at most)
+FUNCTION "TickS" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.2
+   VAR_TEMP
+      v : Real;
+   END_VAR
+BEGIN
+   #v := "G".Dts;
+   IF NOT (#v >= 0.0 AND #v <= 60.0) THEN #v := 0.1; END_IF;
+   #TickS := #v;
+END_FUNCTION
+
+// The checked model clock
+FUNCTION "ClockS" : LReal
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.2
+   VAR_TEMP
+      v : LReal;
+   END_VAR
+BEGIN
+   #v := "G".Clock;
+   IF NOT (#v >= 0.0 AND #v < 3.0E9) THEN #v := 28800.0; END_IF;
+   #ClockS := #v;
+END_FUNCTION
+
+// The time base is retentive: after a CPU start the model clock goes on where it stood.
 DATA_BLOCK "G"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
-NON_RETAIN
-   VAR
+   VAR RETAIN
       Warp : Real := 1.0;        // model time per CPU second (1..60), operator / test set value
       Dts : Real;                 // model seconds of this tick
       Tick : Bool;               // this cycle is a tick (every 100 ms of CPU time)
@@ -103,11 +200,11 @@ NON_RETAIN
 BEGIN
 END_DATA_BLOCK
 
+// Retentive: a link that was dead before a CPU start is still dead after it (its alarm does not come a second time).
 DATA_BLOCK "Net"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
-NON_RETAIN
-   VAR
+   VAR RETAIN
       Rx : Array[1..3] of "TlmRec";   // what the overview received from each station
       Age : Array[1..3] of Real;      // s since the last message
       Stale : Array[1..3] of Bool;    // no message for 180 s

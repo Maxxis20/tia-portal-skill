@@ -1,0 +1,155 @@
+{
+ "test": "L6",
+ "what": "what is set once at a start (dose target, tare, route, the running copy of the recipe, the weights of a hold) and then written from outside, by a number that looks right: it comes back",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "dose A feeding: 18 values written, wrong after 0.3 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "procedure: 102 values written, wrong after 0.3 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "recipe copy: 522 values written, wrong after 0.3 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "the batch still runs",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "target 300 kg, 150 written in the feed: state, final kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "dose A held: 18 values written, wrong after 0.3 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "CIP with acid: 12 values written, wrong after 0.3 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "CIP held: 12 values written, wrong after 0.3 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "transfer: 9 values written, wrong after 0.3 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "the transfer still runs",
+   "expected": [
+    1,
+    true
+   ],
+   "got": [
+    1,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "to product tank 1, 2 written: route valves 1, 2",
+   "expected": [
+    true,
+    false
+   ],
+   "got": [
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "soak: 12 values written, wrong after 0.3 s",
+   "expected": [
+    true,
+    []
+   ],
+   "got": [
+    true,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "still in the soak",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 2.2
+}

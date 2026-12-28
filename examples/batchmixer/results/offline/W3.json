@@ -1,0 +1,59 @@
+{
+ "test": "W3",
+ "what": "the over-temperature trip does not trust \"TT01\" alone: the wiring of W1 taken out (sources changed for this test), then TT01 simulated, or its span wrong, while heating",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Sim on: the wiring is there",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "Sim on: trip, s after the steam opened",
+   "expected": "0.1 to 900",
+   "got": 2.0,
+   "ok": true
+  },
+  {
+   "check": "Sim on: steam shut, vessel below 95 degC for 20 min",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "span 0 to 40 degC: the wiring is there",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "span 0 to 40 degC: trip, s after the steam opened",
+   "expected": "0.1 to 900",
+   "got": 2.0,
+   "ok": true
+  },
+  {
+   "check": "span 0 to 40 degC: steam shut, vessel below 95 degC for 20 min",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 7.0
+}

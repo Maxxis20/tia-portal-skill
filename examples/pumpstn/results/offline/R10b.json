@@ -1,0 +1,71 @@
+{
+ "test": "R10b",
+ "doc": "a low float that never makes AND a dead transmitter: the first dry stop ends the emptying, no pump locks, no overflow",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "8 l/s: overflow m3, pumps locked",
+   "expected": "0, none",
+   "got": [
+    0.0,
+    [
+     false,
+     false,
+     false
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "8 l/s: dry stops for 34 fillings",
+   "expected": "at most one a filling",
+   "got": 34,
+   "ok": true
+  },
+  {
+   "check": "8 l/s: low float alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "40 l/s: pumps running, level",
+   "expected": "2, no dry stop",
+   "got": [
+    2,
+    0.34,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "40 l/s: overflow m3, pumps locked",
+   "expected": "0, none",
+   "got": [
+    0.0,
+    [
+     false,
+     false,
+     false
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "40 l/s: dry stops for 35 fillings",
+   "expected": "at most one a filling",
+   "got": 36,
+   "ok": true
+  },
+  {
+   "check": "40 l/s: low float alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 3.2
+}

@@ -1,0 +1,92 @@
+{
+ "test": "C1",
+ "what": "the curve for the page: what the four strings say is what the tuner holds, with noise in its memory too",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "halved, and in the same call the output curve right, %",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "points",
+   "expected": 235,
+   "got": 235,
+   "ok": true
+  },
+  {
+   "check": "PV curve, largest difference, %",
+   "expected": "0 to 0.025",
+   "got": 0.012179,
+   "ok": true
+  },
+  {
+   "check": "output curve, largest difference, %",
+   "expected": "0 to 0.025",
+   "got": 0.0077248,
+   "ok": true
+  },
+  {
+   "check": "length of the strings",
+   "expected": [
+    240,
+    240,
+    240,
+    240
+   ],
+   "got": [
+    240,
+    240,
+    240,
+    240
+   ],
+   "ok": true
+  },
+  {
+   "check": "points",
+   "expected": 235,
+   "got": 235,
+   "ok": true
+  },
+  {
+   "check": "PV curve, largest difference, %",
+   "expected": "0 to 0.025",
+   "got": 0.012179,
+   "ok": true
+  },
+  {
+   "check": "output curve, largest difference, %",
+   "expected": "0 to 0.025",
+   "got": 0.0077248,
+   "ok": true
+  },
+  {
+   "check": "length of the strings",
+   "expected": [
+    240,
+    240,
+    240,
+    240
+   ],
+   "got": [
+    240,
+    240,
+    240,
+    240
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.8
+}

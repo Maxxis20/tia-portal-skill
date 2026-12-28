@@ -1,0 +1,19 @@
+{
+ "test": "R9d",
+ "what": "R9 for B, seed 1",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "holds with a question",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "holds": 37
+ },
+ "warnings": [],
+ "wall_s": 32.7
+}

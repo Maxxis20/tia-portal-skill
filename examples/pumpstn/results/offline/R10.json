@@ -1,0 +1,38 @@
+{
+ "test": "R10",
+ "doc": "a low float that never makes: the backup does not run the pumps dry; a broken low float wire with a dead transmitter gives a call-out",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "lowest level, dry-run stops",
+   "expected": ">= 0.32 m, 0",
+   "got": [
+    0.35,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "(the high float is still off)",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "dead transmitter and broken wire: low float alarm (priority 1)",
+   "expected": "within 35 min",
+   "got": 1808.0,
+   "ok": true
+  },
+  {
+   "check": "healthy floats, dead transmitter, 6 h: low float alarm",
+   "expected": false,
+   "got": false,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.1
+}

@@ -1,0 +1,43 @@
+{
+ "test": "F24",
+ "doc": "the run feedback of the pump in control missing for one tick and for 0.5 s: beside a twin without it; 2 s: the drive's fault",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "one tick: speed off the twin %, phases, starts counted, fault",
+   "expected": "< 1, [3], 0, False",
+   "got": [
+    0.0,
+    [
+     3
+    ],
+    0,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "0.5 s: speed off the twin %, phases, starts counted, fault",
+   "expected": "< 1, [3], 0, False",
+   "got": [
+    0.0,
+    [
+     3
+    ],
+    0,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "2 s: the drive's fault",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 3.4
+}

@@ -1,0 +1,19 @@
+{
+ "test": "L5",
+ "doc": "whole numbers (indices are made of some) written between two statements of the cycle: the program runs on",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "21412 writes into 660 numbers, 46 of them indices by name; stops",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [
+  "FB_Station:1130: integer overflow, 396 x"
+ ],
+ "wall_s": 14.3
+}

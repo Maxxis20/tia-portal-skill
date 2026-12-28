@@ -1,0 +1,221 @@
+{
+ "test": "H3",
+ "what": "both decisions, as a batch: what is in the vessel, and the report",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "In +15 kg: batch and dose stay HELD, refused, question",
+   "expected": [
+    3,
+    3,
+    318,
+    4
+   ],
+   "got": [
+    3,
+    3,
+    318,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "In +15 kg: both weights shown, difference, kg",
+   "expected": "14.4 to 15.6",
+   "got": 15.094,
+   "ok": true
+  },
+  {
+   "check": "In +15 kg: operator action",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "In +15 kg: A in the vessel by the plant, kg",
+   "expected": "517 to 523",
+   "got": 520.79,
+   "ok": true
+  },
+  {
+   "check": "In +15 kg: reported: actual, kg",
+   "expected": "517 to 523",
+   "got": 520.69,
+   "ok": true
+  },
+  {
+   "check": "In +15 kg: reported: choice, decisions",
+   "expected": [
+    1,
+    1
+   ],
+   "got": [
+    1,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "In +15 kg: reported: difference of both weights, kg",
+   "expected": "14.4 to 15.6",
+   "got": 15.074,
+   "ok": true
+  },
+  {
+   "check": "In +15 kg: reported: added / off, kg",
+   "expected": "14.4 to 15.6",
+   "got": 15.074,
+   "ok": true
+  },
+  {
+   "check": "In +15 kg: taken from the tank against its drop, kg",
+   "expected": "-3 to 3",
+   "got": 0.61926,
+   "ok": true
+  },
+  {
+   "check": "Off +15 kg: batch and dose stay HELD, refused, question",
+   "expected": [
+    3,
+    3,
+    318,
+    4
+   ],
+   "got": [
+    3,
+    3,
+    318,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "Off +15 kg: both weights shown, difference, kg",
+   "expected": "14.4 to 15.6",
+   "got": 15.094,
+   "ok": true
+  },
+  {
+   "check": "Off +15 kg: operator action",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "Off +15 kg: A in the vessel by the plant, kg",
+   "expected": "517 to 523",
+   "got": 520.88,
+   "ok": true
+  },
+  {
+   "check": "Off +15 kg: reported: actual, kg",
+   "expected": "517 to 523",
+   "got": 520.72,
+   "ok": true
+  },
+  {
+   "check": "Off +15 kg: reported: choice, decisions",
+   "expected": [
+    2,
+    1
+   ],
+   "got": [
+    2,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "Off +15 kg: reported: difference of both weights, kg",
+   "expected": "14.4 to 15.6",
+   "got": 15.074,
+   "ok": true
+  },
+  {
+   "check": "Off +15 kg: reported: added / off, kg",
+   "expected": "14.4 to 15.6",
+   "got": 15.074,
+   "ok": true
+  },
+  {
+   "check": "Off +15 kg: taken from the tank against its drop, kg",
+   "expected": "-3 to 3",
+   "got": 0.71826,
+   "ok": true
+  },
+  {
+   "check": "Off -40 kg: batch and dose stay HELD, refused, question",
+   "expected": [
+    3,
+    3,
+    318,
+    4
+   ],
+   "got": [
+    3,
+    3,
+    318,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "Off -40 kg: both weights shown, difference, kg",
+   "expected": "-40.6 to -39.4",
+   "got": -39.905,
+   "ok": true
+  },
+  {
+   "check": "Off -40 kg: operator action",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "Off -40 kg: A in the vessel by the plant, kg",
+   "expected": "517 to 523",
+   "got": 520.88,
+   "ok": true
+  },
+  {
+   "check": "Off -40 kg: reported: actual, kg",
+   "expected": "517 to 523",
+   "got": 520.69,
+   "ok": true
+  },
+  {
+   "check": "Off -40 kg: reported: choice, decisions",
+   "expected": [
+    2,
+    1
+   ],
+   "got": [
+    2,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "Off -40 kg: reported: difference of both weights, kg",
+   "expected": "-40.6 to -39.4",
+   "got": -39.903,
+   "ok": true
+  },
+  {
+   "check": "Off -40 kg: reported: added / off, kg",
+   "expected": "-40.6 to -39.4",
+   "got": -39.903,
+   "ok": true
+  },
+  {
+   "check": "Off -40 kg: taken from the tank against its drop, kg",
+   "expected": "-3 to 3",
+   "got": 0.69495,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 3.6
+}

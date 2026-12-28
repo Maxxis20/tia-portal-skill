@@ -25,6 +25,11 @@ BEGIN
   IfMax := 3.0;
   IsPump := FALSE;
   InFlight := 0.0;
+  BandP := 0.5;
+  CloseC := 1.0;
+  CloseF := 0.5;
+  Fall := 1.5;
+  TankFs := 5500.0;
 END_DATA_BLOCK
 
 // material B: Liquid B
@@ -50,6 +55,11 @@ BEGIN
   IfMax := 3.0;
   IsPump := FALSE;
   InFlight := 0.0;
+  BandP := 0.5;
+  CloseC := 1.0;
+  CloseF := 0.5;
+  Fall := 1.5;
+  TankFs := 5500.0;
 END_DATA_BLOCK
 
 // material C: Minor ingredient C
@@ -74,7 +84,12 @@ BEGIN
   IfMin := 0.0;
   IfMax := 0.3;
   IsPump := TRUE;
-  InFlight := 0.0;
+  InFlight := 0.07;
+  BandP := 0.1;
+  CloseC := 0.2;
+  CloseF := 0.2;
+  Fall := 1.5;
+  TankFs := 200.0;
   SpdC := 100.0;
   SpdF := 20.0;
 END_DATA_BLOCK
@@ -97,43 +112,110 @@ VAR
 END_VAR
 VAR_TEMP
   dtS : LReal;
+  oth : Real;
+  xAcc : LReal;                // checked copies: a client can write between two statements (note 1 of 08_LibFix)
+  clk : LReal;
 END_VAR
 BEGIN
   // one tick = 0.1 s of the CPU clock (any time scale of the simulator); the remainder is kept
   #dtS := RUNTIME(#mem);
-  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
-  #acc := #acc + #dtS;
-  IF #acc < 0.1 OR NOT #On THEN RETURN; END_IF;
-  #acc := #acc - 0.1;
-  IF #acc > 0.5 THEN #acc := 0.0; END_IF;
+  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+  #xAcc := #acc;
+  IF NOT (#xAcc >= 0.0 AND #xAcc <= 1.0) THEN #xAcc := 0.0; END_IF;     // no number, or far below 0: the ticks would stop for good
+  #xAcc := #xAcc + #dtS;
+  IF #xAcc < 0.1 OR NOT #On THEN #acc := #xAcc; RETURN; END_IF;
+  #xAcc := #xAcc - 0.1;
+  IF #xAcc > 0.5 THEN #xAcc := 0.0; END_IF;
+  #acc := #xAcc;
   #Ticks := #Ticks + 1;
-  #Clock := #Clock + 0.1;
-  "G".Clock := #Clock;
-  "G".ClockR := LREAL_TO_REAL(#Clock);
+  #clk := #Clock;
+  IF NOT (#clk >= 0.0 AND #clk <= 2.0E9) THEN #clk := "G".Clock; END_IF;      // the copy in "G" is one tick old
+  IF NOT (#clk >= 0.0 AND #clk <= 2.0E9) THEN #clk := 0.0; END_IF;
+  #clk := #clk + 0.1;
+  #Clock := #clk;
+  "G".Clock := #clk;
+  "G".ClockR := LREAL_TO_REAL(#clk);
+  "G".TS := 0.1;
 
   // ---- plant model, measurements ----
   "Plant"();
 
   // WT01 LibAnalog: Vessel weight (load cells), kg
-  "WT01"(Raw := "Plant".WT01_mA);
+  "WT01"(Raw := "Plant".WT01_mA,
+         Supp := FALSE,
+         Sim := FALSE,
+         RawLo := 4.0,
+         RawHi := 20.0,
+         EuLo := 0.0,
+         EuHi := 1500.0,
+         BadLo := 3.6,
+         BadHi := 21.0);
 
   // TT01 LibAnalog: Vessel temperature, degC
-  "TT01"(Raw := "Plant".TT01_mA);
+  "TT01"(Raw := "Plant".TT01_mA,
+         Supp := FALSE,
+         Sim := FALSE,
+         RawLo := 4.0,
+         RawHi := 20.0,
+         EuLo := 0.0,
+         EuHi := 150.0,
+         BadLo := 3.6,
+         BadHi := 21.0);
 
   // CT01 LibAnalog: CIP return conductivity, mS/cm
-  "CT01"(Raw := "Plant".CT01_mA);
+  "CT01"(Raw := "Plant".CT01_mA,
+         Supp := FALSE,
+         Sim := FALSE,
+         RawLo := 4.0,
+         RawHi := 20.0,
+         EuLo := 0.0,
+         EuHi := 100.0,
+         BadLo := 3.6,
+         BadHi := 21.0);
 
   // TT02 LibAnalog: CIP return temperature, degC
-  "TT02"(Raw := "Plant".TT02_mA);
+  "TT02"(Raw := "Plant".TT02_mA,
+         Supp := FALSE,
+         Sim := FALSE,
+         RawLo := 4.0,
+         RawHi := 20.0,
+         EuLo := 0.0,
+         EuHi := 100.0,
+         BadLo := 3.6,
+         BadHi := 21.0);
 
   // LT_A LibAnalog: Raw tank A stock, kg
-  "LT_A"(Raw := "Plant".LT_A_mA);
+  "LT_A"(Raw := "Plant".LT_A_mA,
+         Supp := FALSE,
+         Sim := FALSE,
+         RawLo := 4.0,
+         RawHi := 20.0,
+         EuLo := 0.0,
+         EuHi := 5500.0,
+         BadLo := 3.6,
+         BadHi := 21.0);
 
   // LT_B LibAnalog: Raw tank B stock, kg
-  "LT_B"(Raw := "Plant".LT_B_mA);
+  "LT_B"(Raw := "Plant".LT_B_mA,
+         Supp := FALSE,
+         Sim := FALSE,
+         RawLo := 4.0,
+         RawHi := 20.0,
+         EuLo := 0.0,
+         EuHi := 5500.0,
+         BadLo := 3.6,
+         BadHi := 21.0);
 
   // LT_C LibAnalog: Raw tank C stock, kg
-  "LT_C"(Raw := "Plant".LT_C_mA);
+  "LT_C"(Raw := "Plant".LT_C_mA,
+         Supp := FALSE,
+         Sim := FALSE,
+         RawLo := 4.0,
+         RawHi := 20.0,
+         EuLo := 0.0,
+         EuHi := 200.0,
+         BadLo := 3.6,
+         BadHi := 21.0);
 
   // ---- shared interlocks, ownership ----
   "Ilk"(DoseOpen := NOT "XV_A1".Closed OR
@@ -148,9 +230,14 @@ BEGIN
                "P_C".Out);
   "Own"();
 
-  // ---- DOSE_A (phase 1) ----
+  // ---- DOSE_A (phase 1); before it: what other materials let in ----
+  #oth := 0.0;
+  IF NOT "XV_B1".Closed OR "XV_B1".Out THEN #oth := #oth + 2.0; END_IF;
+  IF NOT "XV_B2".Closed OR "XV_B2".Out THEN #oth := #oth + 0.3; END_IF;
+  IF "P_C".Running OR "P_C".Out THEN #oth := #oth + 0.2; END_IF;
   "DoseA"(Wt := "WT01".Pv,
           WtBad := "WT01".Bad,
+          WtOut := NOT ("WT01".Raw >= "WT01".BadLo AND "WT01".Raw <= "WT01".BadHi),
           Stock := "LT_A".Pv,
           StockBad := "LT_A".Bad,
           C_Opn := "XV_A1".Opened,
@@ -162,7 +249,8 @@ BEGIN
           DevFlt := "XV_A1".Fault OR "XV_A2".Fault,
           DevAuto := "XV_A1".Mode = 2 AND "XV_A2".Mode = 2,
           IlkOk := "XV_A1".Ilk1 AND "XV_A1".Ilk2 AND "XV_A1".Ilk3 AND "XV_A2".Ilk1 AND "XV_A2".Ilk2 AND "XV_A2".Ilk3,
-          SNo := "Seq_DoseA_DB".S_NO);
+          SNo := "Seq_DoseA_DB".S_NO,
+          OthFlow := #oth);
   "Seq_DoseA_DB"(Go := "DoseA".tGo,
                   Resume := "DoseA".tResume,
                   Checked := "DoseA".tChecked,
@@ -186,9 +274,14 @@ BEGIN
   "G".DoseACoarse := "DoseA".Coarse;
   "G".DoseAFine := "DoseA".Fine;
 
-  // ---- DOSE_B (phase 2) ----
+  // ---- DOSE_B (phase 2); before it: what other materials let in ----
+  #oth := 0.0;
+  IF NOT "XV_A1".Closed OR "XV_A1".Out THEN #oth := #oth + 3.0; END_IF;
+  IF NOT "XV_A2".Closed OR "XV_A2".Out THEN #oth := #oth + 0.4; END_IF;
+  IF "P_C".Running OR "P_C".Out THEN #oth := #oth + 0.2; END_IF;
   "DoseB"(Wt := "WT01".Pv,
           WtBad := "WT01".Bad,
+          WtOut := NOT ("WT01".Raw >= "WT01".BadLo AND "WT01".Raw <= "WT01".BadHi),
           Stock := "LT_B".Pv,
           StockBad := "LT_B".Bad,
           C_Opn := "XV_B1".Opened,
@@ -200,7 +293,8 @@ BEGIN
           DevFlt := "XV_B1".Fault OR "XV_B2".Fault,
           DevAuto := "XV_B1".Mode = 2 AND "XV_B2".Mode = 2,
           IlkOk := "XV_B1".Ilk1 AND "XV_B1".Ilk2 AND "XV_B1".Ilk3 AND "XV_B2".Ilk1 AND "XV_B2".Ilk2 AND "XV_B2".Ilk3,
-          SNo := "Seq_DoseB_DB".S_NO);
+          SNo := "Seq_DoseB_DB".S_NO,
+          OthFlow := #oth);
   "Seq_DoseB_DB"(Go := "DoseB".tGo,
                   Resume := "DoseB".tResume,
                   Checked := "DoseB".tChecked,
@@ -224,9 +318,15 @@ BEGIN
   "G".DoseBCoarse := "DoseB".Coarse;
   "G".DoseBFine := "DoseB".Fine;
 
-  // ---- DOSE_C (phase 3) ----
+  // ---- DOSE_C (phase 3); before it: what other materials let in ----
+  #oth := 0.0;
+  IF NOT "XV_A1".Closed OR "XV_A1".Out THEN #oth := #oth + 3.0; END_IF;
+  IF NOT "XV_A2".Closed OR "XV_A2".Out THEN #oth := #oth + 0.4; END_IF;
+  IF NOT "XV_B1".Closed OR "XV_B1".Out THEN #oth := #oth + 2.0; END_IF;
+  IF NOT "XV_B2".Closed OR "XV_B2".Out THEN #oth := #oth + 0.3; END_IF;
   "DoseC"(Wt := "WT01".Pv,
           WtBad := "WT01".Bad,
+          WtOut := NOT ("WT01".Raw >= "WT01".BadLo AND "WT01".Raw <= "WT01".BadHi),
           Stock := "LT_C".Pv,
           StockBad := "LT_C".Bad,
           C_Opn := FALSE,
@@ -238,7 +338,9 @@ BEGIN
           DevFlt := "P_C".Fault OR "P_C".Tripped,
           DevAuto := "P_C".Mode = 2,
           IlkOk := "P_C".PrcIlk1 AND "P_C".PrcIlk2 AND "P_C".PrcIlk3,
-          SNo := "Seq_DoseC_DB".S_NO);
+          SpdAct := "P_C".SpdRef,
+          SNo := "Seq_DoseC_DB".S_NO,
+          OthFlow := #oth);
   "Seq_DoseC_DB"(Go := "DoseC".tGo,
                   Resume := "DoseC".tResume,
                   Checked := "DoseC".tChecked,
@@ -273,7 +375,10 @@ BEGIN
   // TIC01 LibPid: Vessel temperature controller, split range
   "TIC01"(Pv := "TT01".Pv,
           PvBad := "TT01".Bad,
-          SpExt := "G".TempSp);
+          SpExt := "G".TempSp,
+          TrkOn := "G".TempTrk,
+          TrkVal := "G".TempTrkVal,
+          Dir := FALSE);
 
   // ---- devices in the order of devices.json ----
 
@@ -283,7 +388,12 @@ BEGIN
           ZSC := "Plant".XV_A1_ZSC,
           Ilk1 := "G".OutletClosed,
           Ilk2 := NOT "G".CipActive,
-          Ilk3 := "G".Weight < 1450.0);
+          Ilk3 := "G".Weight < 1450.0,
+          Ilk4 := TRUE,
+          ResetIn := FALSE,
+          Sim := FALSE,
+          FailPos := FALSE,
+          TravTime := 15.0);
 
   // XV_A2 LibValve: A fine dosing valve
   "XV_A2"(AutoCmd := "G".DoseAFine,
@@ -291,7 +401,12 @@ BEGIN
           ZSC := "Plant".XV_A2_ZSC,
           Ilk1 := "G".OutletClosed,
           Ilk2 := NOT "G".CipActive,
-          Ilk3 := "G".Weight < 1450.0);
+          Ilk3 := "G".Weight < 1450.0,
+          Ilk4 := TRUE,
+          ResetIn := FALSE,
+          Sim := FALSE,
+          FailPos := FALSE,
+          TravTime := 15.0);
 
   // XV_B1 LibValve: B coarse dosing valve
   "XV_B1"(AutoCmd := "G".DoseBCoarse,
@@ -299,7 +414,12 @@ BEGIN
           ZSC := "Plant".XV_B1_ZSC,
           Ilk1 := "G".OutletClosed,
           Ilk2 := NOT "G".CipActive,
-          Ilk3 := "G".Weight < 1450.0);
+          Ilk3 := "G".Weight < 1450.0,
+          Ilk4 := TRUE,
+          ResetIn := FALSE,
+          Sim := FALSE,
+          FailPos := FALSE,
+          TravTime := 15.0);
 
   // XV_B2 LibValve: B fine dosing valve
   "XV_B2"(AutoCmd := "G".DoseBFine,
@@ -307,7 +427,12 @@ BEGIN
           ZSC := "Plant".XV_B2_ZSC,
           Ilk1 := "G".OutletClosed,
           Ilk2 := NOT "G".CipActive,
-          Ilk3 := "G".Weight < 1450.0);
+          Ilk3 := "G".Weight < 1450.0,
+          Ilk4 := TRUE,
+          ResetIn := FALSE,
+          Sim := FALSE,
+          FailPos := FALSE,
+          TravTime := 15.0);
 
   // P_C LibMotorVsd: C dosing pump (VSD)
   "P_C"(AutoCmd := "G".DoseCFine,
@@ -318,7 +443,23 @@ BEGIN
         SpdFb := "Plant".P_C_Spd,
         PrcIlk1 := "G".OutletClosed,
         PrcIlk2 := NOT "G".CipActive,
-        PrcIlk3 := "G".Weight < 1450.0);
+        PrcIlk3 := "G".Weight < 1450.0,
+        LocRem := TRUE,
+        LocStart := FALSE,
+        LocStop := TRUE,
+        ResetIn := FALSE,
+        SafIlk1 := TRUE,
+        SafIlk2 := TRUE,
+        SafIlk3 := TRUE,
+        SafIlk4 := TRUE,
+        PrcIlk4 := TRUE,
+        Perm1 := TRUE,
+        Perm2 := TRUE,
+        Perm3 := TRUE,
+        Perm4 := TRUE,
+        Sim := FALSE,
+        FbTime := 5.0,
+        FbLoss := 1.0);
 
   // AG01 LibMotorVsd: Agitator (VSD)
   "AG01"(AutoCmd := "G".AgitRun,
@@ -328,12 +469,36 @@ BEGIN
          DrvOk := "Plant".AG01_Drv,
          SpdFb := "Plant".AG01_Spd,
          PrcIlk1 := "G".Weight >= 130.0,
-         Perm1 := "G".Weight >= 150.0);
+         Perm1 := "G".Weight >= 150.0,
+         LocRem := TRUE,
+         LocStart := FALSE,
+         LocStop := TRUE,
+         ResetIn := FALSE,
+         SafIlk1 := TRUE,
+         SafIlk2 := TRUE,
+         SafIlk3 := TRUE,
+         SafIlk4 := TRUE,
+         PrcIlk2 := TRUE,
+         PrcIlk3 := TRUE,
+         PrcIlk4 := TRUE,
+         Perm2 := TRUE,
+         Perm3 := TRUE,
+         Perm4 := TRUE,
+         Sim := FALSE,
+         FbTime := 5.0,
+         FbLoss := 1.0);
 
   // TCV_C LibValvePos: Cooling water valve
   "TCV_C"(AutoPos := "G".CoolPos,
           PosFb := "Plant".TCV_C_Pos,
-          Ilk1 := NOT "G".HeatOpen);
+          Ilk1 := NOT "G".HeatOpen,
+          Ilk2 := TRUE,
+          Ilk3 := TRUE,
+          Ilk4 := TRUE,
+          Sim := FALSE,
+          FailPos := 0.0,
+          DevLim := 10.0,
+          DevTime := 15.0);
   "G".CoolOpen := "TCV_C".Pos > 1.0 OR "TCV_C".PosRef > 0.0;
 
   // XV_ST LibValve: Steam shut-off valve
@@ -342,66 +507,167 @@ BEGIN
           ZSC := "Plant".XV_ST_ZSC,
           Ilk1 := NOT "G".CoolOpen,
           Ilk2 := "G".AgitOk20,
-          Ilk3 := NOT "G".OtTrip);
+          Ilk3 := NOT "G".OtTrip,
+          Ilk4 := TRUE,
+          ResetIn := FALSE,
+          Sim := FALSE,
+          FailPos := FALSE,
+          TravTime := 15.0);
 
   // TCV_H LibValvePos: Heating control valve
   "TCV_H"(AutoPos := "G".HeatPos,
           PosFb := "Plant".TCV_H_Pos,
           Ilk1 := NOT "G".CoolOpen,
           Ilk2 := "G".AgitOk20,
-          Ilk3 := NOT "G".OtTrip);
+          Ilk3 := NOT "G".OtTrip,
+          Ilk4 := TRUE,
+          Sim := FALSE,
+          FailPos := 0.0,
+          DevLim := 10.0,
+          DevTime := 15.0);
 
   // XV_P1 LibValve: Route to product tank P1
   "XV_P1"(AutoCmd := "G".RouteP1,
           ZSO := "Plant".XV_P1_ZSO,
           ZSC := "Plant".XV_P1_ZSC,
-          Ilk1 := "XV_CR".Closed AND NOT "XV_CR".Out);
+          Ilk1 := "XV_CR".Closed AND NOT "XV_CR".Out,
+          Ilk2 := NOT "G".CipLiq,
+          Ilk3 := "G".ProdOk,
+          Ilk4 := NOT "G".P1Full,
+          ResetIn := FALSE,
+          Sim := FALSE,
+          FailPos := FALSE,
+          TravTime := 15.0);
 
   // XV_P2 LibValve: Route to product tank P2
   "XV_P2"(AutoCmd := "G".RouteP2,
           ZSO := "Plant".XV_P2_ZSO,
           ZSC := "Plant".XV_P2_ZSC,
-          Ilk1 := "XV_CR".Closed AND NOT "XV_CR".Out);
+          Ilk1 := "XV_CR".Closed AND NOT "XV_CR".Out,
+          Ilk2 := NOT "G".CipLiq,
+          Ilk3 := "G".ProdOk,
+          Ilk4 := NOT "G".P2Full,
+          ResetIn := FALSE,
+          Sim := FALSE,
+          FailPos := FALSE,
+          TravTime := 15.0);
 
   // XV_OUT LibValve: Vessel bottom outlet valve
   "XV_OUT"(AutoCmd := "G".XferOutlet OR "G".CipOutlet,
            ZSO := "Plant".XV_OUT_ZSO,
            ZSC := "Plant".XV_OUT_ZSC,
-           Ilk1 := NOT "G".DoseActive);
+           Ilk1 := NOT "G".DoseActive,
+           Ilk2 := TRUE,
+           Ilk3 := TRUE,
+           Ilk4 := TRUE,
+           ResetIn := FALSE,
+           Sim := FALSE,
+           FailPos := FALSE,
+           TravTime := 15.0);
 
   // P_TR LibMotor: Transfer pump
   "P_TR"(AutoCmd := "G".XferPump,
          RunFb := "Plant".P_TR_Run,
          OvlOk := "Plant".P_TR_Ovl,
-         PrcIlk1 := "XV_OUT".Opened AND ("XV_P1".Opened OR "XV_P2".Opened));
+         PrcIlk1 := "XV_OUT".Opened AND ("XV_P1".Opened OR "XV_P2".Opened),
+         PrcIlk2 := NOT "G".RouteFull,
+         LocRem := TRUE,
+         LocStart := FALSE,
+         LocStop := TRUE,
+         ResetIn := FALSE,
+         SafIlk1 := TRUE,
+         SafIlk2 := TRUE,
+         SafIlk3 := TRUE,
+         SafIlk4 := TRUE,
+         PrcIlk3 := TRUE,
+         PrcIlk4 := TRUE,
+         Perm1 := TRUE,
+         Perm2 := TRUE,
+         Perm3 := TRUE,
+         Perm4 := TRUE,
+         Sim := FALSE,
+         FbTime := 5.0,
+         FbLoss := 1.0);
 
   // XV_CR LibValve: CIP return valve
   "XV_CR"(AutoCmd := "G".CipRetCmd,
           ZSO := "Plant".XV_CR_ZSO,
           ZSC := "Plant".XV_CR_ZSC,
-          Ilk1 := "XV_P1".Closed AND NOT "XV_P1".Out AND "XV_P2".Closed AND NOT "XV_P2".Out);
+          Ilk1 := "XV_P1".Closed AND NOT "XV_P1".Out AND "XV_P2".Closed AND NOT "XV_P2".Out,
+          Ilk2 := TRUE,
+          Ilk3 := TRUE,
+          Ilk4 := TRUE,
+          ResetIn := FALSE,
+          Sim := FALSE,
+          FailPos := FALSE,
+          TravTime := 15.0);
 
   // P_CR LibMotor: CIP return pump
   "P_CR"(AutoCmd := "G".CipRetPump,
          RunFb := "Plant".P_CR_Run,
          OvlOk := "Plant".P_CR_Ovl,
-         PrcIlk1 := "XV_OUT".Opened AND "XV_CR".Opened);
+         PrcIlk1 := "XV_OUT".Opened AND "XV_CR".Opened,
+         LocRem := TRUE,
+         LocStart := FALSE,
+         LocStop := TRUE,
+         ResetIn := FALSE,
+         SafIlk1 := TRUE,
+         SafIlk2 := TRUE,
+         SafIlk3 := TRUE,
+         SafIlk4 := TRUE,
+         PrcIlk2 := TRUE,
+         PrcIlk3 := TRUE,
+         PrcIlk4 := TRUE,
+         Perm1 := TRUE,
+         Perm2 := TRUE,
+         Perm3 := TRUE,
+         Perm4 := TRUE,
+         Sim := FALSE,
+         FbTime := 5.0,
+         FbLoss := 1.0);
 
   // XV_CS LibValve: CIP supply valve
   "XV_CS"(AutoCmd := "G".CipSupCmd,
           ZSO := "Plant".XV_CS_ZSO,
           ZSC := "Plant".XV_CS_ZSC,
-          Ilk1 := NOT "G".DoseActive);
+          Ilk1 := NOT "G".DoseActive,
+          Ilk2 := "XV_P1".Closed AND NOT "XV_P1".Out AND "XV_P2".Closed AND NOT "XV_P2".Out,
+          Ilk3 := TRUE,
+          Ilk4 := TRUE,
+          ResetIn := FALSE,
+          Sim := FALSE,
+          FailPos := FALSE,
+          TravTime := 15.0);
 
   // P_CS LibMotor: CIP supply pump
   "P_CS"(AutoCmd := "G".CipSupPump,
          RunFb := "Plant".P_CS_Run,
          OvlOk := "Plant".P_CS_Ovl,
          PrcIlk1 := "XV_CS".Opened,
-         PrcIlk2 := "G".Weight < 50.0);
+         PrcIlk2 := "G".Weight < 50.0,
+         LocRem := TRUE,
+         LocStart := FALSE,
+         LocStop := TRUE,
+         ResetIn := FALSE,
+         SafIlk1 := TRUE,
+         SafIlk2 := TRUE,
+         SafIlk3 := TRUE,
+         SafIlk4 := TRUE,
+         PrcIlk3 := TRUE,
+         PrcIlk4 := TRUE,
+         Perm1 := TRUE,
+         Perm2 := TRUE,
+         Perm3 := TRUE,
+         Perm4 := TRUE,
+         Sim := FALSE,
+         FbTime := 5.0,
+         FbLoss := 1.0);
 
   // FQ_CS LibTotal: CIP supply total, kg
-  "FQ_CS"(Flow := "Plant".CipSupFlow);
+  "FQ_CS"(Flow := "Plant".CipSupFlow,
+          FlowBad := FALSE,
+          Run := TRUE,
+          Sim := FALSE);
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Unit"

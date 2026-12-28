@@ -36,7 +36,7 @@ TESTS = [
     ('S9', '03:00: pump-down to 0.35 +- 0.03 m or stop on current, within 180 s'),
     ('S10', '7 days at x60: VSD flush every 6 h of low-speed running; kWh/m3 0.08..0.14'),
     ('S11', 'High float with the transmitter at 1.0 m: float backup starts a pump, contradiction alarm'),
-    ('N1', 'Link of Station 1 cut 30 min: same levels, stale + alarm within 180 s, back within 60 s'),
+    ('N1', 'Link of Station 1 cut 30 min: same levels, stale + alarm within 180 s plus one call, back within 60 s'),
     ('N2', 'Station 2 forced to 2.20 m: Station 1 holds (start 1.80) within 60 s, normal past its own 2.10'),
     ('N3', 'Storm at 02:00 on Station 1, one day: Stations 2 and 3 never overflow; each balances within 5 %'),
 ]

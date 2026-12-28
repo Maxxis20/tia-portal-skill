@@ -57,6 +57,7 @@ T Pulse -> Held : #HoldReq
 T Decide -> Done : #AccDec
 T Decide -> Held : #HoldReq
 T Done -> Idle : #Quit
+T Done -> Held : #HoldReq
 T Held -> ReSettle : #ReGo
 T Held -> Check : #ReCheck
 T Held -> Done : #AccHeld

@@ -1,0 +1,36 @@
+{
+ "test": "T2",
+ "what": "model B",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "Ku",
+   "expected": "1.9 to 3.8",
+   "got": 2.6315,
+   "ok": true
+  },
+  {
+   "check": "Tu, s",
+   "expected": "17 to 27",
+   "got": 19.8,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "Amp": 4.8641,
+  "Hz": 0.5,
+  "Dz": 10.0,
+  "PKp": 0.82236,
+  "PTi": 43.56
+ },
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.2
+}

@@ -1,9 +1,12 @@
-// Device library 1.0, ANALOG: one measurement. Value source in priority Sim > bad (hold or substitute) > measured.
+// Device library 1.2, ANALOG: one measurement. Value source in priority Sim > bad (hold or substitute) > measured.
 // Limit states HH / H / L / LL are for interlocks and never suppressed; the annunciated alarms Alm... are held
 // off while Supp = 1. While Bad the limit states hold and their delays stop.
+// Numbers that are none (NaN, infinity, beyond 1E12): a set value goes back to its last good number, ParLim for 60 s;
+// Raw counts as bad; the filter goes on from the last Pv. Out of range in the first call after a CPU start:
+// Bad at once, without BadDly.
 FUNCTION_BLOCK "LibAnalog"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.0
+VERSION : 1.2
 VAR_INPUT
   Raw : Real;                  // raw signal, mA
   Supp : Bool := FALSE;        // alarm suppression (a stopped unit's low flow)
@@ -46,7 +49,8 @@ VAR_OUTPUT
   Status : Word;               // bits: 0 a limit active, 1 bad, 2 substituted / held, 5 simulated,
                                // 6 unacknowledged, 8 alarms suppressed
   AckCtl : Word;               // 16#FFFF while acknowledged, 0 while not: HMI alarm control tag (bit k = alarm k of the device)
-  ParLim : Bool;               // limits not in the order LL <= L <= H <= HH, or RawHi = RawLo (then Pv = EuLo)
+  ParLim : Bool;               // limits not in the order LL <= L <= H <= HH, or RawHi = RawLo (then Pv = EuLo),
+                               // BadLo not below BadHi (then always bad), a time or the hysteresis below 0 (then 0)
 END_VAR
 VAR RETAIN
   // restart: what an operator sets survives a CPU stop / start
@@ -57,24 +61,27 @@ VAR RETAIN
   rLim : Array[0..6] of Real;  // LimHH LimH LimL LimLL Hyst DlyHL DlyHHLL
   rFilt : Real;
   rUnack : Bool;
+  rPar : Array[0..7] of Real;  // last good RawLo RawHi EuLo EuHi BadLo BadHi BadDly SubstVal (not restored at a CPU start)
 END_VAR
 VAR
   started : Bool;              // FALSE in the first cycle after a CPU start or a download
   fltInit : Bool;              // the filter has its first in-range value (FALSE after a CPU start or a download)
   mem : LReal;
   filt : LReal;                // filtered good value, EU
-  tBad : Real;
-  tGood : Real;
-  tHH : Real;
-  tH : Real;
-  tL : Real;
-  tLL : Real;
+  tBad : LReal;
+  tGood : LReal;
+  tHH : LReal;
+  tH : LReal;
+  tL : LReal;
+  tLL : LReal;
   oHH : Bool;                  // alarms of the last cycle
   oH : Bool;
   oL : Bool;
   oLL : Bool;
   oBad : Bool;
   unack : Bool;
+  pvK : Real;                  // last good Pv
+  tNum : Real;                 // s the sign for a number that was none still stays (ParLim)
 END_VAR
 VAR_TEMP
   dtS : LReal;
@@ -82,7 +89,43 @@ VAR_TEMP
   scaled : Real;
   outRange : Bool;
   alfa : LReal;
+  fLo : LReal;                 // range of the filter memory, EU
+  fHi : LReal;
   sw : Int;
+  i : Int;
+  bn : Bool;                   // a set value or signal was no number in this call
+  fx : Bool;
+  // copies of this call (NOTE 1 in 08_LibFix): x + the name
+  xRawLo : Real;
+  xRawHi : Real;
+  xEuLo : Real;
+  xEuHi : Real;
+  xBadLo : Real;
+  xBadHi : Real;
+  xBadDly : Real;
+  xSubstVal : Real;
+  xLimHH : Real;
+  xLimH : Real;
+  xLimL : Real;
+  xLimLL : Real;
+  xHyst : Real;
+  xDlyHL : Real;
+  xDlyHHLL : Real;
+  xSimVal : Real;
+  xFiltT : Real;
+  xRaw : Real;
+  xSupp : Bool;
+  xSim : Bool;
+  xTBad : LReal;
+  xTGood : LReal;
+  xTHH : LReal;
+  xTH : LReal;
+  xTL : LReal;
+  xTLL : LReal;
+  xFilt : LReal;
+  xPvK : Real;
+  xTNum : Real;
+  xPv : Real;
 END_VAR
 BEGIN
   IF NOT #started THEN                         // first cycle: restore (not after a download: rInit FALSE)
@@ -91,107 +134,194 @@ BEGIN
       #LimHH := #rLim[0];  #LimH := #rLim[1];  #LimL := #rLim[2];  #LimLL := #rLim[3];
       #Hyst := #rLim[4];  #DlyHL := #rLim[5];  #DlyHHLL := #rLim[6];
     END_IF;
+    IF NOT #rInit THEN                         // nothing kept yet: the defaults below
+      FOR #i := 0 TO 6 DO #rLim[#i] := 1.0E30; END_FOR;
+      FOR #i := 0 TO 7 DO #rPar[#i] := 1.0E30; END_FOR;
+      #rSimV := 1.0E30;  #rFilt := 1.0E30;
+    END_IF;
     #rInit := TRUE;  #started := TRUE;
   END_IF;
+  // ---- set values: the last good number instead of none; memory ----
+  #xRaw := #Raw;
+  #xSupp := #Supp;
+  #xSim := #Sim;
+  #xTBad := #tBad;
+  #xTGood := #tGood;
+  #xTHH := #tHH;
+  #xTH := #tH;
+  #xTL := #tL;
+  #xTLL := #tLL;
+  #xFilt := #filt;
+  #xPvK := #pvK;
+  #xTNum := #tNum;
+  #bn := FALSE;
+  #xRawLo := #RawLo;
+  IF "LibKeep"(D := 4.0, V := #xRawLo, K := #rPar[0]) THEN #RawLo := #xRawLo;  #bn := TRUE; END_IF;
+  #xRawHi := #RawHi;
+  IF "LibKeep"(D := 20.0, V := #xRawHi, K := #rPar[1]) THEN #RawHi := #xRawHi;  #bn := TRUE; END_IF;
+  #xEuLo := #EuLo;
+  IF "LibKeep"(D := 0.0, V := #xEuLo, K := #rPar[2]) THEN #EuLo := #xEuLo;  #bn := TRUE; END_IF;
+  #xEuHi := #EuHi;
+  IF "LibKeep"(D := 100.0, V := #xEuHi, K := #rPar[3]) THEN #EuHi := #xEuHi;  #bn := TRUE; END_IF;
+  #xBadLo := #BadLo;
+  IF "LibKeep"(D := 3.6, V := #xBadLo, K := #rPar[4]) THEN #BadLo := #xBadLo;  #bn := TRUE; END_IF;
+  #xBadHi := #BadHi;
+  IF "LibKeep"(D := 21.0, V := #xBadHi, K := #rPar[5]) THEN #BadHi := #xBadHi;  #bn := TRUE; END_IF;
+  #xBadDly := #BadDly;
+  IF "LibKeep"(D := 0.5, V := #xBadDly, K := #rPar[6]) THEN #BadDly := #xBadDly;  #bn := TRUE; END_IF;
+  #xSubstVal := #SubstVal;
+  IF "LibKeep"(D := 0.0, V := #xSubstVal, K := #rPar[7]) THEN #SubstVal := #xSubstVal;  #bn := TRUE; END_IF;
+  #xLimHH := #LimHH;
+  IF "LibKeep"(D := 90.0, V := #xLimHH, K := #rLim[0]) THEN #LimHH := #xLimHH;  #bn := TRUE; END_IF;
+  #xLimH := #LimH;
+  IF "LibKeep"(D := 80.0, V := #xLimH, K := #rLim[1]) THEN #LimH := #xLimH;  #bn := TRUE; END_IF;
+  #xLimL := #LimL;
+  IF "LibKeep"(D := 20.0, V := #xLimL, K := #rLim[2]) THEN #LimL := #xLimL;  #bn := TRUE; END_IF;
+  #xLimLL := #LimLL;
+  IF "LibKeep"(D := 10.0, V := #xLimLL, K := #rLim[3]) THEN #LimLL := #xLimLL;  #bn := TRUE; END_IF;
+  #xHyst := #Hyst;
+  IF "LibKeep"(D := 1.0, V := #xHyst, K := #rLim[4]) THEN #Hyst := #xHyst;  #bn := TRUE; END_IF;
+  #xDlyHL := #DlyHL;
+  IF "LibKeep"(D := 5.0, V := #xDlyHL, K := #rLim[5]) THEN #DlyHL := #xDlyHL;  #bn := TRUE; END_IF;
+  #xDlyHHLL := #DlyHHLL;
+  IF "LibKeep"(D := 2.0, V := #xDlyHHLL, K := #rLim[6]) THEN #DlyHHLL := #xDlyHHLL;  #bn := TRUE; END_IF;
+  #xSimVal := #SimVal;
+  IF "LibKeep"(D := 0.0, V := #xSimVal, K := #rSimV) THEN #SimVal := #xSimVal;  #bn := TRUE; END_IF;
+  #xFiltT := #FiltT;
+  IF "LibKeep"(D := 2.0, V := #xFiltT, K := #rFilt) THEN #FiltT := #xFiltT;  #bn := TRUE; END_IF;
+  #fx := "LibFixT"(V := #xTBad);
+  #fx := "LibFixT"(V := #xTGood);
+  #fx := "LibFixT"(V := #xTHH);
+  #fx := "LibFixT"(V := #xTH);
+  #fx := "LibFixT"(V := #xTL);
+  #fx := "LibFixT"(V := #xTLL);
+  IF NOT (#xTNum <= 60.0 AND #xTNum >= -60.0) THEN #xTNum := 60.0; END_IF;
+  #fx := "LibFix"(D := #xEuLo, V := #xPvK);
+  #fx := "LibFixL"(D := REAL_TO_LREAL(#xPvK), V := #xFilt);
   // limits out of order are shown (they work as set); RawHi = RawLo: Pv = EuLo; a time or the hysteresis below 0:
   // 0 (FiltT 0 = no filter, a delay 0 = at once are valid settings)
-  #ParLim := NOT (#LimLL <= #LimL AND #LimL <= #LimH AND #LimH <= #LimHH) OR #RawHi = #RawLo
-             OR #FiltT < 0.0 OR #BadDly < 0.0 OR #DlyHL < 0.0 OR #DlyHHLL < 0.0 OR #Hyst < 0.0;
+  #ParLim := NOT (#xLimLL <= #xLimL AND #xLimL <= #xLimH AND #xLimH <= #xLimHH) OR #xRawHi = #xRawLo
+             OR #xFiltT < 0.0 OR #xBadDly < 0.0 OR #xDlyHL < 0.0 OR #xDlyHHLL < 0.0 OR #xHyst < 0.0
+             OR #xBadLo >= #xBadHi;                             // no signal would be good
   #dtS := RUNTIME(#mem);
-  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
   #dtR := LREAL_TO_REAL(#dtS);
+  IF #bn THEN #xTNum := 60.0; ELSIF #xTNum > 0.0 THEN #xTNum := #xTNum - #dtR; END_IF;
+  IF #xTNum > 0.0 THEN #ParLim := TRUE; END_IF;
 
   // ---- scaling and quality ----
-  IF #RawHi <> #RawLo THEN
-    #scaled := #EuLo + (#Raw - #RawLo) * (#EuHi - #EuLo) / (#RawHi - #RawLo);
+  IF #xRawHi <> #xRawLo THEN
+    #scaled := #xEuLo + (#xRaw - #xRawLo) * (#xEuHi - #xEuLo) / (#xRawHi - #xRawLo);
+    // the filter memory stays where a good signal can bring it (a number written into it would need many FiltT to go)
+    #fLo := REAL_TO_LREAL(#xEuLo + (#xBadLo - #xRawLo) * (#xEuHi - #xEuLo) / (#xRawHi - #xRawLo));
+    #fHi := REAL_TO_LREAL(#xEuLo + (#xBadHi - #xRawLo) * (#xEuHi - #xEuLo) / (#xRawHi - #xRawLo));
   ELSE
-    #scaled := #EuLo;
+    #scaled := #xEuLo;
+    #fLo := REAL_TO_LREAL(#xEuLo);  #fHi := #fLo;
   END_IF;
-  #outRange := #Raw < #BadLo OR #Raw > #BadHi;
+  IF #fLo > #fHi THEN #alfa := #fLo;  #fLo := #fHi;  #fHi := #alfa; END_IF;
+  IF #xBadLo < #xBadHi AND #fHi - #fLo <= 1.0E12 THEN #xFilt := LIMIT(MN := #fLo, IN := #xFilt, MX := #fHi); END_IF;
+  #outRange := NOT (#xRaw >= #xBadLo AND #xRaw <= #xBadHi) OR NOT (ABS(#scaled) <= 1.0E12);
+  IF #outRange AND NOT #fltInit THEN #Bad := TRUE; END_IF;       // never had a value: nothing to hold through a delay
   IF #outRange THEN
-    #tGood := 0.0;
+    #xTGood := 0.0;
     IF NOT #Bad THEN
-      #tBad := #tBad + #dtR;
-      IF #tBad >= #BadDly THEN #Bad := TRUE; END_IF;
+      #xTBad := #xTBad + #dtS;
+      IF #xTBad >= #xBadDly THEN #Bad := TRUE; END_IF;
     END_IF;
   ELSE
-    #tBad := 0.0;
+    #xTBad := 0.0;
     IF #Bad THEN
-      #tGood := #tGood + #dtR;
-      IF #tGood >= #BadDly THEN #Bad := FALSE;  #tGood := 0.0; END_IF;
+      #xTGood := #xTGood + #dtS;
+      IF #xTGood >= #xBadDly THEN #Bad := FALSE;  #xTGood := 0.0; END_IF;
     END_IF;
   END_IF;
-  IF #Sim THEN
-    #Bad := FALSE;  #tBad := 0.0;  #tGood := 0.0;
+  IF #xSim THEN
+    #Bad := FALSE;  #xTBad := 0.0;  #xTGood := 0.0;
   END_IF;
 
   // ---- filter: takes only in-range values (an out-of-range value never reaches Pv, also during the debounce) ----
   // the filter starts from the first in-range value after a CPU start or a download (never from a bad one); until
   // then Pv keeps its start value
   IF NOT #fltInit THEN
-    IF NOT #outRange THEN #filt := #scaled;  #fltInit := TRUE; END_IF;
+    IF NOT #outRange THEN #xFilt := #scaled;  #fltInit := TRUE; END_IF;
   ELSIF NOT #outRange AND NOT #Bad THEN
-    IF #FiltT <= #dtR OR #FiltT <= 0.0 THEN
-      #filt := #scaled;
+    IF #xFiltT <= #dtR OR #xFiltT <= 0.0 THEN
+      #xFilt := #scaled;
     ELSE
-      #alfa := 1.0 - EXP(-#dtS / REAL_TO_LREAL(#FiltT));
-      #filt := #filt + (#scaled - #filt) * #alfa;
+      #alfa := 1.0 - EXP(-1.0 * #dtS / REAL_TO_LREAL(#xFiltT));
+      #xFilt := #xFilt + (#scaled - #xFilt) * #alfa;
     END_IF;
   END_IF;
 
   // ---- value source: Sim > bad (hold or substitute) > measured ----
-  IF #Sim THEN
-    #Pv := #SimVal;
+  IF #xSim THEN
+    #xPv := #xSimVal;
   ELSIF #Bad THEN
-    IF #SubstMode = 1 THEN #Pv := #SubstVal; END_IF;   // else: Pv keeps the last good value
+    IF #SubstMode = 1 THEN #xPv := #xSubstVal;
+    ELSIF #fltInit THEN #xPv := LREAL_TO_REAL(#xFilt);   // the last good measured value, also after Sim
+    ELSE #xPv := 0.0;                                   // none since the CPU start
+    END_IF;
   ELSE
-    #Pv := LREAL_TO_REAL(#filt);
+    #xPv := LREAL_TO_REAL(#xFilt);
   END_IF;
+  IF NOT (ABS(#xPv) <= 1.0E12) THEN #xPv := #xPvK; END_IF;   // the last look before it is the output
+  #xPvK := #xPv;
 
   // ---- limits: on-delay without a break; clear below / above the limit by the hysteresis, no off-delay.
   //      A dip within the hysteresis keeps a set limit; any dip under the limit restarts the delay. The time counts
   //      from the first cycle over the limit and is checked before that cycle is added: never early, at most one
   //      cycle late. ----
   IF NOT #Bad THEN
-    IF #Pv > #LimHH THEN IF #tHH >= #DlyHHLL THEN #HH := TRUE; END_IF; #tHH := #tHH + #dtR; ELSE #tHH := 0.0; END_IF;
-    IF #Pv < #LimHH - #Hyst THEN #HH := FALSE; END_IF;
+    IF #xPv > #xLimHH THEN IF #xTHH >= #xDlyHHLL THEN #HH := TRUE; END_IF; #xTHH := #xTHH + #dtS; ELSE #xTHH := 0.0; END_IF;
+    IF #xPv < #xLimHH - #xHyst THEN #HH := FALSE; END_IF;
 
-    IF #Pv > #LimH THEN IF #tH >= #DlyHL THEN #H := TRUE; END_IF; #tH := #tH + #dtR; ELSE #tH := 0.0; END_IF;
-    IF #Pv < #LimH - #Hyst THEN #H := FALSE; END_IF;
+    IF #xPv > #xLimH THEN IF #xTH >= #xDlyHL THEN #H := TRUE; END_IF; #xTH := #xTH + #dtS; ELSE #xTH := 0.0; END_IF;
+    IF #xPv < #xLimH - #xHyst THEN #H := FALSE; END_IF;
 
-    IF #Pv < #LimL THEN IF #tL >= #DlyHL THEN #L := TRUE; END_IF; #tL := #tL + #dtR; ELSE #tL := 0.0; END_IF;
-    IF #Pv > #LimL + #Hyst THEN #L := FALSE; END_IF;
+    IF #xPv < #xLimL THEN IF #xTL >= #xDlyHL THEN #L := TRUE; END_IF; #xTL := #xTL + #dtS; ELSE #xTL := 0.0; END_IF;
+    IF #xPv > #xLimL + #xHyst THEN #L := FALSE; END_IF;
 
-    IF #Pv < #LimLL THEN IF #tLL >= #DlyHHLL THEN #LL := TRUE; END_IF; #tLL := #tLL + #dtR; ELSE #tLL := 0.0; END_IF;
-    IF #Pv > #LimLL + #Hyst THEN #LL := FALSE; END_IF;
+    IF #xPv < #xLimLL THEN IF #xTLL >= #xDlyHHLL THEN #LL := TRUE; END_IF; #xTLL := #xTLL + #dtS; ELSE #xTLL := 0.0; END_IF;
+    IF #xPv > #xLimLL + #xHyst THEN #LL := FALSE; END_IF;
   END_IF;
 
   // ---- annunciated alarms ----
-  #AlmHH := #HH AND NOT #Supp;
-  #AlmH := #H AND NOT #Supp;
-  #AlmL := #L AND NOT #Supp;
-  #AlmLL := #LL AND NOT #Supp;
-  #AlmBad := #Bad AND NOT #Supp;
+  #AlmHH := #HH AND NOT #xSupp;
+  #AlmH := #H AND NOT #xSupp;
+  #AlmL := #L AND NOT #xSupp;
+  #AlmLL := #LL AND NOT #xSupp;
+  #AlmBad := #Bad AND NOT #xSupp;
   // a new alarm (any of the five rising) is unacknowledged until OpAck
   IF (#AlmHH AND NOT #oHH) OR (#AlmH AND NOT #oH) OR (#AlmL AND NOT #oL) OR (#AlmLL AND NOT #oLL)
      OR (#AlmBad AND NOT #oBad) THEN
     #unack := TRUE;
   END_IF;
   #oHH := #AlmHH;  #oH := #AlmH;  #oL := #AlmL;  #oLL := #AlmLL;  #oBad := #AlmBad;
-  IF #OpAck OR #OpReset THEN #unack := FALSE; END_IF;
-  #OpAck := FALSE;  #OpReset := FALSE;
+  IF #OpAck THEN #OpAck := FALSE;  #unack := FALSE; END_IF;
+  IF #OpReset THEN #OpReset := FALSE;  #unack := FALSE; END_IF;
 
   // one acknowledgement: the HMI alarm list writes AckIn; AckCtl rising acknowledges the device's alarms in the list
   IF #AckIn <> 16#0 THEN #unack := FALSE;  #AckIn := 16#0; END_IF;
   IF #unack THEN #AckCtl := 16#0; ELSE #AckCtl := 16#FFFF; END_IF;
   #sw := 0;
   IF #Bad THEN #sw := #sw + 2; END_IF;
-  IF #Sim THEN #sw := #sw + 32; END_IF;
+  IF #xSim THEN #sw := #sw + 32; END_IF;
   IF #unack THEN #sw := #sw + 64; END_IF;
-  IF #Supp THEN #sw := #sw + 256; END_IF;
+  IF #xSupp THEN #sw := #sw + 256; END_IF;
   IF #ParLim THEN #sw := #sw + 1024; END_IF;
   #Status := INT_TO_WORD(#sw);
-  #rSupp := #Supp;  #rSim := #Sim;  #rSimV := #SimVal;  #rFilt := #FiltT;  #rUnack := #unack;
-  #rLim[0] := #LimHH;  #rLim[1] := #LimH;  #rLim[2] := #LimL;  #rLim[3] := #LimLL;
-  #rLim[4] := #Hyst;  #rLim[5] := #DlyHL;  #rLim[6] := #DlyHHLL;
+  #rSupp := #xSupp;  #rSim := #xSim;  #rUnack := #unack;                     // the set values: LibKeep above
+
+  // ---- memory and outputs: written once, at the end, never read again ----
+  #tBad := #xTBad;
+  #tGood := #xTGood;
+  #tHH := #xTHH;
+  #tH := #xTH;
+  #tL := #xTL;
+  #tLL := #xTLL;
+  #filt := #xFilt;
+  #pvK := #xPvK;
+  #tNum := #xTNum;
+  #Pv := #xPv;
 END_FUNCTION_BLOCK

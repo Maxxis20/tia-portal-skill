@@ -7,31 +7,19 @@ changeover), OEE per machine and for the line, shifts with records. SCL and GRAP
 **simulated by PLCSIM Advanced**, with a **simulated plant** (bottle flow, drives, faults) on the same CPU, and WinCC
 Unified pages (MTP1000, 1280 x 800). Everything ran on a simulated CPU: no real I/O, no real drives, no real panel.
 
-**Known fault in this version:** this example has GRAPH charts; one write into their data from outside can keep a sequence from stopping (not measured here): `reference/findings.md` of the skill, section "STL, GRAPH, CEM", and the edit that closes it.
-
 The line: source -> C0 (200 bottles) -> FILLER (24 valves) -> C1 (300) -> CAPPER -> C2 (150) -> LABELLER (with vision
 reject) -> C3 (300) -> PACKER (case packer placeholder) -> cases. Each conveyor is the infeed of the machine after it
 and belongs to that machine. Products A 0.33 l (fill 2.8 s, line rate 300 bottles/min, 24 per case), B 0.5 l (4.0 s,
 240, 24), C 1.0 l (7.6 s, 150, 12); a label reel holds 3000 labels. The drives and the filler's bowl valve and level
-are the device library of the skill's examples (VSD motor, valve, analog), copied unchanged into `src/12..18`.
+are the device library of the skill's examples (VSD motor, valve, analog), copied unchanged into `src/08..18` (version 1.2).
 
-**Known fault in this version: inputs of the library blocks that this example does not use are not assigned in the call.** Such an
-input keeps whatever a client writes into it, for good. Each BOOL input of that kind was written once in production (drives and
-conveyors of FILLER and CAPPER, filling valve, bowl level; LABELLER and PACKER use the same types and were not measured): all 79 stayed.
+**Every input of a library block that this example does not use is assigned in every call.** An input that a call leaves out keeps for good what a client writes into it. One write of `LocRem` = FALSE let a drive or a conveyor
+run on after the line STOP; `LT_FILL.Sim` held the filling valve open with the bowl full. Test L9 of `lessons.py` writes each of the 180 BOOL
+inputs once and fails on the sources before; on the simulated CPU (2026-12-27) none of the 180 keeps the value either (`scripts/pins.ps1`; the list of the inputs comes from `scripts/pins_list.py`). The parameters stay open to a client that may write the instance data blocks (ramps, speed limits, alarm limits, filter, start limit): let no client write there except through the page.
+Whether an OPC UA client may by default was not measured.
 
-- `LocRem` = FALSE on a running drive puts it in Local: **line STOP does not stop it**. FILLER and CAPPER stayed in Stopping with the
-  motor running; the conveyors C0 and C1 ran on while all four machines showed Stopped.
-- `Sim` = TRUE on a drive: the motor gets no command, the block simulates the feedback, and the machine shows Execute.
-- `PrcIlk1..4` = FALSE on a machine drive: the drive stops, the machine stays in Execute without a drive fault, the others are
-  suspended. The same on a conveyor, its `DrvOk` = FALSE, or `SafIlk1..4` = FALSE: the machine goes to Held.
-- `Perm1..4` = FALSE: nothing until the next start, then the same (`Perm1` measured for that).
-- `LT_FILL.Sim` = TRUE: the filling valve stays open, also after STOP and with the bowl full. `Ilk1..4` = FALSE, `Sim` or `FailPos` = TRUE at
-  `XV_FILL`: the valve stays shut; the line ran on for the 10 minutes looked at.
-- No effect in these runs: `LocStart`, `LocStop`, `ResetIn`, `LT_FILL.Supp`.
-
-It takes a client with write access to the instance data blocks: let no client write there except through the page. The pages have
-buttons that write into these data blocks (mode, start, stop); whether an OPC UA client may write there by default was not
-measured. Measured offline with the plant model, not on a CPU. The repair follows.
+**The data of the GRAPH charts is read-only for clients** (`ExternalWritable` off, set by `scripts/graph.py`). TIA's default leaves it writable, and one write can keep a sequence from stopping. That a page's write is
+refused was measured on the charts of `pump-sequence`, `ahu01` and `confroom`, not here; the attribute is the same.
 
 ## Files
 
@@ -51,6 +39,7 @@ measured. Measured offline with the plant model, not on a CPU. The repair follow
 | `make_src.py` | generator and checks for the three generated sources |
 | `make_hmi.py`, `hmi/*.ps1`, `HMI.md` | the pages, generated and checked (layout, tag paths, scripts in a mock runtime); page notes |
 | `test.ps1`, `test2.ps1`, `results/` | tests 1..3 (one FILLER on a bench) and the helpers; tests 4..12 (the line); one result file per test |
+| `lessons.py`, `results/offline/` | offline tests (`scripts/sclsim.py`, no CPU): the line for ten minutes, writes of a client in the middle of a cycle, indices, buttons, slow sums |
 | `PROMPT.md`, `shots/` | the task as a prompt; pictures of the pages |
 
 One 100 ms tick of the CPU clock (`FB_Unit`, a `RUNTIME` gate) drives everything; timers count ticks into seconds,
@@ -286,24 +275,25 @@ pulsing outline (one second on, one off).
 
 ## Tests
 
-At `sim-speed 20`. All twelve ran on 2026-12-11 on one loaded program, plant clock 292 s to 21 824 s. Durations are
+At `sim-speed 20`. All twelve ran on 2026-12-27 in one go on one loaded program, the sources shipped here (fingerprint `6c2cee88`: `python3 scripts/srcid.py <this folder>` works it
+out), plant clock up to 15 672 s; the log is `results/2026-12-27-cpu.log`. Durations are
 read from the plant clock `"G".Clock`; one read from outside costs about 0.8 s of CPU time, so delay checks are loose
-on purpose: they show that a delay exists and roughly fits. Every test passed: 233 of 233 checks.
+on purpose: they show that a delay exists and roughly fits. Every test passed: 233 of 233 checks. The check of the library inputs (above) ran after them and passed.
 
 | n | What | Verdict | Checks | Telling numbers (from the result file) |
 |---|---|---|---|---|
-| 1 | FILLER alone: from each of the 17 states each of the 9 commands (153 cases, acting states held by `TstHoldDone`), then state-complete from each acting state | PASS | 163 / 163 | every command not in the table left the state unchanged and counted +1 as rejected; every listed one went to the table's state; state-complete after 2.4 .. 4.2 s for acting times of 1 .. 3 s |
-| 2 | Unit modes: refused outside Stopped / Aborted; Maintenance at 30 %, no Suspend, nothing to OEE; Manual jog | PASS | 9 / 9 | Maintenance refused in Idle (log code 4), Manual refused in Execute; Maintenance set value 90 bottles/min = 30 % of 300; infeed empty 8 s: still Execute, Suspends 0; processed 0 -> 182 but OEE shift time stays 24.6 s; Jog: drive on at 20 %, state Stopped |
-| 3 | FILLER starved: source cut -> Suspended, no fills meanwhile, source back; Abort, Clear, Reset, Start | PASS | 9 / 9 | Suspended 4.8 s after C0 ran empty, reason 1; fill count 1253 -> 1253 over 10 s Suspended; back in Execute 5.4 s after the source returned, balance 0; Aborted in 2.8 s (reason 16), Stopped 2.2 s, Idle 2.9 s, Execute 3.3 s |
-| 4 | Blocked chain: PACKER Hold, Unhold | PASS | 6 / 6 | PACKER Held after 2.3 s, reason 20; LABELLER, CAPPER, FILLER Suspended blocked (reason 2) in that order at plant clock 3963 / 3988 / 4036 s, source off, C0..C3 at 95.5 / 98.3 / 100 / 98.7 %; every machine in Execute 46 s after Unhold (<= 120 s); balance 0 |
-| 5 | Starved chain: source cut on the running line | PASS | 5 / 5 | all four Suspended starved 47.4 s after the cut, front to back at 4284 / 4297 / 4302 / 4311 s; one Suspend each; balance 0 |
-| 6 | Conservation: 2 h of the line with random faults and the model technician | PASS | 5 / 5 | 120 minute reads, balance 0 at each; 0 ticks off; faults per machine 0 / 0 / 1 / 2, 2 technician resets, 10 label reels; by hand at the end: source 32 881 = buffers 528 + inside 36 + rejects 175 + packed 32 142 |
-| 7 | Vision rejects at the LABELLER: 4 in a row, then 5 | PASS | 2 / 2 | 4 in a row: still Execute, never Holding; 5 in a row: Held after 2.4 s, reason 13, alarm 13 in a slot |
-| 8 | Jam: exit of C2 blocked | PASS | 3 / 3 | LABELLER Holding 3.3 s after the jam, then Held, reason 14; C2 kept its bottles (49 -> 68); balance 0 |
-| 9 | Line start order, then a run-out after 3 min | PASS | 8 / 8 | Starting entered: PACKER 5200, LABELLER 5205, CAPPER 5210, FILLER 5215, source 5220 s (5 s gaps); Complete front to back 5453 / 5466 / 5473 / 5485 s; all buffers and machines empty; then all Stopped, run-out 1.3 min; 1094 bottles from the source = 1087 packed + 7 rejected |
-| 10 | OEE by hand: FILLER 60 min planned at 270 bottles/min, a 6 min drive fault, every 90th bottle rejected (hand values A 0.900, P 0.900, Q 0.9889, OEE 0.801, each +-0.005) | PASS | 8 / 8 | A 0.8999, P 0.8995, Q 0.9889, OEE 0.8005; planned 60.57 min, run 54.51 min, total 14 710, good 14 547 (hand values 14 580 / 14 418 at exactly 54 min); out of Execute 364 s, booked under reason 15 363.8 s |
-| 11 | Shift roll-over at 14:00 | PASS | 5 / 5 | shift 1 -> 2 at 14:00; record of shift 1 closed at 1400 with FILLER total 588; shift counters 538 -> 2, OEE shift time 0.5 s; lifetime total kept (6273 -> 6326); records 2 -> 3, the earlier two moved down |
-| 12 | Changeover A -> C | PASS | 10 / 10 | refused while running (Refused 0 -> 1); after Stop now accepted at once; product C: fill 7.6 s, 150 bottles/min, case 12; planned downtime reason 30 on every machine; done 10.4 min after the request; design speeds 150 / 165 / 172.5 / 180; changeover reason time +621.4 s, planned time +1.2 s; FILLER A 0.0856 before, 0.1096 after (no availability loss) |
+| 1 | FILLER alone: from each of the 17 states each of the 9 commands (153 cases, acting states held by `TstHoldDone`), then state-complete from each acting state | PASS | 163 / 163 | every command not in the table left the state unchanged and counted +1 as rejected; every listed one went to the table's state; state-complete after 2.5 .. 3.8 s for acting times of 1 .. 3 s |
+| 2 | Unit modes: refused outside Stopped / Aborted; Maintenance at 30 %, no Suspend, nothing to OEE; Manual jog | PASS | 9 / 9 | Maintenance refused in Idle (log code 4), Manual refused in Execute; Maintenance set value 90 bottles/min = 30 % of 300; infeed empty 8 s: still Execute, Suspends 0; processed 0 -> 181 but OEE shift time stays 24.9 s; Jog: drive on at 20 %, state Stopped |
+| 3 | FILLER starved: source cut -> Suspended, no fills meanwhile, source back; Abort, Clear, Reset, Start | PASS | 9 / 9 | Suspended 6.2 s after C0 ran empty, reason 1; fill count 696 -> 696 over 10 s Suspended; back in Execute 6 s after the source returned, balance 0; Aborted in 2.2 s (reason 16), Stopped 2.2 s, Idle 2.9 s, Execute 3.9 s |
+| 4 | Blocked chain: PACKER Hold, Unhold | PASS | 6 / 6 | PACKER Held after 2.2 s, reason 20; LABELLER, CAPPER, FILLER Suspended blocked (reason 2) in that order at plant clock 1708 / 1733 / 1781 s, source off, C0..C3 at 95.5 / 98.3 / 100 / 98.7 %; every machine in Execute 46 s after Unhold (<= 120 s); balance 0 |
+| 5 | Starved chain: source cut on the running line | PASS | 5 / 5 | all four Suspended starved 47.4 s after the cut, front to back at 2132 / 2144 / 2150 / 2159 s; one Suspend each; balance 0 |
+| 6 | Conservation: 2 h of the line with random faults and the model technician | PASS | 5 / 5 | 120 minute reads, balance 0 at each; 0 ticks off; faults per machine 0 / 0 / 1 / 2, 3 technician resets, 10 label reels; by hand at the end: source 33 087 = buffers 499 + inside 35 + rejects 178 + packed 32 375 |
+| 7 | Vision rejects at the LABELLER: 4 in a row, then 5 | PASS | 2 / 2 | 4 in a row: still Execute, never Holding; 5 in a row: Held after 1.3 s, reason 13, alarm 13 in a slot |
+| 8 | Jam: exit of C2 blocked | PASS | 3 / 3 | LABELLER Holding 4.1 s after the jam, then Held, reason 14; C2 kept its bottles (47 -> 67); balance 0 |
+| 9 | Line start order, then a run-out after 3 min | PASS | 8 / 8 | Starting entered: PACKER 10 559, LABELLER 10 564, CAPPER 10 570, FILLER 10 575, source 10 580 s (gaps of 5 to 6 s); Complete front to back 10 812 / 10 826 / 10 833 / 10 844 s; all buffers and machines empty; then all Stopped, run-out 1.3 min; 1094 bottles from the source = 1087 packed + 7 rejected |
+| 10 | OEE by hand: FILLER 60 min planned at 270 bottles/min, a 6 min drive fault, every 90th bottle rejected (hand values A 0.900, P 0.900, Q 0.9889, OEE 0.801, each +-0.005) | PASS | 8 / 8 | A 0.9037, P 0.8995, Q 0.9889, OEE 0.8039; planned 62.88 min, run 56.82 min, total 15 334, good 15 164 (hand values 14 580 / 14 418 at exactly 54 min); out of Execute 363 s, booked under reason 15 363.2 s |
+| 11 | Shift roll-over at 14:00 | PASS | 5 / 5 | shift 1 -> 2 at 14:00; record of shift 1 closed at 1400 with FILLER total 588; shift counters 543 -> 1, OEE shift time 0.2 s; lifetime total kept (5005 -> 5051); records 2 -> 3, the earlier two moved down |
+| 12 | Changeover A -> C | PASS | 10 / 10 | refused while running (Refused 0 -> 1); after Stop now accepted at once; product C: fill 7.6 s, 150 bottles/min, case 12; planned downtime reason 30 on every machine; done 10.4 min after the request; design speeds 150 / 165 / 172.5 / 180; changeover reason time +621.4 s, planned time +0.7 s; FILLER A 0.0883 before, 0.098 after (no availability loss) |
 
 ## Deviations and simplifications
 
@@ -338,6 +328,17 @@ on purpose: they show that a delay exists and roughly fits. Every test passed: 2
   faceplate type cannot be written by the scripting interface). The selection is per operator station.
 - Page: a WinCC discrete alarm needs one Bool per alarm, so `FB_Machine` keeps `AlmOn[10..16]` and `WarnOn[101..102]`
   next to the PackTags alarm slots.
+
+## Changed on 2026-12-26
+
+The blocks now read each pin and memory value once, check the copy and work with it, because a client can write in the middle
+of a cycle. `python3 lessons.py` passes 12 of 12 offline; on the sources before, 11 of the 12 fail: a write into the running hour of
+the OEE (`HrIdx`) could stop the program, no number in an acting time left a machine standing in that state, a button pressed
+at the wrong moment was lost, and the seconds per stop reason were 73 s short after a shift of 8 h (now summed in LReal). Two values were set only when a step started: a write into the number
+of the machine being started left the line standing half started, one into the reason of a suspend left a machine suspended for good. The product in use (`"G".Prod`: rate, fill time, case size) is loaded
+only at the start and in a changeover, so a write into it stayed until the next changeover; it is now kept three times (L8). Without such writes
+the line makes the same bottles, rejects and OEE as before (L0). The writes in the middle of a cycle are
+offline tests; the twelve tests above ran on the simulated CPU with these blocks.
 
 ## Not tested
 

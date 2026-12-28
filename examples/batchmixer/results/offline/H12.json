@@ -1,0 +1,63 @@
+{
+ "test": "H12",
+ "what": "a valve that does not shut, STOP: nothing final while the scale moves, RESET refused, the batch record waits; then the scale, marked",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "40 s: dose, batch, history",
+   "expected": [
+    6,
+    6,
+    0
+   ],
+   "got": [
+    6,
+    6,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "shut: dose, batch, history",
+   "expected": [
+    7,
+    7,
+    1
+   ],
+   "got": [
+    7,
+    7,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "reported minus vessel, kg",
+   "expected": "-1 to 1",
+   "got": -0.27324,
+   "ok": true
+  },
+  {
+   "check": "leak, source",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "consumption of the batch minus vessel, kg",
+   "expected": "-12 to 12",
+   "got": -0.081573,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 0.8
+}

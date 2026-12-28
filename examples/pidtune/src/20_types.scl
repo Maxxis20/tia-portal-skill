@@ -1,0 +1,143 @@
+// The data types of the tuner. Units: E, Sp, H0, Band, Guard in % of the PV span; outputs and D0 in %; times in s.
+TYPE "TunePar"
+VERSION : 1.0
+   STRUCT
+      Id : Int := 1;             // number of the loop, 1..16, one per tuner
+      Grp : Int := 1;            // loops of one plant have one number: only one of them is tested at a time
+      Rule0 : Int := 1;          // 1 calm PI, 2 fast PI, 3 PID
+      D0 : Real := 10.0;         // relay step
+      H0 : Real := 0.5;          // hysteresis (3 x the noise if that is more)
+      Band : Real := 2.0;        // steady: PV within this of the set value ...
+      TSet : Real := 30.0;       // ... for this long
+      Guard : Real := 10.0;      // PV further from the set value than this: the test ends
+      TMax : Real := 1800.0;     // the test ends
+      KpMin : Real := 0.1;       // limits of a proposal and of a typed value
+      KpMax : Real := 20.0;
+      TiMin : Real := 5.0;
+      TiMax : Real := 3600.0;
+   END_STRUCT;
+END_TYPE
+
+// What a binding tells the tuner about its loop
+TYPE "TuneIn"
+VERSION : 1.0
+   STRUCT
+      E : Real;                  // error, positive = more output needed
+      PvSp : Real;               // PV minus set value
+      Sp : Real;
+      U : Real;                  // output of the last call
+      OutLo : Real;              // output limits of the controller
+      OutHi : Real := 100.0;
+      Kp : Real;                 // tuning in use: % output per % of span, s, s
+      Ti : Real;
+      Td : Real;
+      Span : Real := 100.0;      // PV span of the controller, EU
+      ManOut : Real;             // the operator's manual output
+      Dir : Bool;
+      Auto : Bool;
+      PvBad : Bool;
+      Held : Bool;               // an interlock has the output
+      ManSet : Bool;             // the operator has given a manual output since the test began
+      OffShut : Bool;            // not in Auto means switched off: its output is 0, not held
+      KeepOut : Bool;            // the controller holds its output on a bad PV
+      HasTd : Bool;
+      Spoilt : Bool;             // a number of the controller is none
+   END_STRUCT;
+END_TYPE
+
+// Which loops are being tested. Every tuner writes its own place in every call, so nothing can be left over: a place
+// written by a client, or by a test that is gone, is right again after one call.
+TYPE "TuneBus"
+VERSION : 1.0
+   STRUCT
+      Run : Array[1..16] of Bool;
+      Grp : Array[1..16] of Int;
+   END_STRUCT;
+END_TYPE
+
+TYPE "TuneEv"
+VERSION : 1.0
+   STRUCT
+      T : DTL;                   // local time of the CPU
+      Loop : Int;
+      What : Int;                // 1 started 2 result 3 aborted 4 refused 5 applied 6 undone
+      Code : Int;                // reason (3, 4), rule (5)
+      Kp : Real;                 // 2: Ku, Tu; 5, 6: Kp, Ti, Td written
+      Ti : Real;
+      Td : Real;
+   END_STRUCT;
+END_TYPE
+
+DATA_BLOCK "Tunes"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+NON_RETAIN
+   VAR
+      Bus : "TuneBus";
+   END_VAR
+BEGIN
+END_DATA_BLOCK
+
+// The events of all tuners, Ev[1] the newest; retentive
+DATA_BLOCK "TuneLog"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR RETAIN
+      Ev : Array[1..12] of "TuneEv";
+      Cnt : DInt;
+   END_VAR
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION "TuneNote" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      Loop : Int;
+      What : Int;
+      Code : Int;
+      Kp : Real;
+      Ti : Real;
+      Td : Real;
+   END_VAR
+   VAR_TEMP
+      i : Int;
+      rc : Int;
+      t : DTL;
+   END_VAR
+BEGIN
+   FOR #i := 12 TO 2 BY -1 DO
+      "TuneLog".Ev[#i] := "TuneLog".Ev[#i - 1];
+   END_FOR;
+   #rc := RD_LOC_T(OUT => #t);
+   "TuneLog".Ev[1].T := #t;
+   "TuneLog".Ev[1].Loop := #Loop;
+   "TuneLog".Ev[1].What := #What;
+   "TuneLog".Ev[1].Code := #Code;
+   "TuneLog".Ev[1].Kp := #Kp;
+   "TuneLog".Ev[1].Ti := #Ti;
+   "TuneLog".Ev[1].Td := #Td;
+   IF "TuneLog".Cnt < 2000000000 THEN "TuneLog".Cnt := "TuneLog".Cnt + 1; END_IF;
+END_FUNCTION
+
+// V inside Mn..Mx; D when V is no number (a comparison with NaN is false, so the test asks for the good case)
+FUNCTION "NumLim" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      V : Real;
+      D : Real;
+      Mn : Real;
+      Mx : Real;
+   END_VAR
+BEGIN
+   IF NOT (ABS(#V) <= 1.0E12) THEN
+      #NumLim := #D;
+   ELSIF #V < #Mn THEN
+      #NumLim := #Mn;
+   ELSIF #V > #Mx THEN
+      #NumLim := #Mx;
+   ELSE
+      #NumLim := #V;
+   END_IF;
+END_FUNCTION

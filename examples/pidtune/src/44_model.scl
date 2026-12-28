@@ -1,0 +1,176 @@
+// Plant models, for the demo and the tests only.
+// Dead time: a line of 601 values, one per call; calls about every 0.1 s, so up to 60 s
+FUNCTION_BLOCK "FB_Dead"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      X : Real;
+      X0 : Real;                 // the line is filled with it at the first call
+      Dead : Real;               // s, 0 = none
+      TS : Real := 0.1;
+   END_VAR
+   VAR_OUTPUT
+      Y : Real;
+   END_VAR
+   VAR
+      a : Array[0..600] of Real;
+      ix : Int;
+      init : Bool;
+   END_VAR
+   VAR_TEMP
+      k : Int;
+      j : Int;
+      fx : Bool;
+      // copies of this call (note 1 of 10_LibFix): x + the name
+      xX : Real;
+      xX0 : Real;
+      xDead : Real;
+      xY : Real;
+      xIx : Int;
+      xInit : Bool;
+   END_VAR
+BEGIN
+   // ---- every pin and memory value is read once (note 1 of 10_LibFix) ----
+   #xX := #X;
+   #xX0 := #X0;
+   #xDead := #Dead;
+   #xY := #Y;
+   #xIx := #ix;
+   #xInit := #init;
+
+   IF NOT #xInit THEN
+      FOR #k := 0 TO 600 DO #a[#k] := #xX0; END_FOR;
+      #xInit := TRUE;
+   END_IF;
+   #xIx := (LIMIT(MN := 0, IN := #xIx, MX := 600) + 1) MOD 601;
+   #a[#xIx] := #xX;
+   #k := LIMIT(MN := 0, IN := REAL_TO_INT("NumLim"(V := #xDead, D := 0.0, Mn := 0.0, Mx := 60.0) / 0.1), MX := 600);
+   #j := (#xIx - #k + 601) MOD 601;
+   #fx := "LibFix"(D := #xX0, V := #a[#j]);
+   #xY := #a[#j];
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #Y := #xY;
+   #ix := #xIx;
+   #init := #xInit;
+END_FUNCTION_BLOCK
+
+// First order plus dead time: tau dy/dt = K u(t - L) + Bias - y, in % of span; starts settled at the set value Sp0
+FUNCTION_BLOCK "FB_Fopdt"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      U : Real;                  // %
+      K : Real := 1.0;
+      Tau : Real := 60.0;
+      Dead : Real := 10.0;
+      Bias : Real;
+      Sp0 : Real := 50.0;
+      TS : Real := 0.1;
+      GF : Real := 1.0;          // test: gain x GF from the present point on; 0 = the valve is stuck
+      Noise : Real;              // test: +- % of span on the measured value
+      Load : Real;               // test: disturbance, % of span
+      BadOn : Bool;              // test: the PV is bad
+      NanOn : Bool;              // test: the PV is no number
+      Ilk : Bool;                // test: an interlock closes the valve
+   END_VAR
+   VAR_OUTPUT
+      Y : Real;                  // measured value
+      Tru : LReal;               // without noise
+      Warm : Bool;               // the first second: the output is held at U0
+      U0 : Real;                 // the output that belongs to Sp0
+   END_VAR
+   VAR
+      line : "FB_Dead";
+      init : Bool;
+      warmS : Real := 1.0;
+      gOld : Real := 1.0;
+      ub : Real;                 // point the gain was changed at, and what the old gain gave there
+      yb : Real;
+      rnd : DInt := 12345;
+   END_VAR
+   VAR_TEMP
+      d : DWord;
+      fx : Bool;
+      // copies of this call (note 1 of 10_LibFix): x + the name
+      xU : Real;
+      xK : Real;
+      xTau : Real;
+      xDead : Real;
+      xBias : Real;
+      xSp0 : Real;
+      xTS : Real;
+      xGF : Real;
+      xNoise : Real;
+      xLoad : Real;
+      xNanOn : Bool;
+      xY : Real;
+      xTru : LReal;
+      xWarm : Bool;
+      xU0 : Real;
+      xInit : Bool;
+      xWarmS : Real;
+      xGOld : Real;
+      xUb : Real;
+      xYb : Real;
+      xRnd : DInt;
+   END_VAR
+BEGIN
+   // ---- every pin and memory value is read once (note 1 of 10_LibFix) ----
+   #xU := #U;
+   #xK := #K;
+   #xTau := #Tau;
+   #xDead := #Dead;
+   #xBias := #Bias;
+   #xSp0 := #Sp0;
+   #xTS := #TS;
+   #xGF := #GF;
+   #xNoise := #Noise;
+   #xLoad := #Load;
+   #xNanOn := #NanOn;
+   #xY := #Y;
+   #xTru := #Tru;
+   #xWarm := #Warm;
+   #xU0 := #U0;
+   #xInit := #init;
+   #xWarmS := #warmS;
+   #xGOld := #gOld;
+   #xUb := #ub;
+   #xYb := #yb;
+   #xRnd := #rnd;
+
+   IF NOT #xInit THEN
+      IF #xK <> 0.0 THEN #xU0 := (#xSp0 - #xBias) / #xK; END_IF;
+      #xYb := #xBias;
+      #xTru := REAL_TO_LREAL(#xSp0);
+      #xInit := TRUE;
+   END_IF;
+   #xWarm := #xWarmS > 0.0;
+   IF #xWarm THEN #xWarmS := #xWarmS - #xTS; END_IF;
+   #line(X := "NumLim"(V := #xU, D := #xU0, Mn := 0.0, Mx := 100.0), X0 := #xU0, Dead := #xDead, TS := #xTS);
+   IF #xGF <> #xGOld THEN
+      #xYb := #xYb + #xK * #xGOld * (#line.Y - #xUb);
+      #xUb := #line.Y;
+      #xGOld := #xGF;
+   END_IF;
+   #xTru := #xTru + (REAL_TO_LREAL(#xYb + #xK * #xGOld * (#line.Y - #xUb) + #xLoad) - #xTru) * REAL_TO_LREAL(#xTS / #xTau);
+   #fx := "LibFixL"(D := REAL_TO_LREAL(#xSp0), V := #xTru);
+   #xRnd := LINT_TO_DINT(DINT_TO_LINT(#xRnd) * 16807 MOD 2147483647);
+   #xY := LREAL_TO_REAL(#xTru) + #xNoise * (DINT_TO_REAL(#xRnd) / 1073741824.0 - 1.0);
+   IF #xNanOn THEN
+      #d := 16#7FC0_0000;
+      #xY := DWORD_TO_REAL(#d);
+   END_IF;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #Y := #xY;
+   #Tru := #xTru;
+   #Warm := #xWarm;
+   #U0 := #xU0;
+   #init := #xInit;
+   #warmS := #xWarmS;
+   #gOld := #xGOld;
+   #ub := #xUb;
+   #yb := #xYb;
+   #rnd := #xRnd;
+END_FUNCTION_BLOCK

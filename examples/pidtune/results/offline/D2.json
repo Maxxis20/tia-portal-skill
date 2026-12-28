@@ -1,0 +1,77 @@
+{
+ "test": "D2",
+ "what": "what D1 keeps away: the PID rule written by hand into the same loops swings up; the same Kp and Ti without Td do not",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "dead 30 s, lag 5 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "dead 30 s, Td Tu / 6.3: peak to peak in the last fifth, %",
+   "expected": "5 to 100",
+   "got": 36.91,
+   "ok": true
+  },
+  {
+   "check": "dead 30 s, lag 5 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "dead 30 s, Td 0: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.047077,
+   "ok": true
+  },
+  {
+   "check": "dead 50 s, lag 5 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "dead 50 s, Td Tu / 6.3: peak to peak in the last fifth, %",
+   "expected": "5 to 100",
+   "got": 53.421,
+   "ok": true
+  },
+  {
+   "check": "dead 50 s, lag 5 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "dead 50 s, Td 0: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.041161,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "dead 30, Td True: peak to peak, second and last fifth": [
+   36.088,
+   36.91
+  ],
+  "dead 30, Td False: peak to peak, second and last fifth": [
+   0.79646,
+   0.047077
+  ],
+  "dead 50, Td True: peak to peak, second and last fifth": [
+   56.422,
+   53.421
+  ],
+  "dead 50, Td False: peak to peak, second and last fifth": [
+   0.80973,
+   0.041161
+  ]
+ },
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.5
+}

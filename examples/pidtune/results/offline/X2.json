@@ -1,0 +1,110 @@
+{
+ "test": "X2",
+ "what": "set value changed in the relay; swing below twice the hysteresis; never steady; refused in Man and on a bad PV",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "step",
+   "expected": 9,
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "reason",
+   "expected": 18,
+   "got": 18,
+   "ok": true
+  },
+  {
+   "check": "not driven any more, not running",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "Kp, Ti, Td untouched",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "output handed back at, %",
+   "expected": "49.998 to 50.018",
+   "got": 50.008,
+   "ok": true
+  },
+  {
+   "check": "d 2.5 %: last step",
+   "expected": 9,
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "reason, result",
+   "expected": [
+    10,
+    false
+   ],
+   "got": [
+    10,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "never steady: reason, ever driven",
+   "expected": [
+    8,
+    false
+   ],
+   "got": [
+    8,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "Man: refused, step",
+   "expected": [
+    11,
+    0
+   ],
+   "got": [
+    11,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "PV bad: refused, step",
+   "expected": [
+    12,
+    0
+   ],
+   "got": [
+    12,
+    0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.3
+}

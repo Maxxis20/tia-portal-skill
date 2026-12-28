@@ -1,0 +1,144 @@
+{
+ "test": "T12",
+ "what": "output at 95 %: d cut to 5 %; at 99 %: refused; direct acting loop; Undo; result and proposal over a restart",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "95 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "d, %",
+   "expected": "4.8 to 5.2",
+   "got": 5.0007,
+   "ok": true
+  },
+  {
+   "check": "99 %: step, refused",
+   "expected": [
+    0,
+    14
+   ],
+   "got": [
+    0,
+    14
+   ],
+   "ok": true
+  },
+  {
+   "check": "direct acting: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "direct acting: steps in order",
+   "expected": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "got": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "direct acting: Ku",
+   "expected": "5.5 to 11",
+   "got": 6.6984,
+   "ok": true
+  },
+  {
+   "check": "direct acting: Tu, s",
+   "expected": "36 to 56",
+   "got": 47.767,
+   "ok": true
+  },
+  {
+   "check": "direct acting: lowest PV, %",
+   "expected": "45 to 55",
+   "got": 48.026,
+   "ok": true
+  },
+  {
+   "check": "direct acting: highest PV, %",
+   "expected": "45 to 55",
+   "got": 51.969,
+   "ok": true
+  },
+  {
+   "check": "direct acting: duration, s",
+   "expected": "0 to 600",
+   "got": 234.7,
+   "ok": true
+  },
+  {
+   "check": "after a restart: Ku, Tu, Kp, Ti proposed; still to apply",
+   "expected": [
+    [
+     6.6984,
+     47.767,
+     2.0933,
+     105.09
+    ],
+    true
+   ],
+   "got": [
+    [
+     6.6984,
+     47.767,
+     2.0933,
+     105.09
+    ],
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "applied Kp",
+   "expected": "2.0932 to 2.0934",
+   "got": 2.0933,
+   "ok": true
+  },
+  {
+   "check": "after another restart: Kp in use, a way back",
+   "expected": [
+    2.0933,
+    true
+   ],
+   "got": [
+    2.0933,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Undo",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.0
+}

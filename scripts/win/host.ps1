@@ -234,14 +234,21 @@ public static class TiaCb {
       if(-not $global:sim -or $global:sim.Name -ne $name){ $global:sim = if($SimMgr::RegisteredInstanceInfo | ? Name -eq $name){ $SimMgr::CreateInterface($name) } else { $SimMgr::RegisterInstance($name) } }
       if($sim.OperatingState -eq 'Off'){ try { [void]$sim.PowerOn($ms) } catch { 'PowerOn: ' + $_.Exception.InnerException.Message } }
       'state: ' + $sim.OperatingState }
-    # SimUp [address] [seconds]: wait until the CPU has booted, give it its address (TCP/IP mode), report
-    function SimUp([string]$ip = '', [int]$secs = 90){
+    # SimUp [address] [seconds] [seconds]: wait until the CPU has booted, give it its address (TCP/IP mode), report; then wait until it
+    # answers a ping there: it says its address long before (seen: up to 140 s), and a load before that fails
+    function SimUp([string]$ip = '', [int]$secs = 90, [int]$netSecs = 240){
       $end = (Get-Date).AddSeconds($secs); while($sim.OperatingState -in 'Off','Booting' -and (Get-Date) -lt $end){ Start-Sleep 1 }
       # the address can be set in Stop only; an instance may come up in Run (seen with a new instance)
       if($ip -and $sim.OperatingState -eq 'Run' -and (($sim.ControllerIP) -join ',') -ne $ip){ $sim.Stop(); $e2 = (Get-Date).AddSeconds(20); while($sim.OperatingState -ne 'Stop' -and (Get-Date) -lt $e2){ Start-Sleep -Milliseconds 300 } }
       if($ip -and $sim.OperatingState -notin 'Off','Booting' -and (($sim.ControllerIP) -join ',') -ne $ip){ try { $sim.SetIPSuite(0, (New-Object Siemens.Simatic.Simulation.Runtime.SIPSuite4 $ip, '255.255.255.0', '0.0.0.0'), $true) } catch { 'ERROR the address was not set: ' + $_.Exception.InnerException.Message } }
       try { $sim.UpdateTagList() } catch { }
-      'state: ' + $sim.OperatingState + ' | mode ' + $sim.CommunicationInterface + $(if($ip){ ' | address ' + (($sim.ControllerIP) -join ',') }) }
+      'state: ' + $sim.OperatingState + ' | mode ' + $sim.CommunicationInterface + $(if($ip){ ' | address ' + (($sim.ControllerIP) -join ',') })
+      if($ip -and $sim.OperatingState -notin 'Off','Booting'){ $t0 = Get-Date; $ok = 0
+        while($ok -lt 3 -and ((Get-Date) - $t0).TotalSeconds -lt $netSecs){
+          $r = try { "$((New-Object Net.NetworkInformation.Ping).Send($ip, 1000).Status)" } catch { '' }
+          if($r -eq 'Success'){ $ok++ } else { $ok = 0 }; Start-Sleep -Milliseconds 500 }
+        $n = [int]((Get-Date) - $t0).TotalSeconds; $up = [int]((Get-Date) - (Get-Process -Id $PID).StartTime).TotalSeconds
+        if($ok -ge 3){ "network: $ip answers, waited $n s, $up s after the start of this host" } else { "ERROR network: $ip does not answer, waited $n s: a load will fail (is the Windows adapter of the simulator in the same subnet? tia.sh net)" } } }
     # SimSpeed [factor]: the CPU's time against the wall clock (1 = real time; 20 is good for tests of slow loops)
     function SimSpeed([double]$f = 0){ if($f -gt 0){ $sim.ScaleFactor = $f }; 'time scale ' + $sim.ScaleFactor }
     # SimWait {condition} [seconds = 300] [hold = 5]: waits, on the CPU's clock, until the condition has been true
@@ -259,6 +266,8 @@ public static class TiaCb {
     function SimRestart([string]$ticks = ''){
       $n0 = $(if($ticks){ $sim.ReadInt32($ticks) } else { 0 }); $sim.Stop(); $e = (Get-Date).AddSeconds(30)
       while("$($sim.OperatingState)" -ne 'Stop' -and (Get-Date) -lt $e){ Start-Sleep -Milliseconds 100 }
+      # seen once: the CPU ran on for 30 s after the first stop command
+      if("$($sim.OperatingState)" -ne 'Stop'){ 'SimRestart: no stop in 30 s, commanded once more'; $sim.Stop(); $e = (Get-Date).AddSeconds(30); while("$($sim.OperatingState)" -ne 'Stop' -and (Get-Date) -lt $e){ Start-Sleep -Milliseconds 100 } }
       if("$($sim.OperatingState)" -ne 'Stop'){ throw "SimRestart: the CPU did not stop: $($sim.OperatingState)" }
       Start-Sleep 1; $sim.Run(); $e = (Get-Date).AddSeconds(60)
       while("$($sim.OperatingState)" -ne 'Run' -and (Get-Date) -lt $e){ Start-Sleep -Milliseconds 100 }

@@ -1,0 +1,36 @@
+{
+ "test": "G11",
+ "what": "Ti below 0 or 0; PID rule at a controller without a D part",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "typed -5: the least one, s",
+   "expected": 5.0,
+   "got": 5.0,
+   "ok": true
+  },
+  {
+   "check": "typed 0 at LibPid: no I part",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "typed 0 at the PI of the district heating: the least one, s",
+   "expected": 5.0,
+   "got": 5.0,
+   "ok": true
+  },
+  {
+   "check": "PID rule there: calm PI instead",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.7
+}

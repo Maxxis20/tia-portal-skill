@@ -10,8 +10,8 @@
 // (TCV_C), dead band both closed. Change-over: the open side closes first; the other side opens only when the
 // first is proven closed ("G".HeatOpen / "G".CoolOpen) and after 5 s with both closed. Never both.
 // Heating needs the agitator >= 20 % ("G".AgitOk20; the interlocks close the valves anyway). Wind-up choice: while
-// heating is wanted (set value above the actual) but the agitator is below 20 %, TIC01 tracks 0 (TrkOn / TrkVal
-// written as members; the TIC01 call in FB_Unit must not wire them): no wind-up, a bumpless start from 0 after.
+// heating is wanted (set value above the actual) but the agitator is below 20 %, TIC01 tracks 0 ("G".TempTrk /
+// TempTrkVal, bound to its TrkOn / TrkVal in FB_Unit): no wind-up, a bumpless start from 0 after.
 // Over-temperature: "G".OtAlarm at the set value in use + 5 K (log 9, Val 20). "G".OtTrip (latched by "Ilk" at
 // 95 degC): heating off at once, cooling 100 % once heating is proven closed (in any phase state: the trip is
 // independent of the controller), FaultReq cause 10. TT01 bad or a jacket valve fault (XV_ST, TCV_H, TCV_C): cause 4. Agitator fault / agitation lost for 5 s
@@ -50,11 +50,23 @@ VAR RETAIN
   LastSide : Int;              // the last side that was open
   OffSec : Real;               // s with both sides closed (change-over pause)
   AgLostSec : Real;            // s agitation missing while heating is wanted
+  BandSec : Real;              // s without a break within +-1 K in the soak (the integral is dropped at 10 s, once)
+  TvOffSec : Real;             // s without a break in which TT01 stood more than 1 K from TvSlow
+  TvSlow : Real := -100.0;     // the vessel temperature, following TT01 by at most 0.2 K/s: a ramp starts from it (-100: none yet)
   OtAlm : Bool;
   DropDone : Bool;             // the ramp load was taken out of the integral part in this soak
   stOld : Int;
   StepOld : Int;
   StepSec : Real;
+  // set once at a start and used until the end: kept three times; one written from outside is overruled by the two that agree
+  kSoakBegunA : Bool;
+  kSoakBegunB : Bool;
+  kSoakMinA : Real;
+  kSoakMinB : Real;
+  kRampRateA : Real;
+  kRampRateB : Real;
+  kSpSetA : Real;
+  kSpSetB : Real;
 END_VAR
 VAR_TEMP
   phs : Int;
@@ -83,9 +95,86 @@ VAR_TEMP
   stepK : LReal;
   sNo : Int;
   dropI : Bool;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xRunDone : Bool;
+      xHoldDone : Bool;
+      xRestartDone : Bool;
+      xStopDone : Bool;
+      xAbortDone : Bool;
+      xSpSet : Real;
+      xRampRate : Real;
+      xSoakMin : Real;
+      xSpRamp : LReal;
+      xSpOut : Real;
+      xSoakSec : Real;
+      xSoakBegun : Bool;
+      xInBand : Bool;
+      xHoldBack : Bool;
+      xSide : Int;
+      xLastSide : Int;
+      xOffSec : Real;
+      xAgLostSec : Real;
+      xBandSec : Real;
+  xTvSlow : Real;
+  xTvOffSec : Real;
+      xOtAlm : Bool;
+      xDropDone : Bool;
+      xStOld : Int;
+      xStepOld : Int;
+      xStepSec : Real;
 END_VAR
 BEGIN
-  #pv := "TT01".Pv;
+  // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+  #xRunDone := #runDone;
+  #xHoldDone := #holdDone;
+  #xRestartDone := #restartDone;
+  #xStopDone := #stopDone;
+  #xAbortDone := #abortDone;
+  #xSpSet := "VoteR"(V := #SpSet, A := #kSpSetA, B := #kSpSetB);
+  #xRampRate := "VoteR"(V := #RampRate, A := #kRampRateA, B := #kRampRateB);
+  #xSoakMin := "VoteR"(V := #SoakMin, A := #kSoakMinA, B := #kSoakMinB);
+  #xSpRamp := #SpRamp;
+  #xSpOut := #SpOut;
+  #xSoakSec := #SoakSec;
+  #xSoakBegun := "VoteB"(V := #SoakBegun, A := #kSoakBegunA, B := #kSoakBegunB);
+  #xInBand := #InBand;
+  #xHoldBack := #HoldBack;
+  #xSide := #Side;
+  #xLastSide := #LastSide;
+  #xOffSec := #OffSec;
+  #xAgLostSec := #AgLostSec;
+  #xBandSec := #BandSec;
+  #xTvSlow := #TvSlow;
+  #xTvOffSec := #TvOffSec;
+  #xOtAlm := #OtAlm;
+  #xDropDone := #DropDone;
+  #xStOld := #stOld;
+  #xStepOld := #StepOld;
+  #xStepSec := #StepSec;
+  #xSoakSec := "DzS"(V := #xSoakSec);
+  #xOffSec := "DzS"(V := #xOffSec);
+  #xAgLostSec := "DzS"(V := #xAgLostSec);
+  #xBandSec := "DzS"(V := #xBandSec);
+  #xTvOffSec := "DzS"(V := #xTvOffSec);
+  #xStepSec := "DzS"(V := #xStepSec);
+  #xSoakMin := "DzNum"(V := #xSoakMin, D := 0.0);
+
+  #pv := "DzNum"(V := "TT01".Pv, D := 20.0);
+  // A ramp starts from the actual value, and one wrong sample in that tick would move all of it (a cooling step heated the vessel by
+  // 6 K). So the start is this value: 0.2 K/s is more than the vessel can do (5 K/min), and a sample 10 K off moves it by 0.02 K.
+  // A value that stands there for 15 s is a real one (hot liquid filled in) and is taken at once.
+  IF ABS(#pv - #xTvSlow) > 1.0 AND NOT "TT01".Bad THEN #xTvOffSec := #xTvOffSec + "TickS"(); ELSE #xTvOffSec := 0.0; END_IF;
+  IF NOT (#xTvSlow >= -50.0 AND #xTvSlow <= 150.0) OR #xTvOffSec >= 15.0 THEN
+    #xTvSlow := #pv;
+    #xTvOffSec := 0.0;
+  ELSIF NOT "TT01".Bad THEN
+    #xTvSlow := LIMIT(MN := #xTvSlow - 0.2 * "TickS"(), IN := #pv, MX := #xTvSlow + 0.2 * "TickS"());
+  END_IF;
+  // memory in the range of its function: set values 10..85 degC, ramp 0.1..5 K/min; one that is none starts from the actual
+  IF NOT (#xSpSet >= 0.0 AND #xSpSet <= 85.0) THEN #xSpSet := LIMIT(MN := 10.0, IN := #pv, MX := 85.0); END_IF;
+  IF NOT (#xRampRate >= 0.0 AND #xRampRate <= 5.0) THEN #xRampRate := 1.0; END_IF;
+  IF NOT (#xSpRamp >= -50.0 AND #xSpRamp <= 150.0) THEN #xSpRamp := REAL_TO_LREAL(#pv); END_IF;
+  IF NOT (#xSpOut >= -50.0 AND #xSpOut <= 150.0) THEN #xSpOut := LIMIT(MN := 10.0, IN := #pv, MX := 85.0); END_IF;
   #p1 := "G".Ph[5].P[1];
   #p2 := "G".Ph[5].P[2];
   #p3 := "G".Ph[5].P[3];
@@ -94,7 +183,7 @@ BEGIN
   #startOk := FALSE;
   IF "TT01".Bad OR "G".OtTrip OR "XV_ST".Fault OR "TCV_H".Fault OR "TCV_C".Fault THEN
     #startWhy := 12;
-  ELSIF #p1 < 10.0 OR #p1 > 85.0 OR #p2 < 0.1 OR #p2 > 5.0 OR #p3 < 0.0 OR #p3 > 600.0 THEN
+  ELSIF NOT (#p1 >= 10.0 AND #p1 <= 85.0 AND #p2 >= 0.1 AND #p2 <= 5.0 AND #p3 >= 0.0 AND #p3 <= 600.0) THEN
     #startWhy := 13;
   ELSE
     #startWhy := 0;
@@ -103,11 +192,11 @@ BEGIN
 
   // ---- fault requests (state of the last tick) ----
   #phs := "G".Ph[5].State;
-  #heatNeed := #Side = 1 OR #SpOut - #pv > 1.0;
+  #heatNeed := #xSide = 1 OR #xSpOut - #pv > 1.0;
   IF (#phs = 1 OR #phs = 4) AND #heatNeed AND (NOT "G".AgitOk20 OR "AG01".Fault OR "AG01".Tripped) THEN
-    #AgLostSec := #AgLostSec + "G".TS;
+    #xAgLostSec := #xAgLostSec + "TickS"();
   ELSE
-    #AgLostSec := 0.0;
+    #xAgLostSec := 0.0;
   END_IF;
   #faultReq := FALSE;
   #faultCause := 0;
@@ -116,109 +205,109 @@ BEGIN
       #faultReq := TRUE;  #faultCause := 10;
     ELSIF "TT01".Bad OR "XV_ST".Fault OR "TCV_H".Fault OR "TCV_C".Fault THEN
       #faultReq := TRUE;  #faultCause := 4;
-    ELSIF #AgLostSec >= 5.0 THEN
+    ELSIF #xAgLostSec >= 5.0 THEN
       #faultReq := TRUE;  #faultCause := 8;
     END_IF;
   END_IF;
 
   #SM(Idx := 5, StartOk := #startOk, StartWhy := #startWhy, FaultReq := #faultReq, FaultCause := #faultCause,
-      SelfStop := FALSE, RunDone := #runDone, HoldDone := #holdDone, RestartDone := #restartDone,
-      StopDone := #stopDone, AbortDone := #abortDone);
+      SelfStop := FALSE, RunDone := #xRunDone, HoldDone := #xHoldDone, RestartDone := #xRestartDone,
+      StopDone := #xStopDone, AbortDone := #xAbortDone);
   #phs := #SM.State;
   #cause := "G".Ph[5].HoldCause;
 
   // ---- START ----
-  IF #phs = 1 AND #stOld = 0 THEN
-    #SpSet := #p1;
-    #RampRate := #p2;
-    #SoakMin := #p3;
-    #SpRamp := REAL_TO_LREAL(#pv);
-    #SpOut := #pv;
-    #SoakSec := 0.0;
-    #SoakBegun := FALSE;
-    #OtAlm := FALSE;
-    #AgLostSec := 0.0;
+  IF #phs = 1 AND #xStOld = 0 THEN
+    #xSpSet := #p1;
+    #xRampRate := #p2;
+    #xSoakMin := #p3;
+    #xSpRamp := REAL_TO_LREAL(#xTvSlow);
+    #xSpOut := #xTvSlow;
+    #xSoakSec := 0.0;
+    #xSoakBegun := FALSE;
+    #xOtAlm := FALSE;
+    #xAgLostSec := 0.0;
   END_IF;
 
   // ---- parameter edits while RUNNING ----
   #newSp := FALSE;
   IF #phs = 1 THEN
-    IF #p1 <> #SpSet THEN
+    IF #p1 <> #xSpSet THEN
       IF #p1 >= 10.0 AND #p1 <= 85.0 THEN
-        #SpSet := #p1;
-        #SpRamp := REAL_TO_LREAL(#pv);     // a new ramp from the actual value
-        #SoakSec := 0.0;
-        #SoakBegun := FALSE;
+        #xSpSet := #p1;
+        #xSpRamp := REAL_TO_LREAL(#xTvSlow);     // a new ramp from the actual value
+        #xSoakSec := 0.0;
+        #xSoakBegun := FALSE;
         #newSp := TRUE;
         "LogEv"(Code := 11, Src := 5, Val := #p1);
       ELSE
         "LogEv"(Code := 10, Src := 5, Val := #p1);
-        "G".Ph[5].P[1] := #SpSet;
+        "G".Ph[5].P[1] := #xSpSet;
       END_IF;
     END_IF;
-    IF #p2 <> #RampRate THEN
+    IF #p2 <> #xRampRate THEN
       IF #p2 >= 0.1 AND #p2 <= 5.0 THEN
-        #RampRate := #p2;
+        #xRampRate := #p2;
         "LogEv"(Code := 11, Src := 5, Val := #p2);
       ELSE
         "LogEv"(Code := 10, Src := 5, Val := #p2);
-        "G".Ph[5].P[2] := #RampRate;
+        "G".Ph[5].P[2] := #xRampRate;
       END_IF;
     END_IF;
-    IF #p3 <> #SoakMin THEN
+    IF #p3 <> #xSoakMin THEN
       IF #p3 >= 0.0 AND #p3 <= 600.0 THEN
-        #SoakMin := #p3;
+        #xSoakMin := #p3;
         "LogEv"(Code := 11, Src := 5, Val := #p3);
       ELSE
         "LogEv"(Code := 10, Src := 5, Val := #p3);
-        "G".Ph[5].P[3] := #SoakMin;
+        "G".Ph[5].P[3] := #xSoakMin;
       END_IF;
     END_IF;
   END_IF;
 
   // ---- ramp with holdback (RUNNING only: frozen in a hold) ----
-  #InBand := ABS(#pv - #SpSet) <= 1.0;
-  #HoldBack := FALSE;
+  #xInBand := ABS(#pv - #xSpSet) <= 1.0;
+  #xHoldBack := FALSE;
   IF #phs = 1 AND "Seq_Temp_DB".Ramp.X AND NOT #newSp THEN
-    #stepK := REAL_TO_LREAL(#RampRate) / 60.0 * REAL_TO_LREAL("G".TS);
-    IF REAL_TO_LREAL(#SpSet) > #SpRamp THEN
-      #HoldBack := #SpRamp - REAL_TO_LREAL(#pv) > 3.0;
-      IF NOT #HoldBack THEN
-        #SpRamp := #SpRamp + #stepK;
-        IF #SpRamp > REAL_TO_LREAL(#SpSet) THEN
-          #SpRamp := REAL_TO_LREAL(#SpSet);
+    #stepK := REAL_TO_LREAL(#xRampRate) / 60.0 * REAL_TO_LREAL("TickS"());
+    IF REAL_TO_LREAL(#xSpSet) > #xSpRamp THEN
+      #xHoldBack := #xSpRamp - REAL_TO_LREAL(#pv) > 3.0;
+      IF NOT #xHoldBack THEN
+        #xSpRamp := #xSpRamp + #stepK;
+        IF #xSpRamp > REAL_TO_LREAL(#xSpSet) THEN
+          #xSpRamp := REAL_TO_LREAL(#xSpSet);
         END_IF;
       END_IF;
     ELSE
-      #HoldBack := REAL_TO_LREAL(#pv) - #SpRamp > 3.0;
-      IF NOT #HoldBack THEN
-        #SpRamp := #SpRamp - #stepK;
-        IF #SpRamp < REAL_TO_LREAL(#SpSet) THEN
-          #SpRamp := REAL_TO_LREAL(#SpSet);
+      #xHoldBack := REAL_TO_LREAL(#pv) - #xSpRamp > 3.0;
+      IF NOT #xHoldBack THEN
+        #xSpRamp := #xSpRamp - #stepK;
+        IF #xSpRamp < REAL_TO_LREAL(#xSpSet) THEN
+          #xSpRamp := REAL_TO_LREAL(#xSpSet);
         END_IF;
       END_IF;
     END_IF;
   END_IF;
-  #rampEnd := #phs = 1 AND "Seq_Temp_DB".Ramp.X AND #SpRamp = REAL_TO_LREAL(#SpSet);
+  #rampEnd := #phs = 1 AND "Seq_Temp_DB".Ramp.X AND #xSpRamp = REAL_TO_LREAL(#xSpSet);
 
   // ---- soak (timer counted only within the band and only while RUNNING) ----
   IF #phs = 1 AND "Seq_Temp_DB".Soak.X THEN
-    #SoakBegun := TRUE;
-    IF #InBand THEN
-      #SoakSec := #SoakSec + "G".TS;
+    #xSoakBegun := TRUE;
+    IF #xInBand THEN
+      #xSoakSec := #xSoakSec + "TickS"();
     END_IF;
   END_IF;
-  #soakEnd := #phs = 1 AND "Seq_Temp_DB".Soak.X AND #SoakSec >= #SoakMin * 60.0;
+  #soakEnd := #phs = 1 AND "Seq_Temp_DB".Soak.X AND #xSoakSec >= #xSoakMin * 60.0;
 
   // ---- RESTART: back from Held ----
   #toSoak := FALSE;
   #toRamp := FALSE;
   IF #phs = 4 AND "Seq_Temp_DB".Held.X THEN
-    IF #SoakBegun AND #InBand THEN
+    IF #xSoakBegun AND ABS(#xTvSlow - #xSpSet) <= 1.0 THEN
       #toSoak := TRUE;
     ELSE
       #toRamp := TRUE;
-      #SpRamp := REAL_TO_LREAL(#pv);
+      #xSpRamp := REAL_TO_LREAL(#xTvSlow);
     END_IF;
   END_IF;
 
@@ -235,45 +324,55 @@ BEGIN
   // ---- set value in use (frozen while HOLDING / HELD and while still in Held) ----
   IF #phs = 1 OR #phs = 4 THEN
     IF "Seq_Temp_DB".Ramp.X THEN
-      #SpOut := LREAL_TO_REAL(#SpRamp);
+      #xSpOut := LREAL_TO_REAL(#xSpRamp);
     ELSIF "Seq_Temp_DB".Soak.X OR "Seq_Temp_DB".Done.X THEN
-      #SpOut := #SpSet;
+      #xSpOut := #xSpSet;
     END_IF;
   END_IF;
 
   // ---- controller ----
   #ctlOn := (#phs = 1 OR #phs = 4 OR ((#phs = 2 OR #phs = 3) AND #cause <> 7)) AND NOT "G".OtTrip AND NOT "TT01".Bad;
+  // taking over on a wrong sample would start the integral part wrong by Kp x its error: wait for one that can be right (15 s at most)
+  IF "TIC01".Mode <> 3 AND ABS(#pv - #xTvSlow) > 1.0 THEN
+    #ctlOn := FALSE;
+  END_IF;
   IF #ctlOn THEN
     "TIC01".OpMode := 3;
-    "G".TempSp := #SpOut;
-    // Soak, the actual enters the +-1 K band for the first time: the integral part still carries the ramp's load
+    "G".TempSp := #xSpOut;
+    // Soak, the actual has been in the +-1 K band for 10 s, once: the integral part still carries the ramp's load
     // (about 65 % at 1 K/min) and would push the actual 2.5 K past the set value. One tick of tracking at the P
     // part alone drops it (bumpless rule of the library PID: I := Out - Kp x e when tracking ends). Not at the
     // step change itself: a large batch lags the ramp by up to the holdback's 3 K and still needs the heat.
     IF NOT "Seq_Temp_DB".Soak.X THEN
-      #DropDone := FALSE;
+      #xDropDone := FALSE;
     END_IF;
-    #dropI := #phs = 1 AND "Seq_Temp_DB".Soak.X AND #InBand AND NOT #DropDone;
-    IF #dropI THEN
-      #DropDone := TRUE;
+    // Only after 10 s in the band without a break: one wrong sample inside it would drop the integral while the vessel still lags.
+    IF NOT (#phs = 1 AND "Seq_Temp_DB".Soak.X AND #xInBand) THEN
+      #xBandSec := 0.0;
+    ELSIF #xBandSec < 1000.0 THEN
+      #xBandSec := #xBandSec + "TickS"();
     END_IF;
-    "TIC01".TrkOn := (NOT "G".AgitOk20 AND #SpOut > #pv) OR #dropI;
+    #dropI := #phs = 1 AND "Seq_Temp_DB".Soak.X AND #xInBand AND #xBandSec >= 10.0 AND NOT #xDropDone;
     IF #dropI THEN
-      "TIC01".TrkVal := LIMIT(MN := 0.0, IN := "TIC01".Kp * "TIC01".Err, MX := 100.0);
+      #xDropDone := TRUE;
+    END_IF;
+    "G".TempTrk := (NOT "G".AgitOk20 AND #xSpOut > #pv) OR #dropI;
+    IF #dropI THEN
+      "G".TempTrkVal := LIMIT(MN := 0.0, IN := "TIC01".Kp * "TIC01".Err, MX := 100.0);
     ELSE
-      "TIC01".TrkVal := 0.0;
+      "G".TempTrkVal := 0.0;
     END_IF;
   ELSE
     "TIC01".OpMode := 1;
     "TIC01".OpOut := 0.0;
     "TIC01".OpSp := #pv;
-    "TIC01".TrkOn := FALSE;
-    "TIC01".TrkVal := 0.0;
+    "G".TempTrk := FALSE;
+    "G".TempTrkVal := 0.0;
     "G".TempSp := #pv;
   END_IF;
 
   // ---- split range with change-over pause ----
-  #yOut := "TIC01".Out;                             // from the last tick's TIC01 call
+  #yOut := "DzNum"(V := "TIC01".Out, D := 0.0);                             // from the last tick's TIC01 call
   #want := 0;
   IF #ctlOn AND "TIC01".Mode = 3 THEN
     IF #yOut > 5.0 AND "G".AgitOk20 THEN
@@ -282,29 +381,29 @@ BEGIN
       #want := -1;
     END_IF;
   END_IF;
-  IF #want <> #Side THEN
-    IF #Side <> 0 THEN
-      #Side := 0;                                   // close the open side first
-    ELSIF #want = 1 AND NOT "G".CoolOpen AND (#LastSide = 1 OR #OffSec >= 5.0) THEN
-      #Side := 1;
-    ELSIF #want = -1 AND NOT "G".HeatOpen AND (#LastSide = -1 OR #OffSec >= 5.0) THEN
-      #Side := -1;
+  IF #want <> #xSide THEN
+    IF #xSide <> 0 THEN
+      #xSide := 0;                                   // close the open side first
+    ELSIF #want = 1 AND NOT "G".CoolOpen AND (#xLastSide = 1 OR #xOffSec >= 5.0) THEN
+      #xSide := 1;
+    ELSIF #want = -1 AND NOT "G".HeatOpen AND (#xLastSide = -1 OR #xOffSec >= 5.0) THEN
+      #xSide := -1;
     END_IF;
   END_IF;
   IF "G".OtTrip THEN
-    #Side := 0;
+    #xSide := 0;
   END_IF;
-  IF #Side = 0 THEN
-    IF #OffSec < 1000.0 THEN
-      #OffSec := #OffSec + "G".TS;
+  IF #xSide = 0 THEN
+    IF #xOffSec < 1000.0 THEN
+      #xOffSec := #xOffSec + "TickS"();
     END_IF;
   ELSE
-    #OffSec := 0.0;
-    #LastSide := #Side;
+    #xOffSec := 0.0;
+    #xLastSide := #xSide;
   END_IF;
 
-  "G".HeatOn := #Side = 1;
-  IF #Side = 1 THEN
+  "G".HeatOn := #xSide = 1;
+  IF #xSide = 1 THEN
     "G".HeatPos := LIMIT(MN := 0.0, IN := (#yOut - 5.0) / 95.0 * 100.0, MX := 100.0);
   ELSE
     "G".HeatPos := 0.0;
@@ -315,9 +414,9 @@ BEGIN
     ELSE
       "G".CoolPos := 0.0;
     END_IF;
-    #LastSide := -1;                                // heating after the trip: through the 5 s pause
-    #OffSec := 0.0;
-  ELSIF #Side = -1 THEN
+    #xLastSide := -1;                                // heating after the trip: through the 5 s pause
+    #xOffSec := 0.0;
+  ELSIF #xSide = -1 THEN
     "G".CoolPos := LIMIT(MN := 0.0, IN := (-5.0 - #yOut) / 95.0 * 100.0, MX := 100.0);
   ELSE
     "G".CoolPos := 0.0;
@@ -325,43 +424,43 @@ BEGIN
 
   // ---- over-temperature alarm (set value in use + 5 K, 1 K hysteresis) ----
   IF #phs >= 1 AND #phs <= 4 THEN
-    IF #pv >= #SpOut + 5.0 THEN
-      IF NOT #OtAlm THEN
+    IF #pv >= #xSpOut + 5.0 THEN
+      IF NOT #xOtAlm THEN
         "LogEv"(Code := 9, Src := 5, Val := 20.0);
         "G".Ph[5].Alarms := "G".Ph[5].Alarms + 1;
       END_IF;
-      #OtAlm := TRUE;
-    ELSIF #pv < #SpOut + 4.0 THEN
-      #OtAlm := FALSE;
+      #xOtAlm := TRUE;
+    ELSIF #pv < #xSpOut + 4.0 THEN
+      #xOtAlm := FALSE;
     END_IF;
   ELSE
-    #OtAlm := FALSE;
+    #xOtAlm := FALSE;
   END_IF;
-  "G".OtAlarm := #OtAlm;
+  "G".OtAlarm := #xOtAlm;
 
   // ---- done inputs for the next tick ----
-  #runDone := #phs = 1 AND "Seq_Temp_DB".Done.X AND NOT "G".Ph[5].Keep;
-  #holdDone := #phs = 2 AND "Seq_Temp_DB".Held.X;
-  #restartDone := #phs = 4 AND NOT "Seq_Temp_DB".Held.X AND NOT "Seq_Temp_DB".Idle.X;
-  #stopDone := #phs = 6 AND NOT "G".HeatOpen AND NOT "G".CoolOpen;
-  #abortDone := #phs = 8 AND NOT "G".HeatOpen AND (NOT "G".CoolOpen OR "G".OtTrip);
+  #xRunDone := #phs = 1 AND "Seq_Temp_DB".Done.X AND NOT "G".Ph[5].Keep;
+  #xHoldDone := #phs = 2 AND "Seq_Temp_DB".Held.X;
+  #xRestartDone := #phs = 4 AND NOT "Seq_Temp_DB".Held.X AND NOT "Seq_Temp_DB".Idle.X;
+  #xStopDone := #phs = 6 AND NOT "G".HeatOpen AND NOT "G".CoolOpen;
+  #xAbortDone := #phs = 8 AND NOT "G".HeatOpen AND (NOT "G".CoolOpen OR "G".OtTrip);
 
   // ---- interface ----
-  IF #sNo <> #StepOld THEN
-    #StepSec := 0.0;
-    #StepOld := #sNo;
+  IF #sNo <> #xStepOld THEN
+    #xStepSec := 0.0;
+    #xStepOld := #sNo;
   ELSE
-    #StepSec := #StepSec + "G".TS;
+    #xStepSec := #xStepSec + "TickS"();
   END_IF;
   "G".Ph[5].StepNo := #sNo;
-  "G".Ph[5].StepSec := #StepSec;
+  "G".Ph[5].StepSec := #xStepSec;
   "G".Ph[5].Done := "Seq_Temp_DB".Done.X AND (#phs = 1 OR #phs = 5);
-  "G".Ph[5].Target := #SpSet;
+  "G".Ph[5].Target := #xSpSet;
   "G".Ph[5].Actual := #pv;
-  IF "Seq_Temp_DB".Ramp.X AND #RampRate > 0.0 THEN
-    "G".Ph[5].Remain := LREAL_TO_REAL(ABS(REAL_TO_LREAL(#SpSet) - #SpRamp)) / #RampRate * 60.0;
-  ELSIF "Seq_Temp_DB".Soak.X OR (#SoakBegun AND ("Seq_Temp_DB".Held.X OR "Seq_Temp_DB".Idle.X) AND #phs >= 2 AND #phs <= 4) THEN   // also shown while held in the soak
-    "G".Ph[5].Remain := MAX(IN1 := 0.0, IN2 := #SoakMin * 60.0 - #SoakSec);
+  IF "Seq_Temp_DB".Ramp.X AND #xRampRate > 0.0 THEN
+    "G".Ph[5].Remain := LREAL_TO_REAL(ABS(REAL_TO_LREAL(#xSpSet) - #xSpRamp)) / #xRampRate * 60.0;
+  ELSIF "Seq_Temp_DB".Soak.X OR (#xSoakBegun AND ("Seq_Temp_DB".Held.X OR "Seq_Temp_DB".Idle.X) AND #phs >= 2 AND #phs <= 4) THEN   // also shown while held in the soak
+    "G".Ph[5].Remain := MAX(IN1 := 0.0, IN2 := #xSoakMin * 60.0 - #xSoakSec);
   ELSE
     "G".Ph[5].Remain := 0.0;
   END_IF;
@@ -370,7 +469,43 @@ BEGIN
   ELSE
     "G".Ph[5].Decision := 0;
   END_IF;
-  #stOld := #phs;
+  #xStOld := #phs;
+
+  // ---- memory and outputs: written once, at the end, never read again ----
+  #runDone := #xRunDone;
+  #holdDone := #xHoldDone;
+  #restartDone := #xRestartDone;
+  #stopDone := #xStopDone;
+  #abortDone := #xAbortDone;
+  #SpSet := #xSpSet;
+  #kSpSetA := #xSpSet;
+  #kSpSetB := #xSpSet;
+  #RampRate := #xRampRate;
+  #kRampRateA := #xRampRate;
+  #kRampRateB := #xRampRate;
+  #SoakMin := #xSoakMin;
+  #kSoakMinA := #xSoakMin;
+  #kSoakMinB := #xSoakMin;
+  #SpRamp := #xSpRamp;
+  #SpOut := #xSpOut;
+  #SoakSec := #xSoakSec;
+  #SoakBegun := #xSoakBegun;
+  #kSoakBegunA := #xSoakBegun;
+  #kSoakBegunB := #xSoakBegun;
+  #InBand := #xInBand;
+  #HoldBack := #xHoldBack;
+  #Side := #xSide;
+  #LastSide := #xLastSide;
+  #OffSec := #xOffSec;
+  #AgLostSec := #xAgLostSec;
+  #BandSec := #xBandSec;
+  #TvSlow := #xTvSlow;
+  #TvOffSec := #xTvOffSec;
+  #OtAlm := #xOtAlm;
+  #DropDone := #xDropDone;
+  #stOld := #xStOld;
+  #StepOld := #xStepOld;
+  #StepSec := #xStepSec;
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Temp"

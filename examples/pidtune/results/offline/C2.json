@@ -1,0 +1,114 @@
+{
+ "test": "C2",
+ "what": "an Abort that comes too late costs nothing; Close takes a refusal first, then the result; Undo has its own time",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "result",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "late Abort: result, step",
+   "expected": [
+    true,
+    4
+   ],
+   "got": [
+    true,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "start in manual: refused, result",
+   "expected": [
+    11,
+    true
+   ],
+   "got": [
+    11,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Close: refusal, result",
+   "expected": [
+    0,
+    true
+   ],
+   "got": [
+    0,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Undo: time of its own",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "Close without a refusal: result, step",
+   "expected": [
+    true,
+    4
+   ],
+   "got": [
+    true,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "Discard: result, step",
+   "expected": [
+    false,
+    0
+   ],
+   "got": [
+    false,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "Close in a test: goes on",
+   "expected": [
+    true,
+    3
+   ],
+   "got": [
+    true,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "second start: refused",
+   "expected": 17,
+   "got": 17,
+   "ok": true
+  },
+  {
+   "check": "aborted: the old refusal gone, reason",
+   "expected": [
+    0,
+    1
+   ],
+   "got": [
+    0,
+    1
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.4
+}

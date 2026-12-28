@@ -153,8 +153,10 @@ function BmT11 {
   BmSetB 'Plant.AgTrip' $true
   $shut = SimWait { -not (BmB 'XV_ST.Out') -and (BmF 'TCV_H.PosRef') -le 0.0 } 30 0
   BmCheck ("agitator trip: steam shut-off and heating valve commanded closed after $shut s (<= 2 s: within 1 s plus the poll grain), AgitOk20 " + (BmB 'G.AgitOk20')) ($shut -ge 0 -and $shut -le 2.0)
-  $held = SimWait { (BmState 5) -eq 3 } 40 0
-  BmCheck ("TEMP HELD after $held s, HoldCause " + (BmI 'G.Ph[5].HoldCause') + ' (8 agitation lost)') ((BmState 5) -eq 3 -and (BmI 'G.Ph[5].HoldCause') -eq 8)
+  # The limit: TEMP asks for a hold when it has missed the agitator for 5 s while it needs heat, and it needs heat at the latest when the set value
+  # is 1 K above the vessel. The ramp starts from the vessel at 1 K/min: 60 s after the START of TEMP. 60 + 5 = 65 s at most, even with a trip at once; 10 s for the poll and the noise
+  $held = SimWait { (BmState 5) -eq 3 } 75 0
+  BmCheck ("TEMP HELD after $held s (at most 65 by the program: 1 K at 1 K/min, then 5 s), HoldCause " + (BmI 'G.Ph[5].HoldCause') + ' (8 agitation lost)') ((BmState 5) -eq 3 -and (BmI 'G.Ph[5].HoldCause') -eq 8)
   [void](BmWaitState 4 3 20)
   BmCheck ('AGITATE HELD, HoldCause ' + (BmI 'G.Ph[4].HoldCause') + ' (4 device fault), run command ' + (BmB 'G.AgitRun')) ((BmState 4) -eq 3 -and (BmI 'G.Ph[4].HoldCause') -eq 4 -and -not (BmB 'G.AgitRun'))
   $ho = SimWait { -not (BmB 'G.HeatOpen') } 30 0
@@ -261,7 +263,7 @@ function BmT21 { BmT21a; BmT21b }
 # ---------------------------------------------------------------- 22: CIP refused with content; route arbitration
 function BmT22 {
   BmHome
-  BmBegin 22 'cip-route' 'CIP START refused with 20 kg in the vessel; TRANSFER waits ("route busy") while CIP owns the outlet route and goes on when CIP gives it up'
+  BmBegin 22 'cip-route' 'CIP START refused with 20 kg in the vessel; TRANSFER refused while CIP runs and after it was broken off (cleaning liquid)'
   BmSetF 'Plant.Vessel' 20
   [void](SimWait { (BmF 'G.Weight') -gt 15 } 30 1)
   BmSetF 'G.Ph[7].P[1]' 0
@@ -276,18 +278,14 @@ function BmT22 {
   [void](BmWaitState 7 1 10)
   $pre = SimWait { (BmI 'Seq_Cip_DB.S_NO') -eq 3 } 60 0
   BmCheck ("CIP in pre-rinse after $pre s, Route " + (BmI 'G.Route') + ' (7)') ($pre -ge 0 -and (BmI 'G.Route') -eq 7)
-  $mark = BmD 'G.LogN'
+  # cleaning liquid may be in the vessel from the pre-rinse on: TRANSFER is refused then, it does not wait for the route
   BmSetF 'G.Ph[6].P[1]' 1
   BmCmd 6 Start
-  [void](BmWaitState 6 1 10)
   SimSleep 20
-  BmCheck ('TRANSFER waits: state ' + (BmState 6) + ', step ' + (BmI 'Seq_Xfer_DB.S_NO') + ' (WaitRoute = 2), RouteWait ' + (BmI 'G.RouteWait') + ' (6), pump ' + (BmB 'P_TR.Out') + ', route valve ' + (BmB 'XV_P1.Out')) ((BmState 6) -eq 1 -and (BmI 'Seq_Xfer_DB.S_NO') -eq 2 -and (BmI 'G.RouteWait') -eq 6 -and -not (BmB 'P_TR.Out') -and -not (BmB 'XV_P1.Out'))
-  BmCheck ('"route busy" logged once: ' + (BmXLogCount $mark 9 6 22)) ((BmXLogCount $mark 9 6 22) -eq 1)
+  BmCheck ('TRANSFER refused in the CIP: state ' + (BmState 6) + ' (0), Refused ' + (BmI 'G.Ph[6].Refused') + ' (115 = START, cleaning liquid), Route ' + (BmI 'G.Route') + ' (7), pump ' + (BmB 'P_TR.Out') + ', route valve ' + (BmB 'XV_P1.Out')) ((BmState 6) -eq 0 -and (BmI 'G.Ph[6].Refused') -eq 115 -and (BmI 'G.Route') -eq 7 -and -not (BmB 'P_TR.Out') -and -not (BmB 'XV_P1.Out'))
   BmCmd 7 Abort
-  [void](BmWaitState 7 9 20)
-  $go = SimWait { (BmI 'Seq_Xfer_DB.S_NO') -ge 3 } 60 0
-  BmCheck ("CIP aborted: TRANSFER takes the route after $go s, Route " + (BmI 'G.Route') + ' (6), RouteWait ' + (BmI 'G.RouteWait')) ($go -ge 0 -and (BmI 'G.Route') -eq 6 -and (BmI 'G.RouteWait') -eq 0)
-  $end = SimWait { (BmState 6) -eq 5 -or (BmState 6) -eq 3 } 300 0
-  BmCheck ("TRANSFER COMPLETE after $end s (near-empty vessel, 20 s run-on), Route " + (BmI 'G.Route') + ' (0), outlet closed ' + (BmB 'XV_OUT.Closed')) ((BmState 6) -eq 5 -and (BmI 'G.Route') -eq 0 -and (BmB 'XV_OUT.Closed'))
+  $a = SimWait { (BmState 7) -eq 9 -and (BmI 'G.Route') -eq 0 } 120 0
+  BmSetI 'G.Ph[6].Refused' 0; BmCmd 6 Start; SimSleep 20
+  BmCheck ("CIP aborted, route free after $a s: TRANSFER still refused, state " + (BmState 6) + ' (0), Refused ' + (BmI 'G.Ph[6].Refused') + ' (115), P1 ' + (BmF 'Plant.P1') + ' kg (0)') ($a -ge 0 -and (BmState 6) -eq 0 -and (BmI 'G.Ph[6].Refused') -eq 115 -and (BmF 'Plant.P1') -eq 0)
   BmSave
 }

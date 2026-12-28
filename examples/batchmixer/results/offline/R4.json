@@ -1,0 +1,91 @@
+{
+ "test": "R4",
+ "what": "STOP and ABORT of a dose, and of a batch, while a valve of another material has lost its closed limit: they end; the weight marked",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Stop, valve at 0 %: ends after s; marked",
+   "expected": [
+    true,
+    false,
+    true
+   ],
+   "got": [
+    true,
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Stop: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": 0.7155,
+   "ok": true
+  },
+  {
+   "check": "Stop, valve at 30 %: ends after s; marked",
+   "expected": [
+    true,
+    false,
+    true
+   ],
+   "got": [
+    true,
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Abort, valve at 0 %: ends after s; marked",
+   "expected": [
+    true,
+    false,
+    true
+   ],
+   "got": [
+    true,
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Abort: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": 0.7155,
+   "ok": true
+  },
+  {
+   "check": "Abort, valve at 30 %: ends after s; marked",
+   "expected": [
+    true,
+    false,
+    true
+   ],
+   "got": [
+    true,
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "batch: state, records",
+   "expected": [
+    7,
+    1
+   ],
+   "got": [
+    7,
+    1
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 5.2
+}

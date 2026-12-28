@@ -1,0 +1,29 @@
+{
+ "test": "L1",
+ "doc": "a client's write (NaN, infinity) lands between two statements of the cycle, into every Real of station 1, its transmitter and its level controller, at 24 places each: no speed reference may be none, and three cycles later no number at all (but the written one, if it is only stored), and the pumps asked for stay the same",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "two pumps on level control",
+   "expected": "within 3000 s",
+   "got": 102.0,
+   "ok": true
+  },
+  {
+   "check": "23856 writes in a cycle of 40544 statements: values that spread or stay, or a pump that stops",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "600 operator presses that land in the middle of a cycle: lost",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 21.7
+}

@@ -1,0 +1,38 @@
+{
+ "test": "R10c",
+ "doc": "float backup with two pumps and the main partly shut: little current with a full well is not dry: no dry stop at the high float, no more overflow than the pumps cannot help",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "main x 3.5, 25 l/s: dry stops at the high float, pumps running",
+   "expected": "0, 2",
+   "got": [
+    0,
+    2
+   ],
+   "ok": true
+  },
+  {
+   "check": "main x 4, 24 l/s: dry stops at the high float, pumps running",
+   "expected": "0, 2",
+   "got": [
+    0,
+    2
+   ],
+   "ok": true
+  },
+  {
+   "check": "main x 5, 25 l/s: dry stops at the high float, pumps running",
+   "expected": "0, 2",
+   "got": [
+    0,
+    2
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.7
+}

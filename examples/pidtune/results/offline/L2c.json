@@ -1,0 +1,18 @@
+{
+ "test": "L2c",
+ "what": "a number that looks right written into what the relay rests on (output of before the test, hysteresis, relay height, each at every fourth statement of a cycle): the test ends with reason 20, no new result, the valve goes back to where it was",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "test goes on or ends elsewhere",
+   "expected": {},
+   "got": {},
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.1
+}

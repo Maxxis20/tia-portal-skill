@@ -75,23 +75,69 @@ VAR_TEMP
   slot : Int;
   np : Int;
   busy : Bool;
+  nStp : Int;
   why : Int;
   f : Real;
   v : Real;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xSelId : Int;
+      xSelSize : Real;
+      xOpEdStep : Int;
+      xOpEdPar : Int;
+      xOpEdVal : Real;
+      xOpEdMaster : Bool;
+      xUserLevel : Int;
+      xCrLoaded : Bool;
+      xCrOk : Bool;
+      xCrDest : Int;
+      xNeedA : Real;
+      xNeedB : Real;
+      xNeedC : Real;
+      xDoseSum : Real;
+      xLoadWhy : Int;
+      xLoadCnt : Int;
+      xEdRefused : Bool;
+      xEdWhy : Int;
+      xEdCnt : Int;
+      xSelSlot : Int;
+      xNRcp : Int;
 END_VAR
 BEGIN
+  // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+  #xSelId := #SelId;
+  #xSelSize := #SelSize;
+  #xOpEdStep := #OpEdStep;
+  #xOpEdPar := #OpEdPar;
+  #xOpEdVal := #OpEdVal;
+  #xOpEdMaster := #OpEdMaster;
+  #xUserLevel := #UserLevel;
+  #xCrLoaded := #CrLoaded;
+  #xCrOk := #CrOk;
+  #xCrDest := #CrDest;
+  #xNeedA := #NeedA;
+  #xNeedB := #NeedB;
+  #xNeedC := #NeedC;
+  #xDoseSum := #DoseSum;
+  #xLoadWhy := #LoadWhy;
+  #xLoadCnt := #LoadCnt;
+  #xEdRefused := #EdRefused;
+  #xEdWhy := #EdWhy;
+  #xEdCnt := #EdCnt;
+  #xSelSlot := #SelSlot;
+  #xNRcp := #NRcp;
+
   #busy := "G".Ph[8].Active;
 
   // ---- master slot of the selected id ----
   #slot := 0;
-  #NRcp := 0;
+  #xNRcp := 0;
   FOR #ri := 1 TO 6 DO
     IF #M[#ri].Id > 0 THEN
-      #NRcp := #NRcp + 1;
-      IF #M[#ri].Id = #SelId AND #slot = 0 THEN #slot := #ri; END_IF;
+      #xNRcp := #xNRcp + 1;
+      IF #M[#ri].Id = #xSelId AND #slot = 0 THEN #slot := #ri; END_IF;
     END_IF;
   END_FOR;
-  #SelSlot := #slot;
+  #xSelSlot := #slot;
 
   // ---- load: CR := master scaled to the size ----
   IF #OpLoad THEN
@@ -100,24 +146,24 @@ BEGIN
       #why := 3;
     ELSIF #slot = 0 THEN
       #why := 4;
-    ELSIF #SelSize < #M[#slot].SzMin OR #SelSize > #M[#slot].SzMax OR #M[#slot].Size <= 0.0 THEN
+    ELSIF NOT (#xSelSize >= #M[#slot].SzMin AND #xSelSize <= #M[#slot].SzMax AND #M[#slot].Size > 0.0) THEN
       #why := 1;
     ELSE
       #why := 0;
     END_IF;
-    #LoadWhy := #why;
+    #xLoadWhy := #why;
     IF #why = 0 THEN
       #CR := #M[#slot];
-      #f := #SelSize / #M[#slot].Size;
-      #CR.Size := #SelSize;
+      #f := #xSelSize / #M[#slot].Size;
+      #CR.Size := #xSelSize;
       FOR #si := 1 TO 12 DO
         IF #CR.S[#si].Ph >= 1 AND #CR.S[#si].Ph <= 3 THEN
           #CR.S[#si].V[1] := #M[#slot].S[#si].V[1] * #f;
         END_IF;
       END_FOR;
-      #LoadCnt := #LoadCnt + 1;
+      #xLoadCnt := #xLoadCnt + 1;
     ELSE
-      "LogEv"(Code := 10, Src := 8, Val := #SelSize);
+      "LogEv"(Code := 10, Src := 8, Val := #xSelSize);
     END_IF;
   END_IF;
 
@@ -125,16 +171,16 @@ BEGIN
   IF #OpEdit THEN
     #OpEdit := FALSE;
     #why := 0;
-    IF #OpEdStep < 1 OR #OpEdStep > 12 OR #OpEdPar < 1 OR #OpEdPar > 4 THEN
+    IF #xOpEdStep < 1 OR #xOpEdStep > 12 OR #xOpEdPar < 1 OR #xOpEdPar > 4 THEN
       #why := 4;
-    ELSIF #OpEdMaster THEN
-      IF #UserLevel < 2 THEN
+    ELSIF #xOpEdMaster THEN
+      IF #xUserLevel < 2 THEN
         #why := 2;
       ELSIF #slot = 0 THEN
         #why := 4;
-      ELSIF #OpEdStep > #M[#slot].N THEN
+      ELSIF #xOpEdStep > #M[#slot].N THEN
         #why := 4;
-      ELSIF #OpEdVal < #M[#slot].S[#OpEdStep].Mn[#OpEdPar] OR #OpEdVal > #M[#slot].S[#OpEdStep].Mx[#OpEdPar] THEN
+      ELSIF NOT (#xOpEdVal >= #M[#slot].S[#xOpEdStep].Mn[#xOpEdPar] AND #xOpEdVal <= #M[#slot].S[#xOpEdStep].Mx[#xOpEdPar]) THEN
         #why := 1;
       END_IF;
     ELSE
@@ -142,15 +188,15 @@ BEGIN
         #why := 3;
       ELSIF #CR.Id = 0 THEN
         #why := 5;
-      ELSIF #OpEdStep > #CR.N THEN
+      ELSIF #xOpEdStep > #CR.N THEN
         #why := 4;
-      ELSIF #OpEdVal < #CR.S[#OpEdStep].Mn[#OpEdPar] OR #OpEdVal > #CR.S[#OpEdStep].Mx[#OpEdPar] THEN
+      ELSIF NOT (#xOpEdVal >= #CR.S[#xOpEdStep].Mn[#xOpEdPar] AND #xOpEdVal <= #CR.S[#xOpEdStep].Mx[#xOpEdPar]) THEN
         #why := 1;
       END_IF;
     END_IF;
     // parameters a phase does not have: DOSE 2, AGITATE 2, TEMP 3, TRANSFER 1
     IF #why = 0 THEN
-      IF #OpEdMaster THEN #ki := #M[#slot].S[#OpEdStep].Ph; ELSE #ki := #CR.S[#OpEdStep].Ph; END_IF;
+      IF #xOpEdMaster THEN #ki := #M[#slot].S[#xOpEdStep].Ph; ELSE #ki := #CR.S[#xOpEdStep].Ph; END_IF;
       CASE #ki OF
         1..4: #np := 2;
         5: #np := 3;
@@ -158,20 +204,20 @@ BEGIN
       ELSE
         #np := 0;
       END_CASE;
-      IF #OpEdPar > #np THEN #why := 4; END_IF;
+      IF #xOpEdPar > #np THEN #why := 4; END_IF;
     END_IF;
-    #EdWhy := #why;
-    #EdRefused := #why <> 0;
-    #v := INT_TO_REAL(#OpEdStep * 10 + #OpEdPar);
-    IF #OpEdMaster THEN #v := #v + 1000.0; END_IF;
+    #xEdWhy := #why;
+    #xEdRefused := #why <> 0;
+    #v := INT_TO_REAL(#xOpEdStep * 10 + #xOpEdPar);
+    IF #xOpEdMaster THEN #v := #v + 1000.0; END_IF;
     IF #why = 0 THEN
-      IF #OpEdMaster THEN
-        #M[#slot].S[#OpEdStep].V[#OpEdPar] := #OpEdVal;
+      IF #xOpEdMaster THEN
+        #M[#slot].S[#xOpEdStep].V[#xOpEdPar] := #xOpEdVal;
         #M[#slot].Ver := #M[#slot].Ver + 1;
       ELSE
-        #CR.S[#OpEdStep].V[#OpEdPar] := #OpEdVal;
+        #CR.S[#xOpEdStep].V[#xOpEdPar] := #xOpEdVal;
       END_IF;
-      #EdCnt := #EdCnt + 1;
+      #xEdCnt := #xEdCnt + 1;
       "LogEv"(Code := 11, Src := 8, Val := #v);
     ELSE
       "LogEv"(Code := 10, Src := 8, Val := #v);
@@ -179,32 +225,49 @@ BEGIN
   END_IF;
 
   // ---- control recipe: needs and validity ----
-  #CrLoaded := #CR.Id > 0 AND #CR.N >= 1 AND #CR.N <= 12;
-  #NeedA := 0.0;
-  #NeedB := 0.0;
-  #NeedC := 0.0;
-  #CrDest := 0;
-  #CrOk := #CrLoaded AND #CR.Size >= #CR.SzMin AND #CR.Size <= #CR.SzMax;
-  IF #CrLoaded THEN
-    FOR #si := 1 TO #CR.N DO
+  #nStp := #CR.N;
+  #xCrLoaded := #CR.Id > 0 AND #nStp >= 1 AND #nStp <= 12;
+  #xNeedA := 0.0;
+  #xNeedB := 0.0;
+  #xNeedC := 0.0;
+  #xCrDest := 0;
+  #xCrOk := #xCrLoaded AND #CR.Size >= #CR.SzMin AND #CR.Size <= #CR.SzMax;
+  IF #xCrLoaded THEN
+    FOR #si := 1 TO #nStp DO
       IF #CR.S[#si].Ph < 1 OR #CR.S[#si].Ph > 6 THEN
-        #CrOk := FALSE;              // unknown phase
+        #xCrOk := FALSE;              // unknown phase
       ELSIF #CR.S[#si].Ph = 1 THEN
-        #NeedA := #NeedA + #CR.S[#si].V[1];
+        #xNeedA := #xNeedA + #CR.S[#si].V[1];
       ELSIF #CR.S[#si].Ph = 2 THEN
-        #NeedB := #NeedB + #CR.S[#si].V[1];
+        #xNeedB := #xNeedB + #CR.S[#si].V[1];
       ELSIF #CR.S[#si].Ph = 3 THEN
-        #NeedC := #NeedC + #CR.S[#si].V[1];
+        #xNeedC := #xNeedC + #CR.S[#si].V[1];
       ELSIF #CR.S[#si].Ph = 6 THEN
-        #CrDest := REAL_TO_INT(#CR.S[#si].V[1]);
+        #xCrDest := REAL_TO_INT(#CR.S[#si].V[1]);
       END_IF;
       FOR #ki := 1 TO 4 DO
-        IF #CR.S[#si].V[#ki] < #CR.S[#si].Mn[#ki] - 0.001 OR #CR.S[#si].V[#ki] > #CR.S[#si].Mx[#ki] + 0.001 THEN
-          #CrOk := FALSE;
+        IF NOT (#CR.S[#si].V[#ki] >= #CR.S[#si].Mn[#ki] - 0.001 AND #CR.S[#si].V[#ki] <= #CR.S[#si].Mx[#ki] + 0.001) THEN
+          #xCrOk := FALSE;
         END_IF;
       END_FOR;
     END_FOR;
   END_IF;
-  #DoseSum := #NeedA + #NeedB + #NeedC;
-  IF #DoseSum < #CR.SzMin - 0.5 OR #DoseSum > #CR.SzMax + 0.5 THEN #CrOk := FALSE; END_IF;
+  #xDoseSum := #xNeedA + #xNeedB + #xNeedC;
+  IF NOT (#xDoseSum >= #CR.SzMin - 0.5 AND #xDoseSum <= #CR.SzMax + 0.5) THEN #xCrOk := FALSE; END_IF;
+
+  // ---- memory and outputs: written once, at the end, never read again ----
+  #CrLoaded := #xCrLoaded;
+  #CrOk := #xCrOk;
+  #CrDest := #xCrDest;
+  #NeedA := #xNeedA;
+  #NeedB := #xNeedB;
+  #NeedC := #xNeedC;
+  #DoseSum := #xDoseSum;
+  #LoadWhy := #xLoadWhy;
+  #LoadCnt := #xLoadCnt;
+  #EdRefused := #xEdRefused;
+  #EdWhy := #xEdWhy;
+  #EdCnt := #xEdCnt;
+  #SelSlot := #xSelSlot;
+  #NRcp := #xNRcp;
 END_FUNCTION_BLOCK

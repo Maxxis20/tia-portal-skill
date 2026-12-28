@@ -1,26 +1,109 @@
 // Float backup timer of ONE station: the step time of Seq_Float on the model clock, from nothing but the floats'
-// sequence. With Seq_Float this is the backup circuit: it never reads the transmitter or the station logic
+// sequence, plus one bit of the station (LtOk: its level is believed) for a high float that hangs. With Seq_Float this
+// is the backup circuit: it never reads the level or the station logic
 // (on a real station a relay circuit outside the PLC; here in the same CPU, see README "Deviations").
+// A high float that hangs: the low float comes on (the well is empty) a second time while the high float never let
+// go. From then on HfUse is off, the backup rests and the station goes on by its transmitter, until the high float
+// lets go. Twice, at least a minute apart: one flicker of the low float's wire in a storm must not end the backup.
+// Without a level that is believed there is nothing else to pump by: then the backup goes on even with a hanging high
+// float, starting again T3Set after the low float let go.
 FUNCTION_BLOCK "FB_FloatBk"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
    VAR_INPUT
       SNo : Int := 1;            // Seq_Float step of the last tick (1 Off 2 One 3 Two)
       T2Set : Real := 120.0;     // s in One before the second pump
+      HF : Bool;                 // the two floats
+      LF : Bool;
+      LtOk : Bool := TRUE;       // the station believes its level
+      T3Set : Real := 300.0;     // s
    END_VAR
    VAR_OUTPUT
       Wait2 : Bool;
+      HfStuck : Bool;            // the high float hangs
+      HfUse : Bool;              // high float for the backup sequence
       StepSec : DInt;
    END_VAR
    VAR
       sec : Real;
       old : Int;
+      lfOld : Bool;
+      nLf : Int;                 // times the low float came on under a made high float
+      idle : Real;               // s in Off without the low float
+      lfS : Real;                // s since the first of them
+   END_VAR
+   VAR_TEMP
+      tdt : Real;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xSNo : Int;
+      xT2Set : Real;
+      xHF : Bool;
+      xLF : Bool;
+      xLtOk : Bool;
+      xT3Set : Real;
+      xWait2 : Bool;
+      xHfStuck : Bool;
+      xHfUse : Bool;
+      xStepSec : DInt;
+      xSec : Real;
+      xOld : Int;
+      xLfOld : Bool;
+      xNLf : Int;
+      xIdle : Real;
+      xLfS : Real;
    END_VAR
 BEGIN
-   IF #SNo <> #old THEN #sec := 0.0; ELSE #sec := #sec + "G".Dts; END_IF;
-   #old := #SNo;
-   #Wait2 := #SNo = 2 AND #sec >= #T2Set;
-   #StepSec := REAL_TO_DINT(#sec);
+   #tdt := "TickS"();
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xSNo := #SNo;
+   #xT2Set := #T2Set;
+   #xHF := #HF;
+   #xLF := #LF;
+   #xLtOk := #LtOk;
+   #xT3Set := #T3Set;
+   #xWait2 := #Wait2;
+   #xHfStuck := #HfStuck;
+   #xHfUse := #HfUse;
+   #xStepSec := #StepSec;
+   #xSec := #sec;
+   #xOld := #old;
+   #xLfOld := #lfOld;
+   #xNLf := #nLf;
+   #xIdle := #idle;
+   #xLfS := #lfS;
+   "FixS"(V := #xSec);
+   "FixS"(V := #xIdle);
+   "FixS"(V := #xLfS);
+   IF #xSNo <> #xOld THEN #xSec := 0.0; ELSE #xSec := #xSec + #tdt; END_IF;
+   #xOld := #xSNo;
+   IF NOT (#xT2Set >= 0.0 AND #xT2Set <= 1.0E7) THEN #xT2Set := 120.0; #T2Set := 120.0; END_IF;
+   IF NOT (#xT3Set >= 0.0 AND #xT3Set <= 1.0E7) THEN #xT3Set := 300.0; #T3Set := 300.0; END_IF;
+   #xWait2 := #xSNo = 2 AND #xSec >= #xT2Set;
+   #xStepSec := REAL_TO_DINT(#xSec);
+   IF NOT #xHF THEN
+      #xNLf := 0; #xLfS := 0.0; #xHfStuck := FALSE;
+   ELSE
+      IF #xNLf > 0 THEN #xLfS := #xLfS + #tdt; END_IF;
+      IF #xLF AND NOT #xLfOld AND (#xNLf = 0 OR #xLfS >= 60.0) THEN
+         #xNLf := MIN(IN1 := #xNLf + 1, IN2 := 2);
+      END_IF;
+      IF #xNLf >= 2 THEN #xHfStuck := TRUE; END_IF;
+   END_IF;
+   #xLfOld := #xLF;
+   IF #xSNo = 1 AND NOT #xLF AND NOT #xLtOk THEN #xIdle := #xIdle + #tdt; ELSE #xIdle := 0.0; END_IF;
+   #xHfUse := #xHF AND (NOT #xHfStuck OR (NOT #xLtOk AND (#xIdle >= #xT3Set OR #xSNo > 1)));
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #Wait2 := #xWait2;
+   #HfStuck := #xHfStuck;
+   #HfUse := #xHfUse;
+   #StepSec := #xStepSec;
+   #sec := #xSec;
+   #old := #xOld;
+   #lfOld := #xLfOld;
+   #nLf := #xNLf;
+   #idle := #xIdle;
+   #lfS := #xLfS;
 END_FUNCTION_BLOCK
 
 // Telemetry of ONE station to the overview ("Net"): sends its record on change and as a 60 s heartbeat, unless
@@ -46,24 +129,61 @@ VERSION : 0.1
    END_VAR
    VAR_TEMP
       chg : Bool;
+      tdt : Real;
+      age : Real;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xId : Int;
+      xRec : "TlmRec";
+      xHeartbeat : Real;
+      xStaleT : Real;
+      xLvlDead : Real;
+      xSent : DInt;
+      xLast : "TlmRec";
+      xSince : Real;
+      xSeq : DInt;
    END_VAR
 BEGIN
-   #since := #since + "G".Dts;
-   #chg := ABS(#Rec.Level - #last.Level) >= #LvlDead OR #Rec.State <> #last.State OR #Rec.Pumps <> #last.Pumps
-           OR #Rec.RunMask <> #last.RunMask OR #Rec.HiAlm <> #last.HiAlm OR #Rec.Hold <> #last.Hold
-           OR #Rec.AlmCnt <> #last.AlmCnt OR #Rec.MaxPrio <> #last.MaxPrio;
-   IF (#chg OR #since >= #Heartbeat) AND NOT "Net".Cut[#Id] THEN
-      #seq := #seq + 1;
-      #last := #Rec;
-      "Net".Rx[#Id] := #Rec;
-      "Net".Rx[#Id].Seq := #seq;
-      "Net".Rx[#Id].SentS := "G".Clock;
-      "Net".Age[#Id] := 0.0;
-      "Net".Msgs[#Id] := "Net".Msgs[#Id] + 1;
-      #since := 0.0;
-      #Sent := #seq;
+   #tdt := "TickS"();
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xId := #Id;
+   #xRec := #Rec;
+   #xHeartbeat := #Heartbeat;
+   #xStaleT := #StaleT;
+   #xLvlDead := #LvlDead;
+   #xSent := #Sent;
+   #xLast := #last;
+   #xSince := #since;
+   #xSeq := #seq;
+   "FixS"(V := #xSince);
+   IF #xId < 1 OR #xId > 3 THEN RETURN; END_IF;            // it is an index, and a client can write it
+   IF NOT (#xHeartbeat >= 0.0 AND #xHeartbeat <= 1.0E7) THEN #xHeartbeat := 60.0; #Heartbeat := 60.0; END_IF;
+   IF NOT (#xLvlDead >= 0.0 AND #xLvlDead <= 1.0E7) THEN #xLvlDead := 0.05; #LvlDead := 0.05; END_IF;
+   IF NOT (#xStaleT >= 0.0 AND #xStaleT <= 1.0E7) THEN #xStaleT := 180.0; #StaleT := 180.0; END_IF;
+   #age := "Net".Age[#xId];
+   "FixS"(V := #age);
+   #xSince := #xSince + #tdt;
+   #chg := ABS(#xRec.Level - #xLast.Level) >= #xLvlDead OR #xRec.State <> #xLast.State OR #xRec.Pumps <> #xLast.Pumps
+           OR #xRec.RunMask <> #xLast.RunMask OR #xRec.HiAlm <> #xLast.HiAlm OR #xRec.Hold <> #xLast.Hold
+           OR #xRec.AlmCnt <> #xLast.AlmCnt OR #xRec.MaxPrio <> #xLast.MaxPrio;
+   IF (#chg OR #xSince >= #xHeartbeat) AND NOT "Net".Cut[#xId] THEN
+      #xSeq := #xSeq + 1;
+      #xLast := #xRec;
+      "Net".Rx[#xId] := #xRec;
+      "Net".Rx[#xId].Seq := #xSeq;
+      "Net".Rx[#xId].SentS := "ClockS"();
+      #age := 0.0;
+      "Net".Msgs[#xId] := "Net".Msgs[#xId] + 1;
+      #xSince := 0.0;
+      #xSent := #xSeq;
    ELSE
-      "Net".Age[#Id] := "Net".Age[#Id] + "G".Dts;
+      #age := #age + #tdt;
    END_IF;
-   "Net".Stale[#Id] := "Net".Age[#Id] >= #StaleT;
+   "Net".Age[#xId] := #age;
+   "Net".Stale[#xId] := #age >= #xStaleT;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #Sent := #xSent;
+   #last := #xLast;
+   #since := #xSince;
+   #seq := #xSeq;
 END_FUNCTION_BLOCK

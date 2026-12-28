@@ -79,32 +79,75 @@ VERSION : 1.0
    VAR CONSTANT
       ROW_MAX : Int := 5;        // short fills in a row -> Hold (this example's choice)
    END_VAR
+   VAR_TEMP
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xPeOut : Int;
+      xRejNow : Int;
+      xMissed : Int;
+      xInExec : Bool;
+      xBowlLvl : Real;
+      xHoldReq : Bool;
+      xHoldReason : DInt;
+      xWarnId : DInt;
+      xFillValve : Bool;
+      xFillCnt : DInt;
+      xMissedCnt : DInt;
+      xRejRow : Int;
+      xLatched : Bool;
+      xROW_MAX : Int;
+   END_VAR
 BEGIN
-   #FillCnt := #FillCnt + INT_TO_DINT(#PeOut + #RejNow);
-   #MissedCnt := #MissedCnt + INT_TO_DINT(#Missed);
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xPeOut := #PeOut;
+   #xRejNow := #RejNow;
+   #xMissed := #Missed;
+   #xInExec := #InExec;
+   #xBowlLvl := #BowlLvl;
+   #xHoldReq := #HoldReq;
+   #xHoldReason := #HoldReason;
+   #xWarnId := #WarnId;
+   #xFillValve := #FillValve;
+   #xFillCnt := #FillCnt;
+   #xMissedCnt := #MissedCnt;
+   #xRejRow := #RejRow;
+   #xLatched := #latched;
+   #xROW_MAX := #ROW_MAX;
+
+   #xFillCnt := #xFillCnt + INT_TO_DINT(#xPeOut + #xRejNow);
+   #xMissedCnt := #xMissedCnt + INT_TO_DINT(#xMissed);
    // rejects in a row: a good bottle ends the row (within one tick the good bottles are taken as first)
-   IF #PeOut > 0 THEN
-      #RejRow := #RejNow;
-   ELSIF #RejRow < 30000 THEN
-      #RejRow := #RejRow + #RejNow;
+   IF #xPeOut > 0 THEN
+      #xRejRow := #xRejNow;
+   ELSIF #xRejRow < 30000 THEN
+      #xRejRow := #xRejRow + #xRejNow;
    END_IF;
-   #HoldReq := FALSE;
-   #HoldReason := 0;
-   IF #RejRow >= #ROW_MAX THEN
-      #HoldReason := 10;
-      IF NOT #latched AND #InExec THEN
-         #HoldReq := TRUE;
-         #latched := TRUE;
+   #xHoldReq := FALSE;
+   #xHoldReason := 0;
+   IF #xRejRow >= #xROW_MAX THEN
+      #xHoldReason := 10;
+      IF NOT #xLatched AND #xInExec THEN
+         #xHoldReq := TRUE;
+         #xLatched := TRUE;
       END_IF;
    ELSE
-      #latched := FALSE;
+      #xLatched := FALSE;
    END_IF;
-   #WarnId := 0;
-   IF #BowlLvl < 60.0 THEN
-      #FillValve := TRUE;
-   ELSIF #BowlLvl > 80.0 THEN
-      #FillValve := FALSE;
+   #xWarnId := 0;
+   IF #xBowlLvl < 60.0 THEN
+      #xFillValve := TRUE;
+   ELSIF #xBowlLvl > 80.0 THEN
+      #xFillValve := FALSE;
    END_IF;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #HoldReq := #xHoldReq;
+   #HoldReason := #xHoldReason;
+   #WarnId := #xWarnId;
+   #FillValve := #xFillValve;
+   #latched := #xLatched;
+   #FillCnt := #xFillCnt;
+   #MissedCnt := #xMissedCnt;
+   #RejRow := #xRejRow;
 END_FUNCTION_BLOCK
 
 // CAPPER part: torque out of window = reject at the discharge; 3 in a row -> Hold reason 11.
@@ -132,24 +175,54 @@ VERSION : 1.0
    VAR CONSTANT
       ROW_MAX : Int := 3;
    END_VAR
+   VAR_TEMP
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xPeOut : Int;
+      xRejNow : Int;
+      xInExec : Bool;
+      xHoldReq : Bool;
+      xHoldReason : DInt;
+      xWarnId : DInt;
+      xRejRow : Int;
+      xLatched : Bool;
+      xROW_MAX : Int;
+   END_VAR
 BEGIN
-   IF #PeOut > 0 THEN
-      #RejRow := #RejNow;
-   ELSIF #RejRow < 30000 THEN
-      #RejRow := #RejRow + #RejNow;
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xPeOut := #PeOut;
+   #xRejNow := #RejNow;
+   #xInExec := #InExec;
+   #xHoldReq := #HoldReq;
+   #xHoldReason := #HoldReason;
+   #xWarnId := #WarnId;
+   #xRejRow := #RejRow;
+   #xLatched := #latched;
+   #xROW_MAX := #ROW_MAX;
+
+   IF #xPeOut > 0 THEN
+      #xRejRow := #xRejNow;
+   ELSIF #xRejRow < 30000 THEN
+      #xRejRow := #xRejRow + #xRejNow;
    END_IF;
-   #HoldReq := FALSE;
-   #HoldReason := 0;
-   IF #RejRow >= #ROW_MAX THEN
-      #HoldReason := 11;
-      IF NOT #latched AND #InExec THEN
-         #HoldReq := TRUE;
-         #latched := TRUE;
+   #xHoldReq := FALSE;
+   #xHoldReason := 0;
+   IF #xRejRow >= #xROW_MAX THEN
+      #xHoldReason := 11;
+      IF NOT #xLatched AND #xInExec THEN
+         #xHoldReq := TRUE;
+         #xLatched := TRUE;
       END_IF;
    ELSE
-      #latched := FALSE;
+      #xLatched := FALSE;
    END_IF;
-   #WarnId := 0;
+   #xWarnId := 0;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #HoldReq := #xHoldReq;
+   #HoldReason := #xHoldReason;
+   #WarnId := #xWarnId;
+   #latched := #xLatched;
+   #RejRow := #xRejRow;
 END_FUNCTION_BLOCK
 
 // LABELLER part: one label per bottle through the machine, counted down from the reel; below 5 % warning 101;
@@ -184,47 +257,90 @@ VERSION : 1.0
    VAR CONSTANT
       ROW_MAX : Int := 5;
    END_VAR
+   VAR_TEMP
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xPeOut : Int;
+      xRejNow : Int;
+      xInExec : Bool;
+      xReelSize : DInt;
+      xReelReplaced : Bool;
+      xHoldReq : Bool;
+      xHoldReason : DInt;
+      xWarnId : DInt;
+      xLabels : DInt;
+      xRejRow : Int;
+      xReady : Bool;
+      xLatchRow : Bool;
+      xLatchReel : Bool;
+      xROW_MAX : Int;
+   END_VAR
 BEGIN
-   IF NOT #ready OR #ReelReplaced THEN
-      #Labels := #ReelSize;
-      #ready := TRUE;
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xPeOut := #PeOut;
+   #xRejNow := #RejNow;
+   #xInExec := #InExec;
+   #xReelSize := #ReelSize;
+   #xReelReplaced := #ReelReplaced;
+   #xHoldReq := #HoldReq;
+   #xHoldReason := #HoldReason;
+   #xWarnId := #WarnId;
+   #xLabels := #Labels;
+   #xRejRow := #RejRow;
+   #xReady := #ready;
+   #xLatchRow := #latchRow;
+   #xLatchReel := #latchReel;
+   #xROW_MAX := #ROW_MAX;
+
+   IF NOT #xReady OR #xReelReplaced THEN
+      #xLabels := #xReelSize;
+      #xReady := TRUE;
    END_IF;
-   #Labels := #Labels - INT_TO_DINT(#PeOut + #RejNow);
-   IF #Labels < 0 THEN
-      #Labels := 0;
+   #xLabels := #xLabels - INT_TO_DINT(#xPeOut + #xRejNow);
+   IF #xLabels < 0 THEN
+      #xLabels := 0;
    END_IF;
-   IF #PeOut > 0 THEN
-      #RejRow := #RejNow;
-   ELSIF #RejRow < 30000 THEN
-      #RejRow := #RejRow + #RejNow;
+   IF #xPeOut > 0 THEN
+      #xRejRow := #xRejNow;
+   ELSIF #xRejRow < 30000 THEN
+      #xRejRow := #xRejRow + #xRejNow;
    END_IF;
-   #HoldReq := FALSE;
-   #HoldReason := 0;
-   IF #Labels <= 0 THEN
-      #HoldReason := 12;
-      IF NOT #latchReel AND #InExec THEN
-         #HoldReq := TRUE;
-         #latchReel := TRUE;
+   #xHoldReq := FALSE;
+   #xHoldReason := 0;
+   IF #xLabels <= 0 THEN
+      #xHoldReason := 12;
+      IF NOT #xLatchReel AND #xInExec THEN
+         #xHoldReq := TRUE;
+         #xLatchReel := TRUE;
       END_IF;
    ELSE
-      #latchReel := FALSE;
+      #xLatchReel := FALSE;
    END_IF;
-   IF #RejRow >= #ROW_MAX THEN
-      IF #HoldReason = 0 THEN
-         #HoldReason := 13;
+   IF #xRejRow >= #xROW_MAX THEN
+      IF #xHoldReason = 0 THEN
+         #xHoldReason := 13;
       END_IF;
-      IF NOT #latchRow AND #InExec AND NOT #HoldReq THEN
-         #HoldReq := TRUE;
-         #HoldReason := 13;
-         #latchRow := TRUE;
+      IF NOT #xLatchRow AND #xInExec AND NOT #xHoldReq THEN
+         #xHoldReq := TRUE;
+         #xHoldReason := 13;
+         #xLatchRow := TRUE;
       END_IF;
    ELSE
-      #latchRow := FALSE;
+      #xLatchRow := FALSE;
    END_IF;
-   #WarnId := 0;
-   IF #Labels * 20 < #ReelSize THEN
-      #WarnId := 101;
+   #xWarnId := 0;
+   IF #xLabels * 20 < #xReelSize THEN
+      #xWarnId := 101;
    END_IF;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #HoldReq := #xHoldReq;
+   #HoldReason := #xHoldReason;
+   #WarnId := #xWarnId;
+   #ready := #xReady;
+   #latchRow := #xLatchRow;
+   #latchReel := #xLatchReel;
+   #Labels := #xLabels;
+   #RejRow := #xRejRow;
 END_FUNCTION_BLOCK
 
 // PACKER part (case packer placeholder): good bottles grouped into cases of CaseSz.
@@ -248,15 +364,41 @@ VERSION : 1.0
       Cases : DInt;
       CaseFill : DInt;           // bottles in the open case
    END_VAR
+   VAR_TEMP
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xPeOut : Int;
+      xCaseSz : DInt;
+      xHoldReq : Bool;
+      xHoldReason : DInt;
+      xWarnId : DInt;
+      xCases : DInt;
+      xCaseFill : DInt;
+   END_VAR
 BEGIN
-   #CaseFill := #CaseFill + INT_TO_DINT(#PeOut);
-   IF #CaseSz > 0 THEN
-      #Cases := #Cases + #CaseFill / #CaseSz;
-      #CaseFill := #CaseFill MOD #CaseSz;
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xPeOut := #PeOut;
+   #xCaseSz := #CaseSz;
+   #xHoldReq := #HoldReq;
+   #xHoldReason := #HoldReason;
+   #xWarnId := #WarnId;
+   #xCases := #Cases;
+   #xCaseFill := #CaseFill;
+
+   #xCaseFill := #xCaseFill + INT_TO_DINT(#xPeOut);
+   IF #xCaseSz > 0 THEN
+      #xCases := #xCases + #xCaseFill / #xCaseSz;
+      #xCaseFill := #xCaseFill MOD #xCaseSz;
    END_IF;
-   #HoldReq := FALSE;
-   #HoldReason := 0;
-   #WarnId := 0;
+   #xHoldReq := FALSE;
+   #xHoldReason := 0;
+   #xWarnId := 0;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #HoldReq := #xHoldReq;
+   #HoldReason := #xHoldReason;
+   #WarnId := #xWarnId;
+   #Cases := #xCases;
+   #CaseFill := #xCaseFill;
 END_FUNCTION_BLOCK
 
 // The MACHINE. Step numbers of Seq_PackML (input SNo): 1 Stopped, 2 Resetting, 3 Idle, 4 Starting, 5 Execute,
@@ -396,13 +538,201 @@ VERSION : 1.0
       gone : Bool;
       newAl : Bool;
       oeeRsn : DInt;
+      pReel : Bool;
+      pShift : Bool;
+      pDone : Bool;
+      tct : Real;                // the operator's speed limit, read once
+      um : DInt;
+      cc : DInt;
+      tAc : Real;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xIdx : Int;
+      xKind : Int;
+      xSNo : Int;
+      xLnCmd : Int;
+      xRunOut : Bool;
+      xUpDone : Bool;
+      xPlanDown : Bool;
+      xPlanReason : DInt;
+      xShiftReset : Bool;
+      xPeIn : Int;
+      xPeOut : Int;
+      xRejNow : Int;
+      xMissed : Int;
+      xInCnt : DInt;
+      xInCap : DInt;
+      xOutCnt : DInt;
+      xOutCap : DInt;
+      xUpOut : Int;
+      xRate : Real;
+      xFillT : Real;
+      xCaseSz : DInt;
+      xSpdFactor : Real;
+      xDrvFault : Bool;
+      xDrvSpd : Real;
+      xBowlLvl : Real;
+      xReelSize : DInt;
+      xCouple : Bool;
+      xJog : Bool;
+      xTstHoldDone : Bool;
+      xTAct : Array[1..17] of Real;
+      xCReset : Bool;
+      xCStart : Bool;
+      xCStop : Bool;
+      xCHold : Bool;
+      xCUnhold : Bool;
+      xCSuspend : Bool;
+      xCUnsuspend : Bool;
+      xCAbort : Bool;
+      xCClear : Bool;
+      xTDone : Bool;
+      xRunCmd : Bool;
+      xConvCmd : Bool;
+      xDrain : Bool;
+      xSpdPct : Real;
+      xFillValve : Bool;
+      xRejCmdCnt : DInt;
+      xRejCmdLast : DInt;
+      xRejCmdState : DInt;
+      xModeRefCnt : DInt;
+      xStateSec : Real;
+      xSuspCnt : DInt;
+      xLabels : DInt;
+      xCases : DInt;
+      xCaseFill : DInt;
+      xFillCnt : DInt;
+      xMissedCnt : DInt;
+      xRejRow : Int;
+      xJamSec : Real;
+      xMismatchAlm : Bool;
+      xMmDiff : DInt;
+      xInside : DInt;
+      xSuspWhy : DInt;
+      xBand : Int;
+      xCmdLast : Int;
+      xReady : Bool;
+      xSnoOld : Int;
+      xStOld : Int;
+      xSnoCmd : Int;
+      xWhyLast : DInt;
+      xStvSec : Real;
+      xBlkSec : Real;
+      xEmptySec : Real;
+      xKPend : Bool;
+      xKWhy : DInt;
+      xMmSec : Real;
+      xMmSum : DInt;
+      xMm0 : DInt;
+      xProdProcessedTotal : DInt;
+      xProdDefectiveTotal : DInt;
+      xTICK : Real;
    END_VAR
    VAR CONSTANT
       TICK : Real := 0.1;
    END_VAR
 BEGIN
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xIdx := #Idx;
+   #xKind := #Kind;
+   #xSNo := #SNo;
+   #xLnCmd := #LnCmd;
+   #xRunOut := #RunOut;
+   #xUpDone := #UpDone;
+   #xPlanDown := #PlanDown;
+   #xPlanReason := #PlanReason;
+   #xShiftReset := #ShiftReset;
+   #xPeIn := #PeIn;
+   #xPeOut := #PeOut;
+   #xRejNow := #RejNow;
+   #xMissed := #Missed;
+   #xInCnt := #InCnt;
+   #xInCap := #InCap;
+   #xOutCnt := #OutCnt;
+   #xOutCap := #OutCap;
+   #xUpOut := #UpOut;
+   #xRate := #Rate;
+   #xFillT := #FillT;
+   #xCaseSz := #CaseSz;
+   #xSpdFactor := #SpdFactor;
+   #xDrvFault := #DrvFault;
+   #xDrvSpd := #DrvSpd;
+   #xBowlLvl := #BowlLvl;
+   #xReelSize := #ReelSize;
+   #xCouple := #Couple;
+   #xJog := #Jog;
+   #xTstHoldDone := #TstHoldDone;
+   #xTAct := #TAct;
+   #xCReset := #cReset;
+   #xCStart := #cStart;
+   #xCStop := #cStop;
+   #xCHold := #cHold;
+   #xCUnhold := #cUnhold;
+   #xCSuspend := #cSuspend;
+   #xCUnsuspend := #cUnsuspend;
+   #xCAbort := #cAbort;
+   #xCClear := #cClear;
+   #xTDone := #tDone;
+   #xRunCmd := #RunCmd;
+   #xConvCmd := #ConvCmd;
+   #xDrain := #Drain;
+   #xSpdPct := #SpdPct;
+   #xFillValve := #FillValve;
+   #xRejCmdCnt := #RejCmdCnt;
+   #xRejCmdLast := #RejCmdLast;
+   #xRejCmdState := #RejCmdState;
+   #xModeRefCnt := #ModeRefCnt;
+   #xStateSec := #StateSec;
+   #xSuspCnt := #SuspCnt;
+   #xLabels := #Labels;
+   #xCases := #Cases;
+   #xCaseFill := #CaseFill;
+   #xFillCnt := #FillCnt;
+   #xMissedCnt := #MissedCnt;
+   #xRejRow := #RejRow;
+   #xJamSec := #JamSec;
+   #xMismatchAlm := #MismatchAlm;
+   #xMmDiff := #MmDiff;
+   #xInside := #Inside;
+   #xSuspWhy := #SuspWhy;
+   #xBand := #Band;
+   #xCmdLast := #CmdLast;
+   #xReady := #ready;
+   #xSnoOld := #snoOld;
+   #xStOld := #stOld;
+   #xSnoCmd := #snoCmd;
+   #xWhyLast := #whyLast;
+   #xStvSec := #stvSec;
+   #xBlkSec := #blkSec;
+   #xEmptySec := #emptySec;
+   #xKPend := #kPend;
+   #xKWhy := #kWhy;
+   #xMmSec := #mmSec;
+   #xMmSum := #mmSum;
+   #xMm0 := #mm0;
+   #xProdProcessedTotal := #ProdProcessedTotal;
+   #xProdDefectiveTotal := #ProdDefectiveTotal;
+   #xTICK := #TICK;
+   IF NOT (#xStateSec >= 0.0 AND #xStateSec <= 1.0E7) THEN #xStateSec := 0.0; END_IF;
+   IF NOT (#xJamSec >= 0.0 AND #xJamSec <= 1.0E7) THEN #xJamSec := 0.0; END_IF;
+   IF NOT (#xStvSec >= 0.0 AND #xStvSec <= 1.0E7) THEN #xStvSec := 0.0; END_IF;
+   IF NOT (#xBlkSec >= 0.0 AND #xBlkSec <= 1.0E7) THEN #xBlkSec := 0.0; END_IF;
+   IF NOT (#xEmptySec >= 0.0 AND #xEmptySec <= 1.0E7) THEN #xEmptySec := 0.0; END_IF;
+   IF NOT (#xMmSec >= 0.0 AND #xMmSec <= 1.0E7) THEN #xMmSec := 0.0; END_IF;
+   IF NOT (#xRate >= 0.0 AND #xRate <= 1.0E6) THEN #xRate := 0.0; END_IF;
+   IF NOT (#xFillT >= 0.0 AND #xFillT <= 1.0E6) THEN #xFillT := 0.0; END_IF;
+   IF NOT (#xSpdFactor >= 0.0 AND #xSpdFactor <= 1.0E6) THEN #xSpdFactor := 1.0; END_IF;
+   IF NOT (#xDrvSpd >= 0.0 AND #xDrvSpd <= 1.0E6) THEN #xDrvSpd := 0.0; END_IF;
+   IF NOT (#xBowlLvl >= 0.0 AND #xBowlLvl <= 1.0E6) THEN #xBowlLvl := 100.0; END_IF;
+   // pulses: cleared only when seen, one that lands during this call acts in the next
+   #pReel := #ReelReplaced;
+   IF #pReel THEN #ReelReplaced := FALSE; END_IF;
+   #pShift := #OpShiftReset;
+   IF #pShift THEN #OpShiftReset := FALSE; END_IF;
+   #pDone := #TstDone;
+   #tct := #PT.Command.MachSpeed;
+
    // step of the sequence; 0 before its first call = Stopped
-   #sn := #SNo;
+   #sn := #xSNo;
    IF #sn < 1 OR #sn > 17 THEN
       #sn := 1;
    END_IF;
@@ -429,11 +759,11 @@ BEGIN
    ELSE
       #stCur := 2;
    END_CASE;
-   IF NOT #ready THEN
-      #ready := TRUE;
-      #snoOld := #sn;
-      #stOld := #stCur;
-      #mm0 := #InCnt;
+   IF NOT #xReady THEN
+      #xReady := TRUE;
+      #xSnoOld := #sn;
+      #xStOld := #stCur;
+      #xMm0 := #xInCnt;
       IF #PT.Status.UnitModeCurrent < 1 OR #PT.Status.UnitModeCurrent > 3 THEN
          #PT.Status.UnitModeCurrent := 1;
       END_IF;
@@ -444,228 +774,241 @@ BEGIN
    // ================= unit mode: taken only in Stopped or Aborted =================
    IF #PT.Command.UnitModeChangeRequest THEN
       #PT.Command.UnitModeChangeRequest := FALSE;
-      IF #PT.Command.UnitMode >= 1 AND #PT.Command.UnitMode <= 3 AND (#sn = 1 OR #sn = 16) THEN
-         IF #PT.Command.UnitMode <> #PT.Status.UnitModeCurrent THEN
-            #PT.Status.UnitModeCurrent := #PT.Command.UnitMode;
-            "LogEv"(Src := #Idx, Code := 3, A := #PT.Command.UnitMode, B := 0);
+      #um := #PT.Command.UnitMode;
+      IF #um >= 1 AND #um <= 3 AND (#sn = 1 OR #sn = 16) THEN
+         IF #um <> #PT.Status.UnitModeCurrent THEN
+            #PT.Status.UnitModeCurrent := #um;
+            "LogEv"(Src := #xIdx, Code := 3, A := #um, B := 0);
          END_IF;
       ELSE
-         #ModeRefCnt := #ModeRefCnt + 1;
-         "LogEv"(Src := #Idx, Code := 4, A := #PT.Command.UnitMode, B := INT_TO_DINT(#stCur));
+         #xModeRefCnt := #xModeRefCnt + 1;
+         "LogEv"(Src := #xIdx, Code := 4, A := #um, B := INT_TO_DINT(#stCur));
       END_IF;
    END_IF;
+   IF #PT.Status.UnitModeCurrent < 1 OR #PT.Status.UnitModeCurrent > 3 THEN
+      #PT.Status.UnitModeCurrent := 1;
+   END_IF;
    #mode := #PT.Status.UnitModeCurrent;
-   #cpl := #Couple AND #mode = 1;
+   #cpl := #xCouple AND #mode = 1;
 
    // ================= state change (the sequence moved in the last tick) =================
    #exitUnpl := FALSE;
-   IF #sn <> #snoOld THEN
-      "LogEv"(Src := #Idx, Code := 1, A := INT_TO_DINT(#stOld), B := INT_TO_DINT(#stCur));
-      #StateSec := 0.0;
-      IF #snoOld = 5 THEN
+   IF #sn <> #xSnoOld THEN
+      "LogEv"(Src := #xIdx, Code := 1, A := INT_TO_DINT(#xStOld), B := INT_TO_DINT(#stCur));
+      #xStateSec := 0.0;
+      IF #xSnoOld = 5 THEN
          // leaving Execute: first-out stop reason (the reason of the command that ended it; 0 at state-complete)
-         IF #CmdLast <> 0 THEN
-            #PT.Admin.StopReason.ID := #whyLast;
+         IF #xCmdLast <> 0 THEN
+            #PT.Admin.StopReason.ID := #xWhyLast;
          ELSE
             #PT.Admin.StopReason.ID := 0;
          END_IF;
-         IF #PT.Admin.StopReason.ID = 0 AND #PlanDown THEN
-            #PT.Admin.StopReason.ID := #PlanReason;
+         IF #PT.Admin.StopReason.ID = 0 AND #xPlanDown THEN
+            #PT.Admin.StopReason.ID := #xPlanReason;
          END_IF;
          IF #PT.Admin.StopReason.ID <> 0 THEN
-            "LogEv"(Src := #Idx, Code := 5, A := #PT.Admin.StopReason.ID, B := 0);
+            "LogEv"(Src := #xIdx, Code := 5, A := #PT.Admin.StopReason.ID, B := 0);
          END_IF;
-         #exitUnpl := NOT #PlanDown AND (#sn = 8 OR #sn = 11 OR #sn = 14 OR #sn = 15);
+         #exitUnpl := NOT #xPlanDown AND (#sn = 8 OR #sn = 11 OR #sn = 14 OR #sn = 15);
       END_IF;
       IF #sn = 5 THEN
          #PT.Admin.StopReason.ID := 0;
-         #SuspWhy := 0;
+         #xSuspWhy := 0;
       END_IF;
       IF #sn = 11 THEN
-         #SuspCnt := #SuspCnt + 1;
-         IF #CmdLast = 6 THEN
-            #SuspWhy := #whyLast;
+         #xSuspCnt := #xSuspCnt + 1;
+         IF #xCmdLast = 6 THEN
+            #xSuspWhy := #xWhyLast;
          ELSE
-            #SuspWhy := 0;
+            #xSuspWhy := 0;
          END_IF;
       END_IF;
       IF #sn = 2 THEN
-         #SuspCnt := 0;
+         #xSuspCnt := 0;
       END_IF;
       IF #sn = 15 THEN
          IF "PackAlmSet"(Id := 16, Value := INT_TO_DINT(#stCur), Msg := 'Emergency stop (Abort)', Slots := #PT.Admin.Alarm) THEN
-            "LogEv"(Src := #Idx, Code := 6, A := 16, B := 0);
+            "LogEv"(Src := #xIdx, Code := 6, A := 16, B := 0);
          END_IF;
       END_IF;
    END_IF;
 
    // ================= result of the command of the last tick =================
-   IF #CmdLast <> 0 THEN
-      IF #sn = #snoCmd THEN
-         #RejCmdCnt := #RejCmdCnt + 1;
-         #RejCmdLast := INT_TO_DINT(#CmdLast);
-         #RejCmdState := INT_TO_DINT(#stCur);
-         "LogEv"(Src := #Idx, Code := 2, A := INT_TO_DINT(#CmdLast), B := INT_TO_DINT(#stCur));
+   IF #xCmdLast <> 0 THEN
+      IF #sn = #xSnoCmd THEN
+         #xRejCmdCnt := #xRejCmdCnt + 1;
+         #xRejCmdLast := INT_TO_DINT(#xCmdLast);
+         #xRejCmdState := INT_TO_DINT(#stCur);
+         "LogEv"(Src := #xIdx, Code := 2, A := INT_TO_DINT(#xCmdLast), B := INT_TO_DINT(#stCur));
       END_IF;
-      #CmdLast := 0;
+      #xCmdLast := 0;
    END_IF;
-   #snoOld := #sn;
-   #stOld := #stCur;
-   #StateSec := #StateSec + #TICK;
+   #xSnoOld := #sn;
+   #xStOld := #stCur;
+   #xStateSec := #xStateSec + #xTICK;
 
    // ================= one-tick outputs off =================
-   #cReset := FALSE;
-   #cStart := FALSE;
-   #cStop := FALSE;
-   #cHold := FALSE;
-   #cUnhold := FALSE;
-   #cSuspend := FALSE;
-   #cUnsuspend := FALSE;
-   #cAbort := FALSE;
-   #cClear := FALSE;
-   #tDone := FALSE;
+   #xCReset := FALSE;
+   #xCStart := FALSE;
+   #xCStop := FALSE;
+   #xCHold := FALSE;
+   #xCUnhold := FALSE;
+   #xCSuspend := FALSE;
+   #xCUnsuspend := FALSE;
+   #xCAbort := FALSE;
+   #xCClear := FALSE;
+   #xTDone := FALSE;
+
+   // why it is suspended is kept twice (SuspWhy, StopReason.ID), both set when it left Execute: one of them written away comes
+   // back from the other, else the machine would not start again by itself
+   IF #sn >= 11 AND #sn <= 13 THEN
+      #why := #PT.Admin.StopReason.ID;
+      IF #xSuspWhy <> 1 AND #xSuspWhy <> 2 THEN
+         IF #why = 1 OR #why = 2 THEN #xSuspWhy := #why; ELSE #xSuspWhy := 0; END_IF;
+      ELSIF #why <> 1 AND #why <> 2 THEN
+         #PT.Admin.StopReason.ID := #xSuspWhy;
+      END_IF;
+   END_IF;
 
    // ================= design speed, conveyor fill =================
-   IF #Kind = 1 AND #FillT > 0.0 THEN
-      #des := 24.0 * 60.0 / (#FillT + 2.0);          // 24 valves, fill time + 2.0 s handling
+   IF #xKind = 1 AND #xFillT > 0.0 THEN
+      #des := 24.0 * 60.0 / (#xFillT + 2.0);          // 24 valves, fill time + 2.0 s handling
    ELSE
-      #des := #SpdFactor * #Rate;
+      #des := #xSpdFactor * #xRate;
    END_IF;
    IF #des < 1.0 THEN
       #des := 1.0;
    END_IF;
    #PT.Admin.MachDesignSpeed := #des;
    #fIn := 0.0;
-   IF #InCap > 0 THEN
-      #fIn := DINT_TO_REAL(#InCnt) * 100.0 / DINT_TO_REAL(#InCap);
+   IF #xInCap > 0 THEN
+      #fIn := DINT_TO_REAL(#xInCnt) * 100.0 / DINT_TO_REAL(#xInCap);
    END_IF;
    #fOut := 0.0;
-   IF #OutCap > 0 THEN
-      #fOut := DINT_TO_REAL(#OutCnt) * 100.0 / DINT_TO_REAL(#OutCap);
+   IF #xOutCap > 0 THEN
+      #fOut := DINT_TO_REAL(#xOutCnt) * 100.0 / DINT_TO_REAL(#xOutCap);
    END_IF;
-   #Drain := #RunOut AND #UpDone;
+   #xDrain := #xRunOut AND #xUpDone;
 
    // ================= counts =================
-   #shiftRst := #ShiftReset OR #OpShiftReset;
-   #OpShiftReset := FALSE;
+   #shiftRst := #xShiftReset OR #pShift;
    IF #shiftRst THEN
       #PT.Admin.ProdProcessedCount := 0;
       #PT.Admin.ProdDefectiveCount := 0;
    END_IF;
-   #PT.Admin.ProdProcessedCount := #PT.Admin.ProdProcessedCount + INT_TO_DINT(#PeOut + #RejNow);
-   #PT.Admin.ProdDefectiveCount := #PT.Admin.ProdDefectiveCount + INT_TO_DINT(#RejNow);
-   #ProdProcessedTotal := #ProdProcessedTotal + INT_TO_DINT(#PeOut + #RejNow);
-   #ProdDefectiveTotal := #ProdDefectiveTotal + INT_TO_DINT(#RejNow);
-   #Inside := #Inside + INT_TO_DINT(#PeIn) - INT_TO_DINT(#PeOut + #RejNow);
-   IF #Inside < 0 THEN
-      #Inside := 0;
+   #PT.Admin.ProdProcessedCount := #PT.Admin.ProdProcessedCount + INT_TO_DINT(#xPeOut + #xRejNow);
+   #PT.Admin.ProdDefectiveCount := #PT.Admin.ProdDefectiveCount + INT_TO_DINT(#xRejNow);
+   #xProdProcessedTotal := #xProdProcessedTotal + INT_TO_DINT(#xPeOut + #xRejNow);
+   #xProdDefectiveTotal := #xProdDefectiveTotal + INT_TO_DINT(#xRejNow);
+   #xInside := #xInside + INT_TO_DINT(#xPeIn) - INT_TO_DINT(#xPeOut + #xRejNow);
+   IF #xInside < 0 THEN
+      #xInside := 0;
    END_IF;
 
    // ================= the kind part =================
    #kReq := FALSE;
    #kRsn := 0;
    #kWarn := 0;
-   #FillValve := FALSE;
-   CASE #Kind OF
+   #xFillValve := FALSE;
+   CASE #xKind OF
       1:
-         #Fill(PeIn := #PeIn, PeOut := #PeOut, RejNow := #RejNow, Missed := #Missed, InExec := #inExec,
-               BowlLvl := #BowlLvl, FillCnt := #FillCnt, MissedCnt := #MissedCnt, RejRow := #RejRow);
+         #Fill(PeIn := #xPeIn, PeOut := #xPeOut, RejNow := #xRejNow, Missed := #xMissed, InExec := #inExec,
+               BowlLvl := #xBowlLvl, FillCnt := #xFillCnt, MissedCnt := #xMissedCnt, RejRow := #xRejRow);
          #kReq := #Fill.HoldReq;
          #kRsn := #Fill.HoldReason;
          #kWarn := #Fill.WarnId;
-         #FillValve := #Fill.FillValve;
+         #xFillValve := #Fill.FillValve;
       2:
-         #Cap(PeIn := #PeIn, PeOut := #PeOut, RejNow := #RejNow, Missed := #Missed, InExec := #inExec,
-              RejRow := #RejRow);
+         #Cap(PeIn := #xPeIn, PeOut := #xPeOut, RejNow := #xRejNow, Missed := #xMissed, InExec := #inExec,
+              RejRow := #xRejRow);
          #kReq := #Cap.HoldReq;
          #kRsn := #Cap.HoldReason;
          #kWarn := #Cap.WarnId;
       3:
-         #Lab(PeIn := #PeIn, PeOut := #PeOut, RejNow := #RejNow, Missed := #Missed, InExec := #inExec,
-              ReelSize := #ReelSize, ReelReplaced := #ReelReplaced, Labels := #Labels, RejRow := #RejRow);
+         #Lab(PeIn := #xPeIn, PeOut := #xPeOut, RejNow := #xRejNow, Missed := #xMissed, InExec := #inExec,
+              ReelSize := #xReelSize, ReelReplaced := #pReel, Labels := #xLabels, RejRow := #xRejRow);
          #kReq := #Lab.HoldReq;
          #kRsn := #Lab.HoldReason;
          #kWarn := #Lab.WarnId;
       4:
-         #Pack(PeIn := #PeIn, PeOut := #PeOut, RejNow := #RejNow, Missed := #Missed, InExec := #inExec,
-               CaseSz := #CaseSz, Cases := #Cases, CaseFill := #CaseFill);
+         #Pack(PeIn := #xPeIn, PeOut := #xPeOut, RejNow := #xRejNow, Missed := #xMissed, InExec := #inExec,
+               CaseSz := #xCaseSz, Cases := #xCases, CaseFill := #xCaseFill);
          #kReq := #Pack.HoldReq;
          #kRsn := #Pack.HoldReason;
          #kWarn := #Pack.WarnId;
    END_CASE;
-   #ReelReplaced := FALSE;
    IF #kReq THEN
-      #kPend := TRUE;
-      #kWhy := #kRsn;
+      #xKPend := TRUE;
+      #xKWhy := #kRsn;
    END_IF;
    IF NOT #inExec THEN
-      #kPend := FALSE;
+      #xKPend := FALSE;
    END_IF;
 
    // ================= jam: no bottle through the infeed exit for 3 s while it holds bottles =================
-   IF #inExec AND #DrvSpd > 5.0 AND #InCnt > 0 AND #PeIn = 0 AND (#OutCap = 0 OR #OutCnt < #OutCap) THEN
-      #JamSec := #JamSec + #TICK;
+   IF #inExec AND #xDrvSpd > 5.0 AND #xInCnt > 0 AND #xPeIn = 0 AND (#xOutCap = 0 OR #xOutCnt < #xOutCap) THEN
+      #xJamSec := #xJamSec + #xTICK;
    ELSE
-      #JamSec := 0.0;
+      #xJamSec := 0.0;
    END_IF;
 
    // ================= count mismatch: in minus out minus change of the infeed over 10 s =================
-   #mmSum := #mmSum + INT_TO_DINT(#UpOut) - INT_TO_DINT(#PeIn);
-   #mmSec := #mmSec + #TICK;
-   IF #mmSec >= 10.0 THEN
-      #MmDiff := #mmSum - (#InCnt - #mm0);
-      IF ABS(#MmDiff) > 3 THEN
-         IF NOT #MismatchAlm THEN
-            #MismatchAlm := TRUE;
+   #xMmSum := #xMmSum + INT_TO_DINT(#xUpOut) - INT_TO_DINT(#xPeIn);
+   #xMmSec := #xMmSec + #xTICK;
+   IF #xMmSec >= 10.0 THEN
+      #xMmDiff := #xMmSum - (#xInCnt - #xMm0);
+      IF ABS(#xMmDiff) > 3 THEN
+         IF NOT #xMismatchAlm THEN
+            #xMismatchAlm := TRUE;
          END_IF;
       ELSIF #inExec THEN
-         #MismatchAlm := FALSE;
+         #xMismatchAlm := FALSE;
       END_IF;
-      #mmSec := 0.0;
-      #mmSum := 0;
-      #mm0 := #InCnt;
+      #xMmSec := 0.0;
+      #xMmSum := 0;
+      #xMm0 := #xInCnt;
    END_IF;
 
    // ================= starved / blocked (Production and coupled only) =================
-   IF #inExec AND #cpl AND NOT #Drain AND #InCnt <= 2 THEN
-      #stvSec := #stvSec + #TICK;
+   IF #inExec AND #cpl AND NOT #xDrain AND #xInCnt <= 2 THEN
+      #xStvSec := #xStvSec + #xTICK;
    ELSE
-      #stvSec := 0.0;
+      #xStvSec := 0.0;
    END_IF;
-   IF #inExec AND #cpl AND #OutCap > 0 AND #fOut > 95.0 THEN
-      #blkSec := #blkSec + #TICK;
+   IF #inExec AND #cpl AND #xOutCap > 0 AND #fOut > 95.0 THEN
+      #xBlkSec := #xBlkSec + #xTICK;
    ELSE
-      #blkSec := 0.0;
+      #xBlkSec := 0.0;
    END_IF;
-   #PT.Status.EquipmentInterlock.Starved := (#stvSec > 0.0) OR (#SuspWhy = 1 AND (#sn = 11 OR #sn = 12 OR #sn = 13));
-   #PT.Status.EquipmentInterlock.Blocked := (#blkSec > 0.0) OR (#SuspWhy = 2 AND (#sn = 11 OR #sn = 12 OR #sn = 13));
+   #PT.Status.EquipmentInterlock.Starved := (#xStvSec > 0.0) OR (#xSuspWhy = 1 AND (#sn = 11 OR #sn = 12 OR #sn = 13));
+   #PT.Status.EquipmentInterlock.Blocked := (#xBlkSec > 0.0) OR (#xSuspWhy = 2 AND (#sn = 11 OR #sn = 12 OR #sn = 13));
 
    // ================= own commands =================
    #ownC := 0;
    #ownWhy := 0;
    IF #inExec AND #mode <> 3 THEN
-      IF #DrvFault THEN
+      IF #xDrvFault THEN
          #ownC := 4;
          #ownWhy := 15;
-      ELSIF #kPend THEN
+      ELSIF #xKPend THEN
          #ownC := 4;
-         #ownWhy := #kWhy;
-      ELSIF #JamSec >= 3.0 THEN
+         #ownWhy := #xKWhy;
+      ELSIF #xJamSec >= 3.0 THEN
          #ownC := 4;
          #ownWhy := 14;
-      ELSIF #blkSec >= 2.0 THEN
+      ELSIF #xBlkSec >= 2.0 THEN
          #ownC := 6;
          #ownWhy := 2;
-      ELSIF #stvSec >= 3.0 THEN
+      ELSIF #xStvSec >= 3.0 THEN
          #ownC := 6;
          #ownWhy := 1;
       END_IF;
    ELSIF #sn = 12 AND #cpl THEN
       // Suspended: back when the cause is gone (starved: above 10 % or draining; blocked: below 70 %)
-      IF (#SuspWhy = 1 AND (#fIn > 10.0 OR #Drain)) OR (#SuspWhy = 2 AND #fOut < 70.0) THEN
+      IF (#xSuspWhy = 1 AND (#fIn > 10.0 OR #xDrain)) OR (#xSuspWhy = 2 AND #fOut < 70.0) THEN
          #ownC := 7;
       END_IF;
-   ELSIF #sn = 9 AND #PT.Admin.StopReason.ID = 12 AND #Labels > 0 THEN
+   ELSIF #sn = 9 AND #PT.Admin.StopReason.ID = 12 AND #xLabels > 0 THEN
       // Held for the label reel: a new reel is in, the machine unholds itself
       #ownC := 5;
    END_IF;
@@ -673,18 +1016,19 @@ BEGIN
    // ================= one command per tick =================
    #opC := 0;
    IF #PT.Command.CmdChangeRequest THEN
-      #opC := DINT_TO_INT(#PT.Command.CntrlCmd);
+      #cc := #PT.Command.CntrlCmd;
+      IF #cc < 1 OR #cc > 9 THEN #opC := 0; ELSE #opC := DINT_TO_INT(#cc); END_IF;      // 65537 is no Reset
       IF #opC < 1 OR #opC > 9 THEN
          // not a command number: rejected at once
          #PT.Command.CmdChangeRequest := FALSE;
-         #RejCmdCnt := #RejCmdCnt + 1;
-         #RejCmdLast := #PT.Command.CntrlCmd;
-         #RejCmdState := INT_TO_DINT(#stCur);
-         "LogEv"(Src := #Idx, Code := 2, A := #PT.Command.CntrlCmd, B := INT_TO_DINT(#stCur));
+         #xRejCmdCnt := #xRejCmdCnt + 1;
+         #xRejCmdLast := #cc;
+         #xRejCmdState := INT_TO_DINT(#stCur);
+         "LogEv"(Src := #xIdx, Code := 2, A := #cc, B := INT_TO_DINT(#stCur));
          #opC := 0;
       END_IF;
    END_IF;
-   #lnC := #LnCmd;
+   #lnC := #xLnCmd;
    IF #lnC < 1 OR #lnC > 9 THEN
       #lnC := 0;
    END_IF;
@@ -713,28 +1057,28 @@ BEGIN
       #PT.Command.CmdChangeRequest := FALSE;     // taken; an operator command that lost waits for the next tick
    END_IF;
    // Held by a drive fault: Unhold only once the drive is healthy again
-   IF #cmd = 5 AND #sn = 9 AND #PT.Admin.StopReason.ID = 15 AND #DrvFault THEN
-      #RejCmdCnt := #RejCmdCnt + 1;
-      #RejCmdLast := 5;
-      #RejCmdState := INT_TO_DINT(#stCur);
-      "LogEv"(Src := #Idx, Code := 2, A := 5, B := INT_TO_DINT(#stCur));
+   IF #cmd = 5 AND #sn = 9 AND #PT.Admin.StopReason.ID = 15 AND #xDrvFault THEN
+      #xRejCmdCnt := #xRejCmdCnt + 1;
+      #xRejCmdLast := 5;
+      #xRejCmdState := INT_TO_DINT(#stCur);
+      "LogEv"(Src := #xIdx, Code := 2, A := 5, B := INT_TO_DINT(#stCur));
       #cmd := 0;
    END_IF;
    CASE #cmd OF
-      1: #cReset := TRUE;
-      2: #cStart := TRUE;
-      3: #cStop := TRUE;
-      4: #cHold := TRUE;
-      5: #cUnhold := TRUE;
-      6: #cSuspend := TRUE;
-      7: #cUnsuspend := TRUE;
-      8: #cAbort := TRUE;
-      9: #cClear := TRUE;
+      1: #xCReset := TRUE;
+      2: #xCStart := TRUE;
+      3: #xCStop := TRUE;
+      4: #xCHold := TRUE;
+      5: #xCUnhold := TRUE;
+      6: #xCSuspend := TRUE;
+      7: #xCUnsuspend := TRUE;
+      8: #xCAbort := TRUE;
+      9: #xCClear := TRUE;
    END_CASE;
    IF #cmd <> 0 THEN
-      #CmdLast := #cmd;
-      #snoCmd := #sn;
-      #whyLast := #why;
+      #xCmdLast := #cmd;
+      #xSnoCmd := #sn;
+      #xWhyLast := #why;
       IF #cmd = 4 AND #why >= 10 AND #why <= 15 AND #inExec THEN
          CASE DINT_TO_INT(#why) OF
             10: #newAl := "PackAlmSet"(Id := 10, Value := INT_TO_DINT(#stCur), Msg := 'Short fill, 5 in a row', Slots := #PT.Admin.Alarm);
@@ -746,85 +1090,87 @@ BEGIN
             #newAl := "PackAlmSet"(Id := 15, Value := INT_TO_DINT(#stCur), Msg := 'Machine fault (drive)', Slots := #PT.Admin.Alarm);
          END_CASE;
          IF #newAl THEN
-            "LogEv"(Src := #Idx, Code := 6, A := #why, B := 0);
+            "LogEv"(Src := #xIdx, Code := 6, A := #why, B := 0);
          END_IF;
       END_IF;
    END_IF;
 
    // ================= state-complete =================
-   #drvStop := #DrvSpd < 2.0;
-   IF #inExec AND #RunOut AND #UpDone AND #InCnt = 0 AND #Inside = 0 AND #PeIn = 0 THEN
-      #emptySec := #emptySec + #TICK;
+   #drvStop := #xDrvSpd < 2.0;
+   IF #inExec AND #xRunOut AND #xUpDone AND #xInCnt = 0 AND #xInside = 0 AND #xPeIn = 0 THEN
+      #xEmptySec := #xEmptySec + #xTICK;
    ELSE
-      #emptySec := 0.0;
+      #xEmptySec := 0.0;
    END_IF;
+   #tAc := #xTAct[#stCur];
+   IF NOT (#tAc >= 0.0 AND #tAc <= 1.0E6) THEN #tAc := 2.0; END_IF;            // no number: the state would never end
    CASE #sn OF
       2, 4, 6, 10, 13, 17:                         // Resetting, Starting, Completing, Unholding, Unsuspending, Clearing
-         #natural := #StateSec >= #TAct[#stCur];
+         #natural := #xStateSec >= #tAc;
       8, 11, 14, 15:                               // Holding, Suspending, Stopping, Aborting: drive stopped
-         #natural := #StateSec >= #TAct[#stCur] AND #drvStop;
+         #natural := #xStateSec >= #tAc AND #drvStop;
       5:                                           // Execute: run-out done, infeed empty, nothing inside
-         #natural := #emptySec >= 2.0;
+         #natural := #xEmptySec >= 2.0;
    ELSE
       #natural := FALSE;
    END_CASE;
    IF #cmd = 0 THEN
-      #tDone := (#natural AND NOT #TstHoldDone) OR #TstDone;
-      #TstDone := FALSE;
+      #xTDone := (#natural AND NOT #xTstHoldDone) OR #pDone;
+      IF #pDone THEN #TstDone := FALSE; END_IF;
    END_IF;
 
    // ================= drives and speed =================
    CASE #sn OF
       4, 5, 6, 10, 13:                             // Starting, Execute, Completing, Unholding, Unsuspending
-         #RunCmd := TRUE;
+         #xRunCmd := TRUE;
       ELSE
-         #RunCmd := FALSE;
+         #xRunCmd := FALSE;
    END_CASE;
    CASE #sn OF
       1, 2, 3, 7, 14, 15, 16, 17:                  // Stopped, Resetting, Idle, Complete, Stopping, Aborting, Aborted, Clearing
-         #ConvCmd := FALSE;
+         #xConvCmd := FALSE;
    ELSE
-      #ConvCmd := TRUE;
+      #xConvCmd := TRUE;
    END_CASE;
 
    // speed trim, V-profile bands with 5 % hysteresis
    #spTrim := #des;
    IF #cpl THEN
-      IF #Kind = 1 THEN
+      IF #xKind = 1 THEN
          // the filler by its outfeed: below 80 % R, from 80 % 0.9 R
-         IF #Band = 0 AND #fOut >= 80.0 THEN
-            #Band := 1;
-         ELSIF #Band <> 0 AND #fOut < 75.0 THEN
-            #Band := 0;
+         IF #xBand = 0 AND #fOut >= 80.0 THEN
+            #xBand := 1;
+         ELSIF #xBand <> 0 AND #fOut < 75.0 THEN
+            #xBand := 0;
          END_IF;
-         IF #Band = 0 THEN
-            #spTrim := #Rate;
+         IF #xBand = 0 THEN
+            #spTrim := #xRate;
          ELSE
-            #spTrim := 0.9 * #Rate;
+            #spTrim := 0.9 * #xRate;
          END_IF;
       ELSE
          // the others by their infeed: below 20 % 0.9 R, 20..50 % R, above 50 % their V-speed
-         IF #Band < 2 AND #fIn > 50.0 THEN
-            #Band := 2;
-         ELSIF #Band = 0 AND #fIn >= 20.0 THEN
-            #Band := 1;
-         ELSIF #Band = 2 AND #fIn < 45.0 THEN
-            #Band := 1;
-         ELSIF #Band = 1 AND #fIn < 15.0 THEN
-            #Band := 0;
+         IF #xBand < 2 AND #fIn > 50.0 THEN
+            #xBand := 2;
+         ELSIF #xBand = 0 AND #fIn >= 20.0 THEN
+            #xBand := 1;
+         ELSIF #xBand = 2 AND #fIn < 45.0 THEN
+            #xBand := 1;
+         ELSIF #xBand = 1 AND #fIn < 15.0 THEN
+            #xBand := 0;
          END_IF;
-         IF #Band = 2 THEN
+         IF #xBand = 2 THEN
             #spTrim := #des;
-         ELSIF #Band = 1 THEN
-            #spTrim := #Rate;
+         ELSIF #xBand = 1 THEN
+            #spTrim := #xRate;
          ELSE
-            #spTrim := 0.9 * #Rate;
+            #spTrim := 0.9 * #xRate;
          END_IF;
       END_IF;
    END_IF;
    #sp := #spTrim;
-   IF #PT.Command.MachSpeed > 0.0 AND #PT.Command.MachSpeed < #sp THEN
-      #sp := #PT.Command.MachSpeed;
+   IF #tct > 0.0 AND #tct < #sp THEN
+      #sp := #tct;
    END_IF;
    IF #mode = 2 THEN
       IF #sp > 0.3 * #des THEN
@@ -834,31 +1180,31 @@ BEGIN
       #sp := LIMIT(MN := 0.5 * #des, IN := #sp, MX := #des);
    END_IF;
    #PT.Status.MachSpeed := #sp;
-   #SpdPct := 100.0 * #sp / #des;
+   #xSpdPct := 100.0 * #sp / #des;
    IF #mode = 3 THEN
       // Manual: hold-to-run jog at 20 % of design, the state stays where it is
-      #RunCmd := #Jog;
-      #ConvCmd := #Jog;
-      #SpdPct := 20.0;
+      #xRunCmd := #xJog;
+      #xConvCmd := #xJog;
+      #xSpdPct := 20.0;
       #PT.Status.MachSpeed := 0.2 * #des;
    END_IF;
-   #PT.Status.CurMachSpeed := #DrvSpd / 100.0 * #des;
+   #PT.Status.CurMachSpeed := #xDrvSpd / 100.0 * #des;
 
    // ================= stop reason in planned downtime =================
-   IF NOT #inExec AND #PT.Admin.StopReason.ID = 0 AND #PlanDown AND #PlanReason <> 0 THEN
-      #PT.Admin.StopReason.ID := #PlanReason;
-      "LogEv"(Src := #Idx, Code := 5, A := #PlanReason, B := 0);
+   IF NOT #inExec AND #PT.Admin.StopReason.ID = 0 AND #xPlanDown AND #xPlanReason <> 0 THEN
+      #PT.Admin.StopReason.ID := #xPlanReason;
+      "LogEv"(Src := #xIdx, Code := 5, A := #xPlanReason, B := 0);
    END_IF;
 
    // ================= warnings; alarms and warnings clear when the cause is gone, in Execute =================
    IF #kWarn <> 0 THEN
       IF "PackAlmSet"(Id := #kWarn, Value := INT_TO_DINT(#stCur), Msg := 'Label reel below 5 %', Slots := #PT.Admin.Warning) THEN
-         "LogEv"(Src := #Idx, Code := 7, A := #kWarn, B := 0);
+         "LogEv"(Src := #xIdx, Code := 7, A := #kWarn, B := 0);
       END_IF;
    END_IF;
-   IF #MismatchAlm THEN
+   IF #xMismatchAlm THEN
       IF "PackAlmSet"(Id := 102, Value := INT_TO_DINT(#stCur), Msg := 'Count mismatch on the infeed', Slots := #PT.Admin.Warning) THEN
-         "LogEv"(Src := #Idx, Code := 7, A := 102, B := 0);
+         "LogEv"(Src := #xIdx, Code := 7, A := 102, B := 0);
       END_IF;
    END_IF;
    IF #inExec THEN
@@ -869,11 +1215,11 @@ BEGIN
                10, 11, 13:
                   #gone := #kRsn <> #idv;
                12:
-                  #gone := #Labels > 0;
+                  #gone := #xLabels > 0;
                14:
-                  #gone := #JamSec < 3.0;
+                  #gone := #xJamSec < 3.0;
                15:
-                  #gone := NOT #DrvFault;
+                  #gone := NOT #xDrvFault;
             ELSE
                #gone := TRUE;
             END_CASE;
@@ -886,7 +1232,7 @@ BEGIN
          #idv := #PT.Admin.Warning[#k].ID;
          IF #idv <> 0 THEN
             IF #idv = 102 THEN
-               #gone := NOT #MismatchAlm;
+               #gone := NOT #xMismatchAlm;
             ELSE
                #gone := #kWarn <> #idv;
             END_IF;
@@ -900,14 +1246,14 @@ BEGIN
    END_IF;
 
    // ================= OEE (Production mode only) =================
-   IF #PlanDown THEN
-      #oeeRsn := #PlanReason;
+   IF #xPlanDown THEN
+      #oeeRsn := #xPlanReason;
    ELSE
       #oeeRsn := #PT.Admin.StopReason.ID;
    END_IF;
    #Oee(Count := #mode = 1,
         InExec := #inExec,
-        PlanDown := #PlanDown,
+        PlanDown := #xPlanDown,
         Reason := #oeeRsn,
         ExitUnpl := #exitUnpl,
         Tot := #PT.Admin.ProdProcessedCount,
@@ -931,4 +1277,55 @@ BEGIN
          #WarnOn[DINT_TO_INT(#idv)] := TRUE;
       END_IF;
    END_FOR;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #cReset := #xCReset;
+   #cStart := #xCStart;
+   #cStop := #xCStop;
+   #cHold := #xCHold;
+   #cUnhold := #xCUnhold;
+   #cSuspend := #xCSuspend;
+   #cUnsuspend := #xCUnsuspend;
+   #cAbort := #xCAbort;
+   #cClear := #xCClear;
+   #tDone := #xTDone;
+   #RunCmd := #xRunCmd;
+   #ConvCmd := #xConvCmd;
+   #Drain := #xDrain;
+   #SpdPct := #xSpdPct;
+   #FillValve := #xFillValve;
+   #RejCmdCnt := #xRejCmdCnt;
+   #RejCmdLast := #xRejCmdLast;
+   #RejCmdState := #xRejCmdState;
+   #ModeRefCnt := #xModeRefCnt;
+   #StateSec := #xStateSec;
+   #SuspCnt := #xSuspCnt;
+   #Labels := #xLabels;
+   #Cases := #xCases;
+   #CaseFill := #xCaseFill;
+   #FillCnt := #xFillCnt;
+   #MissedCnt := #xMissedCnt;
+   #RejRow := #xRejRow;
+   #JamSec := #xJamSec;
+   #MismatchAlm := #xMismatchAlm;
+   #MmDiff := #xMmDiff;
+   #Inside := #xInside;
+   #SuspWhy := #xSuspWhy;
+   #Band := #xBand;
+   #CmdLast := #xCmdLast;
+   #ready := #xReady;
+   #snoOld := #xSnoOld;
+   #stOld := #xStOld;
+   #snoCmd := #xSnoCmd;
+   #whyLast := #xWhyLast;
+   #stvSec := #xStvSec;
+   #blkSec := #xBlkSec;
+   #emptySec := #xEmptySec;
+   #kPend := #xKPend;
+   #kWhy := #xKWhy;
+   #mmSec := #xMmSec;
+   #mmSum := #xMmSum;
+   #mm0 := #xMm0;
+   #ProdProcessedTotal := #xProdProcessedTotal;
+   #ProdDefectiveTotal := #xProdDefectiveTotal;
 END_FUNCTION_BLOCK

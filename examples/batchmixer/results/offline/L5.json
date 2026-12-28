@@ -1,0 +1,101 @@
+{
+ "test": "L5",
+ "what": "what is chosen when a step starts and then written away comes right again: the question about the tolerance, the route",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "the dose asks: over the tolerance",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "Decision := 0, asked again",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "Decision := 1, asked again",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "Decision := 3, asked again",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "Decision := 77, asked again",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "ACCEPT: step 1 done, batch",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "route := 1, nobody's: free again",
+   "expected": [
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "route := 5, nobody's: free again",
+   "expected": [
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "route := -1, nobody's: free again",
+   "expected": [
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "route := 32767, nobody's: free again",
+   "expected": [
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 0.4
+}

@@ -1,0 +1,59 @@
+{
+ "test": "F22",
+ "doc": "every whole number and every Real of station 1, its pump and the clock written with values out of any range (an array index is made of some): the program runs on",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "3759 writes: the program stopped at",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "duty pump written with -1: three pumps come",
+   "expected": "within 900 s",
+   "got": 178.1,
+   "ok": true
+  },
+  {
+   "check": "duty pump written with 32767: three pumps come",
+   "expected": "within 900 s",
+   "got": 20.0,
+   "ok": true
+  },
+  {
+   "check": "duty pump written with 0 at 1.6 m: the assist pump comes by level",
+   "expected": "within 600 s",
+   "got": 70.0,
+   "ok": true
+  },
+  {
+   "check": "telemetry number written with 0: station 2 still sends",
+   "expected": "age < 180 s",
+   "got": 12.000009536743164,
+   "ok": true
+  },
+  {
+   "check": "duty pump written with 5 at 1.6 m: the assist pump comes by level",
+   "expected": "within 600 s",
+   "got": 70.0,
+   "ok": true
+  },
+  {
+   "check": "telemetry number written with 5: station 2 still sends",
+   "expected": "age < 180 s",
+   "got": 12.000009536743164,
+   "ok": true
+  },
+  {
+   "check": "number of capacity readings written with -5: the next reading comes",
+   "expected": "1..10",
+   "got": 1,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 2.2
+}

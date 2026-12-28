@@ -1,0 +1,27 @@
+{
+ "test": "F18",
+ "doc": "a steady overflow, then a pump trips: no transmitter fault",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "overflow",
+   "expected": "within 3 h",
+   "got": 342.0,
+   "ok": true
+  },
+  {
+   "check": "Pump02 tripped in the overflow, 1 h: transmitter codes",
+   "expected": [
+    0
+   ],
+   "got": [
+    0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.5
+}

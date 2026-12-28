@@ -1,0 +1,29 @@
+{
+ "test": "H2",
+ "what": "inside the band it goes on; HOLD at any moment of a dose, in coarse and fine feed, A, B and C: no question, the dose ends right",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "+0.3 kg: ends",
+   "expected": 5,
+   "got": 5,
+   "ok": true
+  },
+  {
+   "check": "blocked valve: refusal",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "holds with a question, or a wrong end",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 47.9
+}

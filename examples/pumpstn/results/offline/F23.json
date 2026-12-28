@@ -1,0 +1,76 @@
+{
+ "test": "F23",
+ "doc": "every BOOL input of the drives, transmitters and level controllers written ONCE from outside: none keeps it (the operator's inputs aside); Local on a running pump, Sim, a permissive: the station pumps on and the pump stops at the low float",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "a pump runs",
+   "expected": "within 3000 s",
+   "got": 80.0,
+   "ok": true
+  },
+  {
+   "check": "BOOL inputs that keep a write, of 204",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "numbers assigned by the program that keep a write, of 207",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "LocRem written once: highest level in 2 h, pump 1 starts again",
+   "expected": "< 1.3 m, yes",
+   "got": [
+    1.22,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "LocRem, then no water: pumps that run",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "Sim written once: highest level in 2 h, pump 1 starts again",
+   "expected": "< 1.3 m, yes",
+   "got": [
+    1.22,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Sim, then no water: pumps that run",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "Perm4 written once: highest level in 2 h, pump 1 starts again",
+   "expected": "< 1.3 m, yes",
+   "got": [
+    1.22,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Perm4, then no water: pumps that run",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  }
+ ],
+ "notes": [
+  "parameters a client can change for good: BadDly, DevDly, DevLim, DlyHHLL, DlyHL, MaintHrs, SafeOut, SimVal, SpExt, StartWin, SubstMode, SubstVal"
+ ],
+ "warnings": [],
+ "wall_s": 2.2
+}

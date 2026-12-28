@@ -1,0 +1,61 @@
+{
+ "test": "H16",
+ "what": "CIP broken off: the clean flag is gone, no batch; the next CIP takes the liquid; opened by hand it counts too; heating and trip acknowledged by the batch reset",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "clean",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "broken off: clean flag, liquid",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "a new CIP: state, clean, liquid",
+   "expected": [
+    5,
+    true,
+    false
+   ],
+   "got": [
+    5,
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "supply valve by hand: clean, liquid",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "after a CPU start",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 0.9
+}

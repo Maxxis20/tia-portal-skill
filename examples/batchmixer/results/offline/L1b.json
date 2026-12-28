@@ -1,0 +1,25 @@
+{
+ "test": "L1b",
+ "what": "as L1, while heating",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "heating reached",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "11360 writes into 355 values, 26736 statements in a cycle: wrong",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "wrong values": []
+ },
+ "warnings": [],
+ "wall_s": 26.2
+}

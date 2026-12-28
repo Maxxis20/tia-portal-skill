@@ -1,0 +1,46 @@
+{
+ "test": "F16",
+ "doc": "the flow meter stuck at 0 with a good signal while the inflow is near one pump's capacity: found from the pressure of the rising main",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "meter at 0, inflow 30 l/s: flow meter alarm",
+   "expected": "within 20 min",
+   "got": 31.0,
+   "ok": true
+  },
+  {
+   "check": "cleanings",
+   "expected": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "level held, no transmitter fault",
+   "expected": "0.5..1.6 m, code 0",
+   "got": [
+    0.91,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "meter back for 30 min: its alarm",
+   "expected": false,
+   "got": false,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.6
+}

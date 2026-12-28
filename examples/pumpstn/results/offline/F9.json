@@ -1,0 +1,25 @@
+{
+ "test": "F9",
+ "doc": "the wire of the low float breaks at a normal level: a priority 1 alarm within 10 s",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "priority 1 alarm",
+   "expected": "within 10 s",
+   "got": 5.1,
+   "ok": true
+  },
+  {
+   "check": "the wire is back 30 s: alarms",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": [
+  "alarms: [('low float', 0, 1)]"
+ ],
+ "warnings": [],
+ "wall_s": 0.4
+}

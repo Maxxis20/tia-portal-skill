@@ -1,0 +1,15 @@
+test F22 numbers-out-of-range
+stimulus: every whole number and every Real of the program that the CPU serves in 13 data blocks written with values out of any range, one after the other: the program runs on
+started: 2026-12-28T02:10:21
+model time: 2541709.215 .. 2626764.443 s (span 85055.2 s = 23.63 h, model day 29)
+warp: 10 model s per CPU s, x sim-speed 20
+
+     home: idle after 0 s, rested after 115.2 s (model), clock 2541701.3 s (tod 36102.8 s), S1 level 1.0537 m, inflow 20 l/s, S1 pumps 0/0/0, S2 0.7253 m, S3 0.6092 m, pumps not ready: , S1.leadOld not writable: the next duty pump is not set to Pump01
+     the CPU serves 21322 single tags; 4764 in the 13 data blocks of this test, 1882 of them numbers: 1163 of the program (F22), 719 of TIA's in 5 GRAPH charts (F22g takes those of S1_Sup)
+     left out in these blocks: 2876 Bool, 6 String
+     not in the simulator's list (1159 tags): 723, 9 of them the program's: 9 Word; e.g. S1.LT.AckIn S1.LT.Status S1.LT.AckCtl S1.LIC.AckIn S1.LIC.Status S1.LIC.AckCtl S1P1.Drv.AckIn S1P1.Drv.Status
+     only in the simulator's list: 0: 
+PASS 3688 of 3688 writes: the CPU stopped 0 times (0), ticks go on (469352 -> 469374)
+PASS every tag of the list can be written (no: 0)
+
+verdict: PASS (2 of 2 checks passed)

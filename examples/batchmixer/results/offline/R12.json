@@ -1,0 +1,20 @@
+{
+ "test": "R12",
+ "what": "no number in the dose's own memory and set values, in the feed and in the hold: it holds, or ends right; never a wrong end",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "wrong ends",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "numbers of the dose": 72,
+  "held until the set value is there again": "DoseA.RateC feed DoseA.RateC hold DoseA.RateC settling DoseA.TolPct feed DoseA.TolPct hold DoseA.TolPct settling DoseA.SpdC feed DoseA.SpdC hold DoseA.SpdC settling DoseA.CloseC feed DoseA.CloseC hold DoseA.CloseC settling"
+ },
+ "warnings": [],
+ "wall_s": 43.2
+}

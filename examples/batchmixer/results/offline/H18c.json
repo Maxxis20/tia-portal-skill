@@ -1,0 +1,79 @@
+{
+ "test": "H18c",
+ "what": "as H18",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "no command, 30 % open: alarm after, s",
+   "expected": "7 to 11",
+   "got": 10.2,
+   "ok": true
+  },
+  {
+   "check": "no command, 30 % open: states in 40 min",
+   "expected": [
+    3
+   ],
+   "got": [
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "no command, 30 % open: alarm still there",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "no command, 30 % open: valve shut: alarm gone",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Stop, 5 % open: alarm after, s",
+   "expected": "7 to 11",
+   "got": 10.1,
+   "ok": true
+  },
+  {
+   "check": "Stop, 5 % open: states in 40 min",
+   "expected": [
+    6
+   ],
+   "got": [
+    6
+   ],
+   "ok": true
+  },
+  {
+   "check": "Stop, 5 % open: alarm still there",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "Stop, 5 % open: a person's ACK ends it, alarm stays",
+   "expected": [
+    7,
+    true
+   ],
+   "got": [
+    7,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "Stop, 5 % open: valve shut: alarm gone",
+   "expected": false,
+   "got": false,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 2.6
+}

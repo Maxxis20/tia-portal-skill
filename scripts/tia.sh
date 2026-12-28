@@ -8,7 +8,8 @@
 #   tia.sh sim '<powershell>' | - [s] run PowerShell in the simulator host: $SimMgr, SimOn <name>, then $sim
 #   tia.sh sim-speed [factor]        the simulated CPU's time against the wall clock (1 real time, 20 for tests)
 #   tia.sh sim-on <name> [address]    power on the simulated CPU <name> and answer its licence notice; with an
-#                                     address (e.g. 192.168.10.1) the simulator runs in TCP/IP mode (see net)
+#                                     address (e.g. 192.168.10.1) the simulator runs in TCP/IP mode (see net), and
+#                                     the call ends when the CPU answers there (at most 240 s; prints the wait)
 #   tia.sh net <pc address>           once per machine, for TCP/IP mode: address of the simulator's Windows adapter
 #                                     (e.g. 192.168.10.2) and the access point S7ONLINE on that adapter
 #   tia.sh build <folder> [name]      new project <name> from <folder>/src (or <folder>): *.scl, *.awl, *.xml, *.s7dcl, *.graph in name order; CPU, blocks, compile
@@ -53,7 +54,7 @@ case "${1:-}" in
      hrun sim "SimOn '$n' 8000 '$ip'" 60 | grep -v '^TIMEOUT' || true
      "$S/vm.sh" put "$S/win/dialog.ps1" "$W\\run\\dialog.ps1"
      "$S/vm.sh" ui "& '$W\\run\\dialog.ps1' press 'PLCSIM Advanced' 'OK' 25" 60 || true
-     hrun sim "SimUp '$ip' 90" 120 ;;
+     hrun sim "SimUp '$ip' 90 240" 380 ;;
   net) ip=${2:?address for the Windows adapter of the simulator, e.g. 192.168.10.2}
      "$S/vm.sh" put "$S/win/net.ps1" "$W\\run\\net.ps1"; "$S/vm.sh" ps "& '$W\\run\\net.ps1' '$ip'" ;;
   build) d=${2:?folder with the sources}; n=${3:-$(basename "$(cd "$d" && pwd)" | tr -c 'A-Za-z0-9_\n' '_')_$(date +%H%M%S)}

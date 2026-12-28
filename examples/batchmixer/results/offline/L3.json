@@ -1,0 +1,17 @@
+{
+ "test": "L3",
+ "what": "buttons that land anywhere in the cycle act, once: phase commands, load of a recipe, an edit",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "lost",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 23.3
+}

@@ -1,0 +1,43 @@
+{
+ "test": "F6",
+ "doc": "the flow meter reads 0: no cleaning of healthy pumps, none blocked; an alarm for the meter; it clears",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "meter at 0 for 4 h at 17 l/s: cleanings, a pump blocked",
+   "expected": [
+    [
+     0,
+     0,
+     0
+    ],
+    false
+   ],
+   "got": [
+    [
+     0,
+     0,
+     0
+    ],
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "flow meter alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "meter back for 30 min: its alarm",
+   "expected": false,
+   "got": false,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.9
+}

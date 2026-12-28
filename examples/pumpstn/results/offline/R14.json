@@ -1,0 +1,17 @@
+{
+ "test": "R14",
+ "doc": "dead transmitter, two pumps down to the low float: a wave that frees the float again starts no pump",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "low floats, of six, after which a pump ran again within 150 s",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.2
+}

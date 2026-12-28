@@ -1,0 +1,148 @@
+{
+ "test": "G12",
+ "what": "no number as PV, typed, or written straight into the pins, at rest and in the relay",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "typed: tuning",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "typed above its limit",
+   "expected": 20.0,
+   "got": 20.0,
+   "ok": true
+  },
+  {
+   "check": "at rest: pins, step, numbers that are none",
+   "expected": [
+    [
+     2.0,
+     120.0,
+     0.0,
+     0.0,
+     100.0,
+     0.0,
+     100.0
+    ],
+    0,
+    []
+   ],
+   "got": [
+    [
+     2.0,
+     120.0,
+     0.0,
+     0.0,
+     100.0,
+     0.0,
+     100.0
+    ],
+    0,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "output, %",
+   "expected": "49.9 to 50.1",
+   "got": 50.001,
+   "ok": true
+  },
+  {
+   "check": "in the relay: pins, step, numbers that are none",
+   "expected": [
+    [
+     2.0,
+     120.0,
+     0.0,
+     0.0,
+     100.0,
+     0.0,
+     100.0
+    ],
+    3,
+    []
+   ],
+   "got": [
+    [
+     2.0,
+     120.0,
+     0.0,
+     0.0,
+     100.0,
+     0.0,
+     100.0
+    ],
+    3,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "Ku as ever",
+   "expected": "6.0 to 7.5",
+   "got": 6.6923,
+   "ok": true
+  },
+  {
+   "check": "PV: reason, output, numbers that are none",
+   "expected": [
+    2,
+    0.0,
+    []
+   ],
+   "got": [
+    2,
+    0.0,
+    []
+   ],
+   "ok": true
+  },
+  {
+   "check": "PV healed, %",
+   "expected": "49 to 51",
+   "got": 49.93,
+   "ok": true
+  },
+  {
+   "check": "district heating, band and Ti = nan",
+   "expected": [
+    60.0,
+    15.0
+   ],
+   "got": [
+    60.0,
+    15.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "district heating, band and Ti = inf",
+   "expected": [
+    60.0,
+    15.0
+   ],
+   "got": [
+    60.0,
+    15.0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.4
+}

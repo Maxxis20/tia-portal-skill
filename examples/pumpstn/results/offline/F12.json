@@ -1,0 +1,137 @@
+{
+ "test": "F12",
+ "doc": "a NaN in a signal: the program runs on, an alarm says so, nothing behind the signal becomes NaN",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Pump01 runs",
+   "expected": "within 600 s",
+   "got": 9.0,
+   "ok": true
+  },
+  {
+   "check": "NaN in the transmitter for 30 s: members of the control that are no number",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "NaN in the transmitter: alarm",
+   "expected": "a new alarm",
+   "got": [
+    [
+     "transmitter signal",
+     0,
+     2
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "signal back 60 s: no number",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "NaN in the flow meter for 30 s: members of the control that are no number",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "NaN in the flow meter: alarm",
+   "expected": "a new alarm",
+   "got": [
+    [
+     "flow meter",
+     0,
+     2
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "signal back 60 s: no number",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "NaN in the pressure for 30 s: members of the control that are no number",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "NaN in the pressure: alarm",
+   "expected": "a new alarm",
+   "got": [
+    [
+     "pressure signal",
+     0,
+     2
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "signal back 60 s: no number",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "NaN in the current of Pump01 for 30 s: members of the control that are no number",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "NaN in the current of Pump01: alarm",
+   "expected": "a new alarm",
+   "got": [
+    [
+     "pump signals",
+     1,
+     2
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "signal back 60 s: no number",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "NaN in the speed of Pump01 for 30 s: members of the control that are no number",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "NaN in the speed of Pump01: alarm",
+   "expected": "a new alarm",
+   "got": [
+    [
+     "pump signals",
+     1,
+     2
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "signal back 60 s: no number",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 3.3
+}

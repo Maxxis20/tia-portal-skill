@@ -1,0 +1,935 @@
+// The weight of a dose over a hold; one instance W in every FB_Dose. There is one scale: whether a change during a hold
+// is material or a lying scale, this block never decides. It knows what must still fall, it counts what is dosed by hand
+// through the valves of its own material, and everything else is a question for the operator (Ask; Choice 1 the material
+// is in the vessel, 2 the scale is wrong). Weights inside are gross, those in the record Hw are net of the dose.
+//   at the hold   feed cut: weight then (rWas) + kg on their way (rExp); at rest it must be there within Tol, both ways
+//   by hand       HELD, a valve of the own material opened by hand: own tare, the kg count for the dose, W_hold moves
+//   RESTART       refused (Why) while the scale is not at rest, is bad, a valve is open or the weight has changed
+//   STOP / ABORT  Pend until the valves are shut and the scale is at rest: then NetEnd is final. A valve that does not shut: until a person ends it
+
+// V, or D when V is no number (a comparison with NaN is false: the test asks for the good case)
+FUNCTION "DzNum" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      V : Real;
+      D : Real;
+   END_VAR
+BEGIN
+   IF ABS(#V) <= 1.0E9 THEN
+      #DzNum := #V;
+   ELSE
+      #DzNum := #D;
+   END_IF;
+END_FUNCTION
+
+// V, or what its two copies A and B say when they agree. Each is read once: compared in place, a write that lands between the
+// comparison and the use would go into all three
+FUNCTION "VoteR" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      V : Real;
+      A : Real;
+      B : Real;
+   END_VAR
+   VAR_TEMP
+      cV : Real;
+      cA : Real;
+      cB : Real;
+   END_VAR
+BEGIN
+   #cV := #V;
+   #cA := #A;
+   #cB := #B;
+   IF #cA = #cB AND ABS(#cA) <= 1.0E9 THEN
+      #VoteR := #cA;
+   ELSIF ABS(#cV) <= 1.0E9 THEN
+      #VoteR := #cV;
+   ELSIF ABS(#cA) <= 1.0E9 THEN         // V and one copy are no number or out of range: the good one is kept
+      #VoteR := #cA;
+   ELSE
+      #VoteR := #cB;
+   END_IF;
+END_FUNCTION
+
+FUNCTION "VoteB" : Bool
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      V : Bool;
+      A : Bool;
+      B : Bool;
+   END_VAR
+   VAR_TEMP
+      cA : Bool;
+   END_VAR
+BEGIN
+   #cA := #A;
+   IF #cA = #B THEN
+      #VoteB := #cA;
+   ELSE
+      #VoteB := #V;
+   END_IF;
+END_FUNCTION
+
+FUNCTION "VoteI" : Int
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      V : Int;
+      A : Int;
+      B : Int;
+   END_VAR
+   VAR_TEMP
+      cA : Int;
+   END_VAR
+BEGIN
+   #cA := #A;
+   IF #cA = #B THEN
+      #VoteI := #cA;
+   ELSE
+      #VoteI := #V;
+   END_IF;
+END_FUNCTION
+
+FUNCTION "VoteD" : DInt
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      V : DInt;
+      A : DInt;
+      B : DInt;
+   END_VAR
+   VAR_TEMP
+      cA : DInt;
+   END_VAR
+BEGIN
+   #cA := #A;
+   IF #cA = #B THEN
+      #VoteD := #cA;
+   ELSE
+      #VoteD := #V;
+   END_IF;
+END_FUNCTION
+
+FUNCTION_BLOCK "FB_WtHold"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      State : Int;               // of the phase, after its state model
+      Entered : Bool;
+      Started : Bool;            // START in this call
+      PowerBack : Bool;
+      Lost : Bool;               // tare or target of the dose was lost: the operator is asked
+      Feeding : Bool;            // RUNNING, past the re-settling: the hold is over
+      Watch : Bool;              // HOLDING .. RESTARTING, or RUNNING in the re-settling: Why is computed
+      NotBack : Bool;            // a RESTART was refused in this call
+      KgEnd : Real;              // kg, final weight the dose has judged (COMPLETE)
+      Choice : Int;              // the operator's answer
+      Person : Bool;             // STOP / ABORT with a valve that does not shut: a person ends it
+      Wt : Real;                 // kg, filtered; a number also when Bad
+      Bad : Bool;
+      Jump : Bool;               // a step of the scale in the last 0.5 s
+      FlowC : Real;              // kg/s commanded, coarse and fine, by the numbers of the material
+      FlowF : Real;
+      FlowO : Real;              // kg/s through what is not proven closed
+      FlowX : Real;              // kg/s through open dosing devices of OTHER materials
+      Shut : Bool;               // the own devices are proven closed
+      Tank : Real;               // kg in the raw tank, by its own level signal
+      TankBad : Bool;
+      TankFs : Real := 5500.0;   // kg, range of that signal
+      Tol : Real := 1.0;         // tolerance of the dose
+      BandP : Real := 0.5;       // kg the scale may differ from W_hold at RESTART (its noise)
+      CloseC : Real := 1.0;      // s, closing of the coarse and the fine device
+      CloseF : Real := 0.5;
+      Fall : Real := 1.5;        // s from the valve to the vessel
+      Settle : Real := 5.0;      // s shut before the scale is at rest
+      LagT : Real := 1.0;        // s, filter of the scale
+      TS : Real := 0.1;
+   END_VAR
+   VAR_OUTPUT
+      Ask : Bool;                // the question may be answered now
+      Asked : Bool;              // it was opened in this call
+      Answered : Bool;
+      Why : Int;                 // why a RESTART would be refused: 17 not at rest 18 weight changed 19 scale bad 20 valve open
+      Ended : Bool;              // the end weight of a stopped / aborted dose was booked in this call
+      Pend : Bool;               // it is not final yet
+   END_VAR
+   VAR_IN_OUT
+      Tared : Bool;
+      Tare : Real;
+   END_VAR
+   VAR RETAIN
+      Hw : "DoseHw";
+      NetEnd : Real;
+      xAsk : Bool;               // the question is open
+      xMust : Bool;              // only an answer closes it: the scale may look right by chance
+      xPend : Bool;
+      nW : Int;                  // 0 not held 1 comes to rest 2 W_hold known 3 by hand
+      rWHold : Real;
+      rWas : Real;
+      rExp : Real;
+      rHandT : Real;             // tare of the dosing by hand
+      rSent : Real;              // kg sent by hand, by the numbers
+      xSpoilt : Bool;
+      xShort : Bool;
+      xStep : Bool;              // a jump or a bad scale since the feed was cut
+      xBadEnd : Bool;
+      rTankH : Real;             // tank level at the start of the dosing by hand, at START, lowest since
+      rTank0 : Real;
+      rTankLo : Real;
+      xRefill : Bool;            // it rose during the dose: its drop says nothing
+      rTime : Real;              // kg since START by valve time and rate
+      rForS : Real;              // kg of other materials since the last decision
+      xOpen : Bool;
+      rLastKg : Real;            // what a power loss leaves behind
+      rLastE : Real;
+      rLastS : Real;             // kg sent since, by the share of that moment
+      xEnded : Bool;             // this dose has its end weight
+      xLk : Bool;                // a valve did not shut in this hold or stop
+      // set once at a start and used until the end: kept three times; one written from outside is overruled by the two that agree
+      kRWHoldA : Real;
+      kRWHoldB : Real;
+      kRWasA : Real;
+      kRWasB : Real;
+      kRExpA : Real;
+      kRExpB : Real;
+      kRTankHA : Real;
+      kRTankHB : Real;
+      kRTank0A : Real;
+      kRTank0B : Real;
+      kXRefillA : Bool;
+      kXRefillB : Bool;
+   END_VAR
+   VAR
+      rVC : Real;                // the way of the material: valve, fall, filter of the scale
+      rVF : Real;
+      aPipe : Array[0..49] of Real;
+      kP : Int;
+      rShow : Real;              // kg/s as the scale shows it
+      rE : Real;                 // kg sent and not yet shown
+      tNone : Real;
+      aSh : Array[0..19] of Real;   // kg shown by this model in each of the last 20 calls
+      kH : Int;
+      aWt : Array[0..49] of Real;   // the weight in the last 50 calls
+      kW : Int;
+      rF0 : Real := 1.0;         // share of its nominal flow the feed really has, last 2 s
+      tRest : Real;
+      tShut : Real;
+      tOpen : Real;
+      tStill : Real;
+      tGood : Real;              // s with a good scale
+      share : Real := 1.0;
+      rOpen : Real;
+      blank : "DoseHw";          // never written
+      nRun : Int;                // calls since the CPU start
+      tFor : Real;               // s other material runs after a STOP
+   END_VAR
+   VAR_TEMP
+      i : Int;
+      j : Int;
+      np : Int;
+      kgIn : Real;
+      sh2 : Real;
+      rise : Real;
+      band : Real;
+      mS : Real;                 // mean over 5 s, 2.5 s, 1 s
+      mH : Real;
+      m1 : Real;
+      got : Real;
+      drop : Real;
+      sure : Real;
+      cut : Bool;
+      open : Bool;
+      own : Bool;
+      kg : Real;
+      rLastSK : Real;
+      pb : Bool;                 // power back, also of a dose that was HELD
+      fx : Real;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xState : Int;
+      xEntered : Bool;
+      xStarted : Bool;
+      xPowerBack : Bool;
+      xLost : Bool;
+      xFeeding : Bool;
+      xWatch : Bool;
+      xNotBack : Bool;
+      xKgEnd : Real;
+      xChoice : Int;
+      xPerson : Bool;
+      xWt : Real;
+      xBad : Bool;
+      xJump : Bool;
+      xFlowC : Real;
+      xFlowF : Real;
+      xFlowO : Real;
+      xFlowX : Real;
+      xShut : Bool;
+      xTank : Real;
+      xTankBad : Bool;
+      xTankFs : Real;
+      xTol : Real;
+      xBandP : Real;
+      xCloseC : Real;
+      xCloseF : Real;
+      xFall : Real;
+      xSettle : Real;
+      xLagT : Real;
+      xTS : Real;
+      cAsk : Bool;
+      xAsked : Bool;
+      xAnswered : Bool;
+      xWhy : Int;
+      cEnded : Bool;
+      cPend : Bool;
+      xTared : Bool;
+      xTare : Real;
+      xHw : "DoseHw";
+      xNetEnd : Real;
+      xXAsk : Bool;
+      xXMust : Bool;
+      xXPend : Bool;
+      xNW : Int;
+      xRWHold : Real;
+      xRWas : Real;
+      xRExp : Real;
+      xRHandT : Real;
+      xRSent : Real;
+      xXSpoilt : Bool;
+      xXShort : Bool;
+      xXStep : Bool;
+      xXBadEnd : Bool;
+      xRTankH : Real;
+      xRTank0 : Real;
+      xRTankLo : Real;
+      xXRefill : Bool;
+      xRTime : Real;
+      xRForS : Real;
+      xXOpen : Bool;
+      xRLastKg : Real;
+      xRLastE : Real;
+      xRLastS : Real;
+      xXEnded : Bool;
+      xXLk : Bool;
+      xRVC : Real;
+      xRVF : Real;
+      xAPipe : Array[0..49] of Real;
+      xKP : Int;
+      xRShow : Real;
+      xRE : Real;
+      xTNone : Real;
+      xASh : Array[0..19] of Real;
+      xKH : Int;
+      xAWt : Array[0..49] of Real;
+      xKW : Int;
+      xRF0 : Real;
+      xTRest : Real;
+      xTShut : Real;
+      xTOpen : Real;
+      xTStill : Real;
+      xTGood : Real;
+      xShare : Real;
+      xROpen : Real;
+      xBlank : "DoseHw";
+      xNRun : Int;
+      xTFor : Real;
+   END_VAR
+BEGIN
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xState := #State;
+   #xEntered := #Entered;
+   #xStarted := #Started;
+   #xPowerBack := #PowerBack;
+   #xLost := #Lost;
+   #xFeeding := #Feeding;
+   #xWatch := #Watch;
+   #xNotBack := #NotBack;
+   #xKgEnd := #KgEnd;
+   #xChoice := #Choice;
+   #xPerson := #Person;
+   #xWt := #Wt;
+   #xBad := #Bad;
+   #xJump := #Jump;
+   #xFlowC := #FlowC;
+   #xFlowF := #FlowF;
+   #xFlowO := #FlowO;
+   #xFlowX := #FlowX;
+   #xShut := #Shut;
+   #xTank := #Tank;
+   #xTankBad := #TankBad;
+   #xTankFs := #TankFs;
+   #xTol := #Tol;
+   #xBandP := #BandP;
+   #xCloseC := #CloseC;
+   #xCloseF := #CloseF;
+   #xFall := #Fall;
+   #xSettle := #Settle;
+   #xLagT := #LagT;
+   #xTS := #TS;
+   #cAsk := #Ask;
+   #xAsked := #Asked;
+   #xAnswered := #Answered;
+   #xWhy := #Why;
+   #cEnded := #Ended;
+   #cPend := #Pend;
+   #xTared := #Tared;
+   #xTare := #Tare;
+   #xHw := #Hw;
+   #xNetEnd := #NetEnd;
+   #xXAsk := #xAsk;
+   #xXMust := #xMust;
+   #xXPend := #xPend;
+   #xNW := #nW;
+   #xRWHold := "VoteR"(V := #rWHold, A := #kRWHoldA, B := #kRWHoldB);
+   #xRWas := "VoteR"(V := #rWas, A := #kRWasA, B := #kRWasB);
+   #xRExp := "VoteR"(V := #rExp, A := #kRExpA, B := #kRExpB);
+   #xRHandT := #rHandT;
+   #xRSent := #rSent;
+   #xXSpoilt := #xSpoilt;
+   #xXShort := #xShort;
+   #xXStep := #xStep;
+   #xXBadEnd := #xBadEnd;
+   #xRTankH := "VoteR"(V := #rTankH, A := #kRTankHA, B := #kRTankHB);
+   #xRTank0 := "VoteR"(V := #rTank0, A := #kRTank0A, B := #kRTank0B);
+   #xRTankLo := #rTankLo;
+   #xXRefill := "VoteB"(V := #xRefill, A := #kXRefillA, B := #kXRefillB);
+   #xRTime := #rTime;
+   #xRForS := #rForS;
+   #xXOpen := #xOpen;
+   #xRLastKg := #rLastKg;
+   #xRLastE := #rLastE;
+   #xRLastS := #rLastS;
+   #xXEnded := #xEnded;
+   #xXLk := #xLk;
+   #xRVC := #rVC;
+   #xRVF := #rVF;
+   #xAPipe := #aPipe;
+   #xKP := #kP;
+   #xRShow := #rShow;
+   #xRE := #rE;
+   #xTNone := #tNone;
+   #xASh := #aSh;
+   #xKH := #kH;
+   #xAWt := #aWt;
+   #xKW := #kW;
+   #xRF0 := #rF0;
+   #xTRest := #tRest;
+   #xTShut := #tShut;
+   #xTOpen := #tOpen;
+   #xTStill := #tStill;
+   #xTGood := #tGood;
+   #xShare := #share;
+   #xROpen := #rOpen;
+   #xBlank := #blank;
+   #xNRun := #nRun;
+   #xTFor := #tFor;
+   #xRLastKg := "DzNum"(V := #xRLastKg, D := 0.0);
+   #xWt := "DzNum"(V := #xWt, D := #xRLastKg);
+   #xFlowC := "DzNum"(V := #xFlowC, D := 0.0);
+   #xFlowF := "DzNum"(V := #xFlowF, D := 0.0);
+   #xFlowO := "DzNum"(V := #xFlowO, D := 0.0);
+   #xFlowX := "DzNum"(V := #xFlowX, D := 0.0);
+   #xRTankLo := "DzNum"(V := #xRTankLo, D := 0.0);
+   #xTank := "DzNum"(V := #xTank, D := #xRTankLo);
+   #xTankFs := "DzNum"(V := #xTankFs, D := 5500.0);
+   #xTol := "DzNum"(V := #xTol, D := 1.0);
+   #xBandP := "DzNum"(V := #xBandP, D := 0.5);
+   #xCloseC := "DzNum"(V := #xCloseC, D := 1.0);
+   #xCloseF := "DzNum"(V := #xCloseF, D := 0.5);
+   #xFall := "DzNum"(V := #xFall, D := 1.5);
+   #xSettle := "DzNum"(V := #xSettle, D := 5.0);
+   #xLagT := "DzNum"(V := #xLagT, D := 1.0);
+   #xTS := "DzNum"(V := #xTS, D := 0.1);
+   #xTFor := "DzS"(V := #xTFor);
+   #xTGood := "DzS"(V := #xTGood);
+   #xTRest := "DzS"(V := #xTRest);
+   #xTShut := "DzS"(V := #xTShut);
+   #xTOpen := "DzS"(V := #xTOpen);
+   #xTStill := "DzS"(V := #xTStill);
+   #xTNone := "DzS"(V := #xTNone);
+   #xHw.WHold := "DzNum"(V := #xHw.WHold, D := 0.0);
+   #xHw.Now := "DzNum"(V := #xHw.Now, D := 0.0);
+   #xHw.DecWas := "DzNum"(V := #xHw.DecWas, D := 0.0);
+   #xHw.DecNow := "DzNum"(V := #xHw.DecNow, D := 0.0);
+
+   #pb := #xPowerBack OR (#xNRun = 0 AND #xState = 3);
+   #fx := #xFlowX;
+   IF #xNRun < 3 THEN                                 // the devices have not run yet: their limits say nothing
+      #xNRun := #xNRun + 1;
+      #fx := 0.0;
+   END_IF;
+   #xTFor := "DzNum"(V := #xTFor, D := 0.0);
+   #xAsked := FALSE;
+   #xAnswered := FALSE;
+   #cEnded := FALSE;
+   #open := FALSE;
+   #cut := FALSE;
+   #xRLastS := "DzNum"(V := #xRLastS, D := 0.0);
+   #rLastSK := #xRLastS;
+   #xShare := "DzNum"(V := #xShare, D := 1.0);
+   #xTGood := "DzNum"(V := #xTGood, D := 0.0);
+
+   // ---- memory must be numbers ----
+   #kg := #xWt;
+   #xTare := "DzNum"(V := #xTare, D := #kg);
+   #xRWHold := "DzNum"(V := #xRWHold, D := #kg);
+   #xRWas := "DzNum"(V := #xRWas, D := #kg);
+   #xRExp := "DzNum"(V := #xRExp, D := 0.0);
+   #xRHandT := "DzNum"(V := #xRHandT, D := #kg);
+   #xRSent := "DzNum"(V := #xRSent, D := 0.0);
+   #xRTankH := "DzNum"(V := #xRTankH, D := #xTank);
+   #xRTank0 := "DzNum"(V := #xRTank0, D := #xTank);
+   #xRTankLo := "DzNum"(V := #xRTankLo, D := #xTank);
+   #xRTime := "DzNum"(V := #xRTime, D := 0.0);
+   #xRForS := "DzNum"(V := #xRForS, D := 0.0);
+   #xRLastKg := "DzNum"(V := #xRLastKg, D := #kg);
+   #xRLastE := "DzNum"(V := #xRLastE, D := 0.0);
+   #xNetEnd := "DzNum"(V := #xNetEnd, D := 0.0);
+   #xRVC := "DzNum"(V := #xRVC, D := 0.0);
+   #xRVF := "DzNum"(V := #xRVF, D := 0.0);
+   #xRShow := "DzNum"(V := #xRShow, D := 0.0);
+   #xRE := "DzNum"(V := #xRE, D := 0.0);
+   #xRF0 := "DzNum"(V := #xRF0, D := 1.0);
+   #xTRest := "DzNum"(V := #xTRest, D := 0.0);
+   #xTShut := "DzNum"(V := #xTShut, D := 0.0);
+   #xTOpen := "DzNum"(V := #xTOpen, D := 0.0);
+   #xTStill := "DzNum"(V := #xTStill, D := 0.0);
+   #xTNone := "DzNum"(V := #xTNone, D := 0.0);
+   #xROpen := "DzNum"(V := #xROpen, D := 0.0);
+   #xHw.ExpKg := "DzNum"(V := #xHw.ExpKg, D := 0.0);
+   #xHw.Got := "DzNum"(V := #xHw.Got, D := 0.0);
+   #xHw.Hand := "DzNum"(V := #xHw.Hand, D := 0.0);
+   #xHw.HandNo := "DzNum"(V := #xHw.HandNo, D := 0.0);
+   #xHw.Other := "DzNum"(V := #xHw.Other, D := 0.0);
+   #xHw.Added := "DzNum"(V := #xHw.Added, D := 0.0);
+   #xHw.Off := "DzNum"(V := #xHw.Off, D := 0.0);
+   #xHw.Used := "DzNum"(V := #xHw.Used, D := 0.0);
+   #xNW := LIMIT(MN := 0, IN := #xNW, MX := 3);
+   #band := MIN(IN1 := #xBandP, IN2 := #xTol);
+
+   // ---- kg on their way = sent - shown, for Auto and by hand alike. A lag and a delay lose nothing, so the sum is right
+   //      in coarse feed, in fine feed and in the change between them ----
+   #kgIn := (#xFlowC + #xFlowF) * #xTS;
+   #xRVC := #xRVC + (#xFlowC - #xRVC) * #xTS / (#xCloseC + #xTS);
+   #xRVF := #xRVF + (#xFlowF - #xRVF) * #xTS / (#xCloseF + #xTS);
+   #np := LIMIT(MN := 1, IN := REAL_TO_INT(#xFall / MAX(IN1 := #xTS, IN2 := 0.01)), MX := 50);
+   #xKP := (LIMIT(MN := 0, IN := #xKP, MX := 49) + 1) MOD #np;
+   #got := "DzNum"(V := #xAPipe[#xKP], D := 0.0);
+   #xAPipe[#xKP] := #xRVC + #xRVF;
+   #xRShow := #xRShow + (#got - #xRShow) * #xTS / (#xLagT + #xTS);
+   #xRE := MAX(IN1 := #xRE + #kgIn - #xRShow * #xTS, IN2 := 0.0);
+   IF #kgIn > 0.0 THEN
+      #xTNone := 0.0;
+   ELSE
+      #xTNone := MIN(IN1 := #xTNone + #xTS, IN2 := 1000.0);
+   END_IF;
+   IF #xTNone > 30.0 THEN #xRE := 0.0; END_IF;          // rounding does not pile up
+
+   // ---- the scale: means, rise over 2 s ----
+   #xKW := (LIMIT(MN := 0, IN := #xKW, MX := 49) + 1) MOD 50;
+   #xAWt[#xKW] := #kg;
+   #mS := 0.0;
+   #mH := 0.0;
+   #m1 := 0.0;
+   FOR #i := 0 TO 49 DO
+      #j := (#xKW - #i + 50) MOD 50;
+      #got := "DzNum"(V := #xAWt[#j], D := #kg);
+      #mS := #mS + #got;
+      IF #i < 25 THEN #mH := #mH + #got; END_IF;
+      IF #i < 10 THEN #m1 := #m1 + #got; END_IF;
+   END_FOR;
+   #mS := #mS / 50.0;
+   #mH := #mH / 25.0;
+   #m1 := #m1 / 10.0;
+   #rise := #kg - "DzNum"(V := #xAWt[(#xKW + 30) MOD 50], D := #kg);
+   IF ABS(#rise) < 0.3 AND NOT #xBad AND NOT #xJump THEN
+      #xTStill := MIN(IN1 := #xTStill + #xTS, IN2 := 1000.0);
+   ELSE
+      #xTStill := 0.0;
+   END_IF;
+
+   // ---- a blocked valve or an empty tank: less falls than the numbers say. The share is that of the last 2 s ----
+   #xKH := (LIMIT(MN := 0, IN := #xKH, MX := 19) + 1) MOD 20;
+   #xASh[#xKH] := #xRShow * #xTS;
+   #sh2 := 0.0;
+   FOR #i := 0 TO 19 DO
+      #sh2 := #sh2 + "DzNum"(V := #xASh[#i], D := 0.0);
+   END_FOR;
+   IF #sh2 > 0.5 THEN                                // never more than the numbers: what starts to fall shows late
+      #xRF0 := LIMIT(MN := 0.0, IN := #rise / #sh2, MX := 1.0);
+   ELSE
+      #xRF0 := 1.0;
+   END_IF;
+
+   IF #xShut AND #fx <= 0.0 AND NOT #xBad AND NOT #xJump THEN
+      #xTRest := MIN(IN1 := #xTRest + #xTS, IN2 := 1000.0);
+   ELSE
+      #xTRest := 0.0;
+   END_IF;
+
+   // the last call with a good scale: a hold because of the scale, or a power loss, starts from there
+   IF NOT #xBad AND NOT #xJump THEN
+      #xRLastS := 0.0;
+      #xTGood := MIN(IN1 := #xTGood + #xTS, IN2 := 1000.0);
+      IF #xTGood >= 3.0 THEN #xShare := #xRF0; ELSE #xShare := 1.0; END_IF;
+   ELSE
+      #xTGood := 0.0;
+      #xRLastS := #xRLastS + #kgIn * #xShare;
+   END_IF;
+   IF #pb THEN
+      ;                                              // rLastKg, rLastE of before it are used below
+   ELSIF NOT #xBad AND NOT #xJump THEN
+      #xRLastKg := #kg;
+      #xRLastE := #xRE * #xShare;
+   END_IF;
+
+   // ---- START ----
+   IF #xStarted THEN
+      #xTared := FALSE;
+      #xTare := #kg;
+      #xRWHold := #kg;
+      #xNW := 0;
+      #xXAsk := FALSE;
+      #xXMust := FALSE;
+      #xXPend := FALSE;
+      #xXBadEnd := FALSE;
+      #xXEnded := FALSE;
+      #xXLk := FALSE;
+      #xXStep := FALSE;
+      #xHw := #xBlank;
+      #xNetEnd := 0.0;
+      #xRTank0 := #xTank;
+      #xRTankLo := #xTank;
+      #xXRefill := #xTankBad;
+      #xRTime := 0.0;
+      #xRForS := 0.0;
+   END_IF;
+
+   // ---- the raw tank, the valves, other materials ----
+   IF NOT #xTankBad THEN
+      IF #xTank > #xRTankLo + #xTankFs * 0.002 THEN #xXRefill := TRUE; END_IF;
+      #xRTankLo := MIN(IN1 := #xRTankLo, IN2 := #xTank);
+   END_IF;
+   #xRTime := #xRTime + #kgIn;
+   IF #xState = 0 OR #kgIn > 0.0 OR #xShut THEN
+      #xTOpen := 0.0;
+      #xROpen := 0.0;
+   ELSE                                              // closing takes less than 5 s: after that it did not shut
+      #xTOpen := MIN(IN1 := #xTOpen + #xTS, IN2 := 1000.0);
+      #xROpen := #xROpen + #xFlowO * #xTS;
+      IF #xTOpen > 5.0 THEN
+         #xHw.Leak := TRUE;
+         #xXLk := TRUE;
+         #xRTime := #xRTime + #xROpen;
+         #xROpen := 0.0;
+      END_IF;
+   END_IF;
+   IF #xShut THEN #xTShut := MIN(IN1 := #xTShut + #xTS, IN2 := 1000.0); ELSE #xTShut := 0.0; END_IF;
+   IF #xState >= 1 AND #xState <= 4 AND NOT #pb THEN
+      #xHw.Other := #xHw.Other + #fx * #xTS;
+      #xRForS := #xRForS + #fx * #xTS;
+      IF #xRForS > #band THEN #xXMust := TRUE; END_IF;
+   END_IF;
+   IF #xNW > 0 AND (#xJump OR #xBad) THEN #xXStep := TRUE; END_IF;
+   IF #xLost THEN #xXMust := TRUE; END_IF;
+
+   // ---- the hold begins, or is over ----
+   IF #pb THEN                                // nothing was settled: the last weight kept and what was on its way
+      IF #xNW = 0 OR (#xNW = 3 AND #xXOpen) THEN
+         #xRWas := #xRLastKg;
+         #xRExp := #xRLastE + #rLastSK;
+         IF #xNW = 0 THEN
+            #xNW := 1;
+            #xRWHold := #xRWas + #xRExp;
+            #xXStep := #xBad;
+         END_IF;
+      END_IF;
+      #xXOpen := FALSE;
+   ELSIF #xEntered AND (#xState = 6 OR #xState = 8) AND NOT #xXPend AND NOT #xXEnded THEN
+      #xXPend := TRUE;                                // STOP, ABORT: nothing is final before the weight is at rest
+      #xXLk := FALSE;
+      #xTFor := 0.0;
+      #xXBadEnd := FALSE;
+      #cut := #xNW = 0;
+   ELSIF #xFeeding THEN
+      #xNW := 0;
+      #xXLk := FALSE;
+      #xXAsk := FALSE;
+      #xXMust := #xXMust AND #xRForS > #band;
+      #xXStep := FALSE;
+   ELSIF #xState = 2 AND #xEntered AND #xNW = 0 THEN
+      #cut := TRUE;
+   END_IF;
+   #own := #xNW = 3 AND #xXOpen AND #kgIn <= 0.0;       // a valve opened by hand was shut
+   IF #cut OR #own THEN
+      IF #xJump OR #xBad THEN #xXStep := TRUE; END_IF;
+      #xRWas := #xRLastKg;                              // of this call, or of the last one with a good scale
+      #xRExp := #xRLastE + #xRLastS;
+      IF #cut THEN
+         #xNW := 1;
+         #xRWHold := #xRWas + #xRExp;                    // the best that is known until the scale is at rest
+      END_IF;
+   END_IF;
+
+   IF #xState = 2 OR #xState = 3 OR #xXPend THEN
+      // ---- by hand, with the devices of the own material ----
+      IF #xState = 3 AND NOT #pb AND NOT #xShut AND #kgIn > 0.0 AND #xNW <> 3 THEN
+         IF #xNW = 1 AND #xTared THEN
+            #xRHandT := #xRWas + #xRExp;                 // still falling: where the scale will come to rest
+         ELSE
+            #xRHandT := #m1;
+         END_IF;
+         IF NOT #xTared THEN
+            #xTare := #xRHandT;
+            #xTared := TRUE;
+            #xRForS := 0.0;
+            #xXMust := FALSE;
+         END_IF;
+         IF #xNW = 1 THEN #xRWHold := #xRHandT; END_IF;
+         #xRSent := 0.0;
+         #xRTankH := #xTank;
+         #xXSpoilt := FALSE;
+         #xXShort := FALSE;
+         #xNW := 3;
+      END_IF;
+      IF #xNW = 3 THEN
+         #xRSent := #xRSent + #kgIn;
+         // a step of the scale: a jump, more in 2 s than the valves can bring, or a fall. Less may be an empty tank
+         #got := MAX(IN1 := #xTol, IN2 := 0.4);
+         IF #xJump OR #xBad OR #fx > 0.0 OR #rise > #sh2 * 1.1 + #got OR #rise < 0.0 - #got THEN #xXSpoilt := TRUE; END_IF;
+         IF #rise < #sh2 * 0.9 - #got THEN #xXShort := TRUE; END_IF;
+         IF #xTRest >= #xSettle THEN
+            #got := #mH - #xRHandT;
+            IF ABS(#got - #xRSent) > #xTol + 0.1 * #xRSent OR ABS(#mH - #xRWas - #xRExp) > #xTol + 0.1 * #xRExp THEN #xXShort := TRUE; END_IF;
+            IF #xXShort AND #got < #xRSent AND NOT #xTankBad AND NOT #xXRefill THEN
+               #xXShort := ABS(#got - (#xRTankH - #xTank)) > #xTol;      // the tank says the same: less came, the scale is right
+            END_IF;
+            IF #xXSpoilt OR #xXShort THEN
+               #xHw.HandNo := #xHw.HandNo + #xRSent;     // nothing is booked, W_hold stays, the operator is asked
+               IF #xXPend THEN
+                  #xXBadEnd := TRUE;
+               ELSE
+                  #xXMust := TRUE;
+               END_IF;
+            ELSE
+               #xHw.Hand := #xHw.Hand + #got;
+               #xRWHold := #xRWHold + #got;
+            END_IF;
+            #xNW := 2;
+         END_IF;
+      ELSIF #xNW = 1 AND #xTRest >= #xSettle THEN
+         IF NOT #xTared THEN                          // held before it had a tare: this is one
+            #xTare := #mH;
+            #xTared := TRUE;
+            #xRWHold := #mH;
+            #xRForS := 0.0;
+            #xXMust := FALSE;
+         ELSE
+            #xHw.ExpKg := #xRExp;
+            #xHw.Got := #mH - #xRWas;
+            IF ABS(#xHw.Got - #xRExp) <= #xTol THEN
+               #xRWHold := #mH;
+            ELSE
+               #xRWHold := #xRWas + #xRExp;
+               IF #xXPend THEN #xXBadEnd := TRUE; ELSE #open := TRUE; END_IF;
+            END_IF;
+         END_IF;
+         #xNW := 2;
+      END_IF;
+      IF #xNW = 2 AND NOT #xXPend AND (#xXMust OR (#xNotBack AND ABS(#mS - #xRWHold) > #band) OR (#xState = 2 AND #xEntered AND ABS(#mS - #xRWHold) > #band)) THEN
+         #open := TRUE;
+      END_IF;
+   END_IF;
+   IF #open AND NOT #xXAsk THEN
+      #xXAsk := TRUE;
+      #xAsked := TRUE;
+   END_IF;
+
+   // ---- the operator's answer ----
+   #cAsk := #xState = 3 AND #xXAsk AND #xNW = 2 AND #xTRest >= #xSettle;
+   IF #cAsk AND (#xChoice = 1 OR #xChoice = 2) THEN
+      #xHw.DecWas := #xRWHold - #xTare;
+      #xHw.DecNow := #mS - #xTare;
+      #xHw.DecSec := LREAL_TO_DINT("G".Clock);
+      #xHw.Choice := #xChoice;
+      #xHw.NDec := LIMIT(MN := 0, IN := #xHw.NDec, MX := 10000) + 1;
+      IF #xChoice = 1 THEN
+         #xHw.Added := #xHw.Added + #mS - #xRWHold;
+      ELSE                                            // the remaining amount by difference, from a new tare
+         #xHw.Off := #xHw.Off + #mS - #xRWHold;
+         #xTare := #xTare + #mS - #xRWHold;
+      END_IF;
+      #xRWHold := #mS;
+      #xXStep := FALSE;
+      #xXMust := FALSE;
+      #xXAsk := FALSE;
+      #xRForS := 0.0;
+      #cAsk := FALSE;
+      #xAnswered := TRUE;
+   END_IF;
+
+   // ---- may a RESTART go on? ----
+   #xWhy := 0;
+   #xHw.Say := 0;
+   IF #xWatch THEN
+      IF #xBad THEN
+         #xWhy := 19;
+         #xHw.Say := 5;
+      ELSIF #fx > 0.0 OR (NOT #xShut AND (#xNW = 3 OR #kgIn > 0.0)) THEN
+         #xWhy := 20;
+         #xHw.Say := 4;
+      ELSIF #xNW <> 2 OR #xTRest < #xSettle THEN
+         #xWhy := 17;
+         #xHw.Say := 1;
+      ELSE
+         IF #xXMust OR ABS(#mS - #xRWHold) > #band THEN #xWhy := 18; END_IF;
+         IF #xXAsk THEN #xHw.Say := 3; ELSE #xHw.Say := 2; END_IF;
+      END_IF;
+      #xHw.WHold := #xRWHold - #xTare;
+      IF #xTared THEN #xHw.Now := #kg - #xTare; ELSE #xHw.Now := 0.0; END_IF;
+   END_IF;
+
+   // ---- the end. COMPLETE: the weight was judged before. STOP, ABORT: final when shut and at rest ----
+   IF #xState = 5 OR #xState = 0 THEN
+      #xNW := 0;
+      #xXAsk := FALSE;
+      #xXMust := FALSE;
+      #xXPend := FALSE;
+   END_IF;
+   IF #xXPend AND #fx > 0.0 THEN #xTFor := MIN(IN1 := #xTFor + #xTS, IN2 := 1000.0); END_IF;
+   IF #xXPend THEN
+      IF #xNW = 2 AND #xTRest >= #xSettle THEN
+         #cEnded := TRUE;
+         #xHw.Last := #xXBadEnd OR #xXAsk OR #xXMust OR ABS(#mS - #xRWHold) > #band;
+         IF #xXLk AND NOT #xXStep AND NOT #xXAsk AND NOT #xXMust AND #xRForS <= #band THEN #xHw.Last := FALSE; END_IF;    // more came through the open valve: the scale is right
+         IF #xHw.Last THEN #xNetEnd := #xRWHold - #xTare; ELSE #xNetEnd := #mS - #xTare; END_IF;
+      ELSIF #xTShut >= #xSettle + 5.0 AND #fx <= 0.0 THEN   // shut, but the scale is bad or restless: the last sure weight
+         #cEnded := TRUE;
+         #xHw.Last := TRUE;
+         #xNetEnd := #xRWHold - #xTare;
+         IF #xNW = 3 THEN #xHw.HandNo := #xHw.HandNo + #xRSent; END_IF;
+      ELSIF #xTOpen >= 10.0 AND #xPerson THEN
+         // not shut: only a person can tell that nothing flows. The scale cannot: at the end of its range, or with a trickle, it stands still too
+         #cEnded := TRUE;
+         #xHw.Last := #xBad OR #xXStep OR #xTStill < #xSettle;
+         IF #xHw.Last THEN #xNetEnd := #xRWHold - #xTare; ELSE #xNetEnd := #mS - #xTare; END_IF;
+      ELSIF #xTFor >= 60.0 THEN                         // other material does not stop: waiting tells nothing more
+         #cEnded := TRUE;
+         #xHw.Last := TRUE;
+         #xNetEnd := #xRWHold - #xTare;
+         IF #xNW = 3 THEN #xHw.HandNo := #xHw.HandNo + #xRSent; END_IF;
+      ELSIF #xBad OR #xXStep THEN                        // to look at only
+         #xNetEnd := #xRWHold - #xTare;
+      ELSE
+         #xNetEnd := #kg - #xTare;
+      END_IF;
+      IF NOT #xTared THEN                             // nothing was dosed yet
+         #xNetEnd := 0.0;
+         #xHw.Last := FALSE;
+      END_IF;
+      IF #cEnded THEN
+         #xXEnded := TRUE;
+         #xXPend := FALSE;
+         #xNW := 0;
+         #xXAsk := FALSE;
+         #xXMust := FALSE;
+      END_IF;
+   END_IF;
+   #cPend := #xXPend;
+   #xHw.Pend := #xXPend;
+
+   // ---- kg taken from the raw tank: what was added in a hold did not come from it. When the vessel weight does not
+   //      tell, the tank does (if it was not filled and its drop is possible), else valve time and rate ----
+   IF #cEnded OR (#xEntered AND #xState = 5) THEN
+      IF #xState = 5 THEN #xNetEnd := "DzNum"(V := #xKgEnd, D := #kg - #xTare); END_IF;
+      #sure := MAX(IN1 := #xNetEnd - #xHw.Added, IN2 := 0.0);
+      #xHw.Used := #sure;
+      #xHw.Src := 0;
+      IF #xHw.HandNo > 0.0 OR #xHw.Last OR #xHw.Leak THEN
+         #drop := #xRTank0 - #xTank;
+         IF NOT #xTankBad AND NOT #xXRefill AND #drop >= #sure - #xTankFs * 0.002
+            AND #drop <= 1.2 * MAX(IN1 := #xRTime, IN2 := #sure) + #xTankFs * 0.002 THEN
+            #xHw.Used := MAX(IN1 := #drop, IN2 := 0.0);
+            #xHw.Src := 1;
+         ELSE
+            #xHw.Used := MAX(IN1 := #xRTime, IN2 := #sure);
+            #xHw.Src := 2;
+         END_IF;
+      END_IF;
+   END_IF;
+
+   #xXOpen := #kgIn > 0.0;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #Ask := #cAsk;
+   #Asked := #xAsked;
+   #Answered := #xAnswered;
+   #Why := #xWhy;
+   #Ended := #cEnded;
+   #Pend := #cPend;
+   #Hw := #xHw;
+   #NetEnd := #xNetEnd;
+   #xAsk := #xXAsk;
+   #xMust := #xXMust;
+   #xPend := #xXPend;
+   #nW := #xNW;
+   #rWHold := #xRWHold;
+   #kRWHoldA := #xRWHold;
+   #kRWHoldB := #xRWHold;
+   #rWas := #xRWas;
+   #kRWasA := #xRWas;
+   #kRWasB := #xRWas;
+   #rExp := #xRExp;
+   #kRExpA := #xRExp;
+   #kRExpB := #xRExp;
+   #rHandT := #xRHandT;
+   #rSent := #xRSent;
+   #xSpoilt := #xXSpoilt;
+   #xShort := #xXShort;
+   #xStep := #xXStep;
+   #xBadEnd := #xXBadEnd;
+   #rTankH := #xRTankH;
+   #kRTankHA := #xRTankH;
+   #kRTankHB := #xRTankH;
+   #rTank0 := #xRTank0;
+   #kRTank0A := #xRTank0;
+   #kRTank0B := #xRTank0;
+   #rTankLo := #xRTankLo;
+   #xRefill := #xXRefill;
+   #kXRefillA := #xXRefill;
+   #kXRefillB := #xXRefill;
+   #rTime := #xRTime;
+   #rForS := #xRForS;
+   #xOpen := #xXOpen;
+   #rLastKg := #xRLastKg;
+   #rLastE := #xRLastE;
+   #rLastS := #xRLastS;
+   #xEnded := #xXEnded;
+   #xLk := #xXLk;
+   #rVC := #xRVC;
+   #rVF := #xRVF;
+   #aPipe := #xAPipe;
+   #kP := #xKP;
+   #rShow := #xRShow;
+   #rE := #xRE;
+   #tNone := #xTNone;
+   #aSh := #xASh;
+   #kH := #xKH;
+   #aWt := #xAWt;
+   #kW := #xKW;
+   #rF0 := #xRF0;
+   #tRest := #xTRest;
+   #tShut := #xTShut;
+   #tOpen := #xTOpen;
+   #tStill := #xTStill;
+   #tGood := #xTGood;
+   #share := #xShare;
+   #rOpen := #xROpen;
+   #blank := #xBlank;
+   #nRun := #xNRun;
+   #tFor := #xTFor;
+   #Tared := #xTared;
+   #Tare := #xTare;
+END_FUNCTION_BLOCK

@@ -23,6 +23,10 @@ function PsRdL([string]$k){ [Math]::Round([double]$sim.ReadDouble($k), 3) }    #
 function PsWrB([string]$k, $v){ $sim.WriteBool($k, [bool]$v) }
 function PsWrI([string]$k, [int]$v){ $sim.WriteInt16($k, [int16]$v) }
 function PsWrF([string]$k, [double]$v){ $sim.WriteFloat($k, [single]$v) }
+# state that a block copies at the start of its call and writes back at the end: a write that lands in the call is lost (seen 2026-12-27: S7, P3)
+function PsWrSure([string]$k, [double]$v, [bool]$int = $true){
+  for($n = 1; $n -le 8; $n++){ if($int){ PsWrI $k $v } else { PsWrF $k $v }; SimSleep 0.5; if([Math]::Abs($(if($int){ PsRdI $k } else { PsRdF $k }) - $v) -lt 0.001){ if($n -gt 1){ PsNote "$k written $n times until it stayed" }; return } }
+  throw "$k did not take $v" }
 function PsWrL([string]$k, [double]$v){ $sim.WriteDouble($k, [double]$v) }
 function PsClk { PsRdL 'G.Clock' }                                     # model clock, s
 function PsR1([double]$v){ [Math]::Round($v, 1) }
@@ -180,7 +184,7 @@ function PsHome([double]$lvl = 0.8, [double]$warp = 10, [double]$tod = 36000, [d
   $rest = PsWaitM { -not (PsRdB 'S1P1.Resting') -and -not (PsRdB 'S1P2.Resting') -and -not (PsRdB 'S1P3.Resting') } 400
   if($tod -ge 0){ [void](PsClockTo $tod) }
   foreach($n in 1..3){ PsResetUnits $n; PsWrB "S$n.PdReq" $false }
-  try { PsWrI 'S1.leadOld' 3 } catch { [void]$notes.Add('S1.leadOld not writable: the next duty pump is not set to Pump01') }
+  try { PsWrSure 'S1.leadOld' 3 } catch { [void]$notes.Add('S1.leadOld not writable: the next duty pump is not set to Pump01') }
   SimSleep 0.3
   PsWrF 'S1W.InQ' $inq
   PsWrF 'S1W.ForceLvl' (-1); PsWrF 'S1W.SetLvl' $lvl
@@ -302,7 +306,7 @@ function PsP3 {
   PsCheck "auto reset $($a.Lo)..$($a.Hi) s after the contact cleared (15 min = 900 s, +- 5 s)" ($a.Hi -ge 895 -and $a.Lo -le 905)
   $was = PsRdB 'S1W.RunFb[1]'
   PsWrB 'S1W.Therm[1]' $true
-  $w2 = PsWaitM { (PsRdI 'S1P1.PState') -eq 4 } 30
+  $w2 = PsWaitM { (PsRdI 'S1P1.PState') -eq 4 } 30; SimSleep 1      # the pump counts the trip one call after it shows the state
   $n2 = PsRdI 'S1P1.ThTripsWin'; $lk2 = PsRdB 'S1P1.ThLock'
   PsCheck "trip 2 (pump running before: $was): PState 4 after $w2 s, trips in 24 h $n2 (2), lockout $lk2 (False)" ($w2 -ge 0 -and $n2 -eq 2 -and -not $lk2)
   $a = PsThermClear 1
@@ -328,7 +332,7 @@ function PsP3 {
   PsCheck "seal leak: alarm 'seal leak' after $a7 s (2 s delay), pump priority $mp (3), PState $ps (0 / 1 / 9 / 10, no fault), available $av, drive fault $df" ($a7 -ge 0 -and $mp -eq 3 -and $ps -in 0, 1, 9, 10 -and $av -and -not $df)
   PsWarp 10
   $idle = PsWaitM { (PsRdI 'S1.NRun') -eq 0 -and -not (PsRdB 'S1P1.Resting') } 2500
-  try { PsWrI 'S1.leadOld' 3 } catch {}
+  PsWrSure 'S1.leadOld' 3
   PsWarp 2
   PsWrF 'S1W.SetLvl' 1.25
   $go = PsWaitM { PsRdB 'S1W.RunFb[1]' } 120
@@ -616,7 +620,7 @@ function PsS7Start {
   $h = PsHome -lvl 0.7 -warp 10 -inq 12
   [void](PsBegin 'S7' 'capacity-warning' 'Pump02 capacity statistics cleared (CapN 0, a new baseline), inflow 12 l/s: 10 single-pump measurements make the baseline; then rag r = 0.4 on Pump02 (not sticky)')
   PsNote $h
-  PsWrI 'S1P2.CapN' 0; PsWrF 'S1P2.CapBase' 0; PsWrF 'S1P2.CapMean' 0; PsWrF 'S1P2.CapPct' 100
+  PsWrSure 'S1P2.CapBase' 0 $false; PsWrSure 'S1P2.CapN' 0; PsWrF 'S1P2.CapMean' 0; PsWrF 'S1P2.CapPct' 100
   foreach($i in 1..10){ PsWrF "S1P2.CapHist[$i]" 0 }
   $global:PsJob = @{ id = 'S7'; t0 = (PsClk); done = $false; status = ''; phase = 'base'; cn = 0; caps = (New-Object System.Collections.ArrayList);
                      r0 = (PsRdD 'S1P2.RagTotal'); base = 0.0; s0 = 0L; n0 = 0; warn = $null; ragSeen = 0; tR = 0.0;
@@ -831,7 +835,7 @@ function PsN1 {
   foreach($e in $sp){ if(-not (PsLvlIn $e 0.58 0.62)){ $okL = $false } }
   PsCheck "same levels as without the cut: every start at 1.20 +- 0.02 m, every stop at 0.60 +- 0.02 m (events above)" $okL
   PsCheck "no message reached the overview during the cut: $($x.msgsCut) (0)" ($x.msgsCut -eq 0)
-  PsCheck "overview stale $(PsR1 $x.stale) s after the cut (from Net.Age: last message before the cut + 180 s; <= 180)" ($x.stale -ge 0 -and $x.stale -le 180)
+  PsCheck "overview stale $(PsR1 $x.stale) s after the cut (from Net.Age: last message before the cut + 180 s; <= 180 and one call)" ($x.stale -ge 0 -and $x.stale -le 180.2)
   PsCheck "communication-loss alarm (station alarm 10) between $(PsR1 $x.almA) and $(PsR1 $x.alm) s after the cut (<= 180)" ($x.alm -ge 0 -and $x.almA -le 180)
   PsCheck "values back $(PsR1 $x.back) s after the link returned (<= 60): $($x.backTxt)" ($x.back -ge 0 -and $x.back -le 60)
   PsSave }

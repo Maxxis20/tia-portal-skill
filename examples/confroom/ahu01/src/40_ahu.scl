@@ -182,6 +182,8 @@ VAR
   R_RUNON : Bool;
   RUN_BAD_T : Real;
   RUN_LOST : Bool;
+  FAN_EN : Bool;               // the fans may run: demand, no alarm of the chain, no fan fault. Worked out beside the step chain
+  DMP_FORCE : Bool;            // the dampers shut without the step chain
   RUNON_T : Real;
   PH_NEED : Bool;
   phNeed2 : Bool;              // second copy of PH_NEED
@@ -290,8 +292,15 @@ VAR
   seasAuto : Bool;
   ot1 : Real;                  // the outdoor value of the last two steps
   ot2 : Real;
-  otN : Int;                   // steps since the CPU start, up to 3
+  otN : Int;                   // good outdoor readings since the CPU start, up to 3
+  otW : Real;                  // s without a good one since the CPU start
   otmT : Real;                 // s the outdoor mean has run, up to 3600
+  otmT2 : Real;                // second copy of otmT
+  runOk : Bool;                // the chain has been in step 0 since the last stop: only then may the fans start again
+  stLim : Real;                // s a start step may take
+  heldT : Real;                // s the chain has not reached step 0 since a stop was asked for
+  offT : Real;                 // s both fans have stood since then
+  phWarm : Real;               // s the outdoor air is clearly above PH_ST in the start steps
   dmpT1 : Real := 1000.0;      // s since the damper was seen open; not below DMP_DLY: the fans must not run
   dmpT2 : Real := 1000.0;
   dmpO1 : Bool;                // its end switch in the step before
@@ -400,7 +409,8 @@ BEGIN
   END_IF;
   #OT_OK := NOT #BAD_TE00;
   // the outdoor value is the middle one of the last three: one wrong sample inside the range decides nothing (pre-heat, stages, pump).
-  // Without a sensor it counts as 0 degC. After a CPU start the middle one means something from the third step on: no start before
+  // Without a sensor it counts as 0 degC. After a CPU start the middle one means something from the third GOOD reading on: no start
+  // before (inputs can be zero or out of range in the first cycles), but a sensor that stays dead does not hold the unit for ever
   IF #OT_OK THEN #otV := #TE00; ELSE #otV := 0.0; END_IF;
   #otA := #ot1;
   #otB := #ot2;
@@ -409,7 +419,13 @@ BEGIN
   #OT := MAX(IN1 := MIN(IN1 := #otV, IN2 := #otA), IN2 := MIN(IN1 := MAX(IN1 := #otV, IN2 := #otA), IN2 := #otB));
   #ot2 := #otA;
   #ot1 := #otV;
-  #otN := LIMIT(MN := 0, IN := #otN, MX := 2) + 1;
+  IF #OT_OK THEN
+    #otN := LIMIT(MN := 0, IN := #otN, MX := 2) + 1;
+  ELSIF #otN < 3 THEN
+    #otN := 0;
+    #otW := "FC_Within"(INV := #otW, MNV := 0.0, MXV := 60.0, DFLT := 60.0) + #TS;
+    IF #otW >= #sensS THEN #otN := 3; END_IF;
+  END_IF;
   #ROOM_AVG := (#fbPlant.TE10_1 + #fbPlant.TE10_2 + #fbPlant.TE10_3) / 3.0;
   IF #UNIT_RUN THEN
     #Q_SUP := 350.0 * SQRT(MAX(IN1 := #fbPlant.PDE10, IN2 := 0.0)) / 1000.0;
@@ -427,11 +443,19 @@ BEGIN
   // ---- season and supply set value (extract air compensation) ----
   // after a CPU start the mean is the plain average of all values so far until an hour is full: a wrong first value fades within
   // seconds and does not hold the cooling season for a quarter of an hour
-  #otmT := "FC_Within"(INV := #otmT, MNV := 0.0, MXV := 3600.0, DFLT := 3600.0) + #TS * #FF;
-  #fbOtm(INV := #OT, TAU := LIMIT(MN := 0.0, IN := #otmT, MX := 3600.0), TS := #TS * #FF);
-  #OT_MEAN := #fbOtm.OUTV;
-  IF #OT_MEAN >= 11.0 THEN #seasAuto := TRUE; END_IF;
-  IF #OT_MEAN <= 9.0 THEN #seasAuto := FALSE; END_IF;
+  // It begins with the third good reading, not with the first raw one. Its time is kept twice: written from outside it counts as a full hour
+  IF #otN >= 3 THEN
+    IF NOT (#otmT = #otmT2) THEN #otmT := 3600.0; END_IF;
+    #otmT := "FC_Within"(INV := #otmT, MNV := 0.0, MXV := 3600.0, DFLT := 3600.0) + #TS * #FF;
+    IF #otmT > 3600.0 THEN #otmT := 3600.0; END_IF;
+    #otmT2 := #otmT;
+    #fbOtm(INV := #OT, TAU := #otmT, TS := #TS * #FF);
+    #OT_MEAN := #fbOtm.OUTV;
+    // cooling from 11 degC on, heating from 9 degC down. In the first hour the way back is short (10.8): the mean of a few seconds
+    // must not hold the cooling season for hours
+    IF #OT_MEAN >= 11.0 THEN #seasAuto := TRUE; END_IF;
+    IF #OT_MEAN <= 9.0 OR (#otmT < 3600.0 AND #OT_MEAN < 10.8) THEN #seasAuto := FALSE; END_IF;
+  END_IF;
   // a start with pre-heat and the rotor hold after it belong to the heating season, whatever the mean says
   #SEASON := #SEASON_SEL = 2 OR (#SEASON_SEL = 0 AND #seasAuto AND NOT #PREHEAT AND NOT (#HRU_HOLD_T > 0.0));
   IF #BAD_TE7 THEN
@@ -517,13 +541,30 @@ BEGIN
     #PH_NEED := TRUE;
     #phNeed2 := TRUE;
   END_IF;
+  // and the other way: 30 s without a break clearly warmer than PH_ST in the start steps, then no pre-heat (it read too cold when the
+  // start was given). 30 s, because a start in the cold without pre-heat can end in the freeze trip
+  IF #SQ_STEP >= 1 AND #SQ_STEP <= 4 AND #OT_OK AND #OT >= #PH_ST + 2.0 THEN
+    #phWarm := "FC_Within"(INV := #phWarm, MNV := 0.0, MXV := 1000.0, DFLT := 0.0) + #TS;
+    IF #phWarm >= 30.0 THEN
+      #PH_NEED := FALSE;
+      #phNeed2 := FALSE;
+    END_IF;
+  ELSE
+    #phWarm := 0.0;
+  END_IF;
   // the fans are held off by a damper while they should run: never without an alarm. The unit stops in order and waits for the Reset
   IF #DMP_SHUT AND #SQ_STEP >= 2 AND #SQ_STEP <= 6 AND #DEMAND AND NOT #SQ_ALARM THEN
     #SQ_ALARM := TRUE;
     #AL_STEP := #SQ_STEP;
     #AL_T := #SQ_T;
   END_IF;
-  "Seq_AHU_DB"(Demand := #DEMAND, Trip := #TRIP, Abort := #SQ_ALARM,
+  // a fan in fault: the unit stops at once, in every step, and waits for the Reset
+  IF (#fbSF.FAULT OR #fbEF.FAULT) AND #SQ_STEP >= 1 AND #SQ_STEP <= 6 AND NOT #SQ_ALARM THEN
+    #SQ_ALARM := TRUE;
+    #AL_STEP := #SQ_STEP;
+    #AL_T := #SQ_T;
+  END_IF;
+  "Seq_AHU_DB"(Demand := #DEMAND, Trip := #TRIP, Abort := #SQ_ALARM OR #fbSF.FAULT OR #fbEF.FAULT,
                Dmp1Open := #R_FZ1_OPEN, Dmp2Open := #R_FZ2_OPEN, EfRun := #R_EF_RUN, SfRun := #R_SF_RUN,
                Pe1 := #PE1, Pe2 := #PE2, PresOk := #R_PE1_OK AND #R_PE2_OK, PhNeed := #PH_NEED,
                P1Run := #R_P1_RUN, Te2Warm := #R_TE2_WARM, RunLost := #RUN_LOST, SfFb := #SF_FDB,
@@ -539,8 +580,43 @@ BEGIN
     #AL_STEP := #stepOld;
     #AL_T := #SQ_T;
   END_IF;
+  // ---- every stop acts on the devices beside the step chain, as a trip does ----
+  // The chain orders the stop (fans off, run-on, dampers shut). It must not be the only way: a chart held in a step (manual or halt mode, a write
+  // into its data) would leave the fans running. After a stop the fans wait until the chain has been in step 0: no start in the middle of it
+  IF #SQ_STEP = 0 THEN
+    #runOk := TRUE;
+  ELSIF NOT #DEMAND OR #SQ_ALARM OR #fbSF.FAULT OR #fbEF.FAULT THEN
+    #runOk := FALSE;
+  END_IF;
+  #FAN_EN := #runOk AND #DEMAND AND NOT #SQ_ALARM AND NOT #fbSF.FAULT AND NOT #fbEF.FAULT;
+  IF #FAN_EN OR #SQ_STEP = 0 OR #rstPulse THEN
+    #heldT := 0.0;
+  ELSE
+    #heldT := "FC_Within"(INV := #heldT, MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS;
+  END_IF;
+  IF #FAN_EN OR #SF_FDB OR #EF_FDB THEN
+    #offT := 0.0;
+  ELSE
+    #offT := "FC_Within"(INV := #offT, MNV := 0.0, MXV := 1.0E6, DFLT := 0.0) + #TS;
+  END_IF;
+  #DMP_FORCE := #offT >= #RUNON_S + 5.0;
+  // the chain does not follow: it leaves a start step or the run step in the same step of the program, and reaches step 0 within two minutes.
+  // Its own supervision (step times, a fan or damper lost in the run step) is checked here as well, 10 s later than in the chain
+  CASE #SQ_STEP OF
+    1: #stLim := 70.0;
+    2, 3: #stLim := 30.0;
+    4: #stLim := 130.0;
+    5: #stLim := 310.0;
+    ELSE #stLim := 1.0E9;
+  END_CASE;
+  IF NOT #SQ_ALARM AND ((#heldT >= 5.0 AND #SQ_STEP <= 6) OR #heldT >= #RUNON_S + 120.0
+                        OR (#SQ_STEP = #stepOld AND #SQ_STEP <= 5 AND #SQ_T >= #stLim AND #SQ_T < 1.0E8) OR (#SQ_STEP = 6 AND #RUN_LOST)) THEN
+    #SQ_ALARM := TRUE;
+    #AL_STEP := #SQ_STEP;
+    #AL_T := #SQ_T;
+  END_IF;
   #ackTgl := #SQ_FLT AND #SQ_STEP >= 1 AND #SQ_STEP <= 6 AND NOT #ackTgl;
-  #SQ_T := #SQ_T + #TS;
+  #SQ_T := "FC_Within"(INV := #SQ_T, MNV := 0.0, MXV := 1.0E8, DFLT := 0.0) + #TS;
   IF #SQ_STEP <> #stepOld THEN
     CASE #stepOld OF
       1: #ST_D1 := #SQ_T;
@@ -559,11 +635,13 @@ BEGIN
     END_IF;
     #stepOld := #SQ_STEP;
   END_IF;
-  #UNIT_RUN := #SQ_STEP >= 1 AND #SQ_STEP <= 6;
+  #UNIT_RUN := #SQ_STEP >= 1 AND #SQ_STEP <= 6 AND #FAN_EN;
   IF #TRIP THEN
     #UNIT_ST := 4;
   ELSIF #SQ_ALARM THEN
     #UNIT_ST := 5;
+  ELSIF #SQ_STEP >= 1 AND NOT #FAN_EN THEN
+    #UNIT_ST := 3;
   ELSIF #SQ_STEP = 6 THEN
     #UNIT_ST := 2;
   ELSIF #SQ_STEP >= 1 AND #SQ_STEP <= 5 THEN
@@ -573,13 +651,14 @@ BEGIN
   ELSE
     #UNIT_ST := 0;
   END_IF;
-  #PREHEAT := #PH_NEED AND #SQ_STEP >= 1 AND #SQ_STEP <= 5;
+  #PREHEAT := #PH_NEED AND #FAN_EN AND #SQ_STEP >= 1 AND #SQ_STEP <= 5;
   IF #PREHEAT THEN
     #HRU_HOLD_T := #HRU_HOLD_S;
   ELSIF #HRU_HOLD_T > 0.0 THEN
     #HRU_HOLD_T := "FC_Within"(INV := #HRU_HOLD_T, MNV := 0.0, MXV := #HRU_HOLD_S, DFLT := 0.0) - #TS;
   END_IF;
-  IF NOT #UNIT_RUN THEN
+  // no hold without a pre-heat: one taken back in the start steps leaves none behind (it kept the cooling season away for 20 minutes)
+  IF NOT #UNIT_RUN OR (#SQ_STEP >= 1 AND #SQ_STEP <= 4 AND NOT #PH_NEED) THEN
     #HRU_HOLD_T := 0.0;
   END_IF;
   #HRU_HOLD := #UNIT_RUN AND #HRU_HOLD_T > 0.0 AND NOT #SEASON;
@@ -587,7 +666,7 @@ BEGIN
   // ---- supply temperature sequence: one PI per stage on TE2, hand-over after 100 % / 0 % for 30 s ----
   // heating side: rotor, then heating coil. Cooling side (cooling season): rotor when the outdoor air is
   // warmer than the extract air, then cooling coil.
-  #TEMP_EN := "Seq_AHU_DB".TempOn;
+  #TEMP_EN := "Seq_AHU_DB".TempOn AND #FAN_EN;
   IF #OT_OK AND NOT #BAD_TE7 AND #TE7 <= #OT - #COOL_REC_H THEN #COOL_REC := TRUE; END_IF;
   IF #TE7 >= #OT + #COOL_REC_H OR #BAD_TE7 OR NOT #OT_OK THEN #COOL_REC := FALSE; END_IF;
   #ROT_COOLS := #COOL_REC AND #SEASON;
@@ -735,10 +814,10 @@ BEGIN
   #P1_AC := #P1_NEED OR #P1_OFF_T > 0.0;
 
   // ---- automatic commands of the devices ----
-  #FZ1_AC := "Seq_AHU_DB".DmpCmd OR ("Seq_AHU_DB".RunOnAct AND NOT #R_RUNON);
+  #FZ1_AC := ("Seq_AHU_DB".DmpCmd OR ("Seq_AHU_DB".RunOnAct AND NOT #R_RUNON)) AND NOT #DMP_FORCE;
   #FZ2_AC := #FZ1_AC;
-  #EF_AC := "Seq_AHU_DB".EfCmd;
-  #SF_AC := "Seq_AHU_DB".SfCmd;
+  #EF_AC := "Seq_AHU_DB".EfCmd AND #FAN_EN;
+  #SF_AC := "Seq_AHU_DB".SfCmd AND #FAN_EN;
   // duct pressure: the speed of a fan in Auto comes from its PI; out of Auto the PI follows the fan
   IF #SF_MODE = 2 THEN
     #fbPSF(PV := #PE1, SP := #SP_PE1_ACT, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := #fbSF.CMD,
@@ -771,12 +850,12 @@ BEGIN
          SUP_T := 45.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #FZ1_MCMD);
   #fbFZ2(MODE := #FZ2_MODE, AUTO_CMD := #FZ2_AC, ILK := #TRIP, FB_OPEN := #FZ2_OPN, FB_CLOSED := #FZ2_CLS,
          SUP_T := 45.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #FZ2_MCMD);
-  // fans: never against a closed damper, never on a trip. A damper told to close, or seen closed, stops them at once. The end switch
-  // "open" alone has to be gone for DMP_DLY: one bad contact must not stop both fans. A damper that runs shut by itself in 30 s is
+  // fans: never against a closed damper, never on a trip. A damper told to close stops them at once. The end switch
+  // "open" has to be gone for DMP_DLY, whatever "closed" says: one bad sample must not stop both fans, nor the unit until a Reset. A damper that runs shut by itself in 30 s is
   // still 90 % open after 3 s. The switch counts as open when it was seen in two steps
   IF #fbFZ1.CMD AND #FZ1_OPN AND #dmpO1 THEN
     #dmpT1 := 0.0;
-  ELSIF NOT #fbFZ1.CMD OR (#FZ1_CLS AND NOT #FZ1_OPN) THEN
+  ELSIF NOT #fbFZ1.CMD THEN
     #dmpT1 := 1000.0;
   ELSIF NOT #FZ1_OPN THEN
     #dmpT1 := "FC_Within"(INV := #dmpT1, MNV := 0.0, MXV := 1000.0, DFLT := 0.0) + #TS;
@@ -784,7 +863,7 @@ BEGIN
   #dmpO1 := #FZ1_OPN;
   IF #fbFZ2.CMD AND #FZ2_OPN AND #dmpO2 THEN
     #dmpT2 := 0.0;
-  ELSIF NOT #fbFZ2.CMD OR (#FZ2_CLS AND NOT #FZ2_OPN) THEN
+  ELSIF NOT #fbFZ2.CMD THEN
     #dmpT2 := 1000.0;
   ELSIF NOT #FZ2_OPN THEN
     #dmpT2 := "FC_Within"(INV := #dmpT2, MNV := 0.0, MXV := 1000.0, DFLT := 0.0) + #TS;
@@ -839,9 +918,9 @@ BEGIN
   IF #FZ2_MODE <> 2 THEN #N_MAN := #N_MAN + 1; END_IF;
 
   // ---- filter guards (STL block): the limit rises with the fan speed ----
-  #fgS1(PDE := #PDE1, FANSPD := #SF_SPD, ACTIVE := #SQ_STEP = 6);
-  #fgS2(PDE := #PDE3, FANSPD := #SF_SPD, ACTIVE := #SQ_STEP = 6);
-  #fgE(PDE := #PDE2, FANSPD := #EF_SPD, ACTIVE := #SQ_STEP = 6);
+  #fgS1(PDE := #PDE1, FANSPD := #SF_SPD, ACTIVE := #SQ_STEP = 6 AND #FAN_EN);
+  #fgS2(PDE := #PDE3, FANSPD := #SF_SPD, ACTIVE := #SQ_STEP = 6 AND #FAN_EN);
+  #fgE(PDE := #PDE2, FANSPD := #EF_SPD, ACTIVE := #SQ_STEP = 6 AND #FAN_EN);
 
   // ---- alarms: 1-8 class A (the latches), 9-21 class B (fault), 22-25 class C (service) ----
   FOR #idx := 1 TO 16 DO
@@ -854,9 +933,9 @@ BEGIN
   #ALC[5] := #HNP_L;  #ALC[6] := #HNT_L;  #ALC[7] := #SFIRE_L;  #ALC[8] := #EFIRE_L;
   #ALC[9] := #SF_FLT;  #ALC[10] := #EF_FLT;  #ALC[11] := #RO_FLT;  #ALC[12] := #FZ1_FLT;
   #ALC[13] := #FZ2_FLT;  #ALC[14] := #TV1_FLT;  #ALC[15] := #TV2_FLT;  #ALC[16] := #SQ_ALARM;
-  #ALC[17] := #SQ_STEP = 6 AND ABS(#TE2 - #ACTIVE_SP) > 5.0;
-  #ALC[18] := #SQ_STEP = 6 AND ABS(#PE1 - #SP_PE1_ACT) > 0.25 * #SP_PE1_ACT;
-  #ALC[19] := #SQ_STEP = 6 AND ABS(#PE2 - #SP_PE2) > 0.25 * #SP_PE2;
+  #ALC[17] := #SQ_STEP = 6 AND #FAN_EN AND ABS(#TE2 - #ACTIVE_SP) > 5.0;
+  #ALC[18] := #SQ_STEP = 6 AND #FAN_EN AND ABS(#PE1 - #SP_PE1_ACT) > 0.25 * #SP_PE1_ACT;
+  #ALC[19] := #SQ_STEP = 6 AND #FAN_EN AND ABS(#PE2 - #SP_PE2) > 0.25 * #SP_PE2;
   #ALC[20] := #BAD_TE00 OR #BAD_TE7 OR #SENS_L;
   #ALC[21] := #FROST_COND;
   #ALC[22] := #fgS2.DIRTY;

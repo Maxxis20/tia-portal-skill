@@ -1,0 +1,53 @@
+{
+ "test": "H7",
+ "what": "ACK, early and late, answers nothing; ACCEPT not while the question is open; after the answer it is",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "cause: weighing fault",
+   "expected": 3,
+   "got": 3,
+   "ok": true
+  },
+  {
+   "check": "ACK, ACCEPT: state, question",
+   "expected": [
+    3,
+    4
+   ],
+   "got": [
+    3,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "answered: question closed, fault decision back",
+   "expected": 3,
+   "got": 3,
+   "ok": true
+  },
+  {
+   "check": "ACCEPT: state; actual minus vessel, kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "ACCEPT during the question, answer, RESTART: vessel, kg",
+   "expected": "298.4 to 301.6",
+   "got": 300.02,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 1.7
+}

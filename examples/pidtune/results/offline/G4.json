@@ -1,0 +1,32 @@
+{
+ "test": "G4",
+ "what": "a second start in a test: its message is gone at the result",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "refused",
+   "expected": 17,
+   "got": 17,
+   "ok": true
+  },
+  {
+   "check": "step, refused, reason",
+   "expected": [
+    4,
+    0,
+    0
+   ],
+   "got": [
+    4,
+    0,
+    0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

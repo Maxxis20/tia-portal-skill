@@ -5,20 +5,20 @@ TIA Portal V21. Built with this skill only.
 
 Prompt to reproduce: [PROMPT.md](PROMPT.md)
 
-**Known fault in this version: one write from outside into the data of the GRAPH chart, and the pump does not stop on the stop command.** TIA leaves 49 values of a chart's instance data block writable for clients (HMI, web API, OPC UA), besides the chart's own inputs and outputs, and this version does not change that. Measured on the simulated CPU, one write into each of the 49
-while the chart runs:
+**The data of the GRAPH chart is read-only for clients since 2026-12-27** (`ExternalWritable` off on every member; `scripts/graph.py` and `scripts/graph_pattern.xml` set it, so a chart you build gets it too). Clients can still read the chart.
+TIA's default leaves 49 values of a chart's instance data block writable for clients (HMI, web API, OPC UA), besides the chart's own inputs and outputs, and one write can keep the pump from stopping. A project built with an earlier version of this skill has that fault: **build it again.**
 
-- **TRUE in `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT`: the pump runs on and does not stop on the stop command** (watched for 60 s), without an alarm. The three in `MOP` written back to FALSE: it stops. `SW_MAN`
-  and `SW_TAP` written back: it still runs. The safety chain (`SIM_ESTOP`) stops it at once in all five cases, and after a CPU start the chart is right again.
-- TRUE in `OFF_SQ` or `RT_DATA.MOP.OFF`: the chart goes off and the pump stops, without an alarm. `RT_DATA.MOP.INIT`: it stops and starts again by itself.
-- `RT_DATA.MOP.OPS_ZERO`: the run command goes off while the chart stays in its run step; the next start ends in the alarm. `RT_DATA.MOP.TMS_HALT` TRUE or `SACT_DISP` FALSE: it runs on and stops, but the next start does not get to running.
+Measured on the simulated CPU, page and chart as built now: a WinCC Unified page wrote each of the 11 values that did harm into the running chart. None arrived, the pump ran on undisturbed, stopped on the stop command after 3 s and started again. The same page
+changed 9 of the 11 in the chart as it was before. The scripts and the four result lines (also `ahu01` and `confroom`): `page-write/`. What one write did there, each of the 49 written once through the interface of the simulator:
+
+- **TRUE in `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT`: the pump ran on and did not stop on the stop command** (watched for 60 s), without an alarm. The three in `MOP` written back to FALSE: it stopped. `SW_MAN`
+  and `SW_TAP` written back: it still ran. The safety chain (`SIM_ESTOP`) stopped it at once in all five cases, and after a CPU start the chart was right again.
+- TRUE in `OFF_SQ` or `RT_DATA.MOP.OFF`: the chart went off and the pump stopped, without an alarm. `RT_DATA.MOP.INIT`: it stopped and started again by itself.
+- `RT_DATA.MOP.OPS_ZERO`: the run command went off while the chart stayed in its run step; the next start ended in the alarm. `RT_DATA.MOP.TMS_HALT` TRUE or `SACT_DISP` FALSE: it ran on and stopped, but the next start did not get to running.
 - The other 38: no change seen in the run, the stop and the next start.
 
-These writes went through the interface of the simulator. From a WinCC Unified page `OFF_SQ` and `RT_DATA.MOP.MAN` were written too, and arrived. The other members of the chart, the step flags `.X` among them, are read-only for clients: a write
-from the page did not arrive (four tried). Through the simulator's interface some of them stop the CPU. S7 PUT/GET cannot reach the block, switched on or off. Web API: not tested. OPC UA: not tested, the server needs a licence type declared in the project.
-Who can do it: any client that may write the CPU's data, for example a page with a tag on such a member, or a program of your own. The page of this example does not write there.
-**What to do today:** in `scripts/graph_pattern.xml` set every `<BooleanAttribute Name="ExternalWritable" SystemDefined="true">` from `true` to `false` (24 places), build and load again. Clients can still read the
-chart. Tried here: the page's writes to `OFF_SQ`, `RT_DATA.MOP.MAN` and `RT_DATA.MOP.OFF` no longer arrive, and its reads still work. Until then: no write access for clients to `Seq_Pump_DB`.
+The attribute closes the write; **a chart held in another way (manual, halt or step mode from the engineering tool) still does not follow the stop command.** Only the safety chain acts on the pump directly.
+S7 PUT/GET cannot reach the block, switched on or off. Web API: not tested. OPC UA: not tested, the server needs a licence type declared in the project.
 
 **Proven** on 2026-11-28 on the simulated CPU: first compile 0 errors, `test.ps1` passed 23 of 23 checks
 (`results.txt`), Start, a safety chain trip and Reset operated from the screen and read back from the CPU. Nothing here ran on a real CPU, drive or panel.

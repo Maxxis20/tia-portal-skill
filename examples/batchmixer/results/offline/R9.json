@@ -1,0 +1,19 @@
+{
+ "test": "R9",
+ "what": "HOLD in every fifth tick of the feed, A, three seeds of the noise side by side: no question that nobody can answer, no wrong end",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "holds with a question",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "holds": 80
+ },
+ "warnings": [],
+ "wall_s": 69.7
+}

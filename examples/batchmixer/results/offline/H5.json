@@ -1,0 +1,73 @@
+{
+ "test": "H5",
+ "what": "the valve of another material by hand in the hold: not counted, a question at RESTART, also when the scale hides it; B from START",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "RESTART with the valve open: state, refused",
+   "expected": [
+    3,
+    320
+   ],
+   "got": [
+    3,
+    320
+   ],
+   "ok": true
+  },
+  {
+   "check": "counted by hand, kg",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "other material, estimated, kg",
+   "expected": "5 to 8",
+   "got": 6.72,
+   "ok": true
+  },
+  {
+   "check": "RESTART: state, refused, question",
+   "expected": [
+    3,
+    318,
+    4
+   ],
+   "got": [
+    3,
+    318,
+    4
+   ],
+   "ok": true
+  },
+  {
+   "check": "opened during the dose: held, cause",
+   "expected": [
+    true,
+    13
+   ],
+   "got": [
+    true,
+    13
+   ],
+   "ok": true
+  },
+  {
+   "check": "START with B open: state, refused",
+   "expected": [
+    0,
+    104
+   ],
+   "got": [
+    0,
+    104
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 2.5
+}

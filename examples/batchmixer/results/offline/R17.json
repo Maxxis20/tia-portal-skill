@@ -1,0 +1,71 @@
+{
+ "test": "R17",
+ "what": "ACCEPT refused (cleaning liquid) in a held dose: not remembered, the dose goes on to its target",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "ACCEPT with liquid: state, refused",
+   "expected": [
+    3,
+    15
+   ],
+   "got": [
+    3,
+    15
+   ],
+   "ok": true
+  },
+  {
+   "check": "complete, final kg",
+   "expected": "298.5 to 301.5",
+   "got": 300.69,
+   "ok": true
+  },
+  {
+   "check": "supply valve open: why",
+   "expected": "2 to 2",
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "closed again: no reason, liquid flag",
+   "expected": [
+    0,
+    true
+   ],
+   "got": [
+    0,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "vessel never below 5 kg: cause",
+   "expected": "14 to 14",
+   "got": 14,
+   "ok": true
+  },
+  {
+   "check": "a decision is asked for",
+   "expected": 3,
+   "got": 3,
+   "ok": true
+  },
+  {
+   "check": "ACCEPT in the first tick it is taken: kg more than accepted",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 3.4
+}

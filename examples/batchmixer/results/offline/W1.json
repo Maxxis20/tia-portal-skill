@@ -1,0 +1,70 @@
+{
+ "test": "W1",
+ "what": "every BOOL input of every device written ONCE from outside, in a batch and in a cleaning: none keeps it (the operator's inputs aside), nor do scaling, fail position and supervision times",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "dosing: BOOL inputs that keep a write, of 232",
+   "expected": [],
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "numbers that are wired and keep a write, of 215",
+   "expected": [],
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "cleaning: BOOL inputs that keep a write, of 232",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "parameters a client can change for good": [
+   "BadAct",
+   "BadDly",
+   "Cutoff",
+   "DevDly",
+   "DevLim",
+   "DlyHHLL",
+   "DlyHL",
+   "FiltT",
+   "Hyst",
+   "Kp",
+   "LimH",
+   "LimHH",
+   "LimL",
+   "LimLL",
+   "MaintHrs",
+   "MaxStarts",
+   "OutHi",
+   "OutLo",
+   "PosRate",
+   "PulseQty",
+   "PvHi",
+   "PvLo",
+   "RampDn",
+   "RampUp",
+   "SafeOut",
+   "SimFlow",
+   "SimLag",
+   "SimVal",
+   "SpHi",
+   "SpLo",
+   "SpRate",
+   "SpdMax",
+   "SpdMin",
+   "StartWin",
+   "SubstMode",
+   "SubstVal",
+   "Td",
+   "Ti"
+  ]
+ },
+ "warnings": [],
+ "wall_s": 0.7
+}

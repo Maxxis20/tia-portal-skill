@@ -1,0 +1,39 @@
+{
+ "test": "F10",
+ "doc": "(a) a pump in Man at 100 % beside a converter pump on level control, (b) a downstream hold beside the running fixed pump: no dry-run stop",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "(a) Pump01 by hand at 100 %, Pump02 on level control, 240 s: both run, dry-run stop",
+   "expected": [
+    true,
+    true,
+    false
+   ],
+   "got": [
+    true,
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "(b) hold while Pump02 (converter) and Pump03 (fixed) run: both ran, hold came, dry-run stop",
+   "expected": [
+    true,
+    true,
+    false
+   ],
+   "got": [
+    true,
+    true,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.0
+}

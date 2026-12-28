@@ -50,6 +50,7 @@ VERSION : 1.0
       totOld : DInt;
       goodOld : DInt;
       synced : Bool;
+      rsn : Array[0..12] of LReal;   // seconds per stop reason; a sum of 0.1 s in Real is 73 s short after 8 h
    END_VAR
    VAR_TEMP
       dTot : DInt;
@@ -61,131 +62,223 @@ VERSION : 1.0
       bestSec : Real;
       used : Array[0..12] of Bool;
       runMin : LReal;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xCount : Bool;
+      xInExec : Bool;
+      xPlanDown : Bool;
+      xReason : DInt;
+      xExitUnpl : Bool;
+      xTot : DInt;
+      xGood : DInt;
+      xIdeal : Real;
+      xReset : Bool;
+      xShiftSec : LReal;
+      xPlanSec : LReal;
+      xRunSec : LReal;
+      xA : Real;
+      xP : Real;
+      xQ : Real;
+      xOEE : Real;
+      xHrA : Real;
+      xHrP : Real;
+      xHrQ : Real;
+      xHrOEE : Real;
+      xReasonSec : Array[0..12] of Real;
+      xStops : DInt;
+      xMtbs : Real;
+      xHrCnt : Array[0..7] of DInt;
+      xHrIdx : Int;
+      xTop : Array[0..2] of Int;
+      xTopSec : Array[0..2] of Real;
+      xTotCnt : DInt;
+      xGoodCnt : DInt;
+      xHrSec : LReal;
+      xHPlan : LReal;
+      xHRun : LReal;
+      xHTot : DInt;
+      xHGood : DInt;
+      xTotOld : DInt;
+      xGoodOld : DInt;
+      xSynced : Bool;
+      xRsn : Array[0..12] of LReal;
+      xTICK : LReal;
    END_VAR
    VAR CONSTANT
       TICK : LReal := 0.1;
    END_VAR
 BEGIN
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xCount := #Count;
+   #xInExec := #InExec;
+   #xPlanDown := #PlanDown;
+   #xReason := #Reason;
+   #xExitUnpl := #ExitUnpl;
+   #xTot := #Tot;
+   #xGood := #Good;
+   #xIdeal := #Ideal;
+   #xReset := #Reset;
+   #xShiftSec := #ShiftSec;
+   #xPlanSec := #PlanSec;
+   #xRunSec := #RunSec;
+   #xA := #A;
+   #xP := #P;
+   #xQ := #Q;
+   #xOEE := #OEE;
+   #xHrA := #HrA;
+   #xHrP := #HrP;
+   #xHrQ := #HrQ;
+   #xHrOEE := #HrOEE;
+   #xReasonSec := #ReasonSec;
+   #xStops := #Stops;
+   #xMtbs := #Mtbs;
+   #xHrCnt := #HrCnt;
+   #xHrIdx := #HrIdx;
+   #xTop := #Top;
+   #xTopSec := #TopSec;
+   #xTotCnt := #TotCnt;
+   #xGoodCnt := #GoodCnt;
+   #xHrSec := #hrSec;
+   #xHPlan := #hPlan;
+   #xHRun := #hRun;
+   #xHTot := #hTot;
+   #xHGood := #hGood;
+   #xTotOld := #totOld;
+   #xGoodOld := #goodOld;
+   #xSynced := #synced;
+   #xRsn := #rsn;
+   #xTICK := #TICK;
+   IF NOT (#xShiftSec >= 0.0 AND #xShiftSec <= 1.0E9) THEN #xShiftSec := 0.0; END_IF;
+   IF NOT (#xPlanSec >= 0.0 AND #xPlanSec <= 1.0E9) THEN #xPlanSec := 0.0; END_IF;
+   IF NOT (#xRunSec >= 0.0 AND #xRunSec <= 1.0E9) THEN #xRunSec := 0.0; END_IF;
+   IF NOT (#xHrSec >= 0.0 AND #xHrSec <= 1.0E9) THEN #xHrSec := 0.0; END_IF;
+   IF NOT (#xHPlan >= 0.0 AND #xHPlan <= 1.0E9) THEN #xHPlan := 0.0; END_IF;
+   IF NOT (#xHRun >= 0.0 AND #xHRun <= 1.0E9) THEN #xHRun := 0.0; END_IF;
+   FOR #k := 0 TO 12 DO
+      IF NOT (#xRsn[#k] >= 0.0 AND #xRsn[#k] <= 1.0E9) THEN #xRsn[#k] := 0.0; END_IF;
+   END_FOR;
+   IF #xHrIdx < 0 OR #xHrIdx > 7 THEN #xHrIdx := 0; END_IF;            // an index: out of its range it would stop the CPU
+   IF NOT (#xIdeal >= 0.0 AND #xIdeal <= 1.0E9) THEN #xIdeal := 0.0; END_IF;
+
    // ---- new shift ----
-   IF #Reset OR NOT #synced THEN
-      #ShiftSec := 0.0;
-      #PlanSec := 0.0;
-      #RunSec := 0.0;
+   IF #xReset OR NOT #xSynced THEN
+      #xShiftSec := 0.0;
+      #xPlanSec := 0.0;
+      #xRunSec := 0.0;
       FOR #k := 0 TO 12 DO
-         #ReasonSec[#k] := 0.0;
+         #xRsn[#k] := 0.0;
       END_FOR;
       FOR #k := 0 TO 7 DO
-         #HrCnt[#k] := 0;
+         #xHrCnt[#k] := 0;
       END_FOR;
-      #Stops := 0;
-      #HrIdx := 0;
-      #hrSec := 0.0;
-      #hPlan := 0.0;
-      #hRun := 0.0;
-      #hTot := 0;
-      #hGood := 0;
-      #TotCnt := 0;
-      #GoodCnt := 0;
-      #totOld := #Tot;
-      #goodOld := #Good;
-      #synced := TRUE;
+      #xStops := 0;
+      #xHrIdx := 0;
+      #xHrSec := 0.0;
+      #xHPlan := 0.0;
+      #xHRun := 0.0;
+      #xHTot := 0;
+      #xHGood := 0;
+      #xTotCnt := 0;
+      #xGoodCnt := 0;
+      #xTotOld := #xTot;
+      #xGoodOld := #xGood;
+      #xSynced := TRUE;
    END_IF;
 
    // ---- counts: only the increase; a drop (counter reset by the caller) resynchronises ----
-   #dTot := #Tot - #totOld;
-   #dGood := #Good - #goodOld;
+   #dTot := #xTot - #xTotOld;
+   #dGood := #xGood - #xGoodOld;
    IF #dTot < 0 OR #dGood < 0 THEN
       #dTot := 0;
       #dGood := 0;
    END_IF;
-   #totOld := #Tot;
-   #goodOld := #Good;
-   IF NOT #Count THEN
+   #xTotOld := #xTot;
+   #xGoodOld := #xGood;
+   IF NOT #xCount THEN
       #dTot := 0;
       #dGood := 0;
    END_IF;
 
    // ---- the running hour (from Reset) ----
-   #hrSec := #hrSec + #TICK;
-   IF #hrSec >= 3600.0 THEN
-      #hrSec := #hrSec - 3600.0;
-      IF #HrIdx < 7 THEN
-         #HrIdx := #HrIdx + 1;
+   #xHrSec := #xHrSec + #xTICK;
+   IF #xHrSec >= 3600.0 THEN
+      #xHrSec := #xHrSec - 3600.0;
+      IF #xHrIdx < 7 THEN
+         #xHrIdx := #xHrIdx + 1;
       END_IF;
-      #hPlan := 0.0;
-      #hRun := 0.0;
-      #hTot := 0;
-      #hGood := 0;
+      #xHPlan := 0.0;
+      #xHRun := 0.0;
+      #xHTot := 0;
+      #xHGood := 0;
    END_IF;
 
    // ---- time and counts ----
-   IF #Count THEN
-      #ShiftSec := #ShiftSec + #TICK;
-      IF NOT #PlanDown THEN
-         #PlanSec := #PlanSec + #TICK;
-         #hPlan := #hPlan + #TICK;
-         IF #InExec THEN
-            #RunSec := #RunSec + #TICK;
-            #hRun := #hRun + #TICK;
+   IF #xCount THEN
+      #xShiftSec := #xShiftSec + #xTICK;
+      IF NOT #xPlanDown THEN
+         #xPlanSec := #xPlanSec + #xTICK;
+         #xHPlan := #xHPlan + #xTICK;
+         IF #xInExec THEN
+            #xRunSec := #xRunSec + #xTICK;
+            #xHRun := #xHRun + #xTICK;
          END_IF;
       END_IF;
-      IF NOT #InExec THEN
-         CASE DINT_TO_INT(#Reason) OF
+      IF NOT #xInExec THEN
+         CASE DINT_TO_INT(#xReason) OF
             1: #slot := 1;
             2: #slot := 2;
-            10..16: #slot := DINT_TO_INT(#Reason) - 7;
+            10..16: #slot := DINT_TO_INT(#xReason) - 7;
             20: #slot := 10;
             30: #slot := 11;
             31, 32: #slot := 12;
          ELSE
             #slot := 0;
          END_CASE;
-         #ReasonSec[#slot] := #ReasonSec[#slot] + LREAL_TO_REAL(#TICK);
+         #xRsn[#slot] := #xRsn[#slot] + #xTICK;
       END_IF;
-      IF #ExitUnpl THEN
-         #Stops := #Stops + 1;
+      IF #xExitUnpl THEN
+         #xStops := #xStops + 1;
       END_IF;
    END_IF;
-   #TotCnt := #TotCnt + #dTot;
-   #GoodCnt := #GoodCnt + #dGood;
-   #hTot := #hTot + #dTot;
-   #hGood := #hGood + #dGood;
-   #HrCnt[#HrIdx] := #HrCnt[#HrIdx] + #dGood;
+   #xTotCnt := #xTotCnt + #dTot;
+   #xGoodCnt := #xGoodCnt + #dGood;
+   #xHTot := #xHTot + #dTot;
+   #xHGood := #xHGood + #dGood;
+   #xHrCnt[#xHrIdx] := #xHrCnt[#xHrIdx] + #dGood;
 
    // ---- figures ----
-   #A := 0.0;
-   #P := 0.0;
-   #Q := 0.0;
-   IF #PlanSec >= 1.0 THEN
-      #A := LREAL_TO_REAL(#RunSec / #PlanSec);
+   #xA := 0.0;
+   #xP := 0.0;
+   #xQ := 0.0;
+   IF #xPlanSec >= 1.0 THEN
+      #xA := LREAL_TO_REAL(#xRunSec / #xPlanSec);
    END_IF;
-   #runMin := #RunSec / 60.0;
-   IF #runMin > 0.001 AND #Ideal > 0.0 THEN
-      #P := LREAL_TO_REAL(DINT_TO_LREAL(#TotCnt) / (#runMin * REAL_TO_LREAL(#Ideal)));
+   #runMin := #xRunSec / 60.0;
+   IF #runMin > 0.001 AND #xIdeal > 0.0 THEN
+      #xP := LREAL_TO_REAL(DINT_TO_LREAL(#xTotCnt) / (#runMin * REAL_TO_LREAL(#xIdeal)));
    END_IF;
-   IF #TotCnt > 0 THEN
-      #Q := DINT_TO_REAL(#GoodCnt) / DINT_TO_REAL(#TotCnt);
+   IF #xTotCnt > 0 THEN
+      #xQ := DINT_TO_REAL(#xGoodCnt) / DINT_TO_REAL(#xTotCnt);
    END_IF;
-   #OEE := #A * #P * #Q;
+   #xOEE := #xA * #xP * #xQ;
 
-   #HrA := 0.0;
-   #HrP := 0.0;
-   #HrQ := 0.0;
-   IF #hPlan >= 1.0 THEN
-      #HrA := LREAL_TO_REAL(#hRun / #hPlan);
+   #xHrA := 0.0;
+   #xHrP := 0.0;
+   #xHrQ := 0.0;
+   IF #xHPlan >= 1.0 THEN
+      #xHrA := LREAL_TO_REAL(#xHRun / #xHPlan);
    END_IF;
-   IF #hRun > 0.06 AND #Ideal > 0.0 THEN
-      #HrP := LREAL_TO_REAL(DINT_TO_LREAL(#hTot) / (#hRun / 60.0 * REAL_TO_LREAL(#Ideal)));
+   IF #xHRun > 0.06 AND #xIdeal > 0.0 THEN
+      #xHrP := LREAL_TO_REAL(DINT_TO_LREAL(#xHTot) / (#xHRun / 60.0 * REAL_TO_LREAL(#xIdeal)));
    END_IF;
-   IF #hTot > 0 THEN
-      #HrQ := DINT_TO_REAL(#hGood) / DINT_TO_REAL(#hTot);
+   IF #xHTot > 0 THEN
+      #xHrQ := DINT_TO_REAL(#xHGood) / DINT_TO_REAL(#xHTot);
    END_IF;
-   #HrOEE := #HrA * #HrP * #HrQ;
+   #xHrOEE := #xHrA * #xHrP * #xHrQ;
 
-   IF #Stops > 0 THEN
-      #Mtbs := LREAL_TO_REAL(#runMin) / DINT_TO_REAL(#Stops);
+   IF #xStops > 0 THEN
+      #xMtbs := LREAL_TO_REAL(#runMin) / DINT_TO_REAL(#xStops);
    ELSE
-      #Mtbs := LREAL_TO_REAL(#runMin);
+      #xMtbs := LREAL_TO_REAL(#runMin);
    END_IF;
 
    // ---- Pareto: the three largest reasons ----
@@ -196,27 +289,61 @@ BEGIN
       #best := -1;
       #bestSec := 0.0;
       FOR #k := 0 TO 12 DO
-         IF NOT #used[#k] AND #ReasonSec[#k] > #bestSec THEN
+         IF NOT #used[#k] AND LREAL_TO_REAL(#xRsn[#k]) > #bestSec THEN
             #best := #k;
-            #bestSec := #ReasonSec[#k];
+            #bestSec := LREAL_TO_REAL(#xRsn[#k]);
          END_IF;
       END_FOR;
       IF #best >= 0 THEN
          #used[#best] := TRUE;
          CASE #best OF
-            0: #Top[#j] := 0;
-            1: #Top[#j] := 1;
-            2: #Top[#j] := 2;
-            3..9: #Top[#j] := #best + 7;
-            10: #Top[#j] := 20;
-            11: #Top[#j] := 30;
+            0: #xTop[#j] := 0;
+            1: #xTop[#j] := 1;
+            2: #xTop[#j] := 2;
+            3..9: #xTop[#j] := #best + 7;
+            10: #xTop[#j] := 20;
+            11: #xTop[#j] := 30;
          ELSE
-            #Top[#j] := 31;
+            #xTop[#j] := 31;
          END_CASE;
-         #TopSec[#j] := #bestSec;
+         #xTopSec[#j] := #bestSec;
       ELSE
-         #Top[#j] := -1;
-         #TopSec[#j] := 0.0;
+         #xTop[#j] := -1;
+         #xTopSec[#j] := 0.0;
       END_IF;
    END_FOR;
+   FOR #k := 0 TO 12 DO
+      #xReasonSec[#k] := LREAL_TO_REAL(#xRsn[#k]);
+   END_FOR;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #ShiftSec := #xShiftSec;
+   #PlanSec := #xPlanSec;
+   #RunSec := #xRunSec;
+   #A := #xA;
+   #P := #xP;
+   #Q := #xQ;
+   #OEE := #xOEE;
+   #HrA := #xHrA;
+   #HrP := #xHrP;
+   #HrQ := #xHrQ;
+   #HrOEE := #xHrOEE;
+   #ReasonSec := #xReasonSec;
+   #Stops := #xStops;
+   #Mtbs := #xMtbs;
+   #HrCnt := #xHrCnt;
+   #HrIdx := #xHrIdx;
+   #Top := #xTop;
+   #TopSec := #xTopSec;
+   #TotCnt := #xTotCnt;
+   #GoodCnt := #xGoodCnt;
+   #hrSec := #xHrSec;
+   #hPlan := #xHPlan;
+   #hRun := #xHRun;
+   #hTot := #xHTot;
+   #hGood := #xHGood;
+   #totOld := #xTotOld;
+   #goodOld := #xGoodOld;
+   #synced := #xSynced;
+   #rsn := #xRsn;
 END_FUNCTION_BLOCK

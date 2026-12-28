@@ -1,0 +1,199 @@
+{
+ "test": "D3",
+ "what": "the PID rule stays where it is good: dead time up to the lag, also with noise; applied, it settles",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "dead 5 s, lag 20 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID offered, rule",
+   "expected": [
+    false,
+    3
+   ],
+   "got": [
+    false,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "Td in use = Tu / 6.3, s",
+   "expected": "3.5138 to 3.5338",
+   "got": 3.5238,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 3.8147e-06,
+   "ok": true
+  },
+  {
+   "check": "dead 5 s, lag 20 s, noise 0.3 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID offered, rule",
+   "expected": [
+    false,
+    3
+   ],
+   "got": [
+    false,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "Td in use = Tu / 6.3, s",
+   "expected": "3.8842 to 3.9042",
+   "got": 3.8942,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 1.1444e-05,
+   "ok": true
+  },
+  {
+   "check": "dead 20 s, lag 20 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID offered, rule",
+   "expected": [
+    false,
+    3
+   ],
+   "got": [
+    false,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "Td in use = Tu / 6.3, s",
+   "expected": "9.9583 to 9.9783",
+   "got": 9.9683,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.015442,
+   "ok": true
+  },
+  {
+   "check": "dead 20 s, lag 20 s, noise 0.6 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID offered, rule",
+   "expected": [
+    false,
+    3
+   ],
+   "got": [
+    false,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "Td in use = Tu / 6.3, s",
+   "expected": "11.011 to 11.031",
+   "got": 11.021,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.030647,
+   "ok": true
+  },
+  {
+   "check": "dead 15 s, lag 20 s, noise 0 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID offered, rule",
+   "expected": [
+    false,
+    3
+   ],
+   "got": [
+    false,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "Td in use = Tu / 6.3, s",
+   "expected": "7.99 to 8.01",
+   "got": 8.0,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.0058823,
+   "ok": true
+  },
+  {
+   "check": "dead 15 s, lag 20 s, noise 0.6 %: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "PID offered, rule",
+   "expected": [
+    false,
+    3
+   ],
+   "got": [
+    false,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "Td in use = Tu / 6.3, s",
+   "expected": "8.9794 to 8.9994",
+   "got": 8.9894,
+   "ok": true
+  },
+  {
+   "check": "set value step: peak to peak in the last fifth, %",
+   "expected": "0 to 0.5",
+   "got": 0.016071,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "dead 5, lag 20, noise 0: DeadF": 0.74192,
+  "dead 5, lag 20, noise 0.3: DeadF": 0.77496,
+  "dead 20, lag 20, noise 0: DeadF": 0.9601,
+  "dead 20, lag 20, noise 0.6: DeadF": 0.92679,
+  "dead 15, lag 20, noise 0: DeadF": 0.90453,
+  "dead 15, lag 20, noise 0.6: DeadF": 0.87615
+ },
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.8
+}

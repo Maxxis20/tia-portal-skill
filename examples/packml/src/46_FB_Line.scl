@@ -115,6 +115,44 @@ VERSION : 1.0
       exitUnpl : Bool;
       pDown : Bool;
       reasonL : DInt;
+      pStart : Bool;
+      pRunOut : Bool;
+      pStop : Bool;
+      pEstop : Bool;
+      pReset : Bool;
+      pChange : Bool;
+      pShiftReset : Bool;
+      force : DInt;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xNextProd : DInt;
+      xLineState : Int;
+      xGood : DInt;
+      xTotal : DInt;
+      xSeqStep : Int;
+      xChgStep : Int;
+      xStartIdx : Int;
+      xRefused : DInt;
+      xLoadProd : DInt;
+      xChgBusy : Bool;
+      xSrcCmd : Bool;
+      xStopBusy : Bool;
+      xResetBusy : Bool;
+      xLastCmd : Array[1..8] of Int;
+      xCmdAge : Array[1..8] of Real;
+      xRdySec : Real;
+      xEstopSec : Real;
+      xStopSec : Real;
+      xRstSec : Real;
+      xRunOutReq : Bool;
+      xChgStart : Bool;
+      xLoadSec : Real;
+      xFmtSec : Real;
+      xFmtSeen : Bool;
+      xRestSec : Real;
+      xWasExec : Bool;
+      xTICK : Real;
+      xRESEND : Real;
+      xGAP : Real;
    END_VAR
    VAR CONSTANT
       TICK : Real := 0.1;          // s
@@ -122,6 +160,64 @@ VERSION : 1.0
       GAP : Real := 2.0;           // s between two machine starts
    END_VAR
 BEGIN
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xNextProd := #NextProd;
+   #xLineState := #LineState;
+   #xGood := #Good;
+   #xTotal := #Total;
+   #xSeqStep := #SeqStep;
+   #xChgStep := #ChgStep;
+   #xStartIdx := #StartIdx;
+   #xRefused := #Refused;
+   #xLoadProd := #LoadProd;
+   #xChgBusy := #ChgBusy;
+   #xSrcCmd := #SrcCmd;
+   #xStopBusy := #StopBusy;
+   #xResetBusy := #ResetBusy;
+   #xLastCmd := #lastCmd;
+   #xCmdAge := #cmdAge;
+   #xRdySec := #rdySec;
+   #xEstopSec := #estopSec;
+   #xStopSec := #stopSec;
+   #xRstSec := #rstSec;
+   #xRunOutReq := #runOutReq;
+   #xChgStart := #chgStart;
+   #xLoadSec := #loadSec;
+   #xFmtSec := #fmtSec;
+   #xFmtSeen := #fmtSeen;
+   #xRestSec := #restSec;
+   #xWasExec := #wasExec;
+   #xTICK := #TICK;
+   #xRESEND := #RESEND;
+   #xGAP := #GAP;
+   IF NOT (#xRdySec >= 0.0 AND #xRdySec <= 1000.0) THEN #xRdySec := 0.0; END_IF;
+   IF NOT (#xEstopSec >= 0.0 AND #xEstopSec <= 1000.0) THEN #xEstopSec := 0.0; END_IF;
+   IF NOT (#xStopSec >= 0.0 AND #xStopSec <= 1000.0) THEN #xStopSec := 0.0; END_IF;
+   IF NOT (#xRstSec >= 0.0 AND #xRstSec <= 1000.0) THEN #xRstSec := 0.0; END_IF;
+   IF NOT (#xLoadSec >= 0.0 AND #xLoadSec <= 1000.0) THEN #xLoadSec := 0.0; END_IF;
+   IF NOT (#xFmtSec >= 0.0 AND #xFmtSec <= 1000.0) THEN #xFmtSec := 0.0; END_IF;
+   IF NOT (#xRestSec >= 0.0 AND #xRestSec <= 1000.0) THEN #xRestSec := 0.0; END_IF;
+   FOR #i := 1 TO 8 DO
+      IF NOT (#xCmdAge[#i] >= 0.0 AND #xCmdAge[#i] <= 1000.0) THEN #xCmdAge[#i] := 100.0; END_IF;
+   END_FOR;
+   // pulses: cleared only when seen, one that lands during this call acts in the next
+   #pStart := #OpStart;
+   IF #pStart THEN #OpStart := FALSE; END_IF;
+   #pRunOut := #OpRunOut;
+   IF #pRunOut THEN #OpRunOut := FALSE; END_IF;
+   #pStop := #OpStop;
+   IF #pStop THEN #OpStop := FALSE; END_IF;
+   #pEstop := #OpEstop;
+   IF #pEstop THEN #OpEstop := FALSE; END_IF;
+   #pReset := #OpReset;
+   IF #pReset THEN #OpReset := FALSE; END_IF;
+   #pChange := #OpChange;
+   IF #pChange THEN #OpChange := FALSE; END_IF;
+   #pShiftReset := #OpShiftReset;
+   IF #pShiftReset THEN #OpShiftReset := FALSE; END_IF;
+   #force := #ForceProd;
+   IF #force <> 0 THEN #ForceProd := 0; END_IF;
+
    #nm := "G".NM;
    IF #nm < 0 THEN
       #nm := 0;
@@ -131,8 +227,8 @@ BEGIN
 
    // ---- last tick's commands end ----
    FOR #i := 1 TO 8 DO
-      IF #cmdAge[#i] < 100.0 THEN
-         #cmdAge[#i] := #cmdAge[#i] + #TICK;
+      IF #xCmdAge[#i] < 100.0 THEN
+         #xCmdAge[#i] := #xCmdAge[#i] + #xTICK;
       END_IF;
    END_FOR;
    FOR #i := 1 TO #nm DO
@@ -181,80 +277,84 @@ BEGIN
 
    #sNo := "Seq_Line_DB".S_NO;
    #cNo := "Seq_Chg_DB".S_NO;
-   #k := #StartIdx;
+   #k := #xStartIdx;
 
    // ---- operator inputs (pulses) ----
-   #estopNow := #OpEstop;
-   #stopNow := #OpStop AND NOT #OpEstop;
-   #chgReq := #OpChange;
-   #goReq := (#OpStart AND #cNo = 1) OR #chgStart;
+   #estopNow := #pEstop;
+   #stopNow := #pStop AND NOT #pEstop;
+   #chgReq := #pChange;
+   #goReq := (#pStart AND #cNo = 1) OR #xChgStart;
    IF #estopNow THEN
-      #estopSec := 10.0;
-      #stopSec := 0.0;
-      #rstSec := 0.0;
+      #xEstopSec := 10.0;
+      #xStopSec := 0.0;
+      #xRstSec := 0.0;
       "LogEv"(Src := 0, Code := 8, A := 4, B := 0);
    ELSIF #stopNow THEN
-      #stopSec := 10.0;
-      #rstSec := 0.0;
+      #xStopSec := 10.0;
+      #xRstSec := 0.0;
       "LogEv"(Src := 0, Code := 8, A := 3, B := 0);
    END_IF;
-   IF #OpReset AND NOT #estopNow AND NOT #stopNow AND #sNo = 1 THEN
-      #rstSec := 60.0;
+   IF #pReset AND NOT #estopNow AND NOT #stopNow AND #sNo = 1 THEN
+      #xRstSec := 60.0;
    END_IF;
-   IF #OpRunOut AND #sNo = 6 THEN
-      #runOutReq := TRUE;
+   IF #pRunOut AND #sNo = 6 THEN
+      #xRunOutReq := TRUE;
    END_IF;
-   #OpStart := FALSE;
-   #OpRunOut := FALSE;
-   #OpStop := FALSE;
-   #OpEstop := FALSE;
-   #OpReset := FALSE;
-   #OpChange := FALSE;
 
-   IF #estopSec > 0.0 THEN
-      #estopSec := #estopSec - #TICK;
+   IF #xEstopSec > 0.0 THEN
+      #xEstopSec := #xEstopSec - #xTICK;
       IF #allAbortLike THEN
-         #estopSec := 0.0;
+         #xEstopSec := 0.0;
       END_IF;
    END_IF;
-   IF #stopSec > 0.0 THEN
-      #stopSec := #stopSec - #TICK;
+   IF #xStopSec > 0.0 THEN
+      #xStopSec := #xStopSec - #xTICK;
       IF #allStopLike THEN
-         #stopSec := 0.0;
+         #xStopSec := 0.0;
       END_IF;
    END_IF;
-   IF #rstSec > 0.0 THEN
-      #rstSec := #rstSec - #TICK;
+   IF #xRstSec > 0.0 THEN
+      #xRstSec := #xRstSec - #xTICK;
       IF #allIdle THEN
-         #rstSec := 0.0;
+         #xRstSec := 0.0;
       END_IF;
    END_IF;
-   #StopBusy := #estopSec > 0.0 OR #stopSec > 0.0;
-   #ResetBusy := #rstSec > 0.0;
+   #xStopBusy := #xEstopSec > 0.0 OR #xStopSec > 0.0;
+   #xResetBusy := #xRstSec > 0.0;
    #initL := #estopNow OR #stopNow;
 
    // ---- line sequence ----
+   // the machine being started is chosen when a step starts; written outside 1..nm it would never come again. Step 3 starts
+   // a machine: the last one that does not run yet; step 4 waits for the one just started: the one after it
+   IF (#sNo = 3 OR #sNo = 4) AND (#k < 1 OR #k > #nm) THEN
+      #k := 1;
+      FOR #i := 1 TO #nm DO
+         #st := "G".Mx[#i].St;
+         IF NOT (#st = 3 OR #st = 6 OR #st = 5 OR #st = 13 OR #st = 14) THEN #k := #i; END_IF;
+      END_FOR;
+      IF #sNo = 4 AND #k < #nm THEN #k := #k + 1; END_IF;
+   END_IF;
    #kReady := FALSE;
    IF #k >= 1 AND #k <= #nm THEN
       #st := "G".Mx[#k].St;
       #kReady := #st = 6 OR ((#st = 5 OR #st = 13) AND "G".Mx[#k].Starved);
    END_IF;
    IF #sNo = 4 AND #kReady THEN
-      #rdySec := #rdySec + #TICK;
+      #xRdySec := #xRdySec + #xTICK;
    ELSE
-      #rdySec := 0.0;
+      #xRdySec := 0.0;
    END_IF;
-   #cGo := #sNo = 1 AND #goReq AND #nm > 0 AND NOT #initL AND NOT #StopBusy;
+   #cGo := #sNo = 1 AND #goReq AND #nm > 0 AND NOT #initL AND NOT #xStopBusy;
    #cAllIdle := #sNo = 2 AND #allIdle;
    #cTaken := FALSE;
    IF #sNo = 3 AND #k >= 1 AND #k <= #nm THEN
       #st := "G".Mx[#k].St;
       #cTaken := #st = 3 OR #st = 6 OR #st = 5 OR #st = 13 OR #st = 14;
    END_IF;
-   #cNext := #sNo = 4 AND #rdySec >= #GAP AND #k > 1;
-   #cLast := #sNo = 4 AND #rdySec >= #GAP AND #k <= 1;
+   #cNext := #sNo = 4 AND #xRdySec >= #xGAP AND #k > 1;
+   #cLast := #sNo = 4 AND #xRdySec >= #xGAP AND #k <= 1;
    #cSrc := #sNo = 5;
-   #cRunOut := #sNo = 6 AND #runOutReq;
+   #cRunOut := #sNo = 6 AND #xRunOutReq;
    #cAllComplete := #sNo = 7 AND #allComplete;
    #cAllStopped := #sNo = 8 AND #allStopped;
 
@@ -290,13 +390,13 @@ BEGIN
       #k := 0;
    END_IF;
    IF #sNew <> 1 THEN
-      #chgStart := FALSE;              // the line took the changeover's start
+      #xChgStart := FALSE;              // the line took the changeover's start
    END_IF;
-   #runOutReq := #runOutReq AND #sNew = 6;
-   #StartIdx := #k;
-   #SeqStep := #sNew;
-   #SrcCmd := #sNew = 5 OR #sNew = 6;
-   "G".SrcCmd := #SrcCmd;
+   #xRunOutReq := #xRunOutReq AND #sNew = 6;
+   #xStartIdx := #k;
+   #xSeqStep := #sNew;
+   #xSrcCmd := #sNew = 5 OR #sNew = 6;
+   "G".SrcCmd := #xSrcCmd;
 
    // ---- run-out: RunOut to all; UpDone when everything before the machine is finished and empty ----
    FOR #i := 1 TO #nm DO
@@ -315,39 +415,39 @@ BEGIN
 
    // ---- changeover sequence ----
    IF #chgReq THEN
-      IF #cNo = 1 AND #sNo = 1 AND #allStopped AND NOT #StopBusy AND #NextProd >= 1 AND #NextProd <= 8 THEN
+      IF #cNo = 1 AND #sNo = 1 AND #allStopped AND NOT #xStopBusy AND #xNextProd >= 1 AND #xNextProd <= 8 THEN
          #cChg := TRUE;
       ELSE
          #cChg := FALSE;
-         #Refused := #Refused + 1;
-         "LogEv"(Src := 0, Code := 8, A := 6, B := #NextProd);
+         #xRefused := #xRefused + 1;
+         "LogEv"(Src := 0, Code := 8, A := 6, B := #xNextProd);
       END_IF;
    ELSE
       #cChg := FALSE;
    END_IF;
    IF #cNo = 2 THEN
-      #loadSec := #loadSec + #TICK;
+      #xLoadSec := #xLoadSec + #xTICK;
    ELSE
-      #loadSec := 0.0;
+      #xLoadSec := 0.0;
    END_IF;
    IF #cNo = 3 THEN
-      #fmtSec := #fmtSec + #TICK;
+      #xFmtSec := #xFmtSec + #xTICK;
       IF #anyFmtLow THEN
-         #fmtSeen := TRUE;
+         #xFmtSeen := TRUE;
       END_IF;
    ELSE
-      #fmtSec := 0.0;
-      #fmtSeen := FALSE;
+      #xFmtSec := 0.0;
+      #xFmtSeen := FALSE;
    END_IF;
    IF #cNo = 4 THEN
-      #restSec := #restSec + #TICK;
+      #xRestSec := #xRestSec + #xTICK;
    ELSE
-      #restSec := 0.0;
+      #xRestSec := 0.0;
    END_IF;
-   #cLoaded := #cNo = 2 AND #loadSec >= 0.3 AND "G".Prod.Id = #NextProd;
-   #cBad := #cNo = 2 AND #loadSec >= 3.0 AND "G".Prod.Id <> #NextProd;
-   #cFmtDone := #cNo = 3 AND #allFmt AND (#fmtSeen OR #fmtSec >= 5.0);
-   #cRestarted := #cNo = 4 AND ((#restSec >= 1.0 AND #sNo = 6) OR #restSec >= 300.0);
+   #cLoaded := #cNo = 2 AND #xLoadSec >= 0.3 AND "G".Prod.Id = #xNextProd;
+   #cBad := #cNo = 2 AND #xLoadSec >= 3.0 AND "G".Prod.Id <> #xNextProd;
+   #cFmtDone := #cNo = 3 AND #allFmt AND (#xFmtSeen OR #xFmtSec >= 5.0);
+   #cRestarted := #cNo = 4 AND ((#xRestSec >= 1.0 AND #sNo = 6) OR #xRestSec >= 300.0);
 
    "Seq_Chg_DB".INIT_SQ := #initL;
    "Seq_Chg_DB"(cChg := #cChg,
@@ -357,11 +457,10 @@ BEGIN
                 cRestarted := #cRestarted);
    #cNew := "Seq_Chg_DB".S_NO;
 
-   #LoadProd := 0;
+   #xLoadProd := 0;
    "G".FmtStart := FALSE;
-   IF #ForceProd > 0 THEN
-      #LoadProd := #ForceProd;
-      #ForceProd := 0;
+   IF #force > 0 THEN
+      #xLoadProd := #force;
    END_IF;
    IF #cNew <> #cNo THEN
       CASE #cNew OF
@@ -369,38 +468,38 @@ BEGIN
             IF #cNo = 4 THEN
                "LogEv"(Src := 0, Code := 8, A := 7, B := "G".Prod.Id);
             ELSIF #cNo = 2 THEN
-               #Refused := #Refused + 1;
-               "LogEv"(Src := 0, Code := 8, A := 6, B := #NextProd);
+               #xRefused := #xRefused + 1;
+               "LogEv"(Src := 0, Code := 8, A := 6, B := #xNextProd);
             END_IF;
          2:
-            #LoadProd := #NextProd;
-            "LogEv"(Src := 0, Code := 8, A := 5, B := #NextProd);
+            #xLoadProd := #xNextProd;
+            "LogEv"(Src := 0, Code := 8, A := 5, B := #xNextProd);
          3:
             "G".FmtStart := TRUE;
          4:
-            #chgStart := TRUE;
+            #xChgStart := TRUE;
       END_CASE;
    END_IF;
    IF #cNew <> 4 THEN
-      #chgStart := FALSE;
+      #xChgStart := FALSE;
    END_IF;
-   #ChgStep := #cNew;
-   #ChgBusy := #cNew >= 2;
+   #xChgStep := #cNew;
+   #xChgBusy := #cNew >= 2;
 
    // ---- commands to the machines (one tick each, again after RESEND while not taken) ----
    FOR #i := 1 TO #nm DO
       #st := "G".Mx[#i].St;
       #stopLike := #st = 2 OR #st = 7 OR #st = 8 OR #st = 9 OR #st = 1;
       #want := 0;
-      IF #estopSec > 0.0 THEN
+      IF #xEstopSec > 0.0 THEN
          IF NOT (#st = 8 OR #st = 9) THEN
             #want := 8;                // Abort
          END_IF;
-      ELSIF #stopSec > 0.0 THEN
+      ELSIF #xStopSec > 0.0 THEN
          IF NOT #stopLike THEN
             #want := 3;                // Stop
          END_IF;
-      ELSIF #rstSec > 0.0 THEN
+      ELSIF #xRstSec > 0.0 THEN
          IF #st = 9 THEN
             #want := 9;                // Clear
          ELSIF #st = 2 THEN
@@ -411,7 +510,7 @@ BEGIN
             #want := 1;                // Reset
          END_IF;
       ELSIF #sNew = 3 THEN
-         IF #i = #StartIdx AND #st = 4 THEN
+         IF #i = #xStartIdx AND #st = 4 THEN
             #want := 2;                // Start
          END_IF;
       ELSIF #sNew = 8 THEN
@@ -420,44 +519,44 @@ BEGIN
          END_IF;
       END_IF;
       IF #want <> 0 THEN
-         IF #want <> #lastCmd[#i] OR #cmdAge[#i] >= #RESEND THEN
+         IF #want <> #xLastCmd[#i] OR #xCmdAge[#i] >= #xRESEND THEN
             "G".Mx[#i].LnCmd := #want;
-            #lastCmd[#i] := #want;
-            #cmdAge[#i] := 0.0;
+            #xLastCmd[#i] := #want;
+            #xCmdAge[#i] := 0.0;
          END_IF;
       ELSE
-         #lastCmd[#i] := 0;
+         #xLastCmd[#i] := 0;
       END_IF;
    END_FOR;
 
    // ---- line state ----
    IF #nm = 0 THEN
-      #LineState := 0;
+      #xLineState := 0;
    ELSIF #anyAborted THEN
-      #LineState := 9;
+      #xLineState := 9;
    ELSIF #anyHeld THEN
-      #LineState := 11;
+      #xLineState := 11;
    ELSIF "G".Mx[#fil].St = 6 THEN
-      #LineState := 6;
+      #xLineState := 6;
    ELSIF "G".Mx[#fil].St = 5 THEN
-      #LineState := 5;
+      #xLineState := 5;
    ELSIF #allStopped THEN
-      #LineState := 2;
+      #xLineState := 2;
    ELSIF #allIdle THEN
-      #LineState := 4;
+      #xLineState := 4;
    ELSIF #allComplete THEN
-      #LineState := 17;
+      #xLineState := 17;
    ELSE
-      #LineState := 0;
+      #xLineState := 0;
    END_IF;
 
    // ---- line counts and OEE at the labeller's output ----
-   #Total := "G".Mx[#lab].Proc;
-   #Good := "G".Mx[#lab].Proc - "G".Mx[#lab].Def;
-   #lineExec := #LineState = 6;
+   #xTotal := "G".Mx[#lab].Proc;
+   #xGood := "G".Mx[#lab].Proc - "G".Mx[#lab].Def;
+   #lineExec := #xLineState = 6;
    #pDown := "G".Mx[#fil].PlanDown;
-   #exitUnpl := #wasExec AND NOT #lineExec AND NOT #pDown AND #sNew <> 7 AND #sNew <> 8;
-   #wasExec := #lineExec;
+   #exitUnpl := #xWasExec AND NOT #lineExec AND NOT #pDown AND #sNew <> 7 AND #sNew <> 8;
+   #xWasExec := #lineExec;
    #reasonL := 0;
    IF #pDown THEN
       #reasonL := "G".Mx[#fil].PlanReason;
@@ -477,11 +576,37 @@ BEGIN
             PlanDown := #pDown,
             Reason := #reasonL,
             ExitUnpl := #exitUnpl,
-            Tot := #Total,
-            Good := #Good,
+            Tot := #xTotal,
+            Good := #xGood,
             Ideal := "G".Prod.Rate,
-            Reset := "G".Mx[#fil].ShiftReset OR #OpShiftReset);
-   #OpShiftReset := FALSE;
+            Reset := "G".Mx[#fil].ShiftReset OR #pShiftReset);
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #LineState := #xLineState;
+   #Good := #xGood;
+   #Total := #xTotal;
+   #SeqStep := #xSeqStep;
+   #ChgStep := #xChgStep;
+   #StartIdx := #xStartIdx;
+   #Refused := #xRefused;
+   #LoadProd := #xLoadProd;
+   #ChgBusy := #xChgBusy;
+   #SrcCmd := #xSrcCmd;
+   #StopBusy := #xStopBusy;
+   #ResetBusy := #xResetBusy;
+   #lastCmd := #xLastCmd;
+   #cmdAge := #xCmdAge;
+   #rdySec := #xRdySec;
+   #estopSec := #xEstopSec;
+   #stopSec := #xStopSec;
+   #rstSec := #xRstSec;
+   #runOutReq := #xRunOutReq;
+   #chgStart := #xChgStart;
+   #loadSec := #xLoadSec;
+   #fmtSec := #xFmtSec;
+   #fmtSeen := #xFmtSeen;
+   #restSec := #xRestSec;
+   #wasExec := #xWasExec;
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Line"

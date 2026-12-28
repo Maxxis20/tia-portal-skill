@@ -1,0 +1,25 @@
+{
+ "test": "L1",
+ "what": "a client's write (no number, infinity, +-1E11) lands between two statements of the cycle, in a batch: into every Real of phases, sequence, interlocks and unit; three cycles later no other value is none and the batch still runs or holds",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "dose A in coarse feed reached",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "25184 writes into 787 values, 26714 statements in a cycle: wrong",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "wrong values": []
+ },
+ "warnings": [],
+ "wall_s": 33.7
+}

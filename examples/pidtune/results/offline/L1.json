@@ -1,0 +1,18 @@
+{
+ "test": "L1",
+ "what": "a client writes into tuner, binding and unit in the middle of a cycle, no test on: valve stands, tuning stands, result stays (every third value)",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "2208 writes into 46 values, at 11650 statements of the cycle: wrong",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 28.5
+}

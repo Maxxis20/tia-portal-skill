@@ -1,0 +1,940 @@
+// PID tuner of ONE loop: relay test (Astrom and Hagglund). It knows no controller: a binding (FB_TunePid, FB_TunePb)
+// fills X, carries Drv / Val to the output and writes WKp, WTi, WTd when Wr is TRUE. It proposes, the operator applies.
+// Its steps are the sequence Seq_Tune, called right after it; SNo is the step at the last call.
+//   Settle  the loop must be steady for TSet: mean output Out0, noise, hysteresis Hz, relay step Dz (cut to fit)
+//   Relay   output Out0 + Dz while E > -Hz, Out0 - Dz while E < Hz. First cycle dropped, then three in a row whose
+//           period and swing agree within 10 %: Ku = 4 Dz / (pi sqrt(a2 - Hz2)), Tu = the period
+// Every end of a test acts in the call that finds it: the output is back at Out0, whatever step the sequence shows.
+// Reason / Refused: 1 abort button 2 PV bad 3 PV too far from the set value 4 no oscillation in time 5 no longer in
+//   Auto 6 interlock 7 cycles differ 8 not steady in time 9 no room for the relay (output limits) 10 swing no wider than
+//   the hysteresis 11 not in Auto 12 PV bad 14 output too near its limit 15 interlock 16 another loop of the group is
+//   being tested (Holder) 17 a test is running 18 set value changed 19 PV too noisy 20 a number in the memory of the test
+//   was none 21 PV span or direction of the controller changed 22 the two halves of a cycle differ too much (a load came in
+//   the test, or the valve works on one side only): Tu would be wrong 23 swing too fast for the calls, or calls too seldom
+FUNCTION_BLOCK "FB_Tune"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      Par : "TunePar";
+      X : "TuneIn";
+      TS : Real;                 // s since the last call
+      SNo : Int := 1;            // Seq_Tune.S_NO
+      OpStart : Bool;            // pulses from the pop-up, cleared here
+      OpAbort : Bool;            // ends a test; without one it does nothing: pressed late it must not cost the result
+      OpClose : Bool;            // without a test: closes the refusal shown, else the message of a test without a result
+      OpDiscard : Bool;          // without a test: throws the result away
+      OpApply : Bool;
+      OpUndo : Bool;
+   END_VAR
+   VAR_OUTPUT
+      Drv : Bool;                // the tuner drives the output with Val
+      Val : Real;
+      Wr : Bool;                 // one call: write the tuning below into the controller
+      WKp : Real;
+      WTi : Real;
+      WTd : Real;
+      tStart : Bool;             // what the steps wait for
+      tCheckOk : Bool;
+      tRefused : Bool;
+      tSettled : Bool;
+      tDone : Bool;
+      tAbort : Bool;
+      tClose : Bool;
+      Running : Bool;
+      Step : Int;                // 0 idle 1 check 2 settle 3 relay 4 result 9 aborted
+      StepS : Real;              // s in the step
+      RunS : Real;               // s since the start
+      Reason : Int;              // why the last test ended without a result, 0 = none
+      Refused : Int;             // why the last start was refused, 0 = none
+      Holder : Int;              // the loop that is being tested when Refused = 16
+      Cycle : Int;               // full cycles
+      Good : Int;                // the last cycles that agree, 0..3
+      Progress : Real;           // %
+      Out0 : Real;               // output before the test, mean
+      Noise : Real;              // half of peak to peak
+      HalfMin : Real;            // s, shortest half cycle
+      SetS : Real;               // s steady so far
+      SwA : Real;                // half swing measured, also of a test without a result
+      PKp : Real;                // the proposal
+      PTi : Real;
+      PTd : Real;
+      DKp : Real;                // its change against the tuning in use, %
+      DTi : Real;
+      Clamp : Bool;              // the proposal was cut to its limits
+      Win : Real;                // s, width of the trend
+      TrN : Int;                 // points in the trend
+      TrE : Array[0..239] of Real;   // PV minus set value
+      TrU : Array[0..239] of Real;   // output
+      TrMid : Real;              // output in the middle of the lower picture
+      Lim : "TunePar";           // the loop data in use: cleaned Par, also for the binding
+      ParBad : Bool;             // a number of Par is none
+      NoPid : Bool;              // the PID rule is not offered for this result: the dead time is long against the lag
+      Skew : Real;               // %, how unequal the halves of the last cycle are: 0 = alike, + = the high half is longer
+   END_VAR
+   VAR_IN_OUT
+      Bus : "TuneBus";
+   END_VAR
+   VAR RETAIN
+      Rule : Int;                // 1 calm PI, 2 fast PI, 3 PID (written by the pop-up)
+      Valid : Bool;              // there is a result
+      Fresh : Bool;              // ... that has not been applied or closed
+      Ku : Real;
+      Tu : Real;
+      Amp : Real;
+      Hz : Real;
+      Dz : Real;
+      DeadF : Real;              // how far the dead time rules the loop: above 1 (or 0 = not known) no PID rule
+      ResSpan : Real;            // span and direction of the controller the result belongs to
+      ResDir : Bool;
+      AppSpan : Real;            // ... and of the last Apply: the old values fit only these
+      AppDir : Bool;
+      CanUndo : Bool;
+      OldKp : Real;              // the tuning before the last Apply
+      OldTi : Real;
+      OldTd : Real;
+      TRes : DTL;                // time of the last result, of the last Apply
+      TApp : DTL;
+   END_VAR
+   VAR
+      act : Bool;                // a test is on (from the accepted start to its end)
+      req : Bool;                // a start on its way into the sequence
+      can : Bool;                // an abort on its way
+      cls : Bool;
+      res : Bool;                // this test has a result
+      sDone : Bool;
+      drvOld : Bool;
+      sOld : Int;
+      lostS : LReal;             // s without a sequence that follows
+      spanT : Real;              // span and direction at the start of the test
+      dirT : Bool;
+      sp0 : Real;
+      dzT : Real;                // relay step and hysteresis of this test
+      hzT : Real;
+      out0K : Real;              // Out0 once more: the way back must not depend on one number
+      sum : LReal;
+      tSum : LReal;
+      slow : LReal;              // error behind a filter of 5 s: a slow drift is no noise
+      hi : Real;
+      lo : Real;
+      High : Bool;
+      tR : LReal;
+      tSw : LReal;               // last switch, last switch to High; -1 = none yet
+      tUp : LReal;
+      aP : Array[0..2] of Real;  // periods and half swings of the last three cycles
+      aA : Array[0..2] of Real;
+      runT : LReal;              // RunS and StepS once more: at 1 ms a Real gains nothing any more after some hours
+      stepT : LReal;
+      tHi : Real;                // s, the last high half
+      tuH : Real;                // s from the switch to the turn of the PV, at the top and at the bottom
+      tuL : Real;
+      aF : Array[0..2] of Real;  // DeadF of the last three cycles
+      trS : LReal;               // trend: s since the last point, s between two points
+      trI : Real := 0.5;
+      trK : Int;
+      out0M : Real;              // set when settled, with Out0, hzT, dzT: a third copy and second copies
+      hzK : Real;
+      dzK : Real;
+   END_VAR
+   VAR_TEMP
+      dtS : Real;
+      spo : Bool;
+      bad : Bool;
+      fx : Bool;
+      nAb : Int;
+      nRef : Int;
+      hld : Int;
+      id : Int;
+      i : Int;
+      k : Int;
+      k1 : Int;
+      room : Real;
+      v : Real;
+      per : Real;
+      half : Real;
+      pm : Real;
+      am : Real;
+      sw : Bool;
+      same : Bool;
+      rel : Bool;
+      rc : Int;
+      now : DTL;
+      // copies of this call (note 1 of 10_LibFix): x + the name
+      xPar : "TunePar";
+      xX : "TuneIn";
+      xTS : Real;
+      xSNo : Int;
+      xDrv : Bool;
+      xVal : Real;
+      xWr : Bool;
+      xWKp : Real;
+      xWTi : Real;
+      xWTd : Real;
+      xTStart : Bool;
+      xTCheckOk : Bool;
+      xTRefused : Bool;
+      xTSettled : Bool;
+      xTDone : Bool;
+      xTAbort : Bool;
+      xTClose : Bool;
+      xRunning : Bool;
+      xStep : Int;
+      xStepS : Real;
+      xRunS : Real;
+      xReason : Int;
+      xRefused : Int;
+      xHolder : Int;
+      xCycle : Int;
+      xGood : Int;
+      xProgress : Real;
+      xOut0 : Real;
+      xNoise : Real;
+      xHalfMin : Real;
+      xSetS : Real;
+      xSwA : Real;
+      xPKp : Real;
+      xPTi : Real;
+      xPTd : Real;
+      xDKp : Real;
+      xDTi : Real;
+      xClamp : Bool;
+      xWin : Real;
+      xTrN : Int;
+      xTrMid : Real;
+      xLim : "TunePar";
+      xParBad : Bool;
+      xSkew : Real;
+      xValid : Bool;
+      xFresh : Bool;
+      xKu : Real;
+      xTu : Real;
+      xAmp : Real;
+      xHz : Real;
+      xDz : Real;
+      xResSpan : Real;
+      xResDir : Bool;
+      xAppSpan : Real;
+      xAppDir : Bool;
+      xCanUndo : Bool;
+      xOldKp : Real;
+      xOldTi : Real;
+      xOldTd : Real;
+      xAct : Bool;
+      xReq : Bool;
+      xCan : Bool;
+      xCls : Bool;
+      xRes : Bool;
+      xSDone : Bool;
+      xDrvOld : Bool;
+      xSOld : Int;
+      xLostS : LReal;
+      xSpanT : Real;
+      xDirT : Bool;
+      xSp0 : Real;
+      xDzT : Real;
+      xHzT : Real;
+      xOut0K : Real;
+      xOut0M : Real;
+      xHzK : Real;
+      xDzK : Real;
+      xSum : LReal;
+      xTSum : LReal;
+      xSlow : LReal;
+      xHi : Real;
+      xLo : Real;
+      xHigh : Bool;
+      xTR : LReal;
+      xTSw : LReal;
+      xTUp : LReal;
+      xAP : Array[0..2] of Real;
+      xAA : Array[0..2] of Real;
+      xRunT : LReal;
+      xStepT : LReal;
+      xTHi : Real;
+      xTuH : Real;
+      xTuL : Real;
+      xAF : Array[0..2] of Real;
+      xDeadF : Real;
+      xNoPid : Bool;
+      xTrS : LReal;
+      xTrI : Real;
+      xTrK : Int;
+      pStart : Bool;
+      pAbort : Bool;
+      pClose : Bool;
+      pDiscard : Bool;
+      pApply : Bool;
+      pUndo : Bool;
+      ru : Int;
+   END_VAR
+BEGIN
+   // ---- every pin and memory value is read once (note 1 of 10_LibFix) ----
+   #xPar := #Par;
+   #xX := #X;
+   #xTS := #TS;
+   #xSNo := #SNo;
+   #xDrv := #Drv;
+   #xVal := #Val;
+   #xWr := #Wr;
+   #xWKp := #WKp;
+   #xWTi := #WTi;
+   #xWTd := #WTd;
+   #xTStart := #tStart;
+   #xTCheckOk := #tCheckOk;
+   #xTRefused := #tRefused;
+   #xTSettled := #tSettled;
+   #xTDone := #tDone;
+   #xTAbort := #tAbort;
+   #xTClose := #tClose;
+   #xRunning := #Running;
+   #xStep := #Step;
+   #xStepS := #StepS;
+   #xRunS := #RunS;
+   #xReason := #Reason;
+   #xRefused := #Refused;
+   #xHolder := #Holder;
+   #xCycle := #Cycle;
+   #xGood := #Good;
+   #xProgress := #Progress;
+   #xOut0 := #Out0;
+   #xNoise := #Noise;
+   #xHalfMin := #HalfMin;
+   #xSetS := #SetS;
+   #xSwA := #SwA;
+   #xPKp := #PKp;
+   #xPTi := #PTi;
+   #xPTd := #PTd;
+   #xDKp := #DKp;
+   #xDTi := #DTi;
+   #xClamp := #Clamp;
+   #xWin := #Win;
+   #xTrN := #TrN;
+   #xTrMid := #TrMid;
+   #xLim := #Lim;
+   #xParBad := #ParBad;
+   #xSkew := #Skew;
+   #xValid := #Valid;
+   #xFresh := #Fresh;
+   #xKu := #Ku;
+   #xTu := #Tu;
+   #xAmp := #Amp;
+   #xHz := #Hz;
+   #xDz := #Dz;
+   #xResSpan := #ResSpan;
+   #xResDir := #ResDir;
+   #xAppSpan := #AppSpan;
+   #xAppDir := #AppDir;
+   #xCanUndo := #CanUndo;
+   #xOldKp := #OldKp;
+   #xOldTi := #OldTi;
+   #xOldTd := #OldTd;
+   #xAct := #act;
+   #xReq := #req;
+   #xCan := #can;
+   #xCls := #cls;
+   #xRes := #res;
+   #xSDone := #sDone;
+   #xDrvOld := #drvOld;
+   #xSOld := #sOld;
+   #xLostS := #lostS;
+   #xSpanT := #spanT;
+   #xDirT := #dirT;
+   #xSp0 := #sp0;
+   #xDzT := #dzT;
+   #xHzT := #hzT;
+   #xOut0K := #out0K;
+   #xOut0M := #out0M;
+   #xHzK := #hzK;
+   #xDzK := #dzK;
+   #xSum := #sum;
+   #xTSum := #tSum;
+   #xSlow := #slow;
+   #xHi := #hi;
+   #xLo := #lo;
+   #xHigh := #High;
+   #xTR := #tR;
+   #xTSw := #tSw;
+   #xTUp := #tUp;
+   #xAP := #aP;
+   #xAA := #aA;
+   #xRunT := #runT;
+   #xStepT := #stepT;
+   #xTHi := #tHi;
+   #xTuH := #tuH;
+   #xTuL := #tuL;
+   #xAF := #aF;
+   #xDeadF := #DeadF;
+   #xTrS := #trS;
+   #xTrI := #trI;
+   #xTrK := #trK;
+   #pStart := #OpStart;
+   #pAbort := #OpAbort;
+   #pClose := #OpClose;
+   #pDiscard := #OpDiscard;
+   #pApply := #OpApply;
+   #pUndo := #OpUndo;
+
+   #dtS := "NumLim"(V := #xTS, D := 0.0, Mn := 0.0, Mx := 1.0);
+   #id := LIMIT(MN := 1, IN := #xPar.Id, MX := 16);
+
+   // ---- memory that is no number is thrown away; in a test the test ends (reason 20) ----
+   #spo := #xX.Spoilt;
+   IF "LibFix"(D := 0.0, V := #xX.E) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xX.PvSp) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xX.Sp) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xX.OutLo) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 100.0, V := #xX.OutHi) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := #xOut0K, V := #xX.U) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := #xSpanT, V := #xX.Span) THEN #spo := TRUE; END_IF;
+   #fx := "LibFix"(D := #xOldKp, V := #xX.Kp);
+   #fx := "LibFix"(D := #xOldTi, V := #xX.Ti);
+   #fx := "LibFix"(D := #xOldTd, V := #xX.Td);
+   #fx := "LibFix"(D := #xX.U, V := #xX.ManOut);
+   IF "LibFix"(D := #xX.U, V := #xOut0K) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := #xOut0K, V := #xOut0) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xDzT) THEN #spo := TRUE; END_IF;
+   IF ABS(#xOut0K) > 100.01 THEN #xOut0K := "NumLim"(V := #xOut0, D := #xX.U, Mn := 0.0, Mx := 100.0); #spo := TRUE; END_IF;
+   IF ABS(#xOut0) > 100.01 THEN #xOut0 := #xOut0K; #spo := TRUE; END_IF;
+   IF #xDzT < 0.0 OR #xDzT > 50.01 THEN #xDzT := 0.0; #spo := TRUE; END_IF;
+   IF "LibFix"(D := 1.0, V := #xHzT) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := #xOut0K, V := #xOut0M) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := #xHzT, V := #xHzK) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := #xDzT, V := #xDzK) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xSp0) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xSpanT) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xNoise) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xSetS) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xHi) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xLo) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xHalfMin) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xSwA) THEN #spo := TRUE; END_IF;
+   IF "LibFixL"(D := 0.0, V := #xRunT) THEN #spo := TRUE; END_IF;
+   IF "LibFixL"(D := 0.0, V := #xStepT) THEN #spo := TRUE; END_IF;
+   IF "LibFixL"(D := 0.0, V := #xLostS) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xTHi) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xTuH) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xTuL) THEN #spo := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xSkew) THEN #spo := TRUE; END_IF;
+   IF "LibFixL"(D := 0.0, V := #xSum) THEN #spo := TRUE; END_IF;
+   IF "LibFixL"(D := 0.0, V := #xTSum) THEN #spo := TRUE; END_IF;
+   IF "LibFixL"(D := 0.0, V := #xSlow) THEN #spo := TRUE; END_IF;
+   // what the relay rests on is set once, when settled. A number written into it from outside can look right: the output of
+   // before the test is taken from the two copies that agree, and the test ends, as with another hysteresis or relay height,
+   // which would give a wrong Ku
+   IF #xAct AND #xSNo = 4 THEN
+      IF #xOut0 <> #xOut0K THEN
+         IF #xOut0M = #xOut0K THEN #xOut0 := #xOut0K; ELSE #xOut0K := #xOut0; END_IF;
+         #spo := TRUE;
+      END_IF;
+      IF #xHzT <> #xHzK OR #xDzT <> #xDzK THEN #spo := TRUE; END_IF;
+   END_IF;
+   IF "LibFixL"(D := 0.0, V := #xTR) THEN #spo := TRUE; END_IF;
+   IF "LibFixL"(D := -1.0, V := #xTSw) THEN #spo := TRUE; END_IF;
+   IF "LibFixL"(D := -1.0, V := #xTUp) THEN #spo := TRUE; END_IF;
+   FOR #i := 0 TO 2 DO
+      IF "LibFix"(D := 0.0, V := #xAP[#i]) THEN #spo := TRUE; END_IF;
+      IF "LibFix"(D := 0.0, V := #xAA[#i]) THEN #spo := TRUE; END_IF;
+      IF "LibFix"(D := 0.0, V := #xAF[#i]) THEN #spo := TRUE; END_IF;
+   END_FOR;
+   #fx := "LibFix"(D := #xX.U, V := #xVal);
+   #fx := "LibFixL"(D := 0.0, V := #xTrS);
+   #fx := "LibFix"(D := 0.0, V := #xWKp);
+   #fx := "LibFix"(D := 0.0, V := #xWTi);
+   #fx := "LibFix"(D := 0.0, V := #xWTd);
+   #fx := "LibFix"(D := 0.5, V := #xTrI);
+   IF #xTrI < 0.5 OR #xTrI > 1.0E6 THEN #xTrI := 0.5; END_IF;
+   #fx := "LibFix"(D := #xX.U, V := #xTrMid);
+   #xTrK := LIMIT(MN := 0, IN := #xTrK + 1, MX := 240) MOD 240;       // the points of the trend one after the other
+   #fx := "LibFix"(D := 0.0, V := #TrE[#xTrK]);
+   #fx := "LibFix"(D := #xTrMid, V := #TrU[#xTrK]);
+   // a result, or old values, with a number that is none: there is no result, no way back
+   #bad := "LibFix"(D := 0.0, V := #xKu);
+   IF "LibFix"(D := 0.0, V := #xTu) THEN #bad := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xAmp) THEN #bad := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xHz) THEN #bad := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xDz) THEN #bad := TRUE; END_IF;
+   #fx := "LibFix"(D := 0.0, V := #xDeadF);                              // not known: no PID rule
+   IF "LibFix"(D := 0.0, V := #xResSpan) THEN #bad := TRUE; END_IF;
+   IF #bad THEN #xValid := FALSE; #xFresh := FALSE; END_IF;
+   #bad := "LibFix"(D := 0.0, V := #xOldKp);
+   IF "LibFix"(D := 0.0, V := #xOldTi) THEN #bad := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xOldTd) THEN #bad := TRUE; END_IF;
+   IF "LibFix"(D := 0.0, V := #xAppSpan) THEN #bad := TRUE; END_IF;
+   IF ABS(#xOldKp) > 1.0E6 OR ABS(#xOldTi) > 1.0E6 OR ABS(#xOldTd) > 1.0E6 THEN #bad := TRUE; END_IF;
+   IF #bad THEN #xCanUndo := FALSE; END_IF;
+
+   // ---- loop data inside sane limits; one that is no number: the last good one stays (ParBad) ----
+   #xLim.Id := #id; #xLim.Grp := #xPar.Grp; #xLim.Rule0 := #xPar.Rule0;
+   #xParBad := FALSE;
+   #fx := "LibFix"(D := 10.0, V := #xLim.D0);
+   IF NOT (ABS(#xPar.D0) <= 1.0E12) THEN #xParBad := TRUE; END_IF;
+   #xLim.D0 := "NumLim"(V := #xPar.D0, D := #xLim.D0, Mn := 2.0, Mx := 50.0);
+   #fx := "LibFix"(D := 0.5, V := #xLim.H0);
+   IF NOT (ABS(#xPar.H0) <= 1.0E12) THEN #xParBad := TRUE; END_IF;
+   #xLim.H0 := "NumLim"(V := #xPar.H0, D := #xLim.H0, Mn := 0.05, Mx := 5.0);
+   #fx := "LibFix"(D := 30.0, V := #xLim.TSet);
+   IF NOT (ABS(#xPar.TSet) <= 1.0E12) THEN #xParBad := TRUE; END_IF;
+   #xLim.TSet := "NumLim"(V := #xPar.TSet, D := #xLim.TSet, Mn := 10.0, Mx := 3600.0);
+   #fx := "LibFix"(D := 10.0, V := #xLim.Guard);
+   IF NOT (ABS(#xPar.Guard) <= 1.0E12) THEN #xParBad := TRUE; END_IF;
+   #xLim.Guard := "NumLim"(V := #xPar.Guard, D := #xLim.Guard, Mn := 1.0, Mx := 50.0);
+   #fx := "LibFix"(D := 2.0, V := #xLim.Band);
+   IF NOT (ABS(#xPar.Band) <= 1.0E12) THEN #xParBad := TRUE; END_IF;
+   #xLim.Band := "NumLim"(V := #xPar.Band, D := #xLim.Band, Mn := 0.1, Mx := #xLim.Guard);
+   #fx := "LibFix"(D := 1800.0, V := #xLim.TMax);
+   IF NOT (ABS(#xPar.TMax) <= 1.0E12) THEN #xParBad := TRUE; END_IF;
+   #xLim.TMax := "NumLim"(V := #xPar.TMax, D := #xLim.TMax, Mn := #xLim.TSet + 10.0, Mx := 86400.0);
+   #fx := "LibFix"(D := 0.1, V := #xLim.KpMin);
+   IF NOT (ABS(#xPar.KpMin) <= 1.0E12) THEN #xParBad := TRUE; END_IF;
+   #xLim.KpMin := "NumLim"(V := #xPar.KpMin, D := #xLim.KpMin, Mn := 0.001, Mx := 1000.0);
+   #fx := "LibFix"(D := 20.0, V := #xLim.KpMax);
+   IF NOT (ABS(#xPar.KpMax) <= 1.0E12) THEN #xParBad := TRUE; END_IF;
+   #xLim.KpMax := "NumLim"(V := #xPar.KpMax, D := #xLim.KpMax, Mn := #xLim.KpMin, Mx := 1000.0);
+   #fx := "LibFix"(D := 5.0, V := #xLim.TiMin);
+   IF NOT (ABS(#xPar.TiMin) <= 1.0E12) THEN #xParBad := TRUE; END_IF;
+   #xLim.TiMin := "NumLim"(V := #xPar.TiMin, D := #xLim.TiMin, Mn := 0.1, Mx := 86400.0);
+   #fx := "LibFix"(D := 3600.0, V := #xLim.TiMax);
+   IF NOT (ABS(#xPar.TiMax) <= 1.0E12) THEN #xParBad := TRUE; END_IF;
+   #xLim.TiMax := "NumLim"(V := #xPar.TiMax, D := #xLim.TiMax, Mn := #xLim.TiMin, Mx := 86400.0);
+
+   // ---- a result belongs to the span and direction it was measured with ----
+   IF #xFresh AND (#xX.Dir <> #xResDir OR ABS(#xX.Span - #xResSpan) > 0.001 * ABS(#xResSpan)) THEN
+      #xFresh := FALSE; #xValid := FALSE; #xReason := 21;
+      "TuneNote"(Loop := #id, What := 3, Code := 21, Kp := 0.0, Ti := 0.0, Td := 0.0);
+   END_IF;
+
+   IF #xCanUndo AND (#xX.Dir <> #xAppDir OR ABS(#xX.Span - #xAppSpan) > 0.001 * ABS(#xAppSpan)) THEN #xCanUndo := FALSE; END_IF;
+
+   // ---- the rule and its proposal ----
+   #ru := #Rule;
+   #k := #ru;
+   IF #ru = 0 THEN #ru := #xPar.Rule0; END_IF;
+   // Td / 10 as the filter of the D part lets 11 x Kp through at high frequency. A loop passes -180 degrees again and again;
+   // where the dead time is long against the lag, the second and third pass then lie above gain 1: it swings up
+   #xNoPid := #xValid AND NOT (#xDeadF > 0.0 AND #xDeadF <= 1.0);
+   IF #ru < 1 OR #ru > 3 OR (#ru = 3 AND (NOT #xX.HasTd OR #xNoPid)) THEN #ru := 1; END_IF;    // no D part: the calm PI
+   IF #ru <> #k THEN #Rule := #ru; END_IF;
+   #xClamp := FALSE;
+   #xPKp := 0.0; #xPTi := 0.0; #xPTd := 0.0; #xDKp := 0.0; #xDTi := 0.0;
+   IF #xValid THEN
+      CASE #ru OF
+         2:                      // fast PI, Ziegler and Nichols
+            #xPKp := 0.45 * #xKu; #xPTi := #xTu / 1.2;
+         3:                      // PID, Tyreus and Luyben
+            #xPKp := #xKu / 2.2; #xPTi := 2.2 * #xTu; #xPTd := #xTu / 6.3;
+         ELSE                    // calm PI, Tyreus and Luyben
+            #xPKp := #xKu / 3.2; #xPTi := 2.2 * #xTu;
+      END_CASE;
+      #xClamp := #xPKp < #xLim.KpMin OR #xPKp > #xLim.KpMax OR #xPTi < #xLim.TiMin OR #xPTi > #xLim.TiMax;
+      #xPKp := "NumLim"(V := #xPKp, D := #xLim.KpMin, Mn := #xLim.KpMin, Mx := #xLim.KpMax);
+      #xPTi := "NumLim"(V := #xPTi, D := #xLim.TiMax, Mn := #xLim.TiMin, Mx := #xLim.TiMax);
+      #xDKp := (#xPKp - #xX.Kp) / MAX(IN1 := #xX.Kp, IN2 := 0.001) * 100.0;
+      #xDTi := (#xPTi - #xX.Ti) / MAX(IN1 := #xX.Ti, IN2 := 0.1) * 100.0;
+   END_IF;
+
+   // ---- may a start go on? (0 = yes) ----
+   #hld := 0;
+   FOR #i := 1 TO 16 DO
+      IF #i <> #id AND #Bus.Run[#i] AND #Bus.Grp[#i] = #xPar.Grp THEN #hld := #i; END_IF;
+   END_FOR;
+   #room := MIN(IN1 := #xLim.D0, IN2 := MIN(IN1 := #xX.U - #xX.OutLo, IN2 := #xX.OutHi - #xX.U));
+   IF NOT (#xTS <= 1.0) THEN #nRef := 23;             // called too seldom, or no number: the times would be wrong
+   ELSIF #xX.PvBad THEN #nRef := 12;
+   ELSIF NOT #xX.Auto THEN #nRef := 11;
+   ELSIF #xX.Held THEN #nRef := 15;
+   ELSIF #hld <> 0 THEN #nRef := 16;
+   ELSIF #room < 2.0 THEN #nRef := 14;
+   ELSE #nRef := 0;
+   END_IF;
+
+   // ---- commands: an abort is stronger than all, one command per call ----
+   #xWr := FALSE;
+   IF #xRefused = 17 AND NOT #xAct AND NOT (#xSNo >= 2 AND #xSNo <= 4) THEN #xRefused := 0; END_IF;      // "a test is running" is over with it
+   IF #pAbort THEN
+      IF #xAct THEN #xCan := TRUE; END_IF;
+   ELSIF #pClose THEN
+      IF #xRefused <> 0 THEN
+         #xRefused := 0;                              // the result that waits behind it stays
+      ELSIF NOT #xAct AND NOT #xFresh THEN             // a second Close must not throw a result away
+         #xCls := TRUE; #xReason := 0;
+      END_IF;
+   ELSIF #pDiscard THEN
+      IF NOT #xAct THEN #xCls := TRUE; #xFresh := FALSE; #xReason := 0; #xRefused := 0; END_IF;
+   ELSIF #pApply THEN
+      IF #xFresh AND NOT #xAct THEN                    // a new result, once: a second Apply would overwrite the old values
+         #xOldKp := #xX.Kp; #xOldTi := #xX.Ti; #xOldTd := #xX.Td;
+         #xAppSpan := #xX.Span; #xAppDir := #xX.Dir;
+         #xCanUndo := TRUE; #xFresh := FALSE; #xCls := TRUE; #xRefused := 0;
+         #xWKp := #xPKp; #xWTi := #xPTi; #xWTd := #xPTd; #xWr := TRUE;
+         #rc := RD_LOC_T(OUT => #now);
+         #TApp := #now;
+         "TuneNote"(Loop := #id, What := 5, Code := #ru, Kp := #xWKp, Ti := #xWTi, Td := #xWTd);
+      END_IF;
+   ELSIF #pStart THEN
+      IF #xAct OR (#xSNo >= 2 AND #xSNo <= 4) THEN     // also while the sequence has not come back from the last test
+         #xRefused := 17;
+         "TuneNote"(Loop := #id, What := 4, Code := 17, Kp := 0.0, Ti := 0.0, Td := 0.0);
+      ELSIF #nRef <> 0 THEN                          // a refused start does not cost the result that waits
+         #xRefused := #nRef; #xHolder := #hld;
+         "TuneNote"(Loop := #id, What := 4, Code := #nRef, Kp := 0.0, Ti := 0.0, Td := 0.0);
+      ELSE
+         #xAct := TRUE; #xReq := TRUE; #xCan := FALSE; #xCls := FALSE; #xRes := FALSE; #xSDone := FALSE; #xTSum := -1.0;
+         #xRefused := 0; #xReason := 0; #xRunT := 0.0; #xLostS := 0.0;
+         #xCycle := 0; #xGood := 0; #xSwA := 0.0; #xHalfMin := 0.0; #xSkew := 0.0; #xTHi := 0.0;
+         #xOut0 := #xX.U; #xOut0K := #xOut0; #xOut0M := #xOut0;      // nothing of the last test: without a settling d stays 0
+         #xDzT := 0.0; #xDzK := 0.0; #xHzT := #xLim.H0; #xHzK := #xHzT;
+         #xSpanT := #xX.Span; #xDirT := #xX.Dir;
+         #xTrN := 0; #xTrI := 0.5; #xTrS := 0.5; #xTrMid := #xX.U;
+         "TuneNote"(Loop := #id, What := 1, Code := 0, Kp := 0.0, Ti := 0.0, Td := 0.0);
+      END_IF;
+   ELSIF #pUndo THEN
+      IF #xCanUndo AND NOT #xAct THEN
+         #xWKp := #xOldKp; #xWTi := #xOldTi; #xWTd := #xOldTd; #xWr := TRUE;
+         #xCanUndo := FALSE;
+         #rc := RD_LOC_T(OUT => #now);
+         #TApp := #now;
+         "TuneNote"(Loop := #id, What := 6, Code := 0, Kp := #xWKp, Ti := #xWTi, Td := #xWTd);
+      END_IF;
+   END_IF;
+   // cleared only when seen: one that lands during this call acts in the next
+   IF #pStart THEN #OpStart := FALSE; END_IF;
+   IF #pAbort THEN #OpAbort := FALSE; END_IF;
+   IF #pClose THEN #OpClose := FALSE; END_IF;
+   IF #pDiscard THEN #OpDiscard := FALSE; END_IF;
+   IF #pApply THEN #OpApply := FALSE; END_IF;
+   IF #pUndo THEN #OpUndo := FALSE; END_IF;
+
+   // ---- times ----
+   IF #xSNo <> #xSOld THEN #xStepT := 0.0; ELSE #xStepT := #xStepT + #dtS; END_IF;
+   IF #xAct THEN #xRunT := #xRunT + #dtS; END_IF;
+   #xStepS := LREAL_TO_REAL(#xStepT);
+   #xRunS := LREAL_TO_REAL(#xRunT);
+   #xTCheckOk := FALSE; #xTRefused := FALSE;
+
+   // ---- step Check: still possible, one call after the start was accepted ----
+   IF #xSNo = 2 THEN
+      #xReq := FALSE;
+      #xSDone := FALSE;
+      #xTSum := -1.0;                                 // the settling begins anew
+      IF #xAct AND #nRef = 0 THEN
+         #xTCheckOk := TRUE;
+         #xFresh := FALSE;                            // only now the old result is given up
+      ELSE
+         #xTRefused := TRUE;
+         IF #xAct THEN
+            #xRefused := #nRef; #xHolder := #hld;
+            "TuneNote"(Loop := #id, What := 4, Code := #nRef, Kp := 0.0, Ti := 0.0, Td := 0.0);
+         END_IF;
+         #xAct := FALSE; #xCan := FALSE;
+      END_IF;
+   END_IF;
+
+   // ---- must the test end? ----
+   #nAb := 0;
+   IF #xAct THEN
+      IF #xSNo = 3 OR #xSNo = 4 THEN
+         #xLostS := 0.0;
+         IF #spo OR (#xSNo = 4 AND (NOT #xSDone OR #xDzT < 2.0)) THEN #nAb := 20;    // or in Relay without having been settled
+         ELSIF #xCan THEN #nAb := 1;
+         ELSIF #xX.PvBad THEN #nAb := 2;
+         ELSIF NOT #xX.Auto THEN #nAb := 5;
+         ELSIF #xX.Held THEN #nAb := 6;
+         ELSIF #xX.Dir <> #xDirT OR ABS(#xX.Span - #xSpanT) > 0.001 * ABS(#xSpanT) THEN #nAb := 21;
+         ELSIF #xSNo = 4 AND ABS(#xX.Sp - #xSp0) > #xLim.H0 THEN #nAb := 18;
+         ELSIF #xSNo = 4 AND ABS(#xX.E) > #xLim.Guard THEN #nAb := 3;
+         ELSIF #xSNo = 4 AND (#xOut0 - #xDzT < #xX.OutLo - 0.01 OR #xOut0 + #xDzT > #xX.OutHi + 0.01) THEN #nAb := 9;
+         ELSIF #xRunS >= #xLim.TMax THEN
+            IF #xSNo = 4 THEN #nAb := 4; ELSE #nAb := 8; END_IF;
+         END_IF;
+      ELSE
+         #xLostS := #xLostS + #dtS;                     // the sequence does not follow: not called, held or moved by hand
+         IF #xCan THEN #nAb := 1; ELSIF #xLostS > 5.0 THEN #nAb := 20; END_IF;
+      END_IF;
+      IF #nAb = 0 AND NOT (#xTS <= 1.0) THEN #nAb := 23; END_IF;
+      IF #nAb <> 0 THEN #xReq := FALSE; END_IF;
+   END_IF;
+
+   // ---- step Settle ----
+   IF #xAct AND #nAb = 0 AND #xSNo = 3 AND NOT #xSDone THEN
+      IF #xTSum < 0.0 OR ABS(#xX.E) >= #xLim.Band OR ABS(#xX.Sp - #xSp0) > 0.5 * #xLim.H0 THEN
+         #xSum := 0.0; #xTSum := 0.0; #xSlow := REAL_TO_LREAL(#xX.E);
+         #xHi := -1000.0; #xLo := 1000.0; #xNoise := 0.0; #xSetS := 0.0;
+         #xSp0 := #xX.Sp;
+      ELSE
+         #xTSum := #xTSum + REAL_TO_LREAL(#dtS);
+         #xSum := #xSum + REAL_TO_LREAL(#xX.U) * REAL_TO_LREAL(#dtS);
+         #xSlow := #xSlow + (REAL_TO_LREAL(#xX.E) - #xSlow) * REAL_TO_LREAL(#dtS / (5.0 + #dtS));
+         IF #xTSum > 5.0 THEN
+            #v := #xX.E - LREAL_TO_REAL(#xSlow);
+            IF #v > #xHi THEN #xHi := #v; END_IF;
+            IF #v < #xLo THEN #xLo := #v; END_IF;
+            #xNoise := (#xHi - #xLo) / 2.0;
+         END_IF;
+         #xSetS := LREAL_TO_REAL(#xTSum);
+         IF #xSetS >= #xLim.TSet - 0.001 THEN
+            #xOut0 := LREAL_TO_REAL(#xSum / #xTSum);
+            #xOut0K := #xOut0;
+            #xOut0M := #xOut0;
+            #xHzT := MAX(IN1 := #xLim.H0, IN2 := 3.0 * #xNoise);
+            #xDzT := MIN(IN1 := #xLim.D0, IN2 := MIN(IN1 := #xOut0 - #xX.OutLo, IN2 := #xX.OutHi - #xOut0));
+            #xHzK := #xHzT;
+            #xDzK := #xDzT;
+            IF #xDzT < 2.0 THEN #nAb := 9;
+            ELSIF 2.0 * #xHzT >= #xLim.Guard THEN #nAb := 19;       // a swing of twice the hysteresis would pass the guard
+            ELSE #xSDone := TRUE;
+            END_IF;
+         END_IF;
+      END_IF;
+   END_IF;
+
+   // ---- step Relay ----
+   IF #xAct AND #nAb = 0 AND #xSNo = 4 THEN
+      IF #xSOld <> 4 THEN
+         #xHigh := #xX.E >= 0.0;
+         #xTR := 0.0; #xTSw := -1.0; #xTUp := -1.0;
+         #xHi := #xX.E; #xLo := #xX.E;
+         #xCycle := 0; #xGood := 0; #xHalfMin := 0.0;
+         #xTuH := 0.0; #xTuL := 0.0;
+         #xTrMid := #xOut0;
+      ELSE
+         #xTR := #xTR + REAL_TO_LREAL(#dtS);
+         #sw := (#xHigh AND #xX.E < 0.0 - #xHzT) OR (NOT #xHigh AND #xX.E > #xHzT);
+         IF #sw THEN
+            #xHigh := NOT #xHigh;
+            #v := LREAL_TO_REAL(#xTR - #xTSw);
+            IF #xTSw >= 0.0 THEN
+               IF NOT #xHigh THEN #xTHi := #v; ELSIF #xTHi + #v > 0.0 THEN #xSkew := (#xTHi - #v) / (#xTHi + #v) * 100.0; END_IF;
+            END_IF;
+            IF #xTSw >= 0.0 AND (#xHalfMin <= 0.0 OR #v < #xHalfMin) THEN #xHalfMin := #v; END_IF;
+            #xTSw := #xTR;
+         END_IF;
+         IF #sw AND #xHigh THEN                        // one cycle: from a switch to High to the next
+            IF #xTUp >= 0.0 THEN
+               #xCycle := LIMIT(MN := 0, IN := #xCycle, MX := 99);
+               #k := #xCycle MOD 3;
+               #k1 := (#xCycle + 2) MOD 3;             // the cycle before
+               #per := LREAL_TO_REAL(#xTR - #xTUp);
+               #half := (#xHi - #xLo) / 2.0;
+               IF #xCycle >= 1 THEN                    // the first cycle never counts
+                  IF #xGood > 0 AND ABS(#per - #xAP[#k1]) <= 0.1 * #per AND ABS(#half - #xAA[#k1]) <= 0.1 * #half THEN
+                     #xGood := MIN(IN1 := #xGood + 1, IN2 := 3);
+                  ELSE
+                     #xGood := 1;
+                  END_IF;
+               END_IF;
+               #xAP[#k] := #per;
+               #xAA[#k] := #half;
+               // the PV turns late after the switch where the dead time is long: 0.5 of the cycle = dead time only
+               #xAF[#k] := (#xTuH + #xTuL) / 2.0 / #per / 0.34;
+               #xCycle := #xCycle + 1;
+               IF #xCycle >= 4 THEN
+                  #pm := (#xAP[0] + #xAP[1] + #xAP[2]) / 3.0;
+                  #am := (#xAA[0] + #xAA[1] + #xAA[2]) / 3.0;
+                  #xSwA := #am;
+                  #same := MAX(IN1 := #xAP[0], IN2 := MAX(IN1 := #xAP[1], IN2 := #xAP[2])) - MIN(IN1 := #xAP[0], IN2 := MIN(IN1 := #xAP[1], IN2 := #xAP[2])) <= 0.1 * #pm
+                           AND MAX(IN1 := #xAA[0], IN2 := MAX(IN1 := #xAA[1], IN2 := #xAA[2])) - MIN(IN1 := #xAA[0], IN2 := MIN(IN1 := #xAA[1], IN2 := #xAA[2])) <= 0.1 * #am;
+                  IF NOT #same THEN
+                     #xGood := MIN(IN1 := #xGood, IN2 := 2);
+                     IF #xCycle >= 10 THEN #nAb := 7; END_IF;
+                  ELSIF #am < 2.0 * #xHzT THEN
+                     #nAb := 10;                      // no dead time to find: the root below would be noise
+                  ELSIF #xHalfMin < 5.0 * #dtS THEN
+                     #nAb := 23;
+                  ELSIF ABS(#xSkew) > 30.0 THEN
+                     #nAb := 22;
+                  ELSE
+                     #xKu := 4.0 * #xDzT / (3.14159265 * SQRT(#am * #am - #xHzT * #xHzT));
+                     #xTu := #pm; #xAmp := #am; #xHz := #xHzT; #xDz := #xDzT;
+                     #xDeadF := MAX(IN1 := #xAF[0], IN2 := MAX(IN1 := #xAF[1], IN2 := #xAF[2]));
+                     #xResSpan := #xX.Span; #xResDir := #xX.Dir;
+                     #xValid := TRUE; #xFresh := TRUE; #xRes := TRUE;
+                     #xAct := FALSE; #xCan := FALSE; #xRefused := 0;
+                     #rc := RD_LOC_T(OUT => #now);
+                     #TRes := #now;
+                     "TuneNote"(Loop := #id, What := 2, Code := 0, Kp := #xKu, Ti := #xTu, Td := 0.0);
+                  END_IF;
+               END_IF;
+            END_IF;
+            #xTUp := #xTR;
+            #xHi := #xX.E; #xLo := #xX.E;
+            #xTuH := 0.0; #xTuL := 0.0;
+         END_IF;
+         IF #xX.E > #xHi THEN #xHi := #xX.E; END_IF;
+         IF #xX.E < #xLo THEN #xLo := #xX.E; END_IF;
+         // the turn: the LAST moment within 0.7 h of the extreme. Noise puts the highest point anywhere on a flat top, too early;
+         // h is at least three times the noise, so the band holds it. The error goes on rising after the switch to High
+         #v := LREAL_TO_REAL(#xTR - #xTSw);
+         IF #xHigh AND #xX.E >= #xHi - 0.7 * #xHzT THEN #xTuH := #v; END_IF;
+         IF NOT #xHigh AND #xX.E <= #xLo + 0.7 * #xHzT THEN #xTuL := #v; END_IF;
+      END_IF;
+   END_IF;
+
+   // ---- the end without a result ----
+   IF #nAb <> 0 THEN
+      #xAct := FALSE; #xCan := FALSE; #xRefused := 0;
+      #xReason := #nAb;
+      "TuneNote"(Loop := #id, What := 3, Code := #nAb, Kp := 0.0, Ti := 0.0, Td := 0.0);
+   END_IF;
+
+   // ---- the output: the relay; after it one call at the output of before the test, where the tuner may still give it
+   //      (by the state of the loop, not by the reason: two things can happen in one call) ----
+   #rel := #xAct AND #xSNo = 4;
+   #xDrv := FALSE;
+   IF #rel THEN
+      #xDrv := TRUE;
+      IF #xHigh THEN #v := #xOut0 + #xDzT; ELSE #v := #xOut0 - #xDzT; END_IF;
+      #xVal := "NumLim"(V := #v, D := #xX.U, Mn := #xX.OutLo, Mx := #xX.OutHi);
+   ELSIF #xDrvOld THEN
+      #xVal := "NumLim"(V := #xOut0, D := #xOut0K, Mn := #xX.OutLo, Mx := #xX.OutHi);
+      IF #xX.Held THEN
+         ;                                            // the interlock has it
+      ELSIF NOT #xX.Auto THEN
+         #xDrv := NOT #xX.OffShut;
+         IF #xX.ManSet THEN #xVal := #xX.ManOut; END_IF;    // his manual output stands; without one the relay's level would
+      ELSIF #xX.PvBad THEN
+         #xDrv := #xX.KeepOut;                          // held on a bad PV: not at the relay's last level
+      ELSE
+         #xDrv := TRUE;
+      END_IF;
+   END_IF;
+   #xDrvOld := #rel;
+
+   // ---- what the steps wait for ----
+   #xTStart := #xReq AND #xAct AND (#xSNo = 1 OR #xSNo = 5 OR #xSNo = 6);
+   #xTSettled := #xAct AND #xSNo = 3 AND #xSDone;
+   #xTDone := #xSNo = 4 AND NOT #xAct AND #xRes;
+   #xTAbort := (#xSNo = 3 OR #xSNo = 4) AND NOT #xAct AND NOT #xRes;
+   IF #xSNo = 1 THEN #xCls := FALSE; END_IF;
+   #xTClose := #xCls AND (#xSNo = 5 OR #xSNo = 6);
+   #xRunning := #xAct;
+   #Bus.Run[#id] := #xAct;
+   #Bus.Grp[#id] := #xPar.Grp;
+   #xSOld := #xSNo;
+
+   // ---- for the page ----
+   CASE #xSNo OF
+      2: #xStep := 1; #xProgress := 0.0;
+      3: #xStep := 2; #xProgress := 20.0 * #xSetS / #xLim.TSet;
+      4: #xStep := 3;
+         IF #xCycle > 0 THEN #xProgress := 40.0 + 20.0 * INT_TO_REAL(#xGood); ELSE #xProgress := 20.0; END_IF;
+      5: #xStep := 4; #xProgress := 100.0;
+      6: #xStep := 9; #xProgress := 0.0;
+      ELSE #xStep := 0; #xProgress := 0.0;
+   END_CASE;
+   // trend of the test: 240 points; when they are full, every second one goes and the interval doubles
+   IF #xAct THEN
+      #xTrS := #xTrS + #dtS;
+      IF #xTrS >= #xTrI - 0.001 THEN
+         #xTrS := 0.0;
+         #xTrN := LIMIT(MN := 0, IN := #xTrN, MX := 239);
+         #TrE[#xTrN] := #xX.PvSp;
+         IF #xDrv THEN #TrU[#xTrN] := #xVal; ELSE #TrU[#xTrN] := #xX.U; END_IF;
+         #xTrN := #xTrN + 1;
+         IF #xTrN > 239 THEN
+            FOR #i := 0 TO 119 DO
+               #TrE[#i] := #TrE[2 * #i];
+               #TrU[#i] := #TrU[2 * #i];
+            END_FOR;
+            #xTrN := 120;
+            #xTrI := #xTrI * 2.0;
+         END_IF;
+      END_IF;
+   END_IF;
+   #xWin := #xTrI * 240.0;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #Drv := #xDrv;
+   #Val := #xVal;
+   #Wr := #xWr;
+   #WKp := #xWKp;
+   #WTi := #xWTi;
+   #WTd := #xWTd;
+   #tStart := #xTStart;
+   #tCheckOk := #xTCheckOk;
+   #tRefused := #xTRefused;
+   #tSettled := #xTSettled;
+   #tDone := #xTDone;
+   #tAbort := #xTAbort;
+   #tClose := #xTClose;
+   #Running := #xRunning;
+   #Step := #xStep;
+   #StepS := #xStepS;
+   #RunS := #xRunS;
+   #Reason := #xReason;
+   #Refused := #xRefused;
+   #Holder := #xHolder;
+   #Cycle := #xCycle;
+   #Good := #xGood;
+   #Progress := #xProgress;
+   #Out0 := #xOut0;
+   #Noise := #xNoise;
+   #HalfMin := #xHalfMin;
+   #SetS := #xSetS;
+   #SwA := #xSwA;
+   #PKp := #xPKp;
+   #PTi := #xPTi;
+   #PTd := #xPTd;
+   #DKp := #xDKp;
+   #DTi := #xDTi;
+   #Clamp := #xClamp;
+   #Win := #xWin;
+   #TrN := #xTrN;
+   #TrMid := #xTrMid;
+   #Lim := #xLim;
+   #ParBad := #xParBad;
+   #Skew := #xSkew;
+   #Valid := #xValid;
+   #Fresh := #xFresh;
+   #Ku := #xKu;
+   #Tu := #xTu;
+   #Amp := #xAmp;
+   #Hz := #xHz;
+   #Dz := #xDz;
+   #ResSpan := #xResSpan;
+   #ResDir := #xResDir;
+   #AppSpan := #xAppSpan;
+   #AppDir := #xAppDir;
+   #CanUndo := #xCanUndo;
+   #OldKp := #xOldKp;
+   #OldTi := #xOldTi;
+   #OldTd := #xOldTd;
+   #act := #xAct;
+   #req := #xReq;
+   #can := #xCan;
+   #cls := #xCls;
+   #res := #xRes;
+   #sDone := #xSDone;
+   #drvOld := #xDrvOld;
+   #sOld := #xSOld;
+   #lostS := #xLostS;
+   #spanT := #xSpanT;
+   #dirT := #xDirT;
+   #sp0 := #xSp0;
+   #dzT := #xDzT;
+   #hzT := #xHzT;
+   #out0K := #xOut0K;
+   #out0M := #xOut0M;
+   #hzK := #xHzK;
+   #dzK := #xDzK;
+   #sum := #xSum;
+   #tSum := #xTSum;
+   #slow := #xSlow;
+   #hi := #xHi;
+   #lo := #xLo;
+   #High := #xHigh;
+   #tR := #xTR;
+   #tSw := #xTSw;
+   #tUp := #xTUp;
+   #aP := #xAP;
+   #aA := #xAA;
+   #runT := #xRunT;
+   #stepT := #xStepT;
+   #tHi := #xTHi;
+   #tuH := #xTuH;
+   #tuL := #xTuL;
+   #aF := #xAF;
+   #DeadF := #xDeadF;
+   #NoPid := #xNoPid;
+   #trS := #xTrS;
+   #trI := #xTrI;
+   #trK := #xTrK;
+END_FUNCTION_BLOCK

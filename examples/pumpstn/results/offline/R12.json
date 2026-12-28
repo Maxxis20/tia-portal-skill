@@ -1,0 +1,29 @@
+{
+ "test": "R12",
+ "doc": "a hanging run feedback on the generator (one pump allowed) while the mains stays off: another pump runs; also with that pump switched Off by the operator",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "3 h: overflow, m3",
+   "expected": 0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "3 h, that pump Off: overflow, m3",
+   "expected": 0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "3 h, its thermal contact open too: overflow, m3",
+   "expected": 0,
+   "got": 0.0,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.0
+}

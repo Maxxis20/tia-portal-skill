@@ -1,0 +1,88 @@
+// The curve of a test for the page. A tag per point would be 480 tags for each loop, a trend control shows only what it
+// saw while it was open. So the points go into four strings, two characters per point: value = 64 * c1 + c2, c = code - 48.
+//     E1, E2   PV minus set value, points 0..119 and 120..239: 0..4095 = -50..+50 % of span
+//     U1, U2   output: 0..4095 = 0..100 %
+// Every call writes the newest point and eight more in turn, so all of it is fresh after 30 calls, whatever happened. When
+// the tuner has halved its points, the whole curve is written in that call.
+FUNCTION_BLOCK "FB_TuneCurve"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      TrN : Int;                 // from the tuner, Core.*
+      TrE : Array[0..239] of Real;
+      TrU : Array[0..239] of Real;
+   END_VAR
+   VAR_OUTPUT
+      Cnt : Int;                 // points to draw
+      E1 : String[240];
+      E2 : String[240];
+      U1 : String[240];
+      U2 : String[240];
+   END_VAR
+   VAR
+      init : Bool;
+      k : Int;
+      nOld : Int;
+   END_VAR
+   VAR_TEMP
+      j : Int;
+      i : Int;
+      p : Int;
+      e : Int;
+      u : Int;
+      nPt : Int;
+      s : String[240];
+      // copies of this call (note 1 of 10_LibFix): x + the name
+      xTrN : Int;
+      xCnt : Int;
+      xInit : Bool;
+      xK : Int;
+      xNOld : Int;
+   END_VAR
+BEGIN
+   // ---- every pin and memory value is read once (note 1 of 10_LibFix) ----
+   #xTrN := #TrN;
+   #xCnt := #Cnt;
+   #xInit := #init;
+   #xK := #k;
+   #xNOld := #nOld;
+
+   IF NOT #xInit THEN             // full length, 0 everywhere: a character past the length cannot be written
+      #s := '000000000000000000000000000000000000000000000000000000000000';
+      #s := CONCAT(IN1 := #s, IN2 := #s);
+      #s := CONCAT(IN1 := #s, IN2 := #s);
+      #E1 := #s; #E2 := #s; #U1 := #s; #U2 := #s;
+      #xInit := TRUE;
+   END_IF;
+   #xCnt := LIMIT(MN := 0, IN := #xTrN, MX := 240);
+   #xK := LIMIT(MN := 0, IN := #xK, MX := 239);
+   #nPt := 8;
+   IF #xCnt < #xNOld THEN #xK := 0; #nPt := LIMIT(MN := 8, IN := #xCnt, MX := 240); END_IF;
+   #xNOld := #xCnt;
+   FOR #j := 0 TO #nPt DO
+      IF #j = 0 THEN
+         #i := LIMIT(MN := 0, IN := #xTrN - 1, MX := 239);
+      ELSE
+         #i := #xK;
+         #xK := (#xK + 1) MOD 240;
+      END_IF;
+      #e := REAL_TO_INT("NumLim"(V := #TrE[#i], D := 0.0, Mn := -50.0, Mx := 50.0) * 40.95 + 2047.5);
+      #u := REAL_TO_INT("NumLim"(V := #TrU[#i], D := 0.0, Mn := 0.0, Mx := 100.0) * 40.95);
+      #e := LIMIT(MN := 0, IN := #e, MX := 4095);
+      #u := LIMIT(MN := 0, IN := #u, MX := 4095);
+      #p := (#i MOD 120) * 2 + 1;
+      IF #i < 120 THEN
+         #E1[#p] := INT_TO_CHAR(#e / 64 + 48); #E1[#p + 1] := INT_TO_CHAR(#e MOD 64 + 48);
+         #U1[#p] := INT_TO_CHAR(#u / 64 + 48); #U1[#p + 1] := INT_TO_CHAR(#u MOD 64 + 48);
+      ELSE
+         #E2[#p] := INT_TO_CHAR(#e / 64 + 48); #E2[#p + 1] := INT_TO_CHAR(#e MOD 64 + 48);
+         #U2[#p] := INT_TO_CHAR(#u / 64 + 48); #U2[#p + 1] := INT_TO_CHAR(#u MOD 64 + 48);
+      END_IF;
+   END_FOR;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #Cnt := #xCnt;
+   #init := #xInit;
+   #k := #xK;
+   #nOld := #xNOld;
+END_FUNCTION_BLOCK

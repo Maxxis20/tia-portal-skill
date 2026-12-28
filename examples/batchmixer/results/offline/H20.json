@@ -1,0 +1,219 @@
+{
+ "test": "H20",
+ "what": "a full product tank: its route valve shuts and the transfer pump stops, by hand too; a running TRANSFER is held, and goes on after the tank is emptied, only by a person's RESTART",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "P1 by hand: the pump runs before",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "P1 by hand: kg in the tank",
+   "expected": "2940.0 to 2960.0",
+   "got": 2950.0,
+   "ok": true
+  },
+  {
+   "check": "P1 by hand: pump runs, route valve shut",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "P1 by hand, tank emptied: the pump starts by itself",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "P1 TRANSFER: held, cause, pump runs",
+   "expected": [
+    3,
+    15,
+    false
+   ],
+   "got": [
+    3,
+    15,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "P1 TRANSFER: kg in the tank",
+   "expected": "2940.0 to 2960.0",
+   "got": 2950.2,
+   "ok": true
+  },
+  {
+   "check": "P1 RESTART with the tank still full: held, kg",
+   "expected": [
+    3,
+    true
+   ],
+   "got": [
+    3,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "P1 emptied: goes on by itself",
+   "expected": 3,
+   "got": 3,
+   "ok": true
+  },
+  {
+   "check": "P1 RESTART after that: COMPLETE, rest in the vessel",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "P1 600 kg into 2300: COMPLETE, alarms",
+   "expected": [
+    5,
+    0
+   ],
+   "got": [
+    5,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "P1 no number: held, pump runs",
+   "expected": [
+    3,
+    false
+   ],
+   "got": [
+    3,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "P2 by hand: the pump runs before",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "P2 by hand: kg in the tank",
+   "expected": "2940.0 to 2960.0",
+   "got": 2950.0,
+   "ok": true
+  },
+  {
+   "check": "P2 by hand: pump runs, route valve shut",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "P2 by hand, tank emptied: the pump starts by itself",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "P2 TRANSFER: held, cause, pump runs",
+   "expected": [
+    3,
+    15,
+    false
+   ],
+   "got": [
+    3,
+    15,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "P2 TRANSFER: kg in the tank",
+   "expected": "2940.0 to 2960.0",
+   "got": 2950.2,
+   "ok": true
+  },
+  {
+   "check": "P2 RESTART with the tank still full: held, kg",
+   "expected": [
+    3,
+    true
+   ],
+   "got": [
+    3,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "P2 emptied: goes on by itself",
+   "expected": 3,
+   "got": 3,
+   "ok": true
+  },
+  {
+   "check": "P2 RESTART after that: COMPLETE, rest in the vessel",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "P2 600 kg into 2300: COMPLETE, alarms",
+   "expected": [
+    5,
+    0
+   ],
+   "got": [
+    5,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "P2 no number: held, pump runs",
+   "expected": [
+    3,
+    false
+   ],
+   "got": [
+    3,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 7.7
+}

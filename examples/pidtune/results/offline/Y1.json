@@ -1,0 +1,84 @@
+{
+ "test": "Y1",
+ "what": "the sequence held or moved from outside: held in Relay after an abort, then a start; Settle to Relay too early; held in Check",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "start while the sequence is still in Relay: driven, refused",
+   "expected": [
+    false,
+    17
+   ],
+   "got": [
+    false,
+    17
+   ],
+   "ok": true
+  },
+  {
+   "check": "start while the sequence is still in Relay: driven, refused",
+   "expected": [
+    false,
+    17
+   ],
+   "got": [
+    false,
+    17
+   ],
+   "ok": true
+  },
+  {
+   "check": "start while the sequence is still in Relay: driven, refused",
+   "expected": [
+    false,
+    17
+   ],
+   "got": [
+    false,
+    17
+   ],
+   "ok": true
+  },
+  {
+   "check": "Settle to Relay before it was settled: lowest output, %",
+   "expected": "45 to 55",
+   "got": 50.009,
+   "ok": true
+  },
+  {
+   "check": "accepted",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "held in Check, 0.5 s after the abort: running, reason",
+   "expected": [
+    false,
+    1
+   ],
+   "got": [
+    false,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "held in Check, abort after 2 s: running, place in the group",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.0
+}

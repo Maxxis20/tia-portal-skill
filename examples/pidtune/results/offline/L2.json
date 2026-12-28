@@ -1,0 +1,18 @@
+{
+ "test": "L2",
+ "what": "the same with the relay on: the valve never leaves the two levels of the relay (or the level of before), and a test that ends gives it back",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "6624 writes into 138 values, at 11672 statements of the cycle: wrong",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.0
+}

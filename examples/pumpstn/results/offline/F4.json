@@ -1,0 +1,43 @@
+{
+ "test": "F4",
+ "doc": "Man pressed during the reverse run of a cleaning: the pump stops; the operator's next start is forwards",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Pump01 runs in reverse",
+   "expected": "within 1800 s",
+   "got": 57.9,
+   "ok": true
+  },
+  {
+   "check": "Man in the reverse run, 10 s later: running, reverse",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "operator's start in Man, 20 s later: running, reverse, speed",
+   "expected": [
+    true,
+    false,
+    100
+   ],
+   "got": [
+    true,
+    false,
+    100
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.4
+}

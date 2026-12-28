@@ -614,7 +614,8 @@ $g = HmiItem $s HmiGauge 'g1' @{ Left=1000; Top=540; Width=220; Height=220 }; Hm
   Ctrl+A, the text, Enter.
 - Each `hmi-start` opens one more browser tab; close an old one with `vm.sh gui 'keys ^1' 'keys ^w'`. When
   `gui 'front Siemens.Automation.Portal'` leaves the browser on top, `gui 'minimize msedge'` first. `hmi-start` takes about
-  a minute; `sim-on` may sit for a minute at a licence notice it then answers itself.
+  a minute; `sim-on` may sit for a minute at a licence notice it then answers itself, and it ends only when the simulated
+  CPU answers on the network (up to about 140 s after `sim-start`; a `load` before that fails).
 - About a minute after each `hmi-start` (trial licences) the page shows a modal "Licenses are missing ... demo
   mode" notice: until its Close is pressed every click on the page is lost and screenshots are dimmed. Wait for
   it and close it before clicking or taking pictures.

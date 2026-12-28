@@ -1,0 +1,31 @@
+{
+ "test": "R15",
+ "doc": "a transmitter that was dead while pumps ran and comes back at the same reading: not frozen, no reset needed",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "dead 900 s, back at 0.75 m: code, alarm 'frozen', level believed",
+   "expected": "0, False, True",
+   "got": [
+    0,
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "dead 5400 s, back at 1.08 m: code, alarm 'frozen', level believed",
+   "expected": "0, False, True",
+   "got": [
+    0,
+    false,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.3
+}

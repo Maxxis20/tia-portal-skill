@@ -1,0 +1,71 @@
+{
+ "test": "R7",
+ "doc": "no number written into the time base and into set values of the library blocks inside",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "G.Warp = nan: members that are no number, clock",
+   "expected": "none, about 29000",
+   "got": "0, 29002",
+   "ok": true
+  },
+  {
+   "check": "G.Warp = inf: members that are no number, clock",
+   "expected": "none, about 29000",
+   "got": "0, 29038",
+   "ok": true
+  },
+  {
+   "check": "G.SetClock = nan: members that are no number, clock",
+   "expected": "none, about 29000",
+   "got": "0, 29005",
+   "ok": true
+  },
+  {
+   "check": "G.SetClock = inf: members that are no number, clock",
+   "expected": "none, about 29000",
+   "got": "0, 29005",
+   "ok": true
+  },
+  {
+   "check": "S1P1.Drv.SpdMax = nan, 25 min: no number, level",
+   "expected": "none, < 1.6 m",
+   "got": "0, 0.77",
+   "ok": true
+  },
+  {
+   "check": "S1P1.Drv.SpdMax = inf, 25 min: no number, level",
+   "expected": "none, < 1.6 m",
+   "got": "0, 0.77",
+   "ok": true
+  },
+  {
+   "check": "S1P1.Drv.SpdMax = 3e+38, 25 min: no number, level",
+   "expected": "none, < 1.6 m",
+   "got": "0, 0.77",
+   "ok": true
+  },
+  {
+   "check": "S1.LIC.Td = nan, 25 min: no number, level",
+   "expected": "none, < 1.6 m",
+   "got": "0, 0.77",
+   "ok": true
+  },
+  {
+   "check": "S1.LIC.Td = inf, 25 min: no number, level",
+   "expected": "none, < 1.6 m",
+   "got": "0, 0.77",
+   "ok": true
+  },
+  {
+   "check": "S1.LIC.Td = 3e+38, 25 min: no number, level",
+   "expected": "none, < 1.6 m",
+   "got": "0, 0.77",
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 3.9
+}

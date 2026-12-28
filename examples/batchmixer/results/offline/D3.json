@@ -1,0 +1,72 @@
+{
+ "test": "D3",
+ "what": "run and speed feedback of the agitator missing for one tick and for 0.5 s at the end of the ramp, beside a twin without it; for 5 s the phase holds",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "missing for 0.1 s: the phase was held",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "missing for 0.1 s: controller output off the twin, %",
+   "expected": "0 to 1",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "missing for 0.1 s: vessel off the twin, K",
+   "expected": "0 to 0.1",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "missing for 0.5 s: the phase was held",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "missing for 0.5 s: controller output off the twin, %",
+   "expected": "0 to 1",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "missing for 0.5 s: vessel off the twin, K",
+   "expected": "0 to 0.1",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "missing for 5 s: the phase was held",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "missing for 0.1 s: integral before, lowest in 8 s, %; controller output off the twin, %; vessel off the twin in 15 min, K": [
+   40.153,
+   40.168,
+   0.0,
+   0.0
+  ],
+  "missing for 0.5 s: integral before, lowest in 8 s, %; controller output off the twin, %; vessel off the twin in 15 min, K": [
+   40.153,
+   40.168,
+   0.0,
+   0.0
+  ],
+  "missing for 5 s: integral before, lowest in 8 s, %; controller output off the twin, %; vessel off the twin in 15 min, K": [
+   40.153,
+   40.168,
+   99.566,
+   1.9451
+  ]
+ },
+ "warnings": [],
+ "wall_s": 4.8
+}

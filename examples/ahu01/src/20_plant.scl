@@ -40,6 +40,8 @@ VAR_INPUT
   SBAD_TE00 : Real;          // test: the same for the outdoor sensor
   SBAD_FZ1 : Real;           // test: s for which the end switch "open" of a damper reads FALSE
   SBAD_FZ2 : Real;
+  SCLS_FZ1 : Real;           // test: s for which its end switch "closed" reads TRUE
+  SCLS_FZ2 : Real;
 END_VAR
 VAR RETAIN
   BOOT : Bool;               // test: the outdoor sensor reads BOOT_VAL for BOOT_S s from the next CPU start on; retained, or a start would clear it
@@ -277,9 +279,13 @@ BEGIN
   IF #SBAD_TE00 > 3600.0 THEN #SBAD_TE00 := 0.0; END_IF;
   IF #SBAD_FZ1 > 3600.0 THEN #SBAD_FZ1 := 0.0; END_IF;
   IF #SBAD_FZ2 > 3600.0 THEN #SBAD_FZ2 := 0.0; END_IF;
+  IF #SCLS_FZ1 > 3600.0 THEN #SCLS_FZ1 := 0.0; END_IF;
+  IF #SCLS_FZ2 > 3600.0 THEN #SCLS_FZ2 := 0.0; END_IF;
   IF #SBAD_TE1 > 0.0 THEN #TE1 := #SBAD_VAL; #SBAD_TE1 := #SBAD_TE1 - #TS; END_IF;
   IF #SBAD_TE00 > 0.0 THEN #TE00 := #SBAD_VAL; #SBAD_TE00 := #SBAD_TE00 - #TS; END_IF;
   IF #SBAD_FZ1 > 0.0 THEN #FZ01_OPEN := FALSE; #SBAD_FZ1 := #SBAD_FZ1 - #TS; END_IF;
   IF #SBAD_FZ2 > 0.0 THEN #FZ02_OPEN := FALSE; #SBAD_FZ2 := #SBAD_FZ2 - #TS; END_IF;
+  IF #SCLS_FZ1 > 0.0 THEN #FZ01_CLOSED := TRUE; #SCLS_FZ1 := #SCLS_FZ1 - #TS; END_IF;
+  IF #SCLS_FZ2 > 0.0 THEN #FZ02_CLOSED := TRUE; #SCLS_FZ2 := #SCLS_FZ2 - #TS; END_IF;
   IF #SBAD_TE2 > 0.0 THEN #TE2 := #SBAD_VAL; #SBAD_TE2 := #SBAD_TE2 - #TS; END_IF;
 END_FUNCTION_BLOCK

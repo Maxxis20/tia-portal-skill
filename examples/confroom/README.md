@@ -6,14 +6,12 @@ that supplies them (its sources in `ahu01/src`). One room program (`FB_Room`, SC
 temperature from a live Modbus TCP room sensor. The floor's start / stop order is a GRAPH sequence (`Seq_Floor`).
 The prompt a stranger would give their agent for this: [PROMPT.md](PROMPT.md).
 
-**Known fault in this version: one write from outside into the data of the GRAPH chart, and the floor or its air handling unit may not stop when told to.** TIA leaves 49 values of a chart's instance data block writable for clients (HMI, web API, OPC UA), besides the chart's own
-inputs and outputs, and this version does not change that. NOT measured here. The air handling unit has the same program as the example `ahu01`, where it is measured: TRUE written once into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or
-`RT_DATA.MOP.HALT` holds the chart in its run step; **the stop command then stops neither fan, and a fan fault stops only the fan that has it, the other one runs on with the dampers open.** Freeze, fire and emergency stop still stop both fans. The list is in the README of
-`ahu01`. The floor's own chart `Seq_Floor` has the same data.
-Who can do it: any client that may write the CPU's data, for example a page with a tag on such a value, or a program of your own. The page of this example does not write there.
-**What to do today:** in `scripts/graph_pattern.xml` set every `<BooleanAttribute Name="ExternalWritable" SystemDefined="true">` from `true` to `false` (24 places), build and load again. Clients can still read the
-chart. Tried on `pump-sequence` only. Until then: no write access for clients to `Seq_Floor_DB` and `Seq_AHU_DB`. **The edit closes the write; it does not make a held chart safe.** Until the repair, treat an orderly stop through the chart as not guaranteed
-while the chart is in manual, halt or step mode.
+**The data of both GRAPH charts, `Seq_Floor` and the air handling unit's `Seq_AHU`, is read-only for clients since 2026-12-27** (`ExternalWritable` off on every member, set by `scripts/graph.py`; clients can still read it). TIA's default leaves 49 values of a chart writable for clients (HMI, web API, OPC UA), and one write
+can hold a chart in its step; a project built with an earlier version of this skill has that fault: **build it again.** Measured on the simulated CPU, page and charts as built now: a WinCC Unified page wrote the 11 values that did harm in `ahu01` into each of the two running charts (22 writes); none arrived, floor and unit ran on
+undisturbed, both fans stood 4 s after the stop command, and the floor started again.
+
+**Every stop of the air handling unit acts on its fans and dampers beside its chart, since this version.** Before, the stop command stopped neither fan while the chart was held in its step (manual, halt or step mode, set from the engineering tool), and a fan fault stopped only the fan that had it. Measured before and after in
+`ahu01`, which has the same program ("Repaired" in its README); here the tests that need the unit ran again (sixth run). A project built from an earlier version has the fault: take the new `40_ahu.scl`. What a held `Seq_Floor` does was not measured.
 
 **Changed on 2026-12-26, run on the simulated CPU on 2026-12-27** ("Results" below; offline: `python3 lessons.py`, a C compiler is enough):
 a wrong room temperature INSIDE the sensor range (0 to 50 degC) disturbed the room controllers for minutes. One call 10 K off left the cooling valve up to 83 %
@@ -122,11 +120,15 @@ holds only the tests that need AHU01: T2, T9, T11, T27, T25a, T25b, F1, F3 and F
 interlock and the pre-heat of AHU01, and one line of `FB_RoomPI` (how it starts again after a write from outside). It holds the tests that need AHU01 or the
 controller of a room: T1, T2, T4a to c, T7, T9, T11, T13, T17, T27, T25a, T25b, F1, F3 and F4a to c. T11c failed on the test's second stopwatch, which starts when a poll
 sees the alarm: 118.4 s, its limit is 118.5 s; the stopwatch in the CPU read 119.89 s for 120 s. The other tests were not run on that build.
-**Fifth run, on the build of this version: 83 of 83 checks passed** (`results/2026-12-27_5-ahu-start.log`, sources of `ad9ca070`). Changed since: AHU01 after a CPU start in the cold and its alarm
+**Fifth run, on the build before this version: 83 of 83 checks passed** (`results/2026-12-27_5-ahu-start.log`, sources of `ad9ca070`). Changed since: AHU01 after a CPU start in the cold and its alarm
 when a damper holds the fans off, and one line of `FB_RoomPI` (a tracking value that is no number). The tests are those of the fourth run and T26a, the restart. T11c,
 unchanged, passed: 119 s, in the CPU 119.94 s for 120 s. The other tests have not been run on this build; their results are those of the first two runs.
 
-**The live sensor of all five runs was a stand-in**: the real room sensor's gateway was off, a small Modbus TCP server on the test machine
+**Sixth run, on the build of this version: 83 of 83 checks passed** (`results/2026-12-27_6-ahu-stops.log`, sources ef3eee80 by `scripts/srcid.py`; to get this id here, run `CONFROOM_ROOMSENSOR_IP=192.168.10.2 python3 make_src.py` first: the sources are not shipped, and the sensor's address is in them). Changed since the fifth: AHU01 only (every stop acts beside its chart; the outdoor sensor and the damper switches). The tests are those of the fifth run; the others have not been run on this build.
+
+The commit ids in the heads of the logs (such as `ad9ca070`) are of the author's working repository and cannot be looked up here.
+
+**The live sensor of all six runs was a stand-in**: the real room sensor's gateway was off, a small Modbus TCP server on the test machine
 answered in its place with a steady 21.8 degC. The runs of 2026-12-10 below used the real sensor.
 
 **Build of 2026-12-10** (linked inputs with a status, no start values for the last good T / RH, the condensation alarm
@@ -192,13 +194,8 @@ free, 58 % for 18 min from a limit (offline, 5 %/K, 120 s, beside a twin; `FB_Ro
 **One wrong sample of an input of AHU01** no longer disturbs it in two places where the version before did: the end switch "open" of a damper for one
 call stopped both fans (supply fan 45.9 to 20 %, more than 1 % off for 125 s, duct pressure 79 to 38 Pa), and the outdoor sensor at 15 degC in the call of the start left
 out the pre-heat (supply air down to 7.2 degC at -10 degC outdoors, a freeze trip at -20), also as the first reading after a CPU start. What the unit does now: the README of `ahu01`.
-**Known in AHU01 and not repaired in this version** (offline, the first one on the simulated CPU; more in "Known weak points" of the README of `ahu01`):
-- A fan fault during the start: the other fan runs on until the time of the step is over (120 s in step 4, duct pressures), then the unit stops in order. Measured with the same program in `ahu01`, not here.
-- The outdoor sensor wrong or missing at a CPU start (two readings or more far too cold or out of range, or a sensor dead from the start: 0 degC counts then) gives one needless pre-heat in mild weather: at 12 and 15 degC outdoors supply
-  air up to 27.4 and 27.9 degC, 12 to 13 K too warm, more than 2 K too warm for 12 to 14 minutes. Likely when inputs are zero or out of range in the first cycles after a power return.
-- One wrong warm first reading at a CPU start between 9 and 11 degC outdoors can leave the automatic season on cooling for hours; no effect was measured in the plant model.
-- Both end switches of a damper wrong in one call ("closed" on, "open" off) stop the unit until a Reset.
-- `otmT` of the unit written with 0 or less restarts the outdoor mean, and the season can jump.
+**Repaired in AHU01 with this version**, each with its test before and after in the README of `ahu01`: a fan fault during the start stops both fans at once; an outdoor sensor out of range or far too cold in the first 2 s after a CPU start gives no needless pre-heat from 11 degC outdoors up (NOT repaired between 9 and 11 degC, below); one warm first reading no longer leaves the
+season on cooling; both end switches of a damper wrong at once count only after 3 s; `otmT` written with 0 or less changes nothing. **What stays:** between 9 and 11 degC outdoors two readings (0.2 s) of 9 degC or less at a CPU start, for example 0 degC from inputs that are not yet up, still give a full pre-heat: supply air up to 13.8 K too warm, more than 2 K for 11 minutes (a reader's offline model, not run on the CPU; numbers in the README of `ahu01`). A sensor wrong for longer at a CPU start (dead for good, or far too cold for a minute) still gives supply air up to 27.4 degC at 12 degC outdoors, offline.
 
 **A slow room.** The room model of the tests has a time constant of 300 s, a real room 30 minutes or more. Offline, 24 h from a cold start (14 degC) or a warm one (28 degC)
 with 300 s, 30 min and 1 h, heating and cooling at about 15 and 50 %: in the last 4 h the room stays within 0.07 K of the set value, the valve within 3 %, the same as a plain PI

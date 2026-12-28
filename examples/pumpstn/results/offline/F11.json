@@ -1,0 +1,57 @@
+{
+ "test": "F11",
+ "doc": "the feedback hangs during a cleaning: it is given up within 60 s, the pump is locked, another takes over; a pump that never comes free is locked as blocked and another takes over",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "a cleaning is about to begin",
+   "expected": "within 900 s",
+   "got": 32.4,
+   "ok": true
+  },
+  {
+   "check": "run feedback hangs, 90 s after the cleaning began: cleaning on, pump available",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "another pump started",
+   "expected": "Pump02 or Pump03",
+   "got": [
+    0,
+    1,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "speed feedback hangs at 100 %, 90 s later: cleaning on",
+   "expected": "ended or in its flush (6), no standstill in steps 2, 3, 5",
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "a pump that never comes free: locked as blocked",
+   "expected": "within 1 h",
+   "got": 398.0,
+   "ok": true
+  },
+  {
+   "check": "another pump runs",
+   "expected": "within 600 s",
+   "got": 2.0,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.6
+}

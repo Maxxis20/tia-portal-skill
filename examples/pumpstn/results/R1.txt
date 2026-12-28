@@ -1,0 +1,12 @@
+test R1 blocked-over-restart
+stimulus: Pump01 blocked by a sticky rag, CPU STOP -> RUN, 30 min, operator reset
+started: 2026-12-28T02:06:44
+model time: 1936859.475 .. 1939098.198 s (span 2238.7 s = 0.62 h, model day 22)
+warp: 2, 10 model s per CPU s, x sim-speed 20
+
+     home: idle after 0 s, rested after 1 s (model), clock 1936858.5 s (tod 36058.5 s), S1 level 1.1565 m, inflow 14 l/s, S1 pumps 0/0/0, S2 0.9659 m, S3 0.9457 m, pumps not ready: , 
+PASS Pump01 blocked after 413.9 s
+PASS 30 min after the restart: Pump01 was started False (False), its block was off False (False), pumps running none
+PASS operator reset: block gone after 0.2 s
+
+verdict: PASS (3 of 3 checks passed)

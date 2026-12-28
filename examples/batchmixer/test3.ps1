@@ -159,10 +159,7 @@ function BmT16 {
 
 # ---- 17: power loss (CPU STOP -> RUN) mid-dose and mid-soak; RESTART completes the batch ----
 function Bm3PowerCycle {
-  $sim.Stop(); $sw = [Diagnostics.Stopwatch]::StartNew()
-  while("$($sim.OperatingState)" -ne 'Stop' -and $sw.Elapsed.TotalSeconds -lt 30){ Start-Sleep -Milliseconds 200 }
-  $sim.Run()
-  while("$($sim.OperatingState)" -ne 'Run' -and $sw.Elapsed.TotalSeconds -lt 60){ Start-Sleep -Milliseconds 200 }
+  SimRestart 'Unit.Ticks'
   [void](SimWait { $true } 1 0.5)                 # a few cycles in RUN
   "$($sim.OperatingState)" }
 function BmT17Start {

@@ -1,0 +1,83 @@
+{
+ "test": "R2",
+ "what": "ACCEPT in a held batch, then by hand, or a step of the scale with both answers; HOLD in every tick round the end of a dose: the end weight is what is in the vessel",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "nothing: reported minus vessel at the end of the dose, kg",
+   "expected": "-1.1 to 1.1",
+   "got": -0.051285,
+   "ok": true
+  },
+  {
+   "check": "nothing: by hand counted",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "by hand: reported minus vessel at the end of the dose, kg",
+   "expected": "-1.1 to 1.1",
+   "got": 0.0088882,
+   "ok": true
+  },
+  {
+   "check": "by hand: by hand counted",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "In: the question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "In: accepted again?",
+   "expected": 3,
+   "got": 3,
+   "ok": true
+  },
+  {
+   "check": "In: reported minus vessel at the end of the dose, kg",
+   "expected": "-1.1 to 1.1",
+   "got": -0.059044,
+   "ok": true
+  },
+  {
+   "check": "In: by hand counted",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Off: the question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "Off: accepted again?",
+   "expected": 3,
+   "got": 3,
+   "ok": true
+  },
+  {
+   "check": "Off, not accepted again: the dose goes on to its target, kg",
+   "expected": "517 to 523",
+   "got": 520.71,
+   "ok": true
+  },
+  {
+   "check": "HOLD round the end, then 25 kg by hand: over tolerance must be decided",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 12.1
+}

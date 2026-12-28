@@ -1,0 +1,124 @@
+{
+ "test": "Y5",
+ "what": "a CPU start in every step, in Auto and in Man: no move of the output, no test, a result that waits is kept",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Man at 30 %: output, manual value",
+   "expected": [
+    30.0,
+    30.0
+   ],
+   "got": [
+    30.0,
+    30.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "in step 1: step, driven, result waits",
+   "expected": [
+    0,
+    false,
+    false
+   ],
+   "got": [
+    0,
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "in step 1: output, %",
+   "expected": "48.5 to 51.5",
+   "got": 50.0,
+   "ok": true
+  },
+  {
+   "check": "in step 2: step, driven, result waits",
+   "expected": [
+    0,
+    false,
+    false
+   ],
+   "got": [
+    0,
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "in step 2: output, %",
+   "expected": "48.5 to 51.5",
+   "got": 50.0,
+   "ok": true
+  },
+  {
+   "check": "in step 3: step, driven, result waits",
+   "expected": [
+    0,
+    false,
+    false
+   ],
+   "got": [
+    0,
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "in step 3: output, %",
+   "expected": "48.5 to 51.5",
+   "got": 50.0,
+   "ok": true
+  },
+  {
+   "check": "in step 4: step, driven, result waits",
+   "expected": [
+    0,
+    false,
+    true
+   ],
+   "got": [
+    0,
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "in step 4: output, %",
+   "expected": "48.5 to 51.5",
+   "got": 50.0,
+   "ok": true
+  },
+  {
+   "check": "in step 9: step, driven, result waits",
+   "expected": [
+    0,
+    false,
+    false
+   ],
+   "got": [
+    0,
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "in step 9: output, %",
+   "expected": "48.5 to 51.5",
+   "got": 50.0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 2.0
+}

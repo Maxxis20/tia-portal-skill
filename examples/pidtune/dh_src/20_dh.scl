@@ -1,0 +1,286 @@
+FUNCTION_BLOCK "FB_DH"
+TITLE = District heating substation DH-ex2: outdoor, hot water TC1, heating TC2, common alarm, plant model
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      // set values (DESCRIPTION.md section 4)
+      TOUT_FALLBACK : Real := 0.0;
+      TOUT_FILT_T : Real := 900.0;
+      DHW_ENABLE : Bool := TRUE;
+      DHW_SP : Real := 58.0;
+      DHW_PID_P : Real := 60.0;
+      DHW_PID_I : Real := 15.0;
+      DHW_HI_LIM : Real := 65.0;
+      DHW_LO_LIM : Real := 50.0;
+      DHW_ALM_DLY : Real := 300.0;
+      SUM_START : Real := 16.0;
+      SUM_STOP : Real := 18.0;
+      SUM_DLY : Real := 3600.0;
+      HEAT_ENABLE : Bool := TRUE;
+      CRV_N20 : Real := 58.0;
+      CRV_0 : Real := 41.0;
+      CRV_P20 : Real := 20.0;
+      TS_MIN : Real := 18.0;
+      TS_MAX : Real := 70.0;
+      HEAT_PID_P : Real := 40.0;
+      HEAT_PID_I : Real := 60.0;
+      HEAT_HI_LIM : Real := 80.0;
+      HEAT_LO_LIM : Real := 8.0;
+      HEAT_ALM_DLY : Real := 600.0;
+      SENS_DLY : Real := 5.0;      // s: TE1 or TE2A out of range this long is a sensor fault; until then the last good value counts
+      // operator of the plant model
+      SIM_TOUT : Real := -5.0;     // outdoor temperature, degC
+      SIM_TAP : Real := 0.0;       // hot water tapping, l/min
+      SIM_P1_TRIP : Bool;          // motor protection of P1 tripped
+      SIM_P2_TRIP : Bool;
+   END_VAR
+   VAR_OUTPUT
+      TE2B : Real;                 // outdoor temperature, raw
+      TE2B_F : Real;               // filtered
+      TE1 : Real;                  // hot water temperature
+      TE2A : Real;                 // heating supply temperature
+      HEAT_SP : Real;              // heating supply set value
+      TV1 : Real;                  // valve commands, %
+      TV2 : Real;
+      P1_RUN : Bool;
+      P2_RUN : Bool;
+      SUMMER : Bool;
+      TE2B_FAULT : Bool;
+      TE1_FAULT : Bool;
+      TE2A_FAULT : Bool;
+      P1_FAULT : Bool;
+      P2_FAULT : Bool;
+      DHW_TEMP_ALM : Bool;
+      HEAT_TEMP_ALM : Bool;
+      ALARM_SUM : Bool;
+      P1_ON : Bool;                // plant: pump really running
+      P2_ON : Bool;
+   END_VAR
+   VAR
+      rtMem : LReal;
+      fbPlant : "FB_DH_PLANT";
+      fbOutFilt : "FB_LAG1";
+      fbPI1 : "FB_PI";
+      fbPI2 : "FB_PI";
+      fbAlm1 : "FB_DELAY";
+      fbSen1 : "FB_SENSOR";
+      fbSen2 : "FB_SENSOR";
+      fbAlm2 : "FB_DELAY";
+      fbSumDly : "FB_DELAY";
+   END_VAR
+   VAR_TEMP
+      TS : Real;                   // time since the last call, s
+      rOut : Real;
+      rCrv : Real;
+      xEn1 : Bool;
+      xEn2 : Bool;
+      // copies of this call (a client can write between two statements): x + the name
+      xTOUT_FALLBACK : Real;
+      xTOUT_FILT_T : Real;
+      xDHW_ENABLE : Bool;
+      xDHW_SP : Real;
+      xDHW_PID_P : Real;
+      xDHW_PID_I : Real;
+      xDHW_HI_LIM : Real;
+      xDHW_LO_LIM : Real;
+      xDHW_ALM_DLY : Real;
+      xSUM_START : Real;
+      xSUM_STOP : Real;
+      xSUM_DLY : Real;
+      xHEAT_ENABLE : Bool;
+      xCRV_N20 : Real;
+      xCRV_0 : Real;
+      xCRV_P20 : Real;
+      xTS_MIN : Real;
+      xTS_MAX : Real;
+      xHEAT_PID_P : Real;
+      xHEAT_PID_I : Real;
+      xHEAT_HI_LIM : Real;
+      xHEAT_LO_LIM : Real;
+      xHEAT_ALM_DLY : Real;
+      xSENS_DLY : Real;
+      xPV1 : Real;                 // what the controllers see
+      xPV2 : Real;
+      xSIM_TOUT : Real;
+      xSIM_TAP : Real;
+      xSIM_P1_TRIP : Bool;
+      xSIM_P2_TRIP : Bool;
+      xTE2B : Real;
+      xTE2B_F : Real;
+      xTE1 : Real;
+      xTE2A : Real;
+      xHEAT_SP : Real;
+      xTV1 : Real;
+      xTV2 : Real;
+      xP1_RUN : Bool;
+      xP2_RUN : Bool;
+      xSUMMER : Bool;
+      xTE2B_FAULT : Bool;
+      xTE1_FAULT : Bool;
+      xTE2A_FAULT : Bool;
+      xP1_FAULT : Bool;
+      xP2_FAULT : Bool;
+      xDHW_TEMP_ALM : Bool;
+      xHEAT_TEMP_ALM : Bool;
+      xALARM_SUM : Bool;
+      xP1_ON : Bool;
+      xP2_ON : Bool;
+   END_VAR
+BEGIN
+   // ---- every pin and memory value is read once (a client can write between two statements) ----
+   #xTOUT_FALLBACK := #TOUT_FALLBACK;
+   #xTOUT_FILT_T := #TOUT_FILT_T;
+   #xDHW_ENABLE := #DHW_ENABLE;
+   #xDHW_SP := #DHW_SP;
+   #xDHW_PID_P := #DHW_PID_P;
+   #xDHW_PID_I := #DHW_PID_I;
+   #xDHW_HI_LIM := #DHW_HI_LIM;
+   #xDHW_LO_LIM := #DHW_LO_LIM;
+   #xDHW_ALM_DLY := #DHW_ALM_DLY;
+   #xSUM_START := #SUM_START;
+   #xSUM_STOP := #SUM_STOP;
+   #xSUM_DLY := #SUM_DLY;
+   #xHEAT_ENABLE := #HEAT_ENABLE;
+   #xCRV_N20 := #CRV_N20;
+   #xCRV_0 := #CRV_0;
+   #xCRV_P20 := #CRV_P20;
+   #xTS_MIN := #TS_MIN;
+   #xTS_MAX := #TS_MAX;
+   #xHEAT_PID_P := #HEAT_PID_P;
+   #xHEAT_PID_I := #HEAT_PID_I;
+   #xHEAT_HI_LIM := #HEAT_HI_LIM;
+   #xHEAT_LO_LIM := #HEAT_LO_LIM;
+   #xHEAT_ALM_DLY := #HEAT_ALM_DLY;
+   #xSENS_DLY := #SENS_DLY;
+   #xSIM_TOUT := #SIM_TOUT;
+   #xSIM_TAP := #SIM_TAP;
+   #xSIM_P1_TRIP := #SIM_P1_TRIP;
+   #xSIM_P2_TRIP := #SIM_P2_TRIP;
+   #xTE2B := #TE2B;
+   #xTE2B_F := #TE2B_F;
+   #xTE1 := #TE1;
+   #xTE2A := #TE2A;
+   #xHEAT_SP := #HEAT_SP;
+   #xTV1 := #TV1;
+   #xTV2 := #TV2;
+   #xP1_RUN := #P1_RUN;
+   #xP2_RUN := #P2_RUN;
+   #xSUMMER := #SUMMER;
+   #xTE2B_FAULT := #TE2B_FAULT;
+   #xTE1_FAULT := #TE1_FAULT;
+   #xTE2A_FAULT := #TE2A_FAULT;
+   #xP1_FAULT := #P1_FAULT;
+   #xP2_FAULT := #P2_FAULT;
+   #xDHW_TEMP_ALM := #DHW_TEMP_ALM;
+   #xHEAT_TEMP_ALM := #HEAT_TEMP_ALM;
+   #xALARM_SUM := #ALARM_SUM;
+   #xP1_ON := #P1_ON;
+   #xP2_ON := #P2_ON;
+
+   // time since the last call, held between 0 and 1 s (first call, or a stop)
+   #TS := LIMIT(MN := 0.0, IN := LREAL_TO_REAL(RUNTIME(#rtMem)), MX := 1.0);
+
+   // inputs: no I/O modules, the temperatures are those of the plant model of the last cycle
+   #xTE2B := #fbPlant.TE2B;
+   #xTE1 := #fbPlant.TE1;
+   #xTE2A := #fbPlant.TE2A;
+
+   // 3.1 outdoor temperature: range check, fallback, slow filter
+   #xTE2B_FAULT := (#xTE2B < -45.0) OR (#xTE2B > 50.0) OR NOT (ABS(#xTE2B) <= 1.0E6);      // no number is a fault too
+   IF #xTE2B_FAULT THEN
+      #rOut := #xTOUT_FALLBACK;
+   ELSE
+      #rOut := #xTE2B;
+   END_IF;
+   #fbOutFilt(X := #rOut, TAU := #xTOUT_FILT_T, TS := #TS);
+   #xTE2B_F := #fbOutFilt.Y;
+
+   // 3.2 domestic hot water TC1: TV1 keeps TE1 at DHW_SP
+   // one sample out of range must not switch the controller off: that would clear its integral
+   #fbSen1(X := #xTE1, Lo := -20.0, Hi := 120.0, Secs := #xSENS_DLY, TS := #TS);
+   #xPV1 := #fbSen1.Y;
+   #xTE1_FAULT := #fbSen1.Bad;
+   #xP1_RUN := #xDHW_ENABLE;
+   #xP1_FAULT := #xSIM_P1_TRIP;                  // alarm only: hot water flows through the exchanger without P1
+   #xEn1 := #xP1_RUN AND NOT #xTE1_FAULT;
+   #fbPI1(PV := #xPV1, SP := #xDHW_SP, ENABLE := #xEn1, PBAND := #xDHW_PID_P, TI := #xDHW_PID_I, DZ := 0.5, TS := #TS);
+   #xTV1 := #fbPI1.Y;
+   #fbAlm1(X := #xEn1 AND ((#xTE1 > #xDHW_HI_LIM) OR (#xTE1 < #xDHW_LO_LIM)), DELAY := #xDHW_ALM_DLY, TS := #TS);
+   #xDHW_TEMP_ALM := #fbAlm1.Q;
+
+   // 3.3 heating TC2. Summer stop: set after TE2B_F above SUM_STOP for SUM_DLY, reset at once below SUM_START
+   // (reset dominant: overlapping limits give heating)
+   #fbSumDly(X := #xTE2B_F > #xSUM_STOP, DELAY := #xSUM_DLY, TS := #TS);
+   IF #xTE2B_F < #xSUM_START THEN
+      #xSUMMER := FALSE;
+   ELSIF #fbSumDly.Q THEN
+      #xSUMMER := TRUE;
+   END_IF;
+   #xP2_RUN := #xHEAT_ENABLE AND NOT #xSUMMER;
+   #xP2_FAULT := #xSIM_P2_TRIP;
+   #fbSen2(X := #xTE2A, Lo := -20.0, Hi := 120.0, Secs := #xSENS_DLY, TS := #TS);
+   #xPV2 := #fbSen2.Y;
+   #xTE2A_FAULT := #fbSen2.Bad;
+
+   // three-point curve at -20 / 0 / +20 degC outdoor, end values held outside, then TS_MIN...TS_MAX
+   IF #xTE2B_F <= -20.0 THEN
+      #rCrv := #xCRV_N20;
+   ELSIF #xTE2B_F <= 0.0 THEN
+      #rCrv := #xCRV_N20 + (#xCRV_0 - #xCRV_N20) * (#xTE2B_F + 20.0) / 20.0;
+   ELSIF #xTE2B_F <= 20.0 THEN
+      #rCrv := #xCRV_0 + (#xCRV_P20 - #xCRV_0) * #xTE2B_F / 20.0;
+   ELSE
+      #rCrv := #xCRV_P20;
+   END_IF;
+   #xHEAT_SP := LIMIT(MN := #xTS_MIN, IN := #rCrv, MX := #xTS_MAX);
+
+   // no flow without P2: TV2 closes on a pump fault
+   #xEn2 := #xP2_RUN AND NOT #xTE2A_FAULT AND NOT #xP2_FAULT;
+   #fbPI2(PV := #xPV2, SP := #xHEAT_SP, ENABLE := #xEn2, PBAND := #xHEAT_PID_P, TI := #xHEAT_PID_I, DZ := 0.5, TS := #TS);
+   #xTV2 := #fbPI2.Y;
+   #fbAlm2(X := (#xTE2A > #xHEAT_HI_LIM) OR (#xTE2A < #xHEAT_LO_LIM), DELAY := #xHEAT_ALM_DLY, TS := #TS);
+   #xHEAT_TEMP_ALM := #fbAlm2.Q;
+
+   // 3.4 common alarm: no latching, no acknowledgement
+   #xALARM_SUM := #xTE2B_FAULT OR #xTE1_FAULT OR #xDHW_TEMP_ALM OR #xTE2A_FAULT OR #xHEAT_TEMP_ALM OR #xP1_FAULT OR #xP2_FAULT;
+
+   // plant model: gives the temperatures of the next cycle
+   #fbPlant(TV1_CMD := #xTV1, TV2_CMD := #xTV2, P1_CMD := #xP1_RUN, P2_CMD := #xP2_RUN, TOUT := #xSIM_TOUT,
+            DHW_TAP := #xSIM_TAP, P1_TRIP := #xSIM_P1_TRIP, P2_TRIP := #xSIM_P2_TRIP, TS := #TS);
+   #xP1_ON := #fbPlant.P1_ON;
+   #xP2_ON := #fbPlant.P2_ON;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #TE2B := #xTE2B;
+   #TE2B_F := #xTE2B_F;
+   #TE1 := #xTE1;
+   #TE2A := #xTE2A;
+   #HEAT_SP := #xHEAT_SP;
+   #TV1 := #xTV1;
+   #TV2 := #xTV2;
+   #P1_RUN := #xP1_RUN;
+   #P2_RUN := #xP2_RUN;
+   #SUMMER := #xSUMMER;
+   #TE2B_FAULT := #xTE2B_FAULT;
+   #TE1_FAULT := #xTE1_FAULT;
+   #TE2A_FAULT := #xTE2A_FAULT;
+   #P1_FAULT := #xP1_FAULT;
+   #P2_FAULT := #xP2_FAULT;
+   #DHW_TEMP_ALM := #xDHW_TEMP_ALM;
+   #HEAT_TEMP_ALM := #xHEAT_TEMP_ALM;
+   #ALARM_SUM := #xALARM_SUM;
+   #P1_ON := #xP1_ON;
+   #P2_ON := #xP2_ON;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "DH"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_DH"
+BEGIN
+END_DATA_BLOCK
+
+ORGANIZATION_BLOCK "Main"
+TITLE = Main program
+{ S7_Optimized_Access := 'TRUE' }
+BEGIN
+   "DH"();
+END_ORGANIZATION_BLOCK

@@ -1,0 +1,20 @@
+{
+ "test": "R12d",
+ "what": "R12, the last",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "wrong ends",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "numbers of the dose": 72,
+  "held until the set value is there again": "DoseA.Heel feed DoseA.Heel hold DoseA.Heel settling DoseA.IfMax feed DoseA.IfMax hold DoseA.IfMax settling DoseA.BandP feed DoseA.BandP hold DoseA.BandP settling DoseA.TankFs feed DoseA.TankFs hold DoseA.TankFs settling"
+ },
+ "warnings": [],
+ "wall_s": 40.3
+}

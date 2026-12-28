@@ -1,0 +1,211 @@
+{
+ "test": "H11",
+ "what": "STOP and ABORT: the end weight is that of the scale at rest; with a broken cable, or a step, the last sure one, marked; tank level for the stock",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Stop, scale good: final when it shows its end",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Stop, scale good: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": -0.4185,
+   "ok": true
+  },
+  {
+   "check": "Stop, scale good: marked, source",
+   "expected": [
+    false,
+    0
+   ],
+   "got": [
+    false,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "Stop, scale good: tank minus booked use, kg",
+   "expected": "-3 to 3",
+   "got": 0.41927,
+   "ok": true
+  },
+  {
+   "check": "Stop, cable broken: final when it shows its end",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Stop, cable broken: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": 0.70332,
+   "ok": true
+  },
+  {
+   "check": "Stop, cable broken: marked, source",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "Stop, cable broken: tank minus booked use, kg",
+   "expected": "-3 to 3",
+   "got": 0.01709,
+   "ok": true
+  },
+  {
+   "check": "Stop, step of 40 kg: final when it shows its end",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Stop, step of 40 kg: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": 0.70332,
+   "ok": true
+  },
+  {
+   "check": "Stop, step of 40 kg: marked, source",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "Stop, step of 40 kg: tank minus booked use, kg",
+   "expected": "-3 to 3",
+   "got": 0.19653,
+   "ok": true
+  },
+  {
+   "check": "Abort, scale good: final when it shows its end",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Abort, scale good: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": -0.4185,
+   "ok": true
+  },
+  {
+   "check": "Abort, scale good: marked, source",
+   "expected": [
+    false,
+    0
+   ],
+   "got": [
+    false,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "Abort, scale good: tank minus booked use, kg",
+   "expected": "-3 to 3",
+   "got": 0.41927,
+   "ok": true
+  },
+  {
+   "check": "Abort, cable broken: final when it shows its end",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Abort, cable broken: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": 0.70332,
+   "ok": true
+  },
+  {
+   "check": "Abort, cable broken: marked, source",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "Abort, cable broken: tank minus booked use, kg",
+   "expected": "-3 to 3",
+   "got": 0.01709,
+   "ok": true
+  },
+  {
+   "check": "Abort, step of 40 kg: final when it shows its end",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Abort, step of 40 kg: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": 0.70332,
+   "ok": true
+  },
+  {
+   "check": "Abort, step of 40 kg: marked, source",
+   "expected": [
+    true,
+    1
+   ],
+   "got": [
+    true,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "Abort, step of 40 kg: tank minus booked use, kg",
+   "expected": "-3 to 3",
+   "got": 0.19653,
+   "ok": true
+  },
+  {
+   "check": "power loss while stopping: state, final, booked minus vessel within 1.6 kg",
+   "expected": [
+    7,
+    false,
+    true
+   ],
+   "got": [
+    7,
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "kept over another one",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 6.9
+}

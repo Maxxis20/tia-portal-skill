@@ -1,0 +1,48 @@
+{
+ "test": "Z2",
+ "what": "district heating called every 1.5 s: refused; calls that become slow during the relay: the test ends",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "every 1.5 s: step, refused",
+   "expected": [
+    0,
+    23
+   ],
+   "got": [
+    0,
+    23
+   ],
+   "ok": true
+  },
+  {
+   "check": "A, slow in the relay: step, reason",
+   "expected": [
+    9,
+    23
+   ],
+   "got": [
+    9,
+    23
+   ],
+   "ok": true
+  },
+  {
+   "check": "T1, slow in the relay: step, reason",
+   "expected": [
+    9,
+    23
+   ],
+   "got": [
+    9,
+    23
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.0
+}

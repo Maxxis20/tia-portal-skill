@@ -1,0 +1,11 @@
+batchmixer on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2026-12-27, sources as of 1523a8bb of the private repository, with ONE line changed for this test: TT01 is scaled 0 to 40 degC while the steam is open
+fingerprint of the sources (scripts/srcid.py): cd9dfd4b
+time scale 20
+test.ps1 loaded: BmT1 .. BmT8, BmHome, results to C:\batchmixer\results
+fault tests loaded: BmF31 .. BmF39, BmF36b, BmF41, BmF43 and BmF44 (need test2.ps1), BmF42 (own build)
+=== BmF42
+home: phases idle True, vessel empty and closed True, faulted devices: , clean True
+TEST 42 trip-own-scale : W3: TT01 scaled 0 to 40 degC while heating: the over-temperature trip works out the temperature itself
+PASS steam open after 9.5 s, trip 2.1 s later (0.1 to 900); steam shut True, highest vessel temperature in 20 min 49.978 degC (below 95)
+verdict 42 trip-own-scale: PASS -> C:\batchmixer\results\results-42-trip-own-scale.txt
+ALLDONE

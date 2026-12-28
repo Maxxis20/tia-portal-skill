@@ -33,6 +33,7 @@ VAR_TEMP
   cause : Int;
   wgt : Real;
   p1 : Real;
+  p2 : Real;
   agFault : Bool;
   atSpd : Bool;
   runCmd : Bool;
@@ -41,10 +42,44 @@ VAR_TEMP
   faultReq : Bool;
   selfStop : Bool;
   stepNow : Int;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xRunDone : Bool;
+      xHoldDone : Bool;
+      xRestartDone : Bool;
+      xStopDone : Bool;
+      xAbortDone : Bool;
+      xSpdUse : Real;
+      xTimeMin : Real;
+      xRunSec : Real;
+      xDoneL : Bool;
+      xLowLogged : Bool;
+      xStOld : Int;
+      xStepOld : Int;
+      xStepSec : Real;
 END_VAR
 BEGIN
-  #wgt := "G".Weight;
+  // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+  #xRunDone := #runDone;
+  #xHoldDone := #holdDone;
+  #xRestartDone := #restartDone;
+  #xStopDone := #stopDone;
+  #xAbortDone := #abortDone;
+  #xSpdUse := #SpdUse;
+  #xTimeMin := #TimeMin;
+  #xRunSec := #RunSec;
+  #xDoneL := #DoneL;
+  #xLowLogged := #LowLogged;
+  #xStOld := #stOld;
+  #xStepOld := #StepOld;
+  #xStepSec := #StepSec;
+  #xSpdUse := "DzNum"(V := #xSpdUse, D := 0.0);
+  #xTimeMin := "DzNum"(V := #xTimeMin, D := 0.0);
+  #xRunSec := "DzS"(V := #xRunSec);
+  #xStepSec := "DzS"(V := #xStepSec);
+
+  #wgt := "WtNow"();
   #p1 := "G".Ph[4].P[1];
+  #p2 := "G".Ph[4].P[2];
   #agFault := "AG01".Fault OR "AG01".Tripped;
 
   // ---- start checks (used by the state model only in IDLE) ----
@@ -53,7 +88,7 @@ BEGIN
     #startWhy := 5;
   ELSIF #agFault THEN
     #startWhy := 12;
-  ELSIF #p1 < 10.0 OR #p1 > 100.0 OR "G".Ph[4].P[2] < 0.0 OR "G".Ph[4].P[2] > 600.0 THEN
+  ELSIF NOT (#p1 >= 10.0 AND #p1 <= 100.0 AND #p2 >= 0.0 AND #p2 <= 600.0) THEN
     #startWhy := 13;
   ELSE
     #startWhy := 0;
@@ -64,34 +99,34 @@ BEGIN
   #phs := "G".Ph[4].State;
   #faultReq := (#phs = 1 OR #phs = 4) AND #agFault;
   #selfStop := #phs >= 1 AND #phs <= 4 AND NOT "G".WeightBad AND #wgt < 130.0;
-  IF #selfStop AND NOT #LowLogged THEN
+  IF #selfStop AND NOT #xLowLogged THEN
     "LogEv"(Code := 9, Src := 4, Val := 8.0);
-    #LowLogged := TRUE;
+    #xLowLogged := TRUE;
   END_IF;
 
   #SM(Idx := 4, StartOk := #startOk, StartWhy := #startWhy, FaultReq := #faultReq, FaultCause := 4,
-      SelfStop := #selfStop, RunDone := #runDone, HoldDone := #holdDone, RestartDone := #restartDone,
-      StopDone := #stopDone, AbortDone := #abortDone);
+      SelfStop := #selfStop, RunDone := #xRunDone, HoldDone := #xHoldDone, RestartDone := #xRestartDone,
+      StopDone := #xStopDone, AbortDone := #xAbortDone);
   #phs := #SM.State;
   #cause := "G".Ph[4].HoldCause;
 
   // ---- START ----
-  IF #phs = 1 AND #stOld = 0 THEN
-    #SpdUse := #p1;
-    #TimeMin := "G".Ph[4].P[2];
-    #RunSec := 0.0;
-    #DoneL := FALSE;
-    #LowLogged := FALSE;
+  IF #phs = 1 AND #xStOld = 0 THEN
+    #xSpdUse := #p1;
+    #xTimeMin := #p2;
+    #xRunSec := 0.0;
+    #xDoneL := FALSE;
+    #xLowLogged := FALSE;
   END_IF;
 
   // ---- new speed while RUNNING ----
-  IF #phs = 1 AND #p1 <> #SpdUse THEN
+  IF #phs = 1 AND #p1 <> #xSpdUse THEN
     IF #p1 >= 10.0 AND #p1 <= 100.0 THEN
-      #SpdUse := #p1;
+      #xSpdUse := #p1;
       "LogEv"(Code := 11, Src := 4, Val := #p1);
     ELSE
       "LogEv"(Code := 10, Src := 4, Val := #p1);
-      "G".Ph[4].P[1] := #SpdUse;
+      "G".Ph[4].P[1] := #xSpdUse;
     END_IF;
   END_IF;
 
@@ -105,50 +140,50 @@ BEGIN
   END_IF;
   "G".AgitRun := #runCmd;
   IF #runCmd THEN
-    "G".AgitSpd := #SpdUse;
+    "G".AgitSpd := #xSpdUse;
   ELSE
     "G".AgitSpd := 0.0;
   END_IF;
 
   // ---- work ----
-  #atSpd := "AG01".Running AND "AG01".Spd >= #SpdUse - 2.0;
+  #atSpd := "AG01".Running AND "AG01".Spd >= #xSpdUse - 2.0;
   IF #phs = 1 AND #atSpd THEN
-    #RunSec := #RunSec + "G".TS;
+    #xRunSec := #xRunSec + "TickS"();
   END_IF;
-  IF #phs = 1 AND #atSpd AND (#TimeMin <= 0.0 OR #RunSec >= #TimeMin * 60.0) THEN
-    #DoneL := TRUE;
+  IF #phs = 1 AND #atSpd AND (#xTimeMin <= 0.0 OR #xRunSec >= #xTimeMin * 60.0) THEN
+    #xDoneL := TRUE;
   END_IF;
 
   // ---- done inputs for the next tick ----
-  #runDone := #phs = 1 AND #DoneL AND NOT "G".Ph[4].Keep;
-  #holdDone := #phs = 2;
-  #restartDone := #phs = 4 AND "AG01".Running;
-  #stopDone := #phs = 6 AND NOT "AG01".Running;
-  #abortDone := #phs = 8 AND NOT "AG01".Running;
+  #xRunDone := #phs = 1 AND #xDoneL AND NOT "G".Ph[4].Keep;
+  #xHoldDone := #phs = 2;
+  #xRestartDone := #phs = 4 AND "AG01".Running;
+  #xStopDone := #phs = 6 AND NOT "AG01".Running;
+  #xAbortDone := #phs = 8 AND NOT "AG01".Running;
 
   // ---- interface ----
   IF #phs = 0 THEN
     #stepNow := 0;
-  ELSIF #DoneL THEN
+  ELSIF #xDoneL THEN
     #stepNow := 3;
   ELSIF #atSpd THEN
     #stepNow := 2;
   ELSE
     #stepNow := 1;
   END_IF;
-  IF #stepNow <> #StepOld THEN
-    #StepSec := 0.0;
-    #StepOld := #stepNow;
+  IF #stepNow <> #xStepOld THEN
+    #xStepSec := 0.0;
+    #xStepOld := #stepNow;
   ELSE
-    #StepSec := #StepSec + "G".TS;
+    #xStepSec := #xStepSec + "TickS"();
   END_IF;
   "G".Ph[4].StepNo := #stepNow;
-  "G".Ph[4].StepSec := #StepSec;
-  "G".Ph[4].Done := #DoneL AND #phs >= 1 AND #phs <= 5;
-  "G".Ph[4].Target := #SpdUse;
+  "G".Ph[4].StepSec := #xStepSec;
+  "G".Ph[4].Done := #xDoneL AND #phs >= 1 AND #phs <= 5;
+  "G".Ph[4].Target := #xSpdUse;
   "G".Ph[4].Actual := "AG01".Spd;
-  IF #TimeMin > 0.0 AND NOT #DoneL AND #phs >= 1 AND #phs <= 4 THEN
-    "G".Ph[4].Remain := MAX(IN1 := 0.0, IN2 := #TimeMin * 60.0 - #RunSec);
+  IF #xTimeMin > 0.0 AND NOT #xDoneL AND #phs >= 1 AND #phs <= 4 THEN
+    "G".Ph[4].Remain := MAX(IN1 := 0.0, IN2 := #xTimeMin * 60.0 - #xRunSec);
   ELSE
     "G".Ph[4].Remain := 0.0;
   END_IF;
@@ -157,7 +192,22 @@ BEGIN
   ELSE
     "G".Ph[4].Decision := 0;
   END_IF;
-  #stOld := #phs;
+  #xStOld := #phs;
+
+  // ---- memory and outputs: written once, at the end, never read again ----
+  #runDone := #xRunDone;
+  #holdDone := #xHoldDone;
+  #restartDone := #xRestartDone;
+  #stopDone := #xStopDone;
+  #abortDone := #xAbortDone;
+  #SpdUse := #xSpdUse;
+  #TimeMin := #xTimeMin;
+  #RunSec := #xRunSec;
+  #DoneL := #xDoneL;
+  #LowLogged := #xLowLogged;
+  #stOld := #xStOld;
+  #StepOld := #xStepOld;
+  #StepSec := #xStepSec;
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Agit"

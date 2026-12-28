@@ -1,0 +1,26 @@
+{
+ "test": "G1",
+ "what": "output limit narrowed during the relay: no result",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "step, reason, valid",
+   "expected": [
+    9,
+    9,
+    false
+   ],
+   "got": [
+    9,
+    9,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.5
+}

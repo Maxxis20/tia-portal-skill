@@ -55,6 +55,16 @@ VERSION : 0.1
       ForceLvl : Real := -1.0;   // m, >= 0: level held there (forced downstream level)
       SetLvl : Real := -1.0;     // m, >= 0: level set once (home state), then cleared by the model
       NoiseOn : Bool := TRUE;    // 1 % meter noise
+      FlowZero : Bool;           // flow meter reads 0 with a good signal
+      DipHid : Bool;             // no voltage at the drives, and the voltage signal does not show it
+      Weld : Array[1..3] of Bool; // the contactor is welded: the pump turns without a command, at full speed
+      PumpVLoss : Bool;          // no voltage at the drives, the mains signal stays on
+      LfBroken : Bool;           // wire of the low float broken: it reads "water below"
+      RunStick : Array[1..3] of Bool;   // run and speed feedback stay as they are
+      SpdStick : Array[1..3] of Bool;   // speed feedback alone stays as it is
+      RunGap : Array[1..3] of Real;     // s (of the CPU) for which the run feedback alone is missing; any value above 0 is at least one tick
+      MainK : Real;              // > 0: friction of the rising main x this (a valve on it partly shut)
+      NanAt : Int;               // a NaN in one signal: 1 transmitter 2 flow meter 3 pressure 4 current, 5 speed of pump 1
    END_VAR
    VAR_OUTPUT
       Level : Real;              // m, true level
@@ -97,6 +107,8 @@ VERSION : 0.1
       seed : DInt := 12345;
       noise : Real;
       frozenMa : Real;
+      stRun : Array[1..3] of Bool;      // feedback of the last tick, for RunStick / SpdStick
+      stSpd : Array[1..3] of Real;
       ResetTotals : Bool;        // test: zero VolIn / VolPumped / VolOvf
    END_VAR
    VAR_TEMP
@@ -118,6 +130,8 @@ VERSION : 0.1
       over : Real;
       pw : Bool;
       maTrue : Real;
+      km : Real;
+      nan : Real;
    END_VAR
 BEGIN
    #tdt := "G".Dts;
@@ -152,12 +166,14 @@ BEGIN
    #mainsOld := #Mains;
    #GenReady := NOT #Mains AND NOT #GenOff AND #mainsLostT >= #GenDelay;
    #Powered := (#Mains AND #gapT <= 0.0) OR #GenReady;
+   IF #PumpVLoss THEN #Powered := FALSE; END_IF;
 
    // ---- inflow: diurnal curve (interpolated per hour), storm, upstream ----
    IF #InQ >= 0.0 THEN
       #Qin := #InQ;
    ELSE
       #hh := "G".Hour;
+      IF #hh < 0 OR #hh > 23 THEN #hh := 0; END_IF;            // an index: a client can write it between two statements
       #wgt := ("G".TodS - INT_TO_REAL(#hh) * 3600.0) / 3600.0;
       #fac := #HF[#hh] * (1.0 - #wgt) + #HF[(#hh + 1) MOD 24] * #wgt;
       #Qin := #Base * #fac * #InFactor;
@@ -188,10 +204,10 @@ BEGIN
       #DrvOk[#i] := NOT #DrvFail[#i];
       #ThermOk[#i] := NOT #Therm[#i];
       #SealOk[#i] := NOT #Seal[#i];
-      #pw := #Powered AND #Run[#i] AND #DrvOk[#i] AND #ThermOk[#i];
+      #pw := #Powered AND NOT #DipHid AND (#Run[#i] OR #Weld[#i]) AND #DrvOk[#i] AND #ThermOk[#i];
       #RunFb[#i] := #pw;
       IF #pw THEN
-         IF #IsVsd[#i] THEN
+         IF #IsVsd[#i] AND NOT #Weld[#i] THEN
             #SpdFb[#i] := LIMIT(MN := 0.0, IN := #RefSpd[#i], MX := 100.0);
          ELSE
             #SpdFb[#i] := 100.0;
@@ -216,6 +232,8 @@ BEGIN
       END_IF;
    END_FOR;
 
+   IF #MainK > 0.0 THEN #km := #Kmain * #MainK; ELSE #km := #Kmain; END_IF;
+
    // ---- common head by bisection: f(H) = H - (Zout - L) - k (sum Q(H))^2 rises with H ----
    #lo := MAX(IN1 := 0.0, IN2 := #Zout - #lvl);
    #hi := MAX(IN1 := #shut[1], IN2 := MAX(IN1 := #shut[2], IN2 := #shut[3]));
@@ -230,7 +248,7 @@ BEGIN
                #sq := #sq + SQRT((#shut[#i] - #mid) / #Acurve);
             END_IF;
          END_FOR;
-         #fh := #mid - MAX(IN1 := 0.0, IN2 := #Zout - #lvl) - #Kmain * #sq * #sq;
+         #fh := #mid - MAX(IN1 := 0.0, IN2 := #Zout - #lvl) - #km * #sq * #sq;
          IF #fh > 0.0 THEN #hi := #mid; ELSE #lo := #mid; END_IF;
       END_FOR;
       #Head := 0.5 * (#lo + #hi);
@@ -278,7 +296,7 @@ BEGIN
    #Level := LREAL_TO_REAL(#vol) / #Area;
 
    // ---- field signals ----
-   #LowFloat := #Level < #LowFloatAt;
+   #LowFloat := #Level < #LowFloatAt OR #LfBroken;
    #HighFloat := #Level >= #HighFloatAt OR #HfForce;
    #OvfSensor := #Level > #Crest + 0.002;
    #seed := (#seed * 1103 + 12345) MOD 65536;
@@ -288,7 +306,8 @@ BEGIN
       #noise := 0.0;
    END_IF;
    #Meter := #Qtot * (1.0 + #noise);
-   #Press := 9.81 * (#Zout - #GaugeZ + #Kmain * #Qtot * #Qtot);
+   IF #FlowZero THEN #Meter := 0.0; END_IF;
+   #Press := 9.81 * (#Zout - #GaugeZ + #km * #Qtot * #Qtot);
    #maTrue := 4.0 + 16.0 * LIMIT(MN := 0.0, IN := #Level, MX := #LtHi) / #LtHi;
    CASE #LtMode OF
       1:
@@ -300,4 +319,21 @@ BEGIN
       ELSE
          #mA := #maTrue;
    END_CASE;
+   FOR #i := 1 TO 3 DO
+      IF #RunStick[#i] THEN #RunFb[#i] := #stRun[#i]; END_IF;
+      IF #RunStick[#i] OR #SpdStick[#i] THEN #SpdFb[#i] := #stSpd[#i]; END_IF;
+      #stRun[#i] := #RunFb[#i];
+      #stSpd[#i] := #SpdFb[#i];
+      IF #RunGap[#i] > 0.0 THEN #RunFb[#i] := FALSE; #RunGap[#i] := #RunGap[#i] - 0.1; END_IF;
+   END_FOR;
+   IF #NanAt > 0 THEN
+      #nan := DWORD_TO_REAL(DWORD#16#7FC00000);
+      CASE #NanAt OF
+         1: #mA := #nan;
+         2: #Meter := #nan;
+         3: #Press := #nan;
+         4: #Amps[1] := #nan;
+         5: #SpdFb[1] := #nan;
+      END_CASE;
+   END_IF;
 END_FUNCTION_BLOCK

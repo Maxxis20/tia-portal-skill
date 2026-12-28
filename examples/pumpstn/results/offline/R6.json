@@ -1,0 +1,23 @@
+{
+ "test": "R6",
+ "doc": "on the generator a run feedback hangs, then the mains returns: the change-over goes on",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "back on the mains",
+   "expected": "within 1800 s",
+   "got": 123.0,
+   "ok": true
+  },
+  {
+   "check": "overflow in 3 h, m3",
+   "expected": 0,
+   "got": 0.0,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.4
+}

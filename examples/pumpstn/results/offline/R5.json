@@ -1,0 +1,29 @@
+{
+ "test": "R5",
+ "doc": "the pump limit on the generator while a pump without a request is in its minimum run, and with a pump in Man",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "limit 1, a 3 s glitch of the transmitter just after the start: running at most",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "limit 1, level down and up in the minimum run: running at most",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "Station 2, limit 2, one in Man, a second start by hand 0 to 1.5 s after the level start: running at most",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 5.8
+}

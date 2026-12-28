@@ -1,0 +1,77 @@
+{
+ "test": "R11",
+ "what": "ABORT one to three ticks after STOP books the same weight; an old late valve does not take the mark from a later doubt",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "1 ticks: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": -0.05188,
+   "ok": true
+  },
+  {
+   "check": "1 ticks: marked",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "2 ticks: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": -0.05188,
+   "ok": true
+  },
+  {
+   "check": "2 ticks: marked",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "3 ticks: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": -0.05188,
+   "ok": true
+  },
+  {
+   "check": "3 ticks: marked",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "30 ticks: booked minus vessel, kg",
+   "expected": "-1.6 to 1.6",
+   "got": -0.05188,
+   "ok": true
+  },
+  {
+   "check": "30 ticks: marked",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "late valve once, later a step of 8 kg: question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "STOP: marked; booked minus vessel within 1.6 kg",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 5.1
+}

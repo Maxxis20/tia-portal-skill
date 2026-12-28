@@ -1,0 +1,62 @@
+{
+ "test": "T10",
+ "what": "PV bad in the test: the controller's own action (safe output 0)",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "step",
+   "expected": 9,
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "reason",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "not driven any more, not running",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "Kp, Ti, Td untouched",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "output, forced",
+   "expected": [
+    0.0,
+    true
+   ],
+   "got": [
+    0.0,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

@@ -1,0 +1,25 @@
+{
+ "test": "L1c",
+ "what": "as L1, in the transfer",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "transfer reached",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "800 writes into 25 values, 26722 statements in a cycle: wrong",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "wrong values": []
+ },
+ "warnings": [],
+ "wall_s": 25.3
+}

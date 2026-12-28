@@ -1,0 +1,115 @@
+{
+ "test": "H14",
+ "what": "a step of the scale between 10 and 26 kg in the feed holds the dose; the normal feed does not; a step after RESTART, before the feed",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "+12 kg: held, cause",
+   "expected": [
+    true,
+    3
+   ],
+   "got": [
+    true,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "+12 kg: question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "+20 kg: held, cause",
+   "expected": [
+    true,
+    3
+   ],
+   "got": [
+    true,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "+20 kg: question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "-12 kg: held, cause",
+   "expected": [
+    true,
+    3
+   ],
+   "got": [
+    true,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "-12 kg: question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "-20 kg: held, cause",
+   "expected": [
+    true,
+    3
+   ],
+   "got": [
+    true,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "-20 kg: question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "+40 kg: held, cause",
+   "expected": [
+    true,
+    3
+   ],
+   "got": [
+    true,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "+40 kg: question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "6 kg between RESTART and feed: state, question, kg fed",
+   "expected": [
+    3,
+    4,
+    true
+   ],
+   "got": [
+    3,
+    4,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 6.0
+}

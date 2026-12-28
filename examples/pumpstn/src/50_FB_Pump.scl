@@ -38,8 +38,8 @@ VERSION : 0.1
       CapT2 : Real := 60.0;
       CapWarn : Real := 15.0;    // % below baseline
       CapAlm : Real := 25.0;
-      Dly : Array[1..10] of Real := [2.0, 2.0, 2.0, 2.0, 0.0, 0.0, 2.0, 0.0, 60.0, 2.0];
-      Prio : Array[1..10] of Int := [2, 2, 2, 2, 2, 3, 3, 3, 3, 2];
+      Dly : Array[1..12] of Real := [2.0, 2.0, 2.0, 2.0, 0.0, 0.0, 2.0, 0.0, 60.0, 2.0, 2.0, 0.0];
+      Prio : Array[1..12] of Int := [2, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 3];
       // ---- every tick from the station (FB_Station.Cmd[p]) and the field (model) ----
       Cm : "PumpCmd";
       RunFb : Bool;
@@ -72,8 +72,9 @@ VERSION : 0.1
       SeqStep : Int;             // = SNo
       PState : Int;              // 0 stopped 1 running 2 fault 3 blocked 4 thermal wait 5 thermal lockout 6 dry-run wait
                                  // 7 dry-run fault 8 anti-ragging 9 resting 10 start limit 11 off 12 manual 13 no supply
-      Alm : Array[1..10] of Bool;  // 1 fault 2 blocked 3 thermal lockout 4 thermal trip 5 capacity -25 % 6 capacity -15 %
+      Alm : Array[1..12] of Bool;  // 1 fault 2 blocked 3 thermal lockout 4 thermal trip 5 capacity -25 % 6 capacity -15 %
                                    // 7 seal leak 8 dry-run stop 9 too many starts 10 dry-run fault
+                                   // 11 current or speed signal is no number 12 set value refused
       AlmCnt : Int;
       // counters
       RunHrs : Real;
@@ -103,31 +104,54 @@ VERSION : 0.1
       Resting : Bool;
       RestS : Real;              // s since the last stop
    END_VAR
+   VAR RETAIN
+      // over a CPU start: set values (keepV), start / trip / cleaning history, lockouts, counters. Outputs have copies
+      rInit : Bool;              // the copies were written by this block (FALSE after a download with new data)
+      keepV : Array[1..45] of Real; // last good number of every set value
+      clk : LReal;               // own clock, model s
+      stT : Array[1..32] of LReal;   // start times, newest first
+      thT : Array[1..8] of LReal;    // thermal trip times
+      ragT : Array[1..8] of LReal;   // anti-ragging cycle start times
+      dryWait : Bool;
+      blk : Bool;                // blocked: Seq_Rag starts in Normal after a CPU start and is sent back
+      thClearS : Real;
+      faultOld : Bool;           // a trip counted before the start is not counted again
+      dHrs : LReal;              // totals of the day
+      dVol : LReal;
+      dKwh : LReal;
+      hrs : LReal;               // totals; a Real would stop counting at 512 h, 65 000 m3, 8 200 kWh
+      vol : LReal;
+      kwh : LReal;
+      capFirst : Array[1..10] of Real;
+      almT : Array[1..12] of Real;
+      rTot : Array[1..11] of Real;
+      rCnt : Array[1..2] of DInt;
+      rInt : Array[1..3] of Int;
+      rBool : Array[1..2] of Bool;
+      rHist : Array[1..10] of Real;
+      rSet : Array[1..4] of Int; // MaxStarts ThTrips DryFaults RagMax
+   END_VAR
    VAR
       Drv : "LibMotorVsd";
       init : Bool;
-      clk : LReal;               // own clock, model s
       cmd : Bool;
       fbOld : Bool;
+      rawOld : Bool;             // the feedback itself at the last call
       runS : Real;
       fullS : Real;
       seqS : Real;
       snoOld : Int;
-      stT : Array[1..32] of LReal;   // start times, newest first
-      thT : Array[1..8] of LReal;    // thermal trip times
-      ragT : Array[1..8] of LReal;   // anti-ragging cycle start times
-      faultOld : Bool;
-      thClearS : Real;
       dryS : Real;
-      dryWait : Bool;
       ragS : Real;
       capOk : Bool;
-      l15 : Real;
-      qinStart : Real;
-      capFirst : Array[1..10] of Real;
+      capV : Real;               // capacity: l pumped and s in the window
+      capS : Real;
+      revOn : Bool;              // reverse command, kept until the drive stands
+      handN : Int;               // ticks an asked start in Man is still kept
+      drvS : Real;               // s the drive is not ready although there is voltage
+      badS : Real;
       sorted : Array[1..10] of Real;
-      almT : Array[1..10] of Real;
-      raw : Array[1..10] of Bool;
+      raw : Array[1..12] of Bool;
       wasFull : Bool;
    END_VAR
    VAR_TEMP
@@ -146,90 +170,448 @@ VERSION : 0.1
       sum : Real;
       ragStep : Bool;
       base : Real;
+      first : Bool;
+      ghost : Bool;              // run feedback that hangs: reported after the stop, and no current
+      badV : Bool;
+      spdNum : Bool;
+      ampNum : Bool;
+      spdU : Real;
+      ampU : Real;
+      kwU : Real;
+      xDHrs : LReal;
+      xDVol : LReal;
+      xDKwh : LReal;
+      drvFlt : Bool;             // the drive before its call (one reading) and after it
+      drvCode : Int;
+      drvOut : Bool;
+      drvTrip : Bool;
+      drvMode : Int;
+      hSpd : Real;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xIsVsd : Bool;
+      xQNom : Real;
+      xINom : Real;
+      xMaxStarts : Int;
+      xStartWin : Real;
+      xMinRun : Real;
+      xMinRest : Real;
+      xThAutoReset : Real;
+      xThTrips : Int;
+      xThWin : Real;
+      xDryCurRel : Real;
+      xDryTime : Real;
+      xDryRetry : Real;
+      xDryFaults : Int;
+      xRagFlowRel : Real;
+      xRagTime : Real;
+      xRagSpd : Real;
+      xRagCurRel : Real;
+      xRagRest : Real;
+      xRagRevT : Real;
+      xRagRevSpd : Real;
+      xRagFlushT : Real;
+      xRagMax : Int;
+      xRagWin : Real;
+      xCapT1 : Real;
+      xCapT2 : Real;
+      xCapWarn : Real;
+      xCapAlm : Real;
+      xDly : Array[1..12] of Real;
+      xPrio : Array[1..12] of Int;
+      xCm : "PumpCmd";
+      xRunFb : Bool;
+      runH : Bool;               // the pump counts as running: its feedback, or it was there and the drive still holds its command
+      xRawOld : Bool;
+      xSpdFb : Real;
+      xAmps : Real;
+      xKwIn : Real;
+      xThermOk : Bool;
+      xSealOk : Bool;
+      xDrvOk : Bool;
+      xSNo : Int;
+      xSt : "PumpSt";
+      xOut : Bool;
+      xSpdRef : Real;
+      xRev : Bool;
+      xTDetect : Bool;
+      xTGiveUp : Bool;
+      xTStopped : Bool;
+      xTRestDone : Bool;
+      xTRestFixed : Bool;
+      xTRevDone : Bool;
+      xTFlushDone : Bool;
+      xTAbort : Bool;
+      xTReset : Bool;
+      xSeqSec : DInt;
+      xSeqStep : Int;
+      xPState : Int;
+      xAlm : Array[1..12] of Bool;
+      xAlmCnt : Int;
+      xRunHrs : Real;
+      xRunHrsToday : Real;
+      xStarts : DInt;
+      xStartsHour : Int;
+      xStartsToday : Int;
+      xVolTotal : Real;
+      xVolToday : Real;
+      xKwhTotal : Real;
+      xKwhToday : Real;
+      xRagCycles : Int;
+      xRagTotal : DInt;
+      xThTripsWin : Int;
+      xDryCnt : Int;
+      xDryWaitS : Real;
+      xThWaitS : Real;
+      xCapLast : Real;
+      xCapMean : Real;
+      xCapBase : Real;
+      xCapPct : Real;
+      xCapN : Int;
+      xCapHist : Array[1..10] of Real;
+      xThLock : Bool;
+      xDryFault : Bool;
+      xBlocked : Bool;
+      xResting : Bool;
+      xRestS : Real;
+      xClk : LReal;
+      xStT : Array[1..32] of LReal;
+      xThT : Array[1..8] of LReal;
+      xRagT : Array[1..8] of LReal;
+      xDryWait : Bool;
+      xBlk : Bool;
+      xThClearS : Real;
+      xFaultOld : Bool;
+      xHrs : LReal;
+      xVol : LReal;
+      xKwh : LReal;
+      xCapFirst : Array[1..10] of Real;
+      xAlmT : Array[1..12] of Real;
+      xRTot : Array[1..11] of Real;
+      xRCnt : Array[1..2] of DInt;
+      xRInt : Array[1..3] of Int;
+      xRBool : Array[1..2] of Bool;
+      xRHist : Array[1..10] of Real;
+      xRSet : Array[1..4] of Int;
+      xInit : Bool;
+      xCmd : Bool;
+      xFbOld : Bool;
+      xRunS : Real;
+      xFullS : Real;
+      xSeqS : Real;
+      xSnoOld : Int;
+      xDryS : Real;
+      xRagS : Real;
+      xCapOk : Bool;
+      xCapV : Real;
+      xCapS : Real;
+      xRevOn : Bool;
+      xHandN : Int;
+      xDrvS : Real;
+      xBadS : Real;
+      xSorted : Array[1..10] of Real;
+      xRaw : Array[1..12] of Bool;
    END_VAR
 BEGIN
-   #tdt := "G".Dts;
-   IF NOT #init THEN
-      FOR #i := 1 TO 32 DO #stT[#i] := -1.0E9; END_FOR;
-      FOR #i := 1 TO 8 DO #thT[#i] := -1.0E9; #ragT[#i] := -1.0E9; END_FOR;
-      #RestS := 1.0E6;
-      #init := TRUE;
+   #tdt := "TickS"();
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xIsVsd := #IsVsd;
+   #xQNom := #QNom;
+   #xINom := #INom;
+   #xMaxStarts := #MaxStarts;
+   #xStartWin := #StartWin;
+   #xMinRun := #MinRun;
+   #xMinRest := #MinRest;
+   #xThAutoReset := #ThAutoReset;
+   #xThTrips := #ThTrips;
+   #xThWin := #ThWin;
+   #xDryCurRel := #DryCurRel;
+   #xDryTime := #DryTime;
+   #xDryRetry := #DryRetry;
+   #xDryFaults := #DryFaults;
+   #xRagFlowRel := #RagFlowRel;
+   #xRagTime := #RagTime;
+   #xRagSpd := #RagSpd;
+   #xRagCurRel := #RagCurRel;
+   #xRagRest := #RagRest;
+   #xRagRevT := #RagRevT;
+   #xRagRevSpd := #RagRevSpd;
+   #xRagFlushT := #RagFlushT;
+   #xRagMax := #RagMax;
+   #xRagWin := #RagWin;
+   #xCapT1 := #CapT1;
+   #xCapT2 := #CapT2;
+   #xCapWarn := #CapWarn;
+   #xCapAlm := #CapAlm;
+   #xDly := #Dly;
+   #xPrio := #Prio;
+   #xCm := #Cm;
+   #xRunFb := #RunFb;
+   #xSpdFb := #SpdFb;
+   #xAmps := #Amps;
+   #xKwIn := #KwIn;
+   #xThermOk := #ThermOk;
+   #xSealOk := #SealOk;
+   #xDrvOk := #DrvOk;
+   #xSNo := #SNo;
+   #xSt := #St;
+   #xOut := #Out;
+   #xSpdRef := #SpdRef;
+   #xRev := #Rev;
+   #xTDetect := #tDetect;
+   #xTGiveUp := #tGiveUp;
+   #xTStopped := #tStopped;
+   #xTRestDone := #tRestDone;
+   #xTRestFixed := #tRestFixed;
+   #xTRevDone := #tRevDone;
+   #xTFlushDone := #tFlushDone;
+   #xTAbort := #tAbort;
+   #xTReset := #tReset;
+   #xSeqSec := #SeqSec;
+   #xSeqStep := #SeqStep;
+   #xPState := #PState;
+   #xAlm := #Alm;
+   #xAlmCnt := #AlmCnt;
+   #xRunHrs := #RunHrs;
+   #xRunHrsToday := #RunHrsToday;
+   #xStarts := #Starts;
+   #xStartsHour := #StartsHour;
+   #xStartsToday := #StartsToday;
+   #xVolTotal := #VolTotal;
+   #xVolToday := #VolToday;
+   #xKwhTotal := #KwhTotal;
+   #xKwhToday := #KwhToday;
+   #xRagCycles := #RagCycles;
+   #xRagTotal := #RagTotal;
+   #xThTripsWin := #ThTripsWin;
+   #xDryCnt := #DryCnt;
+   #xDryWaitS := #DryWaitS;
+   #xThWaitS := #ThWaitS;
+   #xCapLast := #CapLast;
+   #xCapMean := #CapMean;
+   #xCapBase := #CapBase;
+   #xCapPct := #CapPct;
+   #xCapN := #CapN;
+   #xCapHist := #CapHist;
+   #xThLock := #ThLock;
+   #xDryFault := #DryFault;
+   #xBlocked := #Blocked;
+   #xResting := #Resting;
+   #xRestS := #RestS;
+   #xClk := #clk;
+   #xStT := #stT;
+   #xThT := #thT;
+   #xRagT := #ragT;
+   #xDryWait := #dryWait;
+   #xBlk := #blk;
+   #xThClearS := #thClearS;
+   #xFaultOld := #faultOld;
+   #xHrs := #hrs;
+   #xVol := #vol;
+   #xKwh := #kwh;
+   #xCapFirst := #capFirst;
+   #xAlmT := #almT;
+   #xRTot := #rTot;
+   #xRCnt := #rCnt;
+   #xRInt := #rInt;
+   #xRBool := #rBool;
+   #xRHist := #rHist;
+   #xRSet := #rSet;
+   #xInit := #init;
+   #xCmd := #cmd;
+   #xFbOld := #fbOld;
+   #xRawOld := #rawOld;
+   #xRunS := #runS;
+   #xFullS := #fullS;
+   #xSeqS := #seqS;
+   #xSnoOld := #snoOld;
+   #xDryS := #dryS;
+   #xRagS := #ragS;
+   #xCapOk := #capOk;
+   #xCapV := #capV;
+   #xCapS := #capS;
+   #xRevOn := #revOn;
+   #xHandN := #handN;
+   #xDrvS := #drvS;
+   #xBadS := #badS;
+   #xSorted := #sorted;
+   #xRaw := #raw;
+   #xDHrs := #dHrs;
+   #xDVol := #dVol;
+   #xDKwh := #dKwh;
+   // ---- memory that is no number (or a time below 0) starts again from 0 ----
+   "FixS"(V := #xRunS);
+   "FixS"(V := #xFullS);
+   "FixS"(V := #xSeqS);
+   "FixS"(V := #xDryS);
+   "FixS"(V := #xRagS);
+   "FixS"(V := #xCapS);
+   "FixS"(V := #xDrvS);
+   "FixS"(V := #xBadS);
+   "FixS"(V := #xThClearS);
+   FOR #i := 1 TO 12 DO "FixS"(V := #xAlmT[#i]); END_FOR;
+   "FixS"(V := #xRestS);
+   "FixS"(V := #xDryWaitS);
+   "FixV"(V := #xCapV);
+   "FixV"(V := #xCapLast);
+   "FixV"(V := #xCapMean);
+   FOR #i := 1 TO 10 DO "FixV"(V := #xCapFirst[#i]); END_FOR;
+   FOR #i := 1 TO 10 DO "FixV"(V := #xCapHist[#i]); END_FOR;
+   FOR #i := 1 TO 11 DO "FixV"(V := #xRTot[#i]); END_FOR;
+   FOR #i := 1 TO 10 DO "FixV"(V := #xRHist[#i]); END_FOR;
+   "FixD"(V := #xClk);
+   "FixD"(V := #xHrs);
+   "FixD"(V := #xVol);
+   "FixD"(V := #xKwh);
+   "FixD"(V := #xDHrs); "FixD"(V := #xDVol); "FixD"(V := #xDKwh);
+   IF NOT (#xCapBase >= 0.0 AND #xCapBase <= 1.0E4) THEN #xCapBase := 0.0; #xCapN := 0; END_IF;       // measured again
+   IF #xCapN >= 10 AND NOT (#xCapBase > 0.1) THEN #xCapN := 0; END_IF;      // a baseline that was cleared is measured again: it is only made at the 10th value
+   // the station's word: its DB can be written between the two blocks
+   "FixV"(V := #xCm.Spd); "FixV"(V := #xCm.Level); "FixV"(V := #xCm.Meter); "FixV"(V := #xCm.NMin); "FixV"(V := #xCm.SumShare); "FixV"(V := #xCm.DryBelow);
+   // ---- first cycle after a CPU start: what was kept comes back (not after a download with new data) ----
+   #drvFlt := #Drv.Fault; #drvCode := #Drv.FaultCode; #drvOut := #Drv.Out; #drvTrip := #Drv.Tripped; #drvMode := #Drv.Mode;
+   #first := NOT #xInit AND #rInit;
+   IF #first THEN
+      #xRunHrs := #xRTot[1]; #xRunHrsToday := #xRTot[2]; #xVolTotal := #xRTot[3]; #xVolToday := #xRTot[4];
+      #xKwhTotal := #xRTot[5]; #xKwhToday := #xRTot[6]; #xDryWaitS := #xRTot[7]; #xCapLast := #xRTot[8];
+      #xCapMean := #xRTot[9]; #xCapBase := #xRTot[10]; #xRestS := #xRTot[11]; #xStarts := #xRCnt[1]; #xRagTotal := #xRCnt[2];
+      #xStartsToday := #xRInt[1]; #xDryCnt := #xRInt[2]; #xCapN := #xRInt[3]; #xThLock := #xRBool[1]; #xDryFault := #xRBool[2];
+      #xCapHist := #xRHist;
+      #xMaxStarts := #xRSet[1]; #xThTrips := #xRSet[2]; #xDryFaults := #xRSet[3]; #xRagMax := #xRSet[4];
+      #MaxStarts := #xMaxStarts; #ThTrips := #xThTrips; #DryFaults := #xDryFaults; #RagMax := #xRagMax;
+      #xFbOld := #xRunFb; #xRawOld := #xRunFb;                                      // a feedback already there is not a start
+   ELSIF NOT #xInit THEN
+      FOR #i := 1 TO 32 DO #xStT[#i] := -1.0; END_FOR;
+      FOR #i := 1 TO 8 DO #xThT[#i] := -1.0; #xRagT[#i] := -1.0; END_FOR;
+      #xRestS := 1.0E6;
    END_IF;
-   #clk := #clk + REAL_TO_LREAL(#tdt);
-   #nRel := #SpdFb / 100.0;
-   IF #CapBase > 0.1 THEN #base := #CapBase; ELSE #base := #QNom; END_IF;
+   #xInit := TRUE;
+
+   // ---- set values: only numbers (KeepNum), signals: only numbers ----
+   #badV := FALSE;
+   #xQNom := "KeepNum"(Rst := #first, V := #QNom, K := #keepV[1], Bad := #badV);
+   #xINom := "KeepNum"(Rst := #first, V := #INom, K := #keepV[2], Bad := #badV);
+   #xStartWin := "KeepNum"(Rst := #first, V := #StartWin, K := #keepV[3], Bad := #badV);
+   #xMinRun := "KeepNum"(Rst := #first, V := #MinRun, K := #keepV[4], Bad := #badV);
+   #xMinRest := "KeepNum"(Rst := #first, V := #MinRest, K := #keepV[5], Bad := #badV);
+   #xThAutoReset := "KeepNum"(Rst := #first, V := #ThAutoReset, K := #keepV[6], Bad := #badV);
+   #xThWin := "KeepNum"(Rst := #first, V := #ThWin, K := #keepV[7], Bad := #badV);
+   #xDryCurRel := "KeepNum"(Rst := #first, V := #DryCurRel, K := #keepV[8], Bad := #badV);
+   #xDryTime := "KeepNum"(Rst := #first, V := #DryTime, K := #keepV[9], Bad := #badV);
+   #xDryRetry := "KeepNum"(Rst := #first, V := #DryRetry, K := #keepV[10], Bad := #badV);
+   #xRagFlowRel := "KeepNum"(Rst := #first, V := #RagFlowRel, K := #keepV[11], Bad := #badV);
+   #xRagTime := "KeepNum"(Rst := #first, V := #RagTime, K := #keepV[12], Bad := #badV);
+   #xRagSpd := "KeepNum"(Rst := #first, V := #RagSpd, K := #keepV[13], Bad := #badV);
+   #xRagCurRel := "KeepNum"(Rst := #first, V := #RagCurRel, K := #keepV[14], Bad := #badV);
+   #xRagRest := "KeepNum"(Rst := #first, V := #RagRest, K := #keepV[15], Bad := #badV);
+   #xRagRevT := "KeepNum"(Rst := #first, V := #RagRevT, K := #keepV[16], Bad := #badV);
+   #xRagRevSpd := "KeepNum"(Rst := #first, V := #RagRevSpd, K := #keepV[17], Bad := #badV);
+   #xRagFlushT := "KeepNum"(Rst := #first, V := #RagFlushT, K := #keepV[18], Bad := #badV);
+   #xRagWin := "KeepNum"(Rst := #first, V := #RagWin, K := #keepV[19], Bad := #badV);
+   #xCapT1 := "KeepNum"(Rst := #first, V := #CapT1, K := #keepV[20], Bad := #badV);
+   #xCapT2 := "KeepNum"(Rst := #first, V := #CapT2, K := #keepV[21], Bad := #badV);
+   #xCapWarn := "KeepNum"(Rst := #first, V := #CapWarn, K := #keepV[22], Bad := #badV);
+   #xCapAlm := "KeepNum"(Rst := #first, V := #CapAlm, K := #keepV[23], Bad := #badV);
+   FOR #i := 1 TO 12 DO
+      #xDly[#i] := "KeepNum"(Rst := #first, V := #Dly[#i], K := #keepV[23 + #i], Bad := #badV);
+   END_FOR;
+   #hSpd := "KeepNum"(Rst := FALSE, V := #Drv.OpSpd, K := #keepV[45], Bad := #badV);
+   IF #badV THEN #xBadS := 60.0; ELSIF #xBadS > 0.0 THEN #xBadS := MIN(IN1 := #xBadS, IN2 := 60.0) - #tdt; END_IF;
+   // the feedback of a running pump gone for less than the drive's own FbLoss (1 s) is no stop: it would take the level
+   // controller out, count a start and run 60 s at full speed. A real loss ends it: the drive drops its command with the fault
+   #runH := #xRunFb OR (#xFbOld AND #drvOut AND NOT #drvFlt);
+   #spdNum := ABS(#xSpdFb) < 1.0E6;
+   IF #spdNum THEN #spdU := #xSpdFb; ELSIF #runH THEN #spdU := #xSpdRef; ELSE #spdU := 0.0; END_IF;   // else the reference
+   #ampNum := ABS(#xAmps) < 1.0E6 AND ABS(#xKwIn) < 1.0E6;
+   IF ABS(#xAmps) < 1.0E6 THEN #ampU := #xAmps; ELSE #ampU := 0.0; END_IF;
+   IF ABS(#xKwIn) < 1.0E6 THEN #kwU := #xKwIn; ELSE #kwU := 0.0; END_IF;
+   #xClk := #xClk + REAL_TO_LREAL(#tdt);
+   // history: a time below 0 is a place without an entry (whatever the window is); none, or later than now: no entry
+   FOR #i := 1 TO 32 DO
+      IF NOT (#xStT[#i] >= 0.0 AND #xStT[#i] <= #xClk) THEN #xStT[#i] := -1.0; END_IF;
+   END_FOR;
+   FOR #i := 1 TO 8 DO
+      IF NOT (#xThT[#i] >= 0.0 AND #xThT[#i] <= #xClk) THEN #xThT[#i] := -1.0; END_IF;
+      IF NOT (#xRagT[#i] >= 0.0 AND #xRagT[#i] <= #xClk) THEN #xRagT[#i] := -1.0; END_IF;
+   END_FOR;
+   #nRel := #spdU / 100.0;
+   IF #xCapBase > 0.1 THEN #base := #xCapBase; ELSE #base := #xQNom; END_IF;
 
    // ---- operator reset ----
-   #tReset := FALSE;
+   #xTReset := FALSE;
    IF #OpReset THEN
-      #ThLock := FALSE;
-      #DryFault := FALSE; #DryCnt := 0; #dryWait := FALSE; #DryWaitS := 0.0;
-      FOR #i := 1 TO 8 DO #thT[#i] := -1.0E9; #ragT[#i] := -1.0E9; END_FOR;
-      #tReset := TRUE;
+      #xThLock := FALSE;
+      #xDryFault := FALSE; #xDryCnt := 0; #xDryWait := FALSE; #xDryWaitS := 0.0;
+      FOR #i := 1 TO 8 DO #xThT[#i] := -1.0; #xRagT[#i] := -1.0; END_FOR;
+      #xTReset := TRUE;
+      #xBlk := FALSE;
       #Drv.OpReset := TRUE;
       #OpReset := FALSE;
    END_IF;
 
    // ---- thermal: count trips (overload fault code 4 of the drive), auto reset 15 min after the contact clears ----
-   IF #Drv.Fault AND #Drv.FaultCode = 4 AND NOT #faultOld THEN
-      FOR #i := 8 TO 2 BY -1 DO #thT[#i] := #thT[#i - 1]; END_FOR;
-      #thT[1] := #clk;
+   IF NOT #first AND #drvFlt AND #drvCode = 4 AND NOT #xFaultOld THEN
+      FOR #i := 8 TO 2 BY -1 DO #xThT[#i] := #xThT[#i - 1]; END_FOR;
+      #xThT[1] := #xClk;
    END_IF;
-   #faultOld := #Drv.Fault AND #Drv.FaultCode = 4;
+   IF NOT #first THEN #xFaultOld := #drvFlt AND #drvCode = 4; END_IF;     // the drive restores its fault below
    #cnt := 0;
    FOR #i := 1 TO 8 DO
-      IF #clk - #thT[#i] < REAL_TO_LREAL(#ThWin) THEN #cnt := #cnt + 1; END_IF;
+      IF #xThT[#i] >= 0.0 AND #xClk - #xThT[#i] < REAL_TO_LREAL(#xThWin) THEN #cnt := #cnt + 1; END_IF;
    END_FOR;
-   #ThTripsWin := #cnt;
-   IF #cnt >= #ThTrips THEN #ThLock := TRUE; END_IF;
-   IF #faultOld AND #ThermOk AND NOT #ThLock THEN
-      #thClearS := #thClearS + #tdt;
-      #ThWaitS := MAX(IN1 := 0.0, IN2 := #ThAutoReset - #thClearS);
-      IF #thClearS >= #ThAutoReset THEN
+   #xThTripsWin := #cnt;
+   IF #cnt >= #xThTrips THEN #xThLock := TRUE; END_IF;
+   IF #xFaultOld AND #xThermOk AND NOT #xThLock THEN
+      #xThClearS := #xThClearS + #tdt;
+      #xThWaitS := MAX(IN1 := 0.0, IN2 := #xThAutoReset - #xThClearS);
+      IF #xThClearS >= #xThAutoReset AND NOT #first AND NOT #drvTrip THEN   // in the first call the drive has not restored its trip yet
          #Drv.OpReset := TRUE;
-         #thClearS := 0.0;
+         #xThClearS := 0.0;
       END_IF;
    ELSE
-      #thClearS := 0.0;
-      IF #faultOld THEN #ThWaitS := #ThAutoReset; ELSE #ThWaitS := 0.0; END_IF;
+      #xThClearS := 0.0;
+      IF #xFaultOld THEN #xThWaitS := #xThAutoReset; ELSE #xThWaitS := 0.0; END_IF;
    END_IF;
 
    // ---- availability ----
-   #ragStep := #SNo >= 2 AND #SNo <= 6;
-   #Blocked := #SNo = 7;
-   #St.Auto := #Drv.Mode = 2;
-   #St.Avail := #St.Auto AND NOT #Drv.Fault AND NOT #Drv.Tripped AND NOT #ThLock AND NOT #DryFault AND NOT #dryWait
-                AND NOT #Blocked;
-   #Resting := NOT #Drv.Running AND #RestS < #MinRest;
+   #ragStep := #xSNo >= 2 AND #xSNo <= 6;
+   IF #xSNo = 7 AND NOT #xTReset THEN #xBlk := TRUE; END_IF;
+   #xBlocked := #xSNo = 7 OR #xBlk;
+   #xSt.Auto := #drvMode = 2;
+   #xSt.Avail := #xSt.Auto AND NOT #drvFlt AND NOT #drvTrip AND NOT #xThLock AND NOT #xDryFault AND NOT #xDryWait
+                AND NOT #xBlocked AND (#xDrvOk OR NOT #xCm.PowerOk);
+   #xResting := NOT #runH AND #xRestS < #xMinRest;
    #cnt := 0;
    FOR #i := 1 TO 32 DO
-      IF #clk - #stT[#i] < REAL_TO_LREAL(#StartWin) THEN #cnt := #cnt + 1; END_IF;
+      IF #xStT[#i] >= 0.0 AND #xClk - #xStT[#i] < REAL_TO_LREAL(#xStartWin) THEN #cnt := #cnt + 1; END_IF;
    END_FOR;
-   #StartsHour := #cnt;
-   #St.AtLimit := #MaxStarts > 0 AND #cnt >= #MaxStarts;
-   #St.StartOk := #St.Avail AND NOT #Resting AND (NOT #St.AtLimit OR #Cm.Override);
+   #xStartsHour := #cnt;
+   #xSt.AtLimit := #xMaxStarts > 0 AND #cnt >= #xMaxStarts;
+   #xSt.StartOk := #xSt.Avail AND NOT #xResting AND (NOT #xSt.AtLimit OR #xCm.Override);
 
    // ---- run command ----
-   #hard := NOT #Cm.PowerOk OR NOT #St.Avail OR #Cm.LowFloat;     // low float: wired stop in every mode
-   IF #hard THEN
+   #hard := NOT #xCm.PowerOk OR NOT #xSt.Avail OR #xCm.LowFloat;     // low float: wired stop in every mode
+   // the reverse command stays until the drive stands: a cleaning broken off in its reverse step (Man, request gone)
+   // must not turn a running pump
+   IF #xSNo = 4 THEN #xRevOn := #xIsVsd; ELSIF NOT #xRunFb AND NOT #drvOut THEN #xRevOn := FALSE; END_IF;
+   IF #hard OR (#xRevOn AND #xSNo <> 4) THEN
       #want := FALSE;
-   ELSIF #SNo = 2 OR #SNo = 3 OR #SNo = 5 THEN
+   ELSIF #xSNo = 2 OR #xSNo = 3 OR #xSNo = 5 THEN
       #want := FALSE;                                       // anti-ragging: stop, rest, stop after reverse
-   ELSIF #SNo = 4 OR #SNo = 6 THEN
+   ELSIF #xSNo = 4 OR #xSNo = 6 THEN
       #want := TRUE;                                        // reverse, forward flush
-   ELSIF #cmd THEN
-      #want := #Cm.Req OR (#runS < #MinRun AND NOT #Cm.PdRun);   // minimum run (not after a pump-down)
+   ELSIF #xCmd THEN
+      #want := #xCm.Req OR (#xRunS < #xMinRun AND NOT #xCm.PdRun);   // minimum run (not after a pump-down)
    ELSE
-      #want := #Cm.Req AND #St.StartOk;
+      #want := #xCm.Req AND #xSt.StartOk;
    END_IF;
-   #cmd := #want;
-   #Rev := #SNo = 4 AND #IsVsd;
-   IF #Rev THEN
-      #spd := #RagRevSpd;
-   ELSIF #SNo = 6 OR NOT #IsVsd OR #Cm.PdRun THEN
+   #xCmd := #want;
+   #xRev := #xRevOn;
+   IF #xRev THEN
+      #spd := #xRagRevSpd;
+   ELSIF #xSNo = 6 OR NOT #xIsVsd OR #xCm.PdRun THEN
       #spd := 100.0;
    ELSE
-      #spd := #Cm.Spd;
+      #spd := #xCm.Spd;
    END_IF;
 
    // ---- the library drive (Auto: AutoCmd / AutoSpd; Man and Off from the operator through Drv.Op...) ----
@@ -237,205 +619,345 @@ BEGIN
    #Drv.RampUp := 10.0 * "G".Warp;          // 0..100 % in 10 s of model time
    #Drv.RampDn := 10.0 * "G".Warp;
    #Drv.SpdMin := 20.0;
-   #Drv(AutoCmd := #cmd,
-        RunFb := #RunFb,
-        OvlOk := #ThermOk,
-        PrcIlk1 := NOT #Cm.LowFloat,
-        AutoSpd := #spd,
-        SpdFb := #SpdFb,
-        DrvOk := #DrvOk);
-   #Out := #Drv.Out;
-   IF #IsVsd THEN
-      #SpdRef := #Drv.SpdRef;
-   ELSIF #Drv.Out THEN
-      #SpdRef := 100.0;
-   ELSE
-      #SpdRef := 0.0;
+   #Drv.SpdMax := 100.0;
+   // Man: a start needs the station's word (supply, places on the generator), asked for 1 s; no voltage or a broken
+   // off reverse run stop the pump
+   IF #Drv.OpStart AND #Drv.OpMode = 1 AND NOT #xCm.HandOk THEN #xHandN := 10; #Drv.OpStart := FALSE; END_IF;
+   IF #xHandN > 0 THEN
+      #xHandN := #xHandN - 1;
+      IF #Drv.OpMode <> 1 OR #Drv.OpStop THEN #xHandN := 0; ELSIF #xCm.HandOk THEN #Drv.OpStart := TRUE; #xHandN := 0; END_IF;
    END_IF;
+   // a drive that is not ready stops at once and another pump takes over; a fault only after 15 s: after a voltage dip a
+   // drive needs some seconds, and nobody should have to reset three pumps for that
+   IF NOT #xCm.PowerOk THEN #xDrvS := 0.0;
+   ELSIF NOT #xDrvOk THEN #xDrvS := #xDrvS + #tdt;
+   ELSE #xDrvS := MAX(IN1 := 0.0, IN2 := MIN(IN1 := #xDrvS, IN2 := 15.0) - 0.1 * #tdt);     // slowly: a contact that chatters adds up
+   END_IF;
+   IF #Drv.OpMode = 1 AND NOT #xDrvOk THEN #Drv.OpStop := TRUE; END_IF;
+   IF #Drv.OpMode = 1 AND #xRevOn AND #xSNo <> 4 THEN #Drv.OpSpd := 100.0; END_IF;   // not the speed of the reverse run
+   IF #Drv.OpMode = 1 AND (NOT #xCm.PowerOk OR (#xRevOn AND #xSNo <> 4)) THEN #Drv.OpStop := TRUE; END_IF;
+   #Drv(AutoCmd := #xCmd,
+        RunFb := #xRunFb,
+        OvlOk := #xThermOk,
+        SafIlk4 := NOT #xCm.KeepOut,
+        PrcIlk1 := NOT #xCm.LowFloat,
+        // not used here, assigned in every call all the same: an input left out keeps for good what a client writes into it
+        LocRem := TRUE, LocStart := FALSE, LocStop := TRUE, ResetIn := FALSE, Sim := FALSE,
+        SafIlk1 := TRUE, SafIlk2 := TRUE, SafIlk3 := TRUE, PrcIlk2 := TRUE, PrcIlk3 := TRUE, PrcIlk4 := TRUE,
+        Perm1 := TRUE, Perm2 := TRUE, Perm3 := TRUE, Perm4 := TRUE, FbTime := 5.0, FbLoss := 1.0,
+        AutoSpd := #spd,
+        SpdFb := #spdU,
+        DrvOk := #xDrvS < 15.0);
+   #drvFlt := #Drv.Fault; #drvCode := #Drv.FaultCode; #drvOut := #Drv.Out; #drvTrip := #Drv.Tripped; #drvMode := #Drv.Mode;
+   #xOut := #drvOut;
+   IF #xIsVsd THEN
+      #xSpdRef := #Drv.SpdRef;
+      IF NOT (#xSpdRef >= 0.0 AND #xSpdRef <= 100.0) THEN #xSpdRef := 0.0; END_IF;
+   ELSIF #drvOut THEN
+      #xSpdRef := 100.0;
+   ELSE
+      #xSpdRef := 0.0;
+   END_IF;
+
+   #runH := #xRunFb OR (#runH AND #drvOut);
 
    // ---- run / rest times, starts ----
-   #started := #RunFb AND NOT #fbOld;
+   #started := #runH AND NOT #xFbOld;
    IF #started THEN
-      FOR #i := 32 TO 2 BY -1 DO #stT[#i] := #stT[#i - 1]; END_FOR;
-      #stT[1] := #clk;
-      #Starts := #Starts + 1;
-      #StartsToday := #StartsToday + 1;
-      #runS := 0.0; #fullS := 0.0;
-      #qinStart := #Cm.QinEst;
-      #capOk := #Cm.Alone AND #Cm.LevelOk;
+      FOR #i := 32 TO 2 BY -1 DO #xStT[#i] := #xStT[#i - 1]; END_FOR;
+      #xStT[1] := #xClk;
+      #xStarts := #xStarts + 1;
+      #xStartsToday := #xStartsToday + 1;
+      #xRunS := 0.0; #xFullS := 0.0;
+      #xCapOk := #xCm.Alone AND #xCm.MeterOk;
+      #xCapV := 0.0; #xCapS := 0.0;
    END_IF;
-   IF #RunFb THEN
-      #runS := #runS + #tdt;
-      #RestS := 0.0;
-      #RunHrs := #RunHrs + #tdt / 3600.0;
-      #RunHrsToday := #RunHrsToday + #tdt / 3600.0;
-      IF #SpdFb >= 99.0 THEN #fullS := #fullS + #tdt; END_IF;
+   IF #runH THEN
+      #xRunS := #xRunS + #tdt;
+      #xRestS := 0.0;
+      #xHrs := #xHrs + REAL_TO_LREAL(#tdt) / 3600.0;
+      #xDHrs := #xDHrs + REAL_TO_LREAL(#tdt) / 3600.0;
+      IF #spdU >= 99.0 THEN #xFullS := #xFullS + #tdt; END_IF;
    ELSE
-      IF #fbOld AND #runS >= 60.0 AND NOT #dryWait THEN #DryCnt := 0; END_IF;   // a normal run ended
-      #runS := 0.0; #fullS := 0.0;
-      #RestS := #RestS + #tdt;
+      IF #xFbOld AND #xRunS >= 60.0 AND NOT #xDryWait THEN #xDryCnt := 0; END_IF;   // a normal run ended
+      #xRunS := 0.0; #xFullS := 0.0;
+      #xRestS := #xRestS + #tdt;
    END_IF;
-   #fbOld := #RunFb;
+   IF #xRunFb OR NOT #drvOut THEN #xSt.Lost := FALSE; ELSIF #xRawOld THEN #xSt.Lost := TRUE; END_IF;    // the feedback itself: a gap in the supply shows at once
+   #xFbOld := #runH;
+   #xRawOld := #xRunFb;
 
    // ---- flow share, volume, energy ----
-   IF #RunFb AND NOT #Rev AND #Cm.SumShare > 0.01 THEN
-      #St.FlowShare := #Cm.Meter * #base * #nRel / #Cm.SumShare;
+   IF #runH AND NOT #xRev AND #xCm.SumShare > 0.01 THEN
+      #xSt.FlowShare := #xCm.Meter * #base * #nRel / #xCm.SumShare;
    ELSE
-      #St.FlowShare := 0.0;
+      #xSt.FlowShare := 0.0;
    END_IF;
-   #VolTotal := #VolTotal + #St.FlowShare * #tdt / 1000.0;
-   #VolToday := #VolToday + #St.FlowShare * #tdt / 1000.0;
-   #KwhTotal := #KwhTotal + #KwIn * #tdt / 3600.0;
-   #KwhToday := #KwhToday + #KwIn * #tdt / 3600.0;
+   #xVol := #xVol + REAL_TO_LREAL(#xSt.FlowShare * #tdt) / 1000.0;
+   #xVolTotal := LREAL_TO_REAL(#xVol);
+   #xRunHrs := LREAL_TO_REAL(#xHrs);
+   #xDVol := #xDVol + REAL_TO_LREAL(#xSt.FlowShare * #tdt) / 1000.0;
+   #xVolToday := LREAL_TO_REAL(#xDVol);
+   #xRunHrsToday := LREAL_TO_REAL(#xDHrs);
+   #xKwh := #xKwh + REAL_TO_LREAL(#kwU * #tdt) / 3600.0;
+   #xKwhTotal := LREAL_TO_REAL(#xKwh);
+   #xDKwh := #xDKwh + REAL_TO_LREAL(#kwU * #tdt) / 3600.0;
+   #xKwhToday := LREAL_TO_REAL(#xDKwh);
 
    // ---- expected current at this speed, dry run ----
-   #expI := #INom * #nRel * #nRel * #nRel;
-   IF #expI > 0.1 THEN #St.CurRel := #Amps / #expI * 100.0; ELSE #St.CurRel := 100.0; END_IF;
+   #expI := #xINom * #nRel * #nRel * #nRel;
+   IF #expI > 0.1 AND #ampNum THEN #xSt.CurRel := #ampU / #expI * 100.0; ELSE #xSt.CurRel := 100.0; END_IF;
    // dry running needs water near the intake and the pump on its own: a pump in parallel with others on the
    // common main can sit at shut-off (check valve shut, low current) with plenty of water; that is not air
-   IF #RunFb AND NOT #Rev AND NOT #Cm.PdRun AND #SpdFb >= #Cm.NMin - 1.0 AND #St.CurRel < #DryCurRel
-      AND #Cm.Alone AND (#Cm.Level < #Cm.DryBelow OR NOT #Cm.LevelOk) THEN
-      #dryS := #dryS + #tdt;
+   IF #runH AND NOT #xRev AND NOT #xCm.PdRun AND #spdU >= #xCm.NMin - 1.0 AND #xSt.CurRel < #xDryCurRel
+      AND #xCm.Alone AND (#xCm.Level < #xCm.DryBelow OR NOT #xCm.LevelOk) THEN
+      #xDryS := #xDryS + #tdt;
    ELSE
-      #dryS := 0.0;
+      #xDryS := 0.0;
    END_IF;
-   IF (#dryS >= #DryTime OR (#Cm.LowFloat AND NOT #Cm.Backup AND #fbOld)) AND NOT #dryWait THEN
-      #dryWait := TRUE;
-      #DryWaitS := #DryRetry;
-      #DryCnt := #DryCnt + 1;
-      #dryS := 0.0;
-      IF #DryCnt >= #DryFaults THEN #DryFault := TRUE; END_IF;
+   #xSt.LowCur := #runH AND NOT #xRev AND #spdU >= #xCm.NMin - 1.0 AND #xSt.CurRel < #xDryCurRel;
+   #xSt.DryNew := FALSE;
+   IF (#xDryS >= #xDryTime OR (#xCm.LowFloat AND NOT #xCm.Backup AND #xFbOld)) AND NOT #xDryWait THEN
+      #xDryWait := TRUE;
+      #xDryWaitS := #xDryRetry;
+      // the end of a filling pumped by the floats alone, with a low float that does not make: the pump worked
+      IF #xCm.Backup AND NOT #xCm.LevelOk AND #xRunS >= 60.0 THEN #xDryCnt := 0; END_IF;
+      #xDryCnt := #xDryCnt + 1;
+      #xSt.DryNew := TRUE;
+      #xDryS := 0.0;
+      IF #xDryCnt >= #xDryFaults THEN #xDryFault := TRUE; END_IF;
    END_IF;
-   IF #dryWait THEN
-      #DryWaitS := #DryWaitS - #tdt;
-      IF #DryWaitS <= 0.0 THEN #dryWait := FALSE; #DryWaitS := 0.0; END_IF;
+   IF #xDryWait THEN
+      #xDryWaitS := MIN(IN1 := #xDryWaitS, IN2 := #xDryRetry) - #tdt;
+      IF #xDryWaitS <= 0.0 THEN #xDryWait := FALSE; #xDryWaitS := 0.0; END_IF;
    END_IF;
 
-   // ---- capacity: flow = A x level drop rate 15..60 s after a single-pump start + inflow before the start ----
-   IF #RunFb AND #capOk THEN
-      IF NOT (#Cm.Alone AND #Cm.LevelOk AND NOT #Rev) OR (#runS >= #CapT1 AND #SpdFb < 99.0 AND #IsVsd) THEN   // speed checked after the ramp
-         #capOk := FALSE;
-      ELSIF #runS >= #CapT1 AND #runS - #tdt < #CapT1 THEN
-         #l15 := #Cm.Level;
-      ELSIF #runS >= #CapT2 AND #runS - #tdt < #CapT2 THEN
-         #CapLast := #Cm.Area * (#l15 - #Cm.Level) / (#CapT2 - #CapT1) * 1000.0 + #qinStart;
-         #capOk := FALSE;
-         FOR #i := 10 TO 2 BY -1 DO #CapHist[#i] := #CapHist[#i - 1]; END_FOR;
-         #CapHist[1] := #CapLast;
-         #CapN := #CapN + 1;
-         IF #CapN <= 10 THEN
-            #capFirst[#CapN] := #CapLast;
+   // ---- capacity: mean of the flow meter 15..60 s after the start of a pump that runs alone at full speed. (The level's
+   //      fall plus the inflow before the start is no measure where the inflow comes from pumps that switch) ----
+   IF #runH AND #xCapOk THEN
+      IF NOT (#xCm.Alone AND #xCm.MeterOk AND NOT #xRev) OR (#xRunS >= #xCapT1 AND #spdU < 99.0 AND #xIsVsd) THEN   // speed checked after the ramp
+         #xCapOk := FALSE;
+      ELSIF #xRunS >= #xCapT1 AND #xRunS < #xCapT2 THEN
+         #xCapV := #xCapV + #xCm.Meter * #tdt; #xCapS := #xCapS + #tdt;
+      ELSIF #xRunS >= #xCapT2 AND #xCapS > 0.0 THEN
+         #xCapLast := #xCapV / #xCapS;
+         #xCapOk := FALSE;
+         FOR #i := 10 TO 2 BY -1 DO #xCapHist[#i] := #xCapHist[#i - 1]; END_FOR;
+         #xCapHist[1] := #xCapLast;
+         #xCapN := MAX(IN1 := #xCapN, IN2 := 0) + 1;       // it is an index, and a client can write it
+         IF #xCapN <= 10 THEN
+            #xCapFirst[#xCapN] := #xCapLast;
          END_IF;
-         IF #CapN = 10 THEN                      // baseline = median of the first 10
-            #sorted := #capFirst;
+         IF #xCapN = 10 THEN                      // baseline = median of the first 10
+            #xSorted := #xCapFirst;
             FOR #i := 1 TO 9 DO
                FOR #j := 1 TO 10 - #i DO
-                  IF #sorted[#j] > #sorted[#j + 1] THEN
-                     #tmp := #sorted[#j]; #sorted[#j] := #sorted[#j + 1]; #sorted[#j + 1] := #tmp;
+                  IF #xSorted[#j] > #xSorted[#j + 1] THEN
+                     #tmp := #xSorted[#j]; #xSorted[#j] := #xSorted[#j + 1]; #xSorted[#j + 1] := #tmp;
                   END_IF;
                END_FOR;
             END_FOR;
-            #CapBase := 0.5 * (#sorted[5] + #sorted[6]);
+            #xCapBase := 0.5 * (#xSorted[5] + #xSorted[6]);
          END_IF;
          #sum := 0.0; #cnt := 0;
          FOR #i := 1 TO 10 DO
-            IF #i <= #CapN THEN #sum := #sum + #CapHist[#i]; #cnt := #cnt + 1; END_IF;
+            IF #i <= #xCapN THEN #sum := #sum + #xCapHist[#i]; #cnt := #cnt + 1; END_IF;
          END_FOR;
-         IF #cnt > 0 THEN #CapMean := #sum / INT_TO_REAL(#cnt); END_IF;
+         IF #cnt > 0 THEN #xCapMean := #sum / INT_TO_REAL(#cnt); END_IF;
       END_IF;
-   ELSIF NOT #RunFb THEN
-      #capOk := FALSE;
+   ELSIF NOT #runH THEN
+      #xCapOk := FALSE;
    END_IF;
-   IF #CapBase > 0.1 THEN #CapPct := #CapMean / #CapBase * 100.0; ELSE #CapPct := 100.0; END_IF;
+   IF #xCapBase > 0.1 THEN #xCapPct := #xCapMean / #xCapBase * 100.0; ELSE #xCapPct := 100.0; END_IF;
 
    // ---- anti-ragging: transitions of Seq_Rag (step of the last tick) ----
-   IF #SNo <> #snoOld THEN #seqS := 0.0; ELSE #seqS := #seqS + #tdt; END_IF;
-   #snoOld := #SNo;
-   #SeqSec := REAL_TO_DINT(#seqS);
-   #SeqStep := #SNo;
-   #flowOk := #St.FlowShare >= #RagFlowRel / 100.0 * #base;
-   IF #SNo = 1 AND #RunFb AND NOT #Rev AND #SpdFb >= #RagSpd AND NOT #flowOk AND #Amps >= #RagCurRel / 100.0 * #INom THEN
-      #ragS := #ragS + #tdt;
+   IF #xSNo <> #xSnoOld THEN #xSeqS := 0.0; ELSE #xSeqS := #xSeqS + #tdt; END_IF;
+   #xSnoOld := #xSNo;
+   #xSeqSec := REAL_TO_DINT(#xSeqS);
+   #xSeqStep := #xSNo;
+   #flowOk := #xSt.FlowShare >= #xRagFlowRel / 100.0 * #base;
+   IF #xSNo = 1 AND #runH AND NOT #xRev AND #spdU >= #xRagSpd AND NOT #flowOk AND #xCm.MeterOk AND #ampNum AND #ampU >= #xRagCurRel / 100.0 * #xINom THEN
+      #xRagS := #xRagS + #tdt;
    ELSE
-      #ragS := 0.0;
+      #xRagS := 0.0;
    END_IF;
    #cnt := 0;
    FOR #i := 1 TO 8 DO
-      IF #clk - #ragT[#i] < REAL_TO_LREAL(#RagWin) THEN #cnt := #cnt + 1; END_IF;
+      IF #xRagT[#i] >= 0.0 AND #xClk - #xRagT[#i] < REAL_TO_LREAL(#xRagWin) THEN #cnt := #cnt + 1; END_IF;
    END_FOR;
-   #RagCycles := #cnt;
-   #tAbort := #ragStep AND (NOT #St.Auto OR NOT #Cm.Req OR #hard);
-   #tDetect := #ragS >= #RagTime AND #cnt < #RagMax AND NOT #tAbort;
-   #tGiveUp := #ragS >= #RagTime AND #cnt >= #RagMax;
-   IF #tDetect THEN
-      FOR #i := 8 TO 2 BY -1 DO #ragT[#i] := #ragT[#i - 1]; END_FOR;
-      #ragT[1] := #clk;
-      #RagTotal := #RagTotal + 1;
-      #ragS := 0.0;
+   #xRagCycles := #cnt;
+   #xTAbort := #ragStep AND (NOT #xSt.Auto OR NOT #xCm.Req OR #hard);
+   #xTDetect := #xRagS >= #xRagTime AND #cnt < #xRagMax AND NOT #xTAbort;
+   #xTGiveUp := (#xRagS >= #xRagTime AND #cnt >= #xRagMax) OR (#xBlk AND #xSNo = 1);
+   IF #xTDetect THEN
+      FOR #i := 8 TO 2 BY -1 DO #xRagT[#i] := #xRagT[#i - 1]; END_FOR;
+      #xRagT[1] := #xClk;
+      #xRagTotal := #xRagTotal + 1;
+      #xRagS := 0.0;
    END_IF;
-   IF #tGiveUp THEN #ragS := 0.0; END_IF;
-   #tStopped := NOT #RunFb;
-   #tRestDone := #SNo = 3 AND #seqS >= #RagRest AND #IsVsd AND NOT #tAbort;
-   #tRestFixed := #SNo = 3 AND #seqS >= #RagRest AND NOT #IsVsd AND NOT #tAbort;
-   #tRevDone := #SNo = 4 AND #seqS >= #RagRevT;
-   #tFlushDone := #SNo = 6 AND #seqS >= #RagFlushT;
+   IF #xTGiveUp THEN #xRagS := 0.0; END_IF;
+   #xTStopped := NOT #xRunFb;
+   #xTRestDone := #xSNo = 3 AND #xSeqS >= #xRagRest AND #xIsVsd AND NOT #xTAbort;
+   #xTRestFixed := #xSNo = 3 AND #xSeqS >= #xRagRest AND NOT #xIsVsd AND NOT #xTAbort;
+   #xTRevDone := #xSNo = 4 AND #xSeqS >= #xRagRevT;
+   #xTFlushDone := #xSNo = 6 AND #xSeqS >= #xRagFlushT;
 
    // ---- state for the HMI ----
-   IF #St.Auto = FALSE AND #Drv.Mode = 0 THEN #PState := 11;
-   ELSIF #ThLock THEN #PState := 5;
-   ELSIF #DryFault THEN #PState := 7;
-   ELSIF #Blocked THEN #PState := 3;
-   ELSIF #Drv.Fault AND #Drv.FaultCode = 4 THEN #PState := 4;
-   ELSIF #Drv.Fault OR #Drv.Tripped THEN #PState := 2;
-   ELSIF #ragStep THEN #PState := 8;
-   ELSIF #dryWait THEN #PState := 6;
-   ELSIF #Drv.Mode = 1 OR #Drv.Mode = 3 THEN #PState := 12;
-   ELSIF #RunFb THEN #PState := 1;
-   ELSIF NOT #Cm.PowerOk THEN #PState := 13;
-   ELSIF #St.AtLimit THEN #PState := 10;
-   ELSIF #Resting THEN #PState := 9;
-   ELSE #PState := 0;
+   IF #xSt.Auto = FALSE AND #drvMode = 0 THEN #xPState := 11;
+   ELSIF #xThLock THEN #xPState := 5;
+   ELSIF #xDryFault THEN #xPState := 7;
+   ELSIF #xBlocked THEN #xPState := 3;
+   ELSIF #drvFlt AND #drvCode = 4 THEN #xPState := 4;
+   ELSIF #drvFlt OR #drvTrip THEN #xPState := 2;
+   ELSIF #ragStep THEN #xPState := 8;
+   ELSIF #xDryWait THEN #xPState := 6;
+   ELSIF #drvMode = 1 OR #drvMode = 3 THEN #xPState := 12;
+   ELSIF #runH THEN #xPState := 1;
+   ELSIF NOT #xCm.PowerOk THEN #xPState := 13;
+   ELSIF #xSt.AtLimit THEN #xPState := 10;
+   ELSIF #xResting THEN #xPState := 9;
+   ELSE #xPState := 0;
    END_IF;
 
    // ---- alarms (delay on the model clock) ----
-   #raw[1] := #Drv.Fault AND #Drv.FaultCode <> 4;
-   #raw[2] := #Blocked;
-   #raw[3] := #ThLock;
-   #raw[4] := #Drv.Fault AND #Drv.FaultCode = 4 AND NOT #ThLock;
-   #raw[5] := #CapBase > 0.1 AND #CapPct <= 100.0 - #CapAlm;
-   #raw[6] := #CapBase > 0.1 AND #CapPct <= 100.0 - #CapWarn AND NOT #raw[5];
-   #raw[7] := NOT #SealOk;
-   #raw[8] := #dryWait;
-   #raw[9] := #St.AtLimit;
-   #raw[10] := #DryFault;
+   #xRaw[1] := (#drvFlt AND #drvCode <> 4) OR #drvTrip;
+   #xRaw[2] := #xBlocked;
+   #xRaw[3] := #xThLock;
+   #xRaw[4] := #drvFlt AND #drvCode = 4 AND NOT #xThLock;
+   #xRaw[5] := #xCapBase > 0.1 AND #xCapPct <= 100.0 - #xCapAlm;
+   #xRaw[6] := #xCapBase > 0.1 AND #xCapPct <= 100.0 - #xCapWarn AND NOT #xRaw[5];
+   #xRaw[7] := NOT #xSealOk;
+   #xRaw[8] := #xDryWait;
+   #xRaw[9] := #xSt.AtLimit;
+   #xRaw[10] := #xDryFault;
+   #xRaw[11] := NOT #spdNum OR NOT #ampNum;
+   #xRaw[12] := #xBadS > 0.0;
    #cnt := 0;
-   #St.MaxPrio := 0;
-   FOR #i := 1 TO 10 DO
-      IF #raw[#i] THEN #almT[#i] := #almT[#i] + #tdt; ELSE #almT[#i] := 0.0; END_IF;
-      #Alm[#i] := #raw[#i] AND #almT[#i] >= #Dly[#i];
-      IF #Alm[#i] THEN
+   #xSt.MaxPrio := 0;
+   FOR #i := 1 TO 12 DO
+      IF #xRaw[#i] THEN #xAlmT[#i] := #xAlmT[#i] + #tdt; ELSE #xAlmT[#i] := 0.0; END_IF;
+      #xAlm[#i] := #xRaw[#i] AND #xAlmT[#i] >= #xDly[#i];
+      IF #xAlm[#i] THEN
          #cnt := #cnt + 1;
-         IF #St.MaxPrio = 0 OR #Prio[#i] < #St.MaxPrio THEN #St.MaxPrio := #Prio[#i]; END_IF;
+         IF #xSt.MaxPrio = 0 OR #xPrio[#i] < #xSt.MaxPrio THEN #xSt.MaxPrio := #xPrio[#i]; END_IF;
       END_IF;
    END_FOR;
-   #AlmCnt := #cnt;
+   #xAlmCnt := #cnt;
 
    // ---- daily ----
    IF "G".NewDay THEN
-      #StartsToday := 0; #RunHrsToday := 0.0; #VolToday := 0.0; #KwhToday := 0.0;
+      #xStartsToday := 0; #xRunHrsToday := 0.0; #xVolToday := 0.0; #xKwhToday := 0.0;
+      #xDHrs := 0.0; #xDVol := 0.0; #xDKwh := 0.0;
    END_IF;
 
    // ---- status to the station ----
-   #St.Running := #RunFb;
-   #St.RagBusy := #ragStep;
-   #St.InUse := #cmd OR #RunFb OR #ragStep;
-   #St.Full := #RunFb AND (#SpdFb >= 99.0 OR NOT #IsVsd);
-   #St.FullSec := #fullS;
-   #St.RunSec := #runS;
-   #St.IsVsd := #IsVsd;
-   #St.Spd := #SpdFb;
-   #St.Cur := #Amps;
-   #St.Kw := #KwIn;
-   #St.RunHrs := #RunHrs;
-   #St.CapBase := #base;
+   #xSt.Running := #runH;
+   #xSt.RagBusy := #ragStep;
+   #ghost := #drvFlt AND NOT #drvOut AND #ampNum AND #ampU < 0.1 * #xINom;     // takes no place on the generator
+   #xSt.InUse := #xCmd OR #drvOut OR (#xRunFb AND NOT #ghost) OR #ragStep;
+   #xSt.Hand := NOT #xSt.Auto AND (#drvOut OR (#xRunFb AND NOT #ghost));
+   #xSt.HandReq := #xHandN > 0;
+   #xSt.Full := #runH AND (#spdU >= 99.0 OR NOT #xIsVsd);
+   #xSt.FullSec := #xFullS;
+   #xSt.RunSec := #xRunS;
+   #xSt.IsVsd := #xIsVsd;
+   #xSt.Spd := #spdU;
+   #xSt.Cur := #ampU;
+   #xSt.Kw := #kwU;
+   #xSt.RunHrs := #xRunHrs;
+   #xSt.CapBase := #base;
+
+   // ---- copies for the next CPU start ----
+   #xRSet[1] := #xMaxStarts; #xRSet[2] := #xThTrips; #xRSet[3] := #xDryFaults; #xRSet[4] := #xRagMax;
+   #xRTot[1] := #xRunHrs; #xRTot[2] := #xRunHrsToday; #xRTot[3] := #xVolTotal; #xRTot[4] := #xVolToday;
+   #xRTot[5] := #xKwhTotal; #xRTot[6] := #xKwhToday; #xRTot[7] := #xDryWaitS; #xRTot[8] := #xCapLast; #xRTot[9] := #xCapMean;
+   #xRTot[10] := #xCapBase; #xRTot[11] := #xRestS; #xRCnt[1] := #xStarts; #xRCnt[2] := #xRagTotal; #xRInt[1] := #xStartsToday;
+   #xRInt[2] := #xDryCnt; #xRInt[3] := #xCapN; #xRBool[1] := #xThLock; #xRBool[2] := #xDryFault; #xRHist := #xCapHist;
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #St := #xSt;
+   #Out := #xOut;
+   #SpdRef := #xSpdRef;
+   #Rev := #xRev;
+   #tDetect := #xTDetect;
+   #tGiveUp := #xTGiveUp;
+   #tStopped := #xTStopped;
+   #tRestDone := #xTRestDone;
+   #tRestFixed := #xTRestFixed;
+   #tRevDone := #xTRevDone;
+   #tFlushDone := #xTFlushDone;
+   #tAbort := #xTAbort;
+   #tReset := #xTReset;
+   #SeqSec := #xSeqSec;
+   #SeqStep := #xSeqStep;
+   #PState := #xPState;
+   #Alm := #xAlm;
+   #AlmCnt := #xAlmCnt;
+   #RunHrs := #xRunHrs;
+   #RunHrsToday := #xRunHrsToday;
+   #Starts := #xStarts;
+   #StartsHour := #xStartsHour;
+   #StartsToday := #xStartsToday;
+   #VolTotal := #xVolTotal;
+   #VolToday := #xVolToday;
+   #KwhTotal := #xKwhTotal;
+   #KwhToday := #xKwhToday;
+   #RagCycles := #xRagCycles;
+   #RagTotal := #xRagTotal;
+   #ThTripsWin := #xThTripsWin;
+   #DryCnt := #xDryCnt;
+   #DryWaitS := #xDryWaitS;
+   #ThWaitS := #xThWaitS;
+   #CapLast := #xCapLast;
+   #CapMean := #xCapMean;
+   #CapBase := #xCapBase;
+   #CapPct := #xCapPct;
+   #CapN := #xCapN;
+   #CapHist := #xCapHist;
+   #ThLock := #xThLock;
+   #DryFault := #xDryFault;
+   #Blocked := #xBlocked;
+   #Resting := #xResting;
+   #RestS := #xRestS;
+   #clk := #xClk;
+   #stT := #xStT;
+   #thT := #xThT;
+   #ragT := #xRagT;
+   #dryWait := #xDryWait;
+   #blk := #xBlk;
+   #thClearS := #xThClearS;
+   #faultOld := #xFaultOld;
+   #hrs := #xHrs;
+   #vol := #xVol;
+   #kwh := #xKwh;
+   #capFirst := #xCapFirst;
+   #almT := #xAlmT;
+   #rTot := #xRTot;
+   #rCnt := #xRCnt;
+   #rInt := #xRInt;
+   #rBool := #xRBool;
+   #rHist := #xRHist;
+   #rSet := #xRSet;
+   #init := #xInit;
+   #cmd := #xCmd;
+   #fbOld := #xFbOld;
+   #rawOld := #xRawOld;
+   #runS := #xRunS;
+   #fullS := #xFullS;
+   #seqS := #xSeqS;
+   #snoOld := #xSnoOld;
+   #dryS := #xDryS;
+   #ragS := #xRagS;
+   #capOk := #xCapOk;
+   #capV := #xCapV;
+   #capS := #xCapS;
+   #revOn := #xRevOn;
+   #handN := #xHandN;
+   #drvS := #xDrvS;
+   #badS := #xBadS;
+   #sorted := #xSorted;
+   #raw := #xRaw;
+   #dHrs := #xDHrs;
+   #dVol := #xDVol;
+   #dKwh := #xDKwh;
+   #rInit := TRUE;                                     // last: a power loss inside the very first cycle leaves no half copy
 END_FUNCTION_BLOCK

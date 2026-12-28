@@ -72,6 +72,11 @@ $al = @(
   @('S1_Alm11', '"S1".Alm[11]', '[2] Station 1: Storm mode', 'All pumps at 100 %; watch for overflow', 8, 'Station 1'),
   @('S1_Alm12', '"S1".Alm[12]', '[2] Station 1: Float backup running', 'Check the transmitter and the level control', 8, 'Station 1'),
   @('S1_Alm13', '"S1".Alm[13]', '[3] Station 1: Holding back: downstream station full', 'None; ends by itself', 4, 'Station 1'),
+  @('S1_Alm14', '"S1".Alm[14]', '[2] Station 1: Flow meter reads far too low or not at all', 'Pumps go on, flow from the main''s pressure; check the meter', 8, 'Station 1'),
+  @('S1_Alm15', '"S1".Alm[15]', '[1] Station 1: No voltage at the pumps, mains present', 'Call out: check phases, main contactor and fuses', 12, 'Station 1'),
+  @('S1_Alm16', '"S1".Alm[16]', '[1] Station 1: Low float on while the level is high', 'Call out: pumps are held stopped; check the float and its wire', 12, 'Station 1'),
+  @('S1_Alm17', '"S1".Alm[17]', '[2] Station 1: Pressure signal is no number', 'Check the pressure transmitter', 8, 'Station 1'),
+  @('S1_Alm18', '"S1".Alm[18]', '[3] Station 1: Set value refused (no number)', 'The last value stays in use; check who writes it', 4, 'Station 1'),
   @('S2_Alm1', '"S2".Alm[1]', '[1] Station 2: Overflow to the receiving water', 'Check pumps and inflow; overflow is logged for the environmental report', 12, 'Station 2'),
   @('S2_Alm2', '"S2".Alm[2]', '[1] Station 2: High level 2.10 m', 'Check that pumps run; call out if they do', 12, 'Station 2'),
   @('S2_Alm3', '"S2".Alm[3]', '[1] Station 2: High float', 'Float backup has started a pump; check the transmitter and the pumps', 12, 'Station 2'),
@@ -85,6 +90,11 @@ $al = @(
   @('S2_Alm11', '"S2".Alm[11]', '[2] Station 2: Storm mode', 'All pumps at 100 %; watch for overflow', 8, 'Station 2'),
   @('S2_Alm12', '"S2".Alm[12]', '[2] Station 2: Float backup running', 'Check the transmitter and the level control', 8, 'Station 2'),
   @('S2_Alm13', '"S2".Alm[13]', '[3] Station 2: Holding back: downstream station full', 'None; ends by itself', 4, 'Station 2'),
+  @('S2_Alm14', '"S2".Alm[14]', '[2] Station 2: Flow meter reads far too low or not at all', 'Pumps go on, flow from the main''s pressure; check the meter', 8, 'Station 2'),
+  @('S2_Alm15', '"S2".Alm[15]', '[1] Station 2: No voltage at the pumps, mains present', 'Call out: check phases, main contactor and fuses', 12, 'Station 2'),
+  @('S2_Alm16', '"S2".Alm[16]', '[1] Station 2: Low float on while the level is high', 'Call out: pumps are held stopped; check the float and its wire', 12, 'Station 2'),
+  @('S2_Alm17', '"S2".Alm[17]', '[2] Station 2: Pressure signal is no number', 'Check the pressure transmitter', 8, 'Station 2'),
+  @('S2_Alm18', '"S2".Alm[18]', '[3] Station 2: Set value refused (no number)', 'The last value stays in use; check who writes it', 4, 'Station 2'),
   @('S3_Alm1', '"S3".Alm[1]', '[1] Station 3: Overflow to the receiving water', 'Check pumps and inflow; overflow is logged for the environmental report', 12, 'Station 3'),
   @('S3_Alm2', '"S3".Alm[2]', '[1] Station 3: High level 2.10 m', 'Check that pumps run; call out if they do', 12, 'Station 3'),
   @('S3_Alm3', '"S3".Alm[3]', '[1] Station 3: High float', 'Float backup has started a pump; check the transmitter and the pumps', 12, 'Station 3'),
@@ -97,7 +107,12 @@ $al = @(
   @('S3_Alm10', '"S3".Alm[10]', '[2] Station 3: Communication loss', 'Station runs on its own; check the link', 8, 'Station 3'),
   @('S3_Alm11', '"S3".Alm[11]', '[2] Station 3: Storm mode', 'All pumps at 100 %; watch for overflow', 8, 'Station 3'),
   @('S3_Alm12', '"S3".Alm[12]', '[2] Station 3: Float backup running', 'Check the transmitter and the level control', 8, 'Station 3'),
-  @('S3_Alm13', '"S3".Alm[13]', '[3] Station 3: Holding back: downstream station full', 'None; ends by itself', 4, 'Station 3'))
+  @('S3_Alm13', '"S3".Alm[13]', '[3] Station 3: Holding back: downstream station full', 'None; ends by itself', 4, 'Station 3'),
+  @('S3_Alm14', '"S3".Alm[14]', '[2] Station 3: Flow meter reads far too low or not at all', 'Pumps go on, flow from the main''s pressure; check the meter', 8, 'Station 3'),
+  @('S3_Alm15', '"S3".Alm[15]', '[1] Station 3: No voltage at the pumps, mains present', 'Call out: check phases, main contactor and fuses', 12, 'Station 3'),
+  @('S3_Alm16', '"S3".Alm[16]', '[1] Station 3: Low float on while the level is high', 'Call out: pumps are held stopped; check the float and its wire', 12, 'Station 3'),
+  @('S3_Alm17', '"S3".Alm[17]', '[2] Station 3: Pressure signal is no number', 'Check the pressure transmitter', 8, 'Station 3'),
+  @('S3_Alm18', '"S3".Alm[18]', '[3] Station 3: Set value refused (no number)', 'The last value stays in use; check who writes it', 4, 'Station 3'))
 foreach($a in $al){ try { HmiTag $hmi $a[0] $a[1] | Out-Null } catch { $global:HmiMiss += ($a[0] + ' tag: ' + $_.Exception.Message); continue }
   $x = $hmi.DiscreteAlarms.Find($a[0]); if(-not $x){ $x = $hmi.DiscreteAlarms.Create($a[0]) }
   $x.RaisedStateTag = $a[0]; try { $x.AlarmClass = 'Alarm' } catch { $global:HmiMiss += 'AlarmClass' }

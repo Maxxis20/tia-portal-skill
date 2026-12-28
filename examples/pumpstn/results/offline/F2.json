@@ -1,0 +1,36 @@
+{
+ "test": "F2",
+ "doc": "the inflow equal to the pumped flow with every pump at 100 %: no 'transmitter frozen' in 2 h; a transmitter that freezes while the pumped flow changes is still found, also with the converter pump in control",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "storm reached",
+   "expected": "within 1 h",
+   "got": 417.0,
+   "ok": true
+  },
+  {
+   "check": "inflow = pumped flow 45.8 l/s, 3 pumps, 2.15 m, 2 h: transmitter codes",
+   "expected": [
+    0
+   ],
+   "got": [
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "transmitter frozen at 0.97 m, inflow 12 l/s, one converter pump: found",
+   "expected": "code 2 or 3 within 90 min",
+   "got": [
+    2,
+    515.0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.9
+}

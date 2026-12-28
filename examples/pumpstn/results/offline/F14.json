@@ -1,0 +1,26 @@
+{
+ "test": "F14",
+ "doc": "two pump-downs one after the other: each runs to the snore level",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "two pump-downs: end code, level",
+   "expected": "(1, 0.35 +- 0.03) twice",
+   "got": [
+    [
+     1,
+     0.35
+    ],
+    [
+     1,
+     0.35
+    ]
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.6
+}

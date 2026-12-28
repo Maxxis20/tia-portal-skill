@@ -1,0 +1,48 @@
+{
+ "test": "Y8",
+ "what": "a loop too fast for the calls; calls too seldom: no result instead of a wrong one; cycle 0.5 s: right",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "time constant 1 s, no dead time: last step, reason",
+   "expected": [
+    9,
+    23
+   ],
+   "got": [
+    9,
+    23
+   ],
+   "ok": true
+  },
+  {
+   "check": "a call every 1.5 s: step, refused",
+   "expected": [
+    0,
+    23
+   ],
+   "got": [
+    0,
+    23
+   ],
+   "ok": true
+  },
+  {
+   "check": "a call every 0.5 s: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "Tu, s",
+   "expected": "40 to 60",
+   "got": 49.0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.0
+}

@@ -1,0 +1,59 @@
+{
+ "test": "L3",
+ "doc": "totals of the day at the real tick (0.1 s, no warp) against the same sums in double precision: 2 h near the end of a day",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "one pump runs",
+   "expected": "within 1800 s",
+   "got": 180.0,
+   "ok": true
+  },
+  {
+   "check": "S1.VolToday, 2 h from 2400: error",
+   "expected": "<= 0.1 % of 181.9",
+   "got": "0.00 %",
+   "ok": true
+  },
+  {
+   "check": "S1.KwhToday, 2 h from 260: error",
+   "expected": "<= 0.1 % of 15.82",
+   "got": "0.00 %",
+   "ok": true
+  },
+  {
+   "check": "S1.InToday, 2 h from 2400: error",
+   "expected": "<= 0.1 % of 180",
+   "got": "0.00 %",
+   "ok": true
+  },
+  {
+   "check": "S1.RunHToday, 2 h from 40: error",
+   "expected": "<= 0.1 % of 2",
+   "got": "0.00 %",
+   "ok": true
+  },
+  {
+   "check": "S1P1.VolToday, 2 h from 1200: error",
+   "expected": "<= 0.1 % of 181.9",
+   "got": "-0.00 %",
+   "ok": true
+  },
+  {
+   "check": "S1P1.KwhToday, 2 h from 130: error",
+   "expected": "<= 0.1 % of 15.82",
+   "got": "-0.00 %",
+   "ok": true
+  },
+  {
+   "check": "S1P1.RunHrsToday, 2 h from 20: error",
+   "expected": "<= 0.1 % of 2",
+   "got": "0.00 %",
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.2
+}

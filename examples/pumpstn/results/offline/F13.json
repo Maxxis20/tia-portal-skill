@@ -1,0 +1,29 @@
+{
+ "test": "F13",
+ "doc": "a pump rests: its place is not kept, a pump put to Auto takes it within the stagger",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Pump01 rests at 1.3 m",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "Pump02 put to Auto runs",
+   "expected": "within 15 s",
+   "got": 0.4,
+   "ok": true
+  },
+  {
+   "check": "Pump01 at its start limit after a voltage dip: Pump02 runs",
+   "expected": "within 400 s",
+   "got": 63.0,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.1
+}

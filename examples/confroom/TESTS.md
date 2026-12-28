@@ -117,7 +117,7 @@ Every delay has a lower and an upper bound, so a zero delay fails. Two ways, as 
 ## Results (simulated CPU 1511-1 PN, scale 20)
 
 2026-12-27, build `61ad7c0f`, all tests in one run: 238 of 242; failed: T9c, T15b1, T18a, F4c. After the run T9c, T15a/b, T18 and F4a were changed (the tests,
-not the program); they and T1, whose printed values were lost, passed in a second run of 29 checks on the same build. Later builds ran only the tests of the parts changed in them: `010d0ca4` 47 of 47, `89bcfc24` 80 of 81 (T11c), `ad9ca070` 83 of 83 (README "Results"). What was wrong in each: README
+not the program); they and T1, whose printed values were lost, passed in a second run of 29 checks on the same build. Later builds ran only the tests of the parts changed in them: `010d0ca4` 47 of 47, `89bcfc24` 80 of 81 (T11c), `ad9ca070` 83 of 83, and ef3eee80 (by `scripts/srcid.py`) 83 of 83, the same part (README "Results"). What was wrong in each: README
 "Results". T6g: -10 K for 2 s in the cooling stage 62.7 -> 63.5 %, +10 K in the heating stage 76.2 -> 77.1 %, the other valve shut.
 
 Build of 2026-12-10: the changed and new tests (T5, T6a-d, T6f, T11, T14, T15a-c, T21c, T26, T27) each run alone, all pass

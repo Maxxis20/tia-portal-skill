@@ -382,8 +382,7 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   about 8 min at scale 20): three functions sharing `$global:` state, `<T>Start` (home state, load, start),
   `<T>Poll` (waits about 75 s of real time, answers `running`, `held` or `done`), called until `done`, then
   `<T>Check`.
-- **seen once** the first `load` after `sim-on` failed with "Connect to module PLC_1 failed" although the CPU
-  answered; the same again worked. `TiaLoad` now tries a second time by itself.
+- **seen, measured twice, cause not known** The simulated CPU gives its address long before it answers there: about 98 s and up to 138 s after the simulator host was started. A `load` in that time fails with "Connect to module PLC_1 failed", and starting the simulator afresh only begins the wait again. `sim-on <name> <address>` therefore waits until the CPU answers a ping, at most 240 s, and prints the seconds; `load` still tries twice.
 - **seen** after `start` / `build` TIA is in the portal view: no compile list to double-click. `ShowInEditor` of
   the device brings the project view.
 - **seen** `ShowFillLevel` fills from the bottom up. The runtime page sits at about x + 4, y + 82 in a 1600x1200
@@ -412,11 +411,11 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
 
 ## STL, GRAPH, CEM
 
-- **proven on the simulated CPU, a fault of every chart built with `graph.py` so far**: TIA leaves 49 values of a GRAPH instance data block writable for clients, besides the chart's own inputs and outputs (`pump-sequence`; read through Openness: `ExternalWritable`). ONE write of TRUE
-  into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of the running chart: it no longer leaves its step on the stop command, no alarm. Details in `examples/pump-sequence`. In `ahu01` the same,
-  and **every stop that goes only through the chart is lost with it**: with the chart held, a fan fault stopped only the fan that had it, the other one ran on; what acts on the devices directly (freeze, fire, emergency stop) still stopped both. So a protection must act on the
-  device, not only on the chart. The charts of `confroom`, `pumpstn`, `batchmixer` and `packml` have the same data and are not measured. To close the write (a held chart stays unsafe): `ExternalWritable` = false on the members in the block XML (`scripts/graph_pattern.xml`, 24 places). TIA V21
-  takes it, all of `RT_DATA`, the mode inputs, the steps and the transitions are then read-only for clients, and a page still reads them. A page's write to a read-only member does not arrive, and `LastError` read right after it was 0.
+- **proven on the simulated CPU, a fault of every chart built with `graph.py` before 2026-12-27; build such a project again**: TIA's default leaves 49 values of a GRAPH instance data block writable for clients, besides the chart's own inputs and outputs (`pump-sequence`; read through Openness: `ExternalWritable`). ONE write of TRUE
+  into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of the running chart: it no longer left its step on the stop command, no alarm. Closed: `graph.py` and `graph_pattern.xml` write `ExternalWritable` = false on every member (612 of 612 in `pump-sequence`). The page test: `examples/pump-sequence/page-write/`. A page still reads them all; its 11 harmful writes
+  did not arrive in `pump-sequence`, `ahu01` and `confroom` (`LastError` read right after such a write was 0 all the same). The charts of the other examples get the same attribute and were not tested with a page.
+- **proven on the simulated CPU**: a chart that is held (manual, halt or step mode) takes **every stop that goes only through the chart** with it. In `ahu01` a fan fault then stopped only the fan that had it, the other one ran on, and the stop command stopped neither; what acts on the devices directly (freeze, fire, emergency stop)
+  still stopped both. So a protection must act on the device, not only on the chart.
 - **proven** STL: an `.awl` file through `ExternalSources.CreateFromFile` + `GenerateBlocksFromSource`, like SCL
   (load/transfer, real arithmetic, compare, call of a TON member). The source's name must carry the extension.
 - **proven** `CreateFB(..., GRAPH)` and `(..., CEM)` are refused ("only supports the programming language
@@ -518,7 +517,11 @@ Faults found 2026-12-25 on machines of other skills that use the same transport;
   otherwise pass for the new one. The host keeps the last 20 outputs; before, the output was deleted as soon as it was
   read there, so an answer lost on the way was lost for good.
 - `vm.sh key` takes key names only and the time limits digits only: both go into a root shell on the Proxmox host.
-- **Offline only so far** (a stand-in for ssh and for the Proxmox host); on the TIA machine: **untested**.
+- **Over ssh on a TIA machine since 2026-12-27** (OpenSSH server of Windows, PowerShell 5.1 as its shell): commands, timeouts, scripts in the desktop session, files up to 1.5 MB, 100 of 100
+  short calls right with four at a time. No answer has been lost, where the guest agent under load lost some.
+- **OpenSSH on Windows can lose the end of a longer standard input**; the command there then waits for ever. Measured, five at a time: 4 kB 8 of 8 good, 16 kB 5 of 8, 40 kB 6 of 8, 140 kB 2 of 8;
+  `scp` of 1.5 MB 8 of 8. So `vm.sh` sends more than 3000 bytes by `scp` as a file and the command reads that (then 32 of 32 copies of 2 to 200 kB). Shorter input, a password, stays on standard
+  input and never lands on a disk there. The remote shell must be PowerShell.
 
 ## Not tested yet
 

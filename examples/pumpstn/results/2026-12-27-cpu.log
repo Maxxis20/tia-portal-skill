@@ -1,0 +1,337 @@
+pumpstn on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2026-12-27, sources: fingerprint below
+fingerprint of the sources (scripts/srcid.py): 9d4e1017
+time scale 20
+test.ps1 loaded: PsP1 PsP2 PsP3 PsS1 PsS2 PsS3 PsS8 PsS9 PsS11 PsN1 PsN2 (one command each); PsS4/S5/S6/S7/S10/N3: ...Start, PsPoll until done, ...Check; results to C:\pumpstn\results
+fault tests loaded: PfR1 PfR1b PfR8c PfR8cOne PfR8d PfR15 PfF24 PfF22 PfF22g PfF22b; PfR10bStart q, PfR10cStart k q with PsPoll and ...Check
+=== PsP1
+     home: idle after 2 s, rested after 1 s (model), clock 36073.5 s (tod 36074.6 s), S1 level 0.7901 m, inflow 13.979 l/s, S1 pumps 0/0/0, S2 1.0404 m, S3 0.9897 m, pumps not ready: , 
+PASS two pump cycles in 1314.8 s of model time (loop: done)
+PASS start P1 at 1.201..1.201 m (t 213.8..213.9 s): start at 1.20 +- 0.02 m
+PASS start P2 at 1.201..1.201 m (t 931.5..931.6 s): start at 1.20 +- 0.02 m
+PASS stop P1 at 0.599..0.600 m (t 603.8..603.9 s): stop at 0.60 +- 0.02 m
+PASS stop P2 at 0.600..0.599 m (t 1313.5..1313.7 s): stop at 0.60 +- 0.02 m
+PASS one pump: at most 1 running at a time
+PASS shared VSD speed never below n_min 83.997 %: lowest 83.997 % in 660 samples with a pump running
+PASS drive speed feedback never below n_min (from 15 s after a start; the 0 -> 100 % ramp of 10 s excluded): lowest 83.997 %
+     n_min 83.997 % from Q_min 21.9911 l/s (0.7 m/s in a 0.20 m main) at the 0.60 m stop level, plus 2 %: the program gives 82.0 + 2 = 84.0 %; the task says 'about 82 %' (read there as before the margin)
+verdict P1: PASS -> C:\pumpstn\results\P1.txt
+=== PsP2
+     home: idle after 1 s, rested after 127.8 s (model), clock 122454 s (tod 36054 s), S1 level 1.108 m, inflow 14 l/s, S1 pumps 0/0/0, S2 0.7287 m, S3 0.6394 m, pumps not ready: , 
+     anti-ragging steps of Pump01 (step@s; 1 Normal 2 Stopping 3 Rest 4 Reverse 5 RevStop 6 Flush 7 Blocked): 2@88 3@89 4@104 5@114 6@115 1@175 2@205 3@205 4@221 5@231 6@232 1@292 2@322 3@322 4@338 5@348 6@348 1@409 7@439
+PASS blocked (step 7) reached (loop: done) 351.1 s after the first detection (3 cycles within 30 min: <= 1800 s)
+PASS anti-ragging cycles before the block: 3 counted (RagTotal), 3 in the last 30 min at the block (3 and 3; the 4th detection blocks)
+PASS every cycle reversed: 3 reverse steps seen (3); speed / reverse samples 8.3544%/True 12.4845%/True 16.4597%/True 20.4682%/True 24.6176%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 6.1334%/True 10.4254%/True 16.5501%/True 20.957%/True 26.8188%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 7.9022%/True 11.9745%/True 16.1093%/True 20.2871%/True 24.4015%/True 28.5307%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True 30%/True (30 % reverse, ramp from 0)
+PASS fault 'blocked': PState 3 (3), pump alarm 2 True
+PASS next pump P2 runs 0.5889 s after the block (Pump01 SeqSec 1 s in Blocked - P2 RunSec 0.4111 s; <= 30 s), found after 0.2 s
+verdict P2: PASS -> C:\pumpstn\results\P2.txt
+=== PsP3
+     home: idle after 1.1 s, rested after 123.1 s (model), clock 208869.1 s (tod 36070.1 s), S1 level 1.243 m, inflow 14 l/s, S1 pumps 1/0/0, S2 0.7233 m, S3 0.7117 m, pumps not ready: , 
+PASS trip 1 while running (ran after 0 s): first reads 1 s after the trip: run feedback False, run command False (both False = stopped at once); PState 4 after 0 s; trips in 24 h 1 (1)
+     station after the trip: pumps P2 running, level 1.2254 m
+PASS auto reset 899.8..899.9 s after the contact cleared (15 min = 900 s, +- 5 s)
+PASS trip 2 (pump running before: False): PState 4 after 0 s, trips in 24 h 2 (2), lockout False (False)
+PASS auto reset again 900..919.4 s after the contact cleared (900 +- 5 s)
+PASS trip 3 (pump running before: False): lockout PState 5 after 0.2 s, trips in 24 h 3 (3), alarm 'thermal lockout' after 1.2 s (2 s delay)
+PASS contact cleared: no auto reset from the lockout within 1200 s (left PState 5 after: -1, -1 = never); PState 5
+PASS operator reset: PState 0 after 0.2 s, available True, ThLock False, trips in 24 h 0 (history cleared)
+PASS seal leak: alarm 'seal leak' after 2 s (2 s delay), pump priority 3 (3), PState 0 (0 / 1 / 9 / 10, no fault), available True, drive fault False
+PASS with the seal leak on, Pump01 started as duty 2.2 s after the level was set to 1.25 m (station idle after 0 s); seal alarm still True
+verdict P3: PASS -> C:\pumpstn\results\P3.txt
+=== PsS1
+     home: idle after 0 s, rested after 122.9 s (model), clock 295261.4 s (tod 36062.4 s), S1 level 1.0877 m, inflow 38 l/s, S1 pumps 0/0/0, S2 0.6866 m, S3 0.7294 m, pumps not ready: , 
+     start P1 at 1.203..1.203 m (t 18.6..18.6 s)
+     add P2 at 1.500..1.500 m (t 718.7..718.8 s)
+PASS duty start at 1.20 +- 0.02 m: start P1 at 1.203..1.203 m (t 18.6..18.6 s)
+PASS assist start at 1.50 +- 0.02 m: add P2 at 1.500..1.500 m (t 718.7..718.8 s) (loop: done)
+PASS assist only after the duty P1 ran 60 s at 100 %: its FullSec 690.162 s at the first two-pump sample
+PASS staggered: duty run 700.3779 s - assist P2 run 0.2049 s = 700.2 s apart (>= 10 s; here the 60 s at 100 % rule makes it far more)
+PASS never three pumps: at most 2 running over 2537.5 s
+verdict S1: PASS -> C:\pumpstn\results\S1.txt
+=== PsS2
+     home: idle after 1 s, rested after 134.1 s (model), clock 381681.5 s (tod 36083.5 s), S1 level 0.7649 m, inflow 15 l/s, S1 pumps 0/0/0, S2 0.7185 m, S3 0.647 m, pumps not ready: , 
+PASS rotation: duty pumps of 12 station starts 1-2-3-1-2-3-1-2-3-1-2-3 (expected 1-2-3-1-2-3-1-2-3-1-2-3; loop: done, 19 stops)
+     hours mode: started P3; before it run hours 1.614 / 1.658 / 0.434 h, start ready True / True / True -> fewest hours among the ready: P3
+     hours mode: started P3; before it run hours 1.614 / 1.658 / 0.498 h, start ready True / True / True -> fewest hours among the ready: P3
+     hours mode: started P3; before it run hours 1.614 / 1.658 / 0.562 h, start ready True / True / True -> fewest hours among the ready: P3
+PASS run-hours mode: each of  starts (3) chose the ready pump with the fewest run hours
+PASS drive fault on Pump02 (PState 2, 2 fault): duty pumps of 4 starts 1-3-1-3 (4, alternating 1 / 3), Pump02 starts 0 (0)
+verdict S2: PASS -> C:\pumpstn\results\S2.txt
+=== PsS3
+     home: idle after 0 s, rested after 128.8 s (model), clock 468062 s (tod 36062 s), S1 level 0.7346 m, inflow 15 l/s, S1 pumps 0/0/0, S2 0.7021 m, S3 0.7994 m, pumps not ready: , 
+     start P1 at 1.194..1.190 m (t 245.8..268.1 s)
+     stop P1 at 0.612..0.626 m (t 671.1..693.4 s)
+     start P2 at 1.163..1.210 m (t 961.4..985.3 s)
+     stop P2 at 0.603..0.638 m (t 1408.8..1431.2 s)
+     start P3 at 1.174..1.176 m (t 1699.2..1722.7 s)
+     stop P3 at 0.646..0.607 m (t 1923.8..1946.1 s)
+     start P1 at 2.101..2.101 m (t 2693.4..2693.5 s)
+PASS old starts aged out first (3158 s at Warp 60, -1 = not)
+PASS three station starts by three pumps 1-2-3 at about 1.20 m: 1.19 / 1.21 / 1.18 m
+PASS then all three at their limit: P1 1 starts/h, at limit True; P2 1 starts/h, at limit True; P3 1 starts/h, at limit True; the level rose to 2.1011 m with no pump (withheld past 1.20 m)
+PASS 4th start (loop: done): start P1 at 2.101..2.101 m (t 2693.4..2693.5 s): withheld until 2.10 m (first read with the pump >= 2.095: read grain at Warp 0.5 about 5 mm)
+PASS 4th start 2447.7 s after the 1st (< 3600: the limit, not the hour running out, held it)
+verdict S3: PASS -> C:\pumpstn\results\S3.txt
+=== PsS8
+     home: idle after 1 s, rested after 113.9 s (model), clock 554461.5 s (tod 36061.5 s), S1 level 1.2624 m, inflow 20 l/s, S1 pumps 1/0/0, S2 1.1263 m, S3 0.6523 m, pumps not ready: , 
+PASS pumps stop at the mains failure: 1 running before, none 0.1 s after it
+     generator ready 60.1 s after the loss (model: 60 s)
+PASS first pump (P3) on the generator 120.4 s after the loss (>= 120 = generator ready at 60 s + 60 s stable supply, <= 135)
+PASS at most one pump on the generator: most running 1, most allowed 1 (gen_max_pumps 1)
+     at the mains return: level 1.6531 m, pumps wanted 2
+PASS mains back: the transfer stops the pumps (0.3 s after the return)
+PASS staggered restart after the return (loop: done): P1 at 60.4 s, P2 at 90.6 s (first >= 60 s: 60 s stable mains counted from the return, the 2 s switch-over inside it; next >= 30 s later)
+verdict S8: PASS -> C:\pumpstn\results\S8.txt
+=== PsS9
+     home: idle after 0 s, rested after 1 s (model), clock 615532.2 s (tod 10732.2 s), S1 level 0.9013 m, inflow 3.0094 l/s, S1 pumps 0/0/0, S2 0.9456 m, S3 0.6862 m, pumps not ready: , 
+     pump-down steps (step@time of day s; 1 Idle 2 Start 3 Down 4 Stop): 2@10800.4 3@10810.9 4@10947.3 1@10947.6
+PASS pump-down started at 03:00: step Start at 10800.6 s of the day (10800 .. 10830; loop: done)
+PASS ended by the snore level or low current: PdEnd 1 (1 snore, 2 current; 3 time, 4 abort, 5 start failed), level at its end 0.3498 m (0.35 +- 0.03 when by level)
+PASS within 180 s: step Down lasted 136.5..136.6 s
+PASS lowest true level 0.348 m (not below 0.32), pump P1 at 100 % (100 %) from 12 s after its start
+PASS pump-downs counted 1 (1), dry-run counts 0 (0)
+verdict S9: PASS -> C:\pumpstn\results\S9.txt
+=== PsS11
+     home: idle after 0 s, rested after 0 s (model), clock 640858.8 s (tod 36058.9 s), S1 level 1.003 m, inflow 13.9836 l/s, S1 pumps 0/0/0, S2 0.963 m, S3 0.9448 m, pumps not ready: , 
+PASS before: no pump running at 1.0 m: True
+PASS float backup started P1 0.2 s after the high float (backup step after 0.2 s; loop: done)
+PASS contradiction alarm (station alarm 7) 2 s after the high float (2 s check), LtCode 3 (3)
+PASS backup pump at full speed: 100 % (100)
+     high float alarm True, float backup alarm True, station state 3 (3 float backup); second pump 120.5 s after the high float (design: 120 s in step One with the float still high)
+verdict S11: PASS -> C:\pumpstn\results\S11.txt
+=== PsN1
+     home: idle after 1 s, rested after 1 s (model), clock 727263 s (tod 36064 s), S1 level 0.8434 m, inflow 20 l/s, S1 pumps 0/0/0, S2 1.0001 m, S3 0.9645 m, pumps not ready: , 
+     start P1 at 1.201..1.202 m (t 129.2..129.3 s)
+     stop P1 at 0.600..0.600 m (t 1081.5..1081.5 s)
+     start P2 at 1.201..1.202 m (t 1307..1307.1 s)
+PASS local control went on during the cut: 2 starts, 1 stops
+PASS same levels as without the cut: every start at 1.20 +- 0.02 m, every stop at 0.60 +- 0.02 m (events above)
+PASS no message reached the overview during the cut: 0 (0)
+PASS overview stale 164.7 s after the cut (from Net.Age: last message before the cut + 180 s; <= 180 and one call)
+PASS communication-loss alarm (station alarm 10) between 164.6 and 164.7 s after the cut (<= 180)
+PASS values back 0.2 s after the link returned (<= 60): overview level 0.8163 m, station 0.8163 m, messages +1
+verdict N1: PASS -> C:\pumpstn\results\N1.txt
+=== PsN2
+     home: idle after 0 s, rested after 0 s (model), clock 813652.5 s (tod 36052.5 s), S1 level 0.65 m, inflow 0 l/s, S1 pumps 0/0/0, S2 0.9865 m, S3 0.7119 m, pumps not ready: , 
+PASS Station 1 holds 32.4 s after Station 2 was forced to 2.20 m (<= 60; 30 s high-level alarm delay at Station 2 + telemetry), read at 32.6 s
+     start P1 at 1.802..1.803 m (t 287..287.1 s)
+     add P2+P3 at 2.087..2.052 m (t 912.1..934.4 s)
+PASS duty start under the hold at 1.80 +- 0.02 m: start P1 at 1.802..1.803 m (t 287..287.1 s)
+PASS VSD at n_min 83.997 % while held: 23 samples in step HeldMin at n_min, 0 not 
+PASS assists blocked while held (up to its own 2.10 m): samples with two or more pumps and the hold on: 0 (0)
+PASS own 2.10 m wins: reached 867.5 s after the inflow step; hold on in 0 samples at >= 2.11 m (0); speed control left n_min: True; assist started 66.9 s after 2.10 m (loop: done)
+verdict N2: PASS -> C:\pumpstn\results\N2.txt
+=== PsS5Start
+     home: idle after 1.1 s, rested after 21.5 s (model), clock 900070.2 s (tod 36071.2 s), S1 level 0.9323 m, inflow 13.9799 l/s, S1 pumps 0/0/0, S2 1.0239 m, S3 0.5866 m, pumps not ready: , 
+started: call PsPoll until done, then PsS5Check
+=== PsPoll
+done : S5 model +1.97 h, level 1.1569 m, Qovf 0 l/s, storm mode False, pumps P1+P2+P3, overflow events 1
+=== PsS5Check
+PASS storm mode at true level 2.3428 m, 313.5 s after all three pumps first ran (5 min rising with all running above 1.80 m)
+PASS storm mode: all three pumps at 100 % in 1594 of 1594 samples; storm alarm True
+     highest true level 2.7348 m; overflow alarm seen True
+PASS overflow logged: 1 event(s)
+PASS start logged 1723.9 s, model (water over the crest) 1722.3..1722.7 s: off by at most 1.5 s (<= 60)
+PASS end logged 5728.7 s, model 5753.4..5753.8 s: off by at most 25.1 s (<= 60; the sensor sits 2 mm above the crest)
+PASS volume logged 40.809 m3 against the model 40.81 m3: 0 % (within 20 %); duration 4004.8 s; flagged 'no level' False (False)
+verdict S5: PASS -> C:\pumpstn\results\S5.txt
+=== PsS4Start
+     home: idle after 1 s, rested after 127.5 s (model), clock 986463.7 s (tod 36063.7 s), S1 level 0.9336 m, inflow 13.982 l/s, S1 pumps 0/0/0, S2 0.6928 m, S3 0.8502 m, pumps not ready: , 
+PASS a) 3.0 mA: transmitter fault LtCode 1 (1 signal) 9.9..10 s after the signal went bad (task 10 s)
+     a) the program: alarm delay 10 s counted from LT.Bad, which the library sets after its own 0.5 s CPU-time debounce (0.25 model s at Warp 0.5): design value about 10.3 s
+started: call PsPoll until done, then PsS4Check
+=== PsPoll
+done : S4 model +4.27 h, phase b, level 1.392 m, pumps none, LtCode 2, float step 1
+=== PsS4Check
+PASS a) 2 h on the float backup: true level 0.2999 .. 2.3119 m in 3888 samples (task 0.30 .. 2.40; the low float switches only below 0.30, so down to 0.295 = one model step is taken as 0.30), 4 pump starts
+     a) samples with a pump running: 1365 under float backup, 3 without (normal control is off while the transmitter is bad)
+PASS b) frozen at 1.0 m: fault LtCode 3 (3 = contradiction: high float with the transmitter below 2.0 m) 934.6 s after the freeze at true level 2.3033 m, high float True, float backup True
+PASS b) 2 h after the fault: true level 0.2999 .. 2.3106 m in 3895 samples (0.30 .. 2.40 as in a), 4 pump starts
+     b) samples with a pump running: 1325 under float backup, 4 without
+     dry-run counters after the test (a float backup that ends at the low float may be counted as a dry run): P1 DryCnt 0 PState 0; P2 DryCnt 0 PState 0; P3 DryCnt 0 PState 0
+verdict S4: PASS -> C:\pumpstn\results\S4.txt
+=== PsS6Start
+     home: idle after 1 s, rested after 82.5 s (model), clock 1029663.4 s (tod 79264.4 s), S1 level 0.9195 m, inflow 8.9727 l/s, S1 pumps 0/0/0, S2 0.632 m, S3 0.7921 m, pumps not ready: , 
+started: call PsPoll until done, then PsS6Check
+=== PsPoll
+done : S6 model +4 h, tod 2.02 h, steady samples 494 of 494 in tolerance, all 860 of 916
+=== PsS6Check
+PASS inflow estimate in steady samples (no pump start / stop and no speed phase change in the 120 s window + 5 s): 494 of 494 within 10 % or 0.5 l/s of the model; largest error 0.131 l/s (6.11 vs 5.98 l/s)
+     all samples with InflowOk (also inside the 120 s after a pump start / stop, where the regression window spans the change): 860 of 916 within tolerance
+     last read before midnight 0.6 s before it, first after 2.1 s after it (2.8 s apart, at most 0.135 m3 pumped between)
+PASS day rolled: day 11 -> 12
+PASS m3: today 1181.7734 before midnight -> yesterday 1181.7734 (difference 0 within 0 .. 0.135), today restarted at 0
+PASS kWh: today 135.7286 -> yesterday 135.7286, today restarted at 0; kWh/m3 yesterday 0.1149
+PASS inflow m3: today 994.808 -> yesterday 994.8109; starts: today 80 -> yesterday 80 (+0..1), today 0; run hours today 0
+     pumped 22:00 .. 24:00 by the meter 55.298 m3, model truth since 22:00 55.293 m3 (read just after midnight)
+verdict S6: PASS -> C:\pumpstn\results\S6.txt
+=== PsS7Start
+     home: idle after 56.4 s, rested after 173.5 s (model), clock 1072861.1 s (tod 36062.1 s), S1 level 0.7277 m, inflow 12 l/s, S1 pumps 0/0/0, S2 0.7957 m, S3 1.2595 m, pumps not ready: , 
+started: call PsPoll until done, then PsS7Check
+=== PsPoll
+done : S7 model +10.48 h, phase rag, Pump02 measurements 18, CapPct 84.5821 %, pumps P2
+=== PsS7Check
+     Pump02 measurements (b = before the rag, r = with it; number: l/s): b1:34.9 b2:34.9 b3:35.0 b4:35.0 b5:35.0 b6:35.0 b7:35.0 b8:35.0 b9:35.0 b10:35.0 r11:28.3 r12:28.2 r13:28.2 r14:28.2 r15:28.2 r16:28.2 r17:28.2 r18:28.2
+PASS baseline from the first 10 measurements: CapBase 34.9752 l/s (nominal 34.74 l/s: one pump alone at 100 %)
+PASS capacity warning at Pump02 start 8 after the rag (within 10), after 8 measurements with the rag, CapPct 84.5821 % (warning 15 % below: True, alarm 25 % below: False)
+PASS no anti-ragging: cycles 0 (0), samples outside Normal 0 (0)
+verdict S7: PASS -> C:\pumpstn\results\S7.txt
+=== PsS10Start
+     home: idle after 64.7 s, rested after 176.7 s (model), clock 1159358.1 s (tod 36158.1 s), S1 level 1.105 m, inflow 13.9527 l/s, S1 pumps 0/0/0, S2 0.731 m, S3 0.7416 m, pumps not ready: , 
+started: call PsPoll until done (about 9 min of wall time), then PsS10Check
+=== PsPoll
+running : S10 model +80.71 h, day 3.36, flushes 2, low-speed h 15.2, FlushAccH 3.4354, kWh/m3 0.0982
+=== PsPoll
+running : S10 model +161.65 h, day 6.74, flushes 4, low-speed h 29.5, FlushAccH 5.6617, kWh/m3 0.0983
+=== PsPoll
+done : S10 model +168.02 h, day 7, flushes 5, low-speed h 30.9, FlushAccH 0.9298, kWh/m3 0.0983
+=== PsS10Check
+PASS flushes 5 for 31.1 h of VSD running below 90 % (sampled, incl. 0.2 h at the start): one per 6 h = 5 (+- 1); flush steps seen 5
+PASS a flush on the next run after 6 h: largest FlushAccH 6.0646 h (<= 6.5: the next start comes within the half hour)
+PASS specific energy 0.0983 kWh/m3 (0.08 .. 0.14) from 612.2607 kWh / 6228.1611 m3
+     pump-downs 7 (7 expected), pump states 0/0/1, starts P1/P2/P3 319/307/307, overflow events 1
+verdict S10: PASS -> C:\pumpstn\results\S10.txt
+=== PsN3Start
+     home: idle after 46.1 s, rested after 175.2 s (model), clock 1821546.4 s (tod 7146.4 s), S1 level 0.9076 m, inflow 3.5146 l/s, S1 pumps 0/0/0, S2 0.6053 m, S3 1.0254 m, pumps not ready: , 
+started at 02:00 (waited 48.7 s): call PsPoll until done (about 8 min of wall time), then PsN3Check
+=== PsPoll
+running : N3 model +13.45 h, hour 13.5, highest levels 2.693 / 1.222 / 1.307 m, storm flow S1 0 l/s
+=== PsPoll
+done : N3 model +24 h, hour 24, highest levels 2.693 / 1.222 / 1.307 m, storm flow S1 0 l/s
+=== PsN3Check
+PASS Station 1 balance from its own measurements: inflow estimate 1152.7 m3 = pumped (meter) 1153.3 + overflow (logged) 0 + change in the well -1.121 m3 = 1152.2 m3: 0 % (within 5 %)
+     Station 1 model truth: in 1152.2 m3, pumped 1153.3, overflow 0, change -1.116 (difference 0.054 m3)
+PASS Station 2 never overflowed: highest true level 1.222 m (< 2.70), model overflow 0 m3, events 0
+PASS Station 2 balance from its own measurements: inflow estimate 1862.9 m3 = pumped (meter) 1858.4 + overflow (logged) 0 + change in the well 0.528 m3 = 1858.9 m3: 0.2 % (within 5 %)
+     Station 2 model truth: in 1859.1 m3, pumped 1858.5, overflow 0, change 0.53 (difference 0.05 m3)
+PASS Station 3 never overflowed: highest true level 1.307 m (< 2.70), model overflow 0 m3, events 0
+PASS Station 3 balance from its own measurements: inflow estimate 2386.6 m3 = pumped (meter) 2390.7 + overflow (logged) 0 + change in the well -2.239 m3 = 2388.5 m3: -0.1 % (within 5 %)
+     Station 3 model truth: in 2387.8 m3, pumped 2390.7, overflow 0, change -2.2 (difference -0.689 m3)
+verdict N3: PASS -> C:\pumpstn\results\N3.txt
+=== PfR1
+     home: idle after 0 s, rested after 1 s (model), clock 1936858.5 s (tod 36058.5 s), S1 level 1.1565 m, inflow 14 l/s, S1 pumps 0/0/0, S2 0.9659 m, S3 0.9457 m, pumps not ready: , 
+PASS Pump01 blocked after 413.9 s
+PASS 30 min after the restart: Pump01 was started False (False), its block was off False (False), pumps running none
+PASS operator reset: block gone after 0.2 s
+verdict R1: PASS -> C:\pumpstn\results\R1.txt
+=== PfR1b
+     home: idle after 0 s, rested after 106.2 s (model), clock 2023271.6 s (tod 36071.6 s), S1 level 0.8365 m, inflow 15 l/s, S1 pumps 0/0/0, S2 0.7369 m, S3 0.6295 m, pumps not ready: , 
+PASS Pump01 and Pump02 at their start limit after 0 s
+PASS after the restart: at the limit True True, starts in the last hour 8 3
+verdict R1b: PASS -> C:\pumpstn\results\R1b.txt
+=== PfR8c
+     home: idle after 1 s, rested after 82.2 s (model), clock 2109674.8 s (tod 36075.8 s), S1 level 0.8361 m, inflow 13.9787 l/s, S1 pumps 0/0/0, S2 0.6822 m, S3 0.7384 m, pumps not ready: , 
+PASS 3 pumps run after 84 s
+PASS dip 3 s: the station saw pumps drop (0 s), all 3 run again after 198 s, drive faults: 0 (0)
+PASS 2 pumps run after 1.1 s
+PASS dip 3 s: the station saw pumps drop (0.1 s), all 2 run again after 187.6 s, drive faults: 0 (0)
+verdict R8c: PASS -> C:\pumpstn\results\R8c.txt
+=== PfR8cOne
+     home: idle after 0 s, rested after 25.6 s (model), clock 2196067.5 s (tod 36067.5 s), S1 level 1.1463 m, inflow 20 l/s, S1 pumps 0/0/0, S2 0.6439 m, S3 0.9098 m, pumps not ready: , 
+PASS P1 runs alone after 17.5 s
+PASS P1 drive fault True (True), P2 runs after 0 s
+verdict R8c1: PASS -> C:\pumpstn\results\R8c1.txt
+=== PfR8d
+     home: idle after 0 s, rested after 110.7 s (model), clock 2282474.3 s (tod 36074.3 s), S1 level 1.0926 m, inflow 40 l/s, S1 pumps 0/0/0, S2 0.694 m, S3 0.6368 m, pumps not ready: , 
+     dip 1 at 5.2 s after the start of Pump02
+     dip 2 at 5.6 s after the start of Pump02
+PASS kept out after 2 dips (1..4) and 10.3 min: P2 (P2 alone), drive faults 0 (0)
+PASS Pump02 alarm 1 True, the two others run after 191.3 s, overflow 1.4 m3 (< 100)
+PASS a thermal trip and its automatic reset leave it out: True
+PASS CPU restart: still out True, known to the station: outIx 2 (2)
+PASS after the reset it runs, after 45.6 s
+verdict R8d: PASS -> C:\pumpstn\results\R8d.txt
+=== PfR15
+     home: idle after 34.8 s, rested after 174 s (model), clock 2368867.3 s (tod 36068.4 s), S1 level 0.8464 m, inflow 20 l/s, S1 pumps 0/0/0, S2 0.6935 m, S3 0.7648 m, pumps not ready: , 
+PASS dead 900 s, back at 1.112 m: code 0 (0), 'frozen' seen False (False), level believed True
+PASS dead 5400 s, back at 1.073 m: code 0 (0), 'frozen' seen False (False), level believed True
+verdict R15: PASS -> C:\pumpstn\results\R15.txt
+=== PfF24
+     home: idle after 0 s, rested after 126.5 s (model), clock 2455265.2 s (tod 36066.2 s), S1 level 0.8648 m, inflow 28 l/s, S1 pumps 0/0/0, S2 0.6944 m, S3 0.6922 m, pumps not ready: , 
+PASS one tick: speed 90.4421 %, at most 0.1 % off in 60 s (1), another phase seen False, starts 377 -> 377, fault False
+PASS 0.5 s: speed 89.7282 %, at most 0.02 % off in 60 s (1), another phase seen False, starts 377 -> 377, fault False
+PASS 2 s: fault of the drive True
+verdict F24: PASS -> C:\pumpstn\results\F24.txt
+=== PfF22
+     home: idle after 0 s, rested after 115.2 s (model), clock 2541701.3 s (tod 36102.8 s), S1 level 1.0537 m, inflow 20 l/s, S1 pumps 0/0/0, S2 0.7253 m, S3 0.6092 m, pumps not ready: , S1.leadOld not writable: the next duty pump is not set to Pump01
+     the CPU serves 21322 single tags; 4764 in the 13 data blocks of this test, 1882 of them numbers: 1163 of the program (F22), 719 of TIA's in 5 GRAPH charts (F22g takes those of S1_Sup)
+     left out in these blocks: 2876 Bool, 6 String
+     not in the simulator's list (1159 tags): 723, 9 of them the program's: 9 Word; e.g. S1.LT.AckIn S1.LT.Status S1.LT.AckCtl S1.LIC.AckIn S1.LIC.Status S1.LIC.AckCtl S1P1.Drv.AckIn S1P1.Drv.Status
+     only in the simulator's list: 0: 
+goes on: 2043 of 3688 writes done, stopped 0 times
+=== PfF22
+PASS 3688 of 3688 writes: the CPU stopped 0 times (0), ticks go on (469352 -> 469374)
+PASS every tag of the list can be written (no: 0)
+verdict F22: PASS -> C:\pumpstn\results\F22.txt
+=== PfF22g
+     home: idle after 1 s, rested after 0 s (model), clock 2628066.2 s (tod 36067.2 s), S1 level 1.046 m, inflow 20 l/s, S1 pumps 0/0/0, S2 1.0062 m, S3 0.9686 m, pumps not ready: , 
+     the CPU serves 21322 single tags; 4764 in the 13 data blocks of this test, 1882 of them numbers: 1163 of the program (F22), 719 of TIA's in 5 GRAPH charts (F22g takes those of S1_Sup)
+     left out in these blocks: 2876 Bool, 6 String
+     not in the simulator's list (1159 tags): 723, 9 of them the program's: 9 Word; e.g. S1.LT.AckIn S1.LT.Status S1.LT.AckCtl S1.LIC.AckIn S1.LIC.Status S1.LIC.AckCtl S1P1.Drv.AckIn S1P1.Drv.Status
+     only in the simulator's list: 0: 
+     CPU STOPPED after S1_Sup.RT_DATA.MAX_SACT = 0
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.SINI_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.LSTT_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.ATAB_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.ASSB_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.NTTS_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.TVX_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.TTX_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.TSX_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.S00X_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.SOFFX_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.SONX_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.SAX_OFFSET = 33
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.SAX_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.SERRX_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.SMX_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.S0X_OFFSET = 32767
+     CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.S1X_OFFSET = 32767
+PASS 499 of 499 writes: the CPU stopped 18 times, 0 of them outside RT_DATA.MAX_SACT and RT_DATA.OFFSETS (0), ticks go on (495876 -> 495904)
+PASS every tag of the list can be written (no: 0)
+verdict F22g: PASS -> C:\pumpstn\results\F22g.txt
+=== PfF22b
+     home: idle after 0 s, rested after 0 s (model), clock 4269666.4 s (tod 36066.4 s), S1 level 0.8324 m, inflow 13.9809 l/s, S1 pumps 0/0/0, S2 1.0008 m, S3 0.6105 m, pumps not ready: , 
+PASS duty pump written with -1: three pumps run after 80.2 s
+PASS duty pump written with 32767: three pumps run after 10.4 s
+PASS telemetry number written with 0: station 2 still sends, age 3.1 s (< 180)
+PASS telemetry number written with 5: station 2 still sends, age 53.9 s (< 180)
+verdict F22b: PASS -> C:\pumpstn\results\F22b.txt
+=== PfR10bStart 8
+     home: idle after 1 s, rested after 118.4 s (model), clock 4356068.8 s (tod 36068.8 s), S1 level 0.8186 m, inflow 8 l/s, S1 pumps 0/0/0, S2 0.6916 m, S3 0.7189 m, pumps not ready: , 
+started: PsPoll until done (about 8 min of wall time), then PfR10bCheck
+=== PsPoll
+running : R10b_8 model +13.45 h, emptyings 19, dry stops 19, level 1.624 m, overflow 0 m3
+=== PsPoll
+done : R10b_8 model +24 h, emptyings 34, dry stops 34, level 1.9852 m, overflow 0 m3
+=== PfR10bCheck
+PASS overflow 0 m3 (0), pumps locked by dry-run faults: 0 (0)
+PASS dry stops 34 for 34 emptyings (one each is the design, never more)
+PASS low float alarm seen: True
+verdict R10b_8: PASS -> C:\pumpstn\results\R10b_8.txt
+=== PfR10bStart 40
+     home: idle after 1 s, rested after 107.7 s (model), clock 4528870.5 s (tod 36070.5 s), S1 level 0.8875 m, inflow 40 l/s, S1 pumps 0/0/0, S2 0.678 m, S3 0.767 m, pumps not ready: , 
+started: PsPoll until done (about 8 min of wall time), then PfR10bCheck
+=== PsPoll
+running : R10b_40 model +13.48 h, emptyings 16, dry stops 17, level 0.3114 m, overflow 0 m3
+=== PsPoll
+running : R10b_40 model +26.96 h, emptyings 35, dry stops 36, level 1.2103 m, overflow 0 m3
+=== PsPoll
+done : R10b_40 model +27.09 h, emptyings 35, dry stops 36, level 1.7064 m, overflow 0 m3
+=== PfR10bCheck
+PASS after 3 h at 40 l/s: 2 pumps (2), dry stops 0 (0)
+PASS overflow 0 m3 (0), pumps locked by dry-run faults: 0 (0)
+PASS dry stops 36 for 35 emptyings (one each is the design, never more)
+PASS low float alarm seen: True
+verdict R10b_40: PASS -> C:\pumpstn\results\R10b_40.txt
+=== PfR10cStart 3.5 25
+     home: idle after 0 s, rested after 172.4 s (model), clock 4701661.3 s (tod 36062.3 s), S1 level 0.8541 m, inflow 25 l/s, S1 pumps 0/0/0, S2 0.6951 m, S3 0.6796 m, pumps not ready: , S1 float backup ended by a forced low float
+started: PsPoll until done (about 2.5 min of wall time), then PfR10cCheck
+=== PsPoll
+done : R10c_3.5 model +8.01 h, dry stops at the high float 0, pumps 2, level 2.4352 m
+=== PfR10cCheck
+PASS dry-run alarms at the high float: 0 (0), pumps running 2 (2)
+verdict R10c_3.5: PASS -> C:\pumpstn\results\R10c_3.5.txt
+=== . 'C:\agentwork\tia\run\pins.ps1'; PinTest 'C:\agentwork\tia\run\pins_pumpstn.txt'
+pins loaded
+PASS pins: 204 BOOL inputs written once, 0 keep the value, 0 not found, CPU Run, 247 CPU s
+ALLDONE

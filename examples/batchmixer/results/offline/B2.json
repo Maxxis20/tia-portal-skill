@@ -1,0 +1,25 @@
+{
+ "test": "B2",
+ "what": "the fine valve of B opened by hand during a dose of A, and P_C: nothing uncounted; the dose of A is A",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "B into the vessel uncounted, dose COMPLETE",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "the dose holds, or the valve does not open: state, B kg",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "B into the vessel, kg": 29.861
+ },
+ "warnings": [],
+ "wall_s": 0.6
+}

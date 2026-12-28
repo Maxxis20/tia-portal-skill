@@ -88,7 +88,7 @@ already in `findings.md`; the integral drop is not. Proposed for `SKILL.md`, "Pl
 note:
 
 > A PI following a ramp holds the ramp's load in its integral part and overshoots at the end of the ramp. When the
-> actual first enters the soak band, track for one cycle at `Kp x error` (library PID: `TrkOn`, `TrkVal`), so the
+> actual has been in the soak band for 10 s (not at the first sample: one wrong one would do), track for one cycle at `Kp x error` (library PID: `TrkOn`, `TrkVal`), so the
 > integral part restarts from the proportional part alone.
 
 ## 9. A test longer than the tool's command limit: Start / Poll / Check
@@ -117,3 +117,35 @@ Merged straight into the skill, no proposal text here:
 - Report step value of a step that runs on: show "runs on", no deviation: `findings.md` same section.
 - "guest exec failed ... timeout" on the Proxmox transport while the script finishes: `SKILL.md` "The loop"
   (wait bullet); `findings.md` "From the air handling unit port".
+
+# Notes of the rebuild of 2026-12-26 (offline only, nothing here ran on a CPU)
+
+- **Do not let a dose guess its weight after a hold.** Keep an account of kg sent and kg shown (valve lag, fall, filter);
+  the difference is what must still arrive, right in coarse and in fine feed. Everything else is a question.
+- **Detect a step of the scale before the filter**: behind a 1 s filter a step of up to 26 kg stays under "10 kg in 0.5 s".
+  `x = old + (new - old) / (1 - EXP(-ts / T))` gives the unfiltered value back.
+- **A signal out of range is bad at once for the bookkeeping**, even if the alarm waits for its debounce: until then the
+  value is frozen while material flows.
+- **An automatic acknowledgement must not be the operator's.** The procedure acknowledged phases with the same command as
+  the page and so could reset a safety trip.
+- **A flag "clean" must end when cleaning starts**, not only when the next batch uses it: a CIP broken off in the caustic
+  left the vessel "clean".
+- **The plant model must survive a CPU start like a plant**: valves that jumped shut in the model made a false question.
+- **"Fed" is not "shut".** The settle time must start when both devices are proven closed, not when the command goes off: a
+  valve that hung at 30 % gave a dose that was COMPLETE at 300.5 kg while 341 kg ran in.
+- **An operator's acceptance belongs to one weight.** Take the weight again when the dose goes on, and drop the acceptance
+  when the weight was decided anew.
+- **Copy a phase's values into a record only when the phase ran in this step.** After a refused START they are those of the
+  batch before.
+- **A state "stopping" that waits for a condition needs an end for the case that the condition never comes**, here the
+  limit switch of another material.
+- **A timer is no proof that a vessel is empty.** End a drain on the weight, and let a maximum time raise the alarm.
+- **Two protections for one fault hide each other from a test**: switch both off to see the test fail.
+- **Ask for the good case with numbers from outside**: `NOT (x > 0 AND x <= max)` refuses NaN, `x <= 0 OR x > max` starts a dose
+  without a target.
+- **A lost limit switch is no flow.** Book what "ran in" by valve time only as long as the raw tank agrees: 10 min of a lost
+  closed limit had booked 1.8 t that never left the tank.
+- **A question that waits must end with a hold**, else the batch cannot restart the phase and holds again for ever.
+- **Run each recipe once as a whole, untouched, after every repair.** 46 fault tests passed while the second recipe stood
+  still at the pump's dose.
+- **Say what is wrong, not that time is over**: a CIP that waits for an empty vessel has a cause of its own.

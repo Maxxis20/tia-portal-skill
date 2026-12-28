@@ -1,0 +1,39 @@
+{
+ "test": "R13b",
+ "what": "R13, the second recipe",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "recipe 2: state, decision, holds, records",
+   "expected": [
+    5,
+    0,
+    0,
+    1
+   ],
+   "got": [
+    5,
+    0,
+    0,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "doses out of tolerance",
+   "expected": [],
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "consumption minus doses, kg",
+   "expected": "-0.01 to 0.01",
+   "got": 0.0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 0.8
+}

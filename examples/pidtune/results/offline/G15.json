@@ -1,0 +1,24 @@
+{
+ "test": "G15",
+ "what": "a place in the group written by a client while no test runs: a start works two cycles later",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "step",
+   "expected": 2,
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "the other loop: refused",
+   "expected": 16,
+   "got": 16,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

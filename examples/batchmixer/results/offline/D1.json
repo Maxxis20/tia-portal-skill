@@ -1,0 +1,31 @@
+{
+ "test": "D1",
+ "what": "the temperature controller tracks when the TEMP phase says so: the ramp's integral is dropped once in the soak; no wind-up while the agitator is off",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "600 kg, 60 degC, 1 K/min: integral 13 s after the start of the soak, %",
+   "expected": "-5 to 5",
+   "got": 0.070415,
+   "ok": true
+  },
+  {
+   "check": "highest vessel temperature in 50 min, degC",
+   "expected": "60 to 61.2",
+   "got": 60.92,
+   "ok": true
+  },
+  {
+   "check": "agitator stopped while heating: highest controller output while the phase still runs, %",
+   "expected": "0 to 0.1",
+   "got": 0.0,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "integral 1 s after the start of the soak, %": 60.182
+ },
+ "warnings": [],
+ "wall_s": 6.0
+}

@@ -1,0 +1,16 @@
+{
+ "test": "L2",
+ "what": "numbers far out of range in the memory of timers, sums, clock and tick: every machine still goes through its states",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "line up within 400 s; not so",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "wall_s": 1.1
+}

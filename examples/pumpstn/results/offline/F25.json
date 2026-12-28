@@ -1,0 +1,29 @@
+{
+ "test": "F25",
+ "doc": "the capacity baseline written to 0 after its ten measurements: it is measured again, and a rag then gives the capacity warning",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "twelve measurements, a baseline, l/s",
+   "expected": "> 30",
+   "got": 34.97108459472656,
+   "ok": true
+  },
+  {
+   "check": "a baseline again, l/s",
+   "expected": "> 30",
+   "got": 34.95906448364258,
+   "ok": true
+  },
+  {
+   "check": "capacity warning with the rag",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.8
+}

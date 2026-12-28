@@ -70,8 +70,40 @@ VERSION : 1.0
       doClose : Bool;
       chg : Bool;
       noOrd : Bool;
+      pClose : Bool;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xOfsSec : DInt;
+      xHour : Int;
+      xMinute : Int;
+      xSecond : Int;
+      xSecOfDay : DInt;
+      xShiftNo : Int;
+      xBreak : Bool;
+      xPlanDown : Bool;
+      xPlanReason : DInt;
+      xNRec : Int;
+      xClosed : DInt;
+      xNStored : Int;
+      xShiftOld : Int;
+      xStarted : Bool;
    END_VAR
 BEGIN
+   // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+   #xOfsSec := #OfsSec;
+   #xHour := #Hour;
+   #xMinute := #Minute;
+   #xSecond := #Second;
+   #xSecOfDay := #SecOfDay;
+   #xShiftNo := #ShiftNo;
+   #xBreak := #Break;
+   #xPlanDown := #PlanDown;
+   #xPlanReason := #PlanReason;
+   #xNRec := #NRec;
+   #xClosed := #Closed;
+   #xNStored := #nStored;
+   #xShiftOld := #shiftOld;
+   #xStarted := #started;
+
    #nm := "G".NM;
    IF #nm < 0 THEN
       #nm := 0;
@@ -82,63 +114,64 @@ BEGIN
    // ---- shift clock ----
    #rc := RD_LOC_T(OUT => #tNow);
    #sod := USINT_TO_DINT(#tNow.HOUR) * 3600 + USINT_TO_DINT(#tNow.MINUTE) * 60 + USINT_TO_DINT(#tNow.SECOND);
-   #sod := (#sod + (#OfsSec MOD 86400)) MOD 86400;
+   #sod := (#sod + (#xOfsSec MOD 86400)) MOD 86400;
    IF #sod < 0 THEN
       #sod := #sod + 86400;
    END_IF;
-   #SecOfDay := #sod;
-   #Hour := DINT_TO_INT(#sod / 3600);
-   #Minute := DINT_TO_INT((#sod MOD 3600) / 60);
-   #Second := DINT_TO_INT(#sod MOD 60);
+   #xSecOfDay := #sod;
+   #xHour := DINT_TO_INT(#sod / 3600);
+   #xMinute := DINT_TO_INT((#sod MOD 3600) / 60);
+   #xSecond := DINT_TO_INT(#sod MOD 60);
    IF #sod >= 21600 AND #sod < 50400 THEN
-      #ShiftNo := 1;
+      #xShiftNo := 1;
       #into := #sod - 21600;
    ELSIF #sod >= 50400 AND #sod < 79200 THEN
-      #ShiftNo := 2;
+      #xShiftNo := 2;
       #into := #sod - 50400;
    ELSE
-      #ShiftNo := 3;
+      #xShiftNo := 3;
       IF #sod >= 79200 THEN
          #into := #sod - 79200;
       ELSE
          #into := #sod + 86400 - 79200;
       END_IF;
    END_IF;
-   #Break := #into >= 14400 AND #into < 16200;
+   #xBreak := #into >= 14400 AND #into < 16200;
 
    // ---- planned downtime of every machine ----
    #chg := "Line".ChgBusy;
    #noOrd := "Line".NoOrder;
-   #PlanDown := #chg OR #noOrd OR #Break;
+   #xPlanDown := #chg OR #noOrd OR #xBreak;
    IF #chg THEN
-      #PlanReason := 30;
+      #xPlanReason := 30;
    ELSIF #noOrd THEN
-      #PlanReason := 31;
-   ELSIF #Break THEN
-      #PlanReason := 32;
+      #xPlanReason := 31;
+   ELSIF #xBreak THEN
+      #xPlanReason := 32;
    ELSE
-      #PlanReason := 0;
+      #xPlanReason := 0;
    END_IF;
    FOR #i := 1 TO #nm DO
-      "G".Mx[#i].PlanDown := #PlanDown;
-      "G".Mx[#i].PlanReason := #PlanReason;
+      "G".Mx[#i].PlanDown := #xPlanDown;
+      "G".Mx[#i].PlanReason := #xPlanReason;
       "G".Mx[#i].ShiftReset := FALSE;
    END_FOR;
 
    // ---- close the shift ----
-   IF NOT #started THEN
-      #shiftOld := #ShiftNo;
-      #started := TRUE;
+   IF NOT #xStarted THEN
+      #xShiftOld := #xShiftNo;
+      #xStarted := TRUE;
    END_IF;
-   #doClose := #OpClose OR #ShiftNo <> #shiftOld;
-   #OpClose := FALSE;
+   #pClose := #OpClose;
+   IF #pClose THEN #OpClose := FALSE; END_IF;
+   #doClose := #pClose OR #xShiftNo <> #xShiftOld;
    IF #doClose THEN
       FOR #j := 5 TO 1 BY -1 DO
          #Rec[#j] := #Rec[#j - 1];
       END_FOR;
-      #Rec[0].ShiftNo := #shiftOld;
+      #Rec[0].ShiftNo := #xShiftOld;
       #Rec[0].DateNum := UINT_TO_DINT(#tNow.YEAR) * 10000 + USINT_TO_DINT(#tNow.MONTH) * 100 + USINT_TO_DINT(#tNow.DAY);
-      #Rec[0].CloseHm := #Hour * 100 + #Minute;
+      #Rec[0].CloseHm := #xHour * 100 + #xMinute;
       #Rec[0].CloseSec := LREAL_TO_DINT("G".Clock);
       // the line
       #Rec[0].Kpi[0].Total := "Line".Total;
@@ -177,17 +210,32 @@ BEGIN
             END_FOR;
          END_IF;
       END_FOR;
-      IF #nStored < 6 THEN
-         #nStored := #nStored + 1;
+      IF #xNStored < 6 THEN
+         #xNStored := #xNStored + 1;
       END_IF;
-      #Closed := #Closed + 1;
+      #xClosed := #xClosed + 1;
       FOR #i := 1 TO #nm DO
          "G".Mx[#i].ShiftReset := TRUE;
       END_FOR;
-      "LogEv"(Src := 0, Code := 8, A := 8, B := #shiftOld);
+      "LogEv"(Src := 0, Code := 8, A := 8, B := #xShiftOld);
    END_IF;
-   #shiftOld := #ShiftNo;
-   #NRec := #nStored;
+   #xShiftOld := #xShiftNo;
+   #xNRec := #xNStored;
+
+   // ---- memory and outputs: written once, at the end, never read again ----
+   #Hour := #xHour;
+   #Minute := #xMinute;
+   #Second := #xSecond;
+   #SecOfDay := #xSecOfDay;
+   #ShiftNo := #xShiftNo;
+   #Break := #xBreak;
+   #PlanDown := #xPlanDown;
+   #PlanReason := #xPlanReason;
+   #NRec := #xNRec;
+   #Closed := #xClosed;
+   #nStored := #xNStored;
+   #shiftOld := #xShiftOld;
+   #started := #xStarted;
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Shift"

@@ -1,0 +1,47 @@
+{
+ "test": "R4",
+ "doc": "the meter fails while the level stands still (inflow = pumped flow, three pumps): a meter fault, no transmitter fault, and the flow worked out from the pressure is right",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "meter NaN, 30 min: transmitter code, meter alarm",
+   "expected": [
+    0,
+    true
+   ],
+   "got": [
+    0,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "meter NaN: flow in use (true 45.8 l/s)",
+   "expected": "+- 10 %",
+   "got": 45.7633056640625,
+   "ok": true
+  },
+  {
+   "check": "meter 0, 30 min: transmitter code, meter alarm",
+   "expected": [
+    0,
+    true
+   ],
+   "got": [
+    0,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "meter 0: flow in use (true 45.8 l/s)",
+   "expected": "+- 10 %",
+   "got": 45.7633056640625,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.0
+}

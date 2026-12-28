@@ -13,6 +13,9 @@ VERSION : 0.1
       CmdAbort : Bool;
       CmdReset : Bool;
       CmdAck : Bool;       // acknowledge the hold / abort cause (pulse, cleared by FB_PhaseState)
+      CmdWtIn : Bool;      // DOSE, question "weight changed during the hold": the material is in the vessel
+      CmdWtOff : Bool;     // ... : the scale is wrong. Both only while Decision = 4
+      AckProc : Bool;      // the procedure clears AckNeeded; unlike CmdAck it does not reset the over-temperature trip
       CmdAccept : Bool;    // operator decision: accept (pulse, cleared by the phase); abort decision = CmdAbort
       Reason : Int;        // operator's reason code for a decision (1 material short, 2 within spec, 3 test, 9 other)
       P : Array[1..4] of Real;   // parameters, read at START
@@ -22,10 +25,11 @@ VERSION : 0.1
       Done : Bool;         // the phase's work is finished
       HoldCause : Int;     // 0 none 1 time-out 2 no flow 3 weighing 4 device 5 operator 6 procedure 7 power loss
                            // 8 interlock / condition lost 9 dry run 10 over-temperature trip 11 return blocked
+                           // 12 weight changed during the hold 13 valve of another material open
       AckNeeded : Bool;    // a cause waits for CmdAck
       Refused : Int;       // last refused command: cmd x 100 + why
       RefCnt : Int;
-      Decision : Int;      // 0 none, 1 under tolerance after 3 pulses, 2 over tolerance, 3 held by a fault
+      Decision : Int;      // 0 none, 1 under tolerance after 3 pulses, 2 over tolerance, 3 held by a fault, 4 weight changed during the hold
       StepNo : Int;        // active step of its sequence (S_NO)
       StepSec : Real;      // seconds in it
       Target : Real;
@@ -36,6 +40,35 @@ VERSION : 0.1
       Alarms : Int;
       OpActs : Int;
       IngAlarm : Bool;     // an -ing state ran into its 10 s limit
+      NotShut : Bool;      // DOSE: a valve or the pump not proven closed for 10 s without a command, in every state: liquid may be flowing
+      RestWhy : Int;       // HELD: why a RESTART would be refused, 0 = it goes on
+   END_STRUCT;
+END_TYPE
+
+// The weight of a dose over its holds (FB_WtHold): on the page while it is held, and in the report. kg, net of the dose
+TYPE "DoseHw"
+VERSION : 0.1
+   STRUCT
+      Say : Int;           // 0 not held 1 comes to rest 2 at rest 3 question: weight changed 4 a valve is open 5 scale bad
+      WHold : Real;        // weight at the hold, or at the last decision
+      Now : Real;          // on the scale
+      ExpKg : Real;        // expected to fall after the last hold, and what did
+      Got : Real;
+      Hand : Real;         // dosed by hand with the own valves, counted for the dose
+      HandNo : Real;       // sent by hand but not weighed (by valve time and rate): shown, never booked
+      Other : Real;        // through open valves of other materials, by valve time and rate
+      Added : Real;        // "added in hold": the operator said that it is in the vessel
+      Off : Real;          // by which the scale was wrong, by the operator's word
+      NDec : Int;          // decisions in this dose; the last one: time ("G".Clock), both weights, choice
+      DecSec : DInt;
+      DecWas : Real;
+      DecNow : Real;
+      Choice : Int;        // 1 the material is in the vessel 2 the scale is wrong
+      Pend : Bool;         // stopped or aborted, the end weight is not final yet
+      Last : Bool;         // its weight was in doubt: the last sure one is booked
+      Leak : Bool;         // a valve of the material did not shut
+      Used : Real;         // taken from the raw tank
+      Src : Int;           // Used comes from: 0 the scale 1 estimated from the tank level 2 estimated from valve time
    END_STRUCT;
 END_TYPE
 
@@ -79,6 +112,15 @@ NON_RETAIN
       Tare : Real;
       Weight : Real;             // "WT01".Pv
       WeightBad : Bool;
+      Hw : Array[1..3] of "DoseHw";   // weight over the holds, per dose phase
+      CipLiq : Bool;             // cleaning liquid may be in the vessel (retained in "Ilk"): no way to a product tank
+      Reject : Bool;             // content of an aborted or stopped batch (retained in "Ilk"): TRANSFER needs a release
+      P1Full : Bool;             // product tank full (written by "Ilk"): its route valve shuts, by hand too
+      P2Full : Bool;
+      RouteFull : Bool;          // a full tank whose route valve is not proven closed: the transfer pump stops, by hand too
+      ProdOk : Bool;             // the way to a product tank may be opened (written by "Ilk")
+      Stray : Array[1..3] of Real;   // kg/s of a material that runs while its phase does not dose (written by the doses)
+      StrayD : Array[1..3] of Real;  // kg to book for it in this tick (below 0: too much was booked)
       DecisionPh : Int;          // phase waiting for an operator decision, 0 none
       // device commands, written by the owning phase (FALSE / 0 when it does not act)
       DoseACoarse : Bool;
@@ -93,6 +135,8 @@ NON_RETAIN
       HeatOn : Bool;
       HeatPos : Real;
       TempSp : Real;
+      TempTrk : Bool;           // the controller tracks TempTrkVal (Temp phase: agitator off, end of the ramp)
+      TempTrkVal : Real;
       RouteP1 : Bool;
       RouteP2 : Bool;
       XferOutlet : Bool;         // outlet open request of TRANSFER
@@ -107,6 +151,45 @@ NON_RETAIN
    END_VAR
 BEGIN
 END_DATA_BLOCK
+
+// Numbers a client can write (its write can land between two statements, note 1 in 08_LibFix.scl).
+// DzS: V, or 0 when V is no running time: no number, below 0, far too large
+FUNCTION "DzS" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      V : Real;
+   END_VAR
+BEGIN
+   IF #V >= 0.0 AND #V <= 1.0E7 THEN #DzS := #V; ELSE #DzS := 0.0; END_IF;
+END_FUNCTION
+
+// the tick, s: always 0.1, whatever stands in "G".TS (FB_Unit writes it back)
+FUNCTION "TickS" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_TEMP
+      v : Real;
+   END_VAR
+BEGIN
+   #v := "G".TS;
+   IF NOT (#v >= 0.099 AND #v <= 0.101) THEN #v := 0.1; END_IF;
+   #TickS := #v;
+END_FUNCTION
+
+// the vessel weight, a number in any case
+FUNCTION "WtNow" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_TEMP
+      v : Real;
+   END_VAR
+BEGIN
+   #v := "G".Weight;
+   IF NOT (ABS(#v) <= 1.0E6) THEN #v := "WT01".Pv; END_IF;
+   IF NOT (ABS(#v) <= 1.0E6) THEN #v := 0.0; END_IF;
+   #WtNow := #v;
+END_FUNCTION
 
 // Appends one event to the ring "G".Log.
 FUNCTION "LogEv" : Void
@@ -128,6 +211,6 @@ BEGIN
    "G".Log[#ix].Sec := LREAL_TO_DINT("G".Clock);
    "G".Log[#ix].Code := #Code;
    "G".Log[#ix].Src := #Src;
-   "G".Log[#ix].Val := #Val;
+   "G".Log[#ix].Val := "DzNum"(V := #Val, D := 0.0);       // a refused value that is no number is shown as 0
    "G".LogN := "G".LogN + 1;
 END_FUNCTION

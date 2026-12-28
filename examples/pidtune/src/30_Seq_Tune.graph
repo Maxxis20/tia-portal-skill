@@ -1,0 +1,28 @@
+// The steps of a tuning test, one instance per loop, called right after its tuner. FB_Tune decides (it needs the output
+// back in the same call when a test ends); each step waits for one Bool of it, shown on the pop-up.
+// Steps (S_NO): 1 Idle 2 Check 3 Settle 4 Relay 5 Result 6 Aborted.
+GRAPH "Seq_Tune" 131
+IN  Start : Bool               // a start was accepted
+IN  CheckOk : Bool             // Check: still possible
+IN  Refused : Bool             // Check: not possible any more
+IN  Settled : Bool             // Settle: steady long enough, there is room for the relay
+IN  Done : Bool                // Relay: three cycles alike
+IN  Abort : Bool               // Settle, Relay: the test has ended without a result
+IN  Close : Bool               // Result, Aborted: applied or closed
+STEP Idle
+STEP Check
+STEP Settle
+STEP Relay
+STEP Result
+STEP Aborted
+T Idle -> Check : #Start
+T Check -> Settle : #CheckOk
+T Check -> Idle : #Refused
+T Settle -> Relay : #Settled
+T Settle -> Aborted : #Abort
+T Relay -> Result : #Done
+T Relay -> Aborted : #Abort
+T Result -> Check : #Start
+T Result -> Idle : #Close
+T Aborted -> Check : #Start
+T Aborted -> Idle : #Close

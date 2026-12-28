@@ -1,0 +1,36 @@
+{
+ "test": "Y2",
+ "what": "to Cas in the relay, with and without a manual value typed before: handed back at the output of before the test",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "typed False: output minus Out0, %; reason",
+   "expected": "0 to 1",
+   "got": 0.031647,
+   "ok": true
+  },
+  {
+   "check": "reason",
+   "expected": 5,
+   "got": 5,
+   "ok": true
+  },
+  {
+   "check": "typed True: output minus Out0, %; reason",
+   "expected": "0 to 1",
+   "got": 0.031517,
+   "ok": true
+  },
+  {
+   "check": "reason",
+   "expected": 5,
+   "got": 5,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.0
+}

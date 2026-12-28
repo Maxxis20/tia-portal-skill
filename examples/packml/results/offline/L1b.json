@@ -1,0 +1,24 @@
+{
+ "test": "L1b",
+ "what": "as L1, the second third of the values",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "the line comes up",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "4512 writes into 141 values, 13218 statements in a cycle: wrong",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "wrong": []
+ },
+ "wall_s": 21.1
+}

@@ -1,0 +1,117 @@
+{
+ "test": "R8d",
+ "doc": "Pump02 pulls the supply down 5 s after each of its starts, the voltage signal does not show it: it is kept out, the others pump on; after a reset it runs again. The same dips without a link to a start keep no pump out",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "dips in 6 h",
+   "expected": "1..4",
+   "got": 2,
+   "ok": true
+  },
+  {
+   "check": "tripped, faults",
+   "expected": "Pump02 alone",
+   "got": [
+    [
+     false,
+     true,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "Pump02: alarm 1; pumps running",
+   "expected": "true, 2",
+   "got": [
+    true,
+    2
+   ],
+   "ok": true
+  },
+  {
+   "check": "overflow m3",
+   "expected": "< 100",
+   "got": 1.5810025721160912,
+   "ok": true
+  },
+  {
+   "check": "a thermal trip and its automatic reset leave it out",
+   "expected": "true",
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "CPU restart: still out, and known to the station",
+   "expected": "true, 2",
+   "got": [
+    true,
+    2
+   ],
+   "ok": true
+  },
+  {
+   "check": "after the reset it runs",
+   "expected": "within 1 h",
+   "got": 950.2,
+   "ok": true
+  },
+  {
+   "check": "two dips with good runs of 200 s in between: none kept out",
+   "expected": "none",
+   "got": [
+    false,
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "six dips 60 s after the last start: all three run",
+   "expected": "within 1800 s",
+   "got": 138.6,
+   "ok": true
+  },
+  {
+   "check": "a dip after every second start, whichever pump: at most one kept out, two run",
+   "expected": "<= 1, >= 2",
+   "got": [
+    [
+     false,
+     false,
+     false
+    ],
+    2
+   ],
+   "ok": true
+  },
+  {
+   "check": "transfer gap 3 s: alarm 15, all run again",
+   "expected": "yes, within 900 s",
+   "got": [
+    1,
+    197.6
+   ],
+   "ok": true
+  },
+  {
+   "check": "transfer gap 10 s: alarm 15, all run again",
+   "expected": "yes, within 900 s",
+   "got": [
+    1,
+    197.6
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 2.4
+}

@@ -1,0 +1,49 @@
+{
+ "test": "H8",
+ "what": "the question stays open over a CPU start and is answered after it; both commands at once answer nothing",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "after the CPU start: state, question, W_hold moved",
+   "expected": [
+    3,
+    4,
+    true
+   ],
+   "got": [
+    3,
+    4,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "both at once: still open",
+   "expected": [
+    4,
+    0
+   ],
+   "got": [
+    4,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "ends, vessel kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 0.9
+}

@@ -137,7 +137,12 @@ $pl = @(
   @('G_Ph7_IngAlarm', 'CIP: a holding / stopping / aborting state ran past 10 s', 'Warning'),
   @('G_Ph8_AckNeeded', 'PROCEDURE: hold / abort cause waits for ACK', 'Alarm'),
   @('G_Ph8_IngAlarm', 'PROCEDURE: a holding / stopping / aborting state ran past 10 s', 'Warning'),
-  @('G_OtTrip', 'Vessel over-temperature trip (95 degC): heating shut, cooling on', 'Alarm'),
+  @('G_Ph1_NotShut', 'DOSE_A: valve or pump NOT closed, liquid may be flowing: shut the supply by hand', 'Alarm'),
+  @('G_Ph2_NotShut', 'DOSE_B: valve or pump NOT closed, liquid may be flowing: shut the supply by hand', 'Alarm'),
+  @('G_Ph3_NotShut', 'DOSE_C: valve or pump NOT closed, liquid may be flowing: shut the supply by hand', 'Alarm'),
+  @('G_OtTrip', 'Vessel over-temperature trip (95 degC, or TT01 not believable): heating shut, cooling on', 'Alarm'),
+  @('G_P1Full', 'Product tank P1 full (2950 of 3000 kg): route valve commanded shut, transfer pump held off', 'Alarm'),
+  @('G_P2Full', 'Product tank P2 full (2950 of 3000 kg): route valve commanded shut, transfer pump held off', 'Alarm'),
   @('G_OtAlarm', 'Vessel temperature above the set value + 5 K', 'Warning'))
 foreach($a in $pl){ $x = $hmi.DiscreteAlarms.Find($a[0]); if(-not $x){ $x = $hmi.DiscreteAlarms.Create($a[0]) }
   $x.RaisedStateTag = $a[0]; try { $x.AlarmClass = $a[2] } catch { $x.AlarmClass = 'Alarm' }

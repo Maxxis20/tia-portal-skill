@@ -1,0 +1,85 @@
+{
+ "test": "R5",
+ "what": "more than 50 kg of cleaning liquid: the next CIP drains first, supplies nothing before, and ends clean with an empty vessel; a return that is blocked at the end: no clean flag",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "30 kg: supplied while it drains; state, clean, liquid",
+   "expected": [
+    0,
+    5,
+    true,
+    false
+   ],
+   "got": [
+    0,
+    5,
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "30 kg: vessel, kg",
+   "expected": "0 to 5",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "300 kg: supplied while it drains; state, clean, liquid",
+   "expected": [
+    0,
+    5,
+    true,
+    false
+   ],
+   "got": [
+    0,
+    5,
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "300 kg: vessel, kg",
+   "expected": "0 to 5",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "blocked: state, cause (vessel not empty), clean, liquid",
+   "expected": [
+    3,
+    true,
+    false,
+    true
+   ],
+   "got": [
+    3,
+    true,
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "free again, RESTART: state, clean, liquid",
+   "expected": [
+    5,
+    true,
+    false
+   ],
+   "got": [
+    5,
+    true,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 3.5
+}

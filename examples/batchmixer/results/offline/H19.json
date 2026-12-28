@@ -1,0 +1,447 @@
+{
+ "test": "H19",
+ "what": "after a person's ACK ended a dose whose valve is still open: no dose, transfer, cleaning or batch starts, with the valve's fault reset in every tick too; agitate and temperature, which add nothing, do",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "100 % open, START of phase 1: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 1: started, refused",
+   "expected": [
+    false,
+    112
+   ],
+   "got": [
+    false,
+    112
+   ],
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 1: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 2: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 2: started, refused",
+   "expected": [
+    false,
+    104
+   ],
+   "got": [
+    false,
+    104
+   ],
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 2: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 3: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 3: started, refused",
+   "expected": [
+    false,
+    104
+   ],
+   "got": [
+    false,
+    104
+   ],
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 3: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 6: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 6: started, refused",
+   "expected": [
+    false,
+    104
+   ],
+   "got": [
+    false,
+    104
+   ],
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 6: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 7: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 7: started, refused",
+   "expected": [
+    false,
+    104
+   ],
+   "got": [
+    false,
+    104
+   ],
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 7: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 8: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 8: started, refused",
+   "expected": [
+    false,
+    114
+   ],
+   "got": [
+    false,
+    114
+   ],
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 8: the only check that fails is the devices",
+   "expected": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    12,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    12,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 8: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 4: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 4: starts",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 4: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 5: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 5: starts",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "100 % open, START of phase 5: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 1: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 1: started, refused",
+   "expected": [
+    false,
+    112
+   ],
+   "got": [
+    false,
+    112
+   ],
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 1: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 2: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 2: started, refused",
+   "expected": [
+    false,
+    104
+   ],
+   "got": [
+    false,
+    104
+   ],
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 2: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 3: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 3: started, refused",
+   "expected": [
+    false,
+    104
+   ],
+   "got": [
+    false,
+    104
+   ],
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 3: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 6: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 6: started, refused",
+   "expected": [
+    false,
+    104
+   ],
+   "got": [
+    false,
+    104
+   ],
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 6: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 7: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 7: started, refused",
+   "expected": [
+    false,
+    104
+   ],
+   "got": [
+    false,
+    104
+   ],
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 7: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 8: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 8: started, refused",
+   "expected": [
+    false,
+    114
+   ],
+   "got": [
+    false,
+    114
+   ],
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 8: the only check that fails is the devices",
+   "expected": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    12,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    12,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 8: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 4: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 4: starts",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 4: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 5: dose A was reset",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 5: starts",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "5 % open, START of phase 5: alarm",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "by hand, dosing valve open: outlet open, pump runs, vessel gets emptier",
+   "expected": [
+    false,
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "by hand, dosing valve closed: outlet open, pump runs, vessel gets emptier",
+   "expected": [
+    true,
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 16.4
+}

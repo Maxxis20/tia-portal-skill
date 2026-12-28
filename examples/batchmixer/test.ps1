@@ -26,7 +26,7 @@ function BmNear($a, $b, $tol){ [Math]::Abs([double]$a - [double]$b) -le $tol }
 # ---- phases: 1 DOSE_A 2 DOSE_B 3 DOSE_C 4 AGITATE 5 TEMP 6 TRANSFER 7 CIP 8 PROCEDURE ----
 # states: 0 IDLE 1 RUNNING 2 HOLDING 3 HELD 4 RESTARTING 5 COMPLETE 6 STOPPING 7 STOPPED 8 ABORTING 9 ABORTED
 function BmCmd([int]$idx, [string]$cmd){
-  if($cmd -notin 'Start','Hold','Restart','Stop','Abort','Reset','Ack','Accept'){ throw "BmCmd: unknown command $cmd" }
+  if($cmd -notin 'Start','Hold','Restart','Stop','Abort','Reset','Ack','Accept','WtIn','WtOff'){ throw "BmCmd: unknown command $cmd" }
   BmSetB "G.Ph[$idx].Cmd$cmd" $true }
 function BmState([int]$idx){ BmI "G.Ph[$idx].State" }
 function BmWaitState([int]$idx, [int]$state, [double]$secs = 120){ SimWait { (BmState $idx) -eq $state } $secs 0 }
@@ -66,11 +66,13 @@ $global:BmPosV = 'TCV_C','TCV_H'
 $global:BmMotors = 'P_C','AG01','P_TR','P_CR','P_CS'
 function BmModelHealthy {            # every fault and test input of the model off (BothOpenTicks is NOT reset: test 20 sums it)
   foreach($v in ($BmValves + $BmPosV)){ BmSetI "Plant.$($v)_Stuck" 0; BmSetF "Plant.$($v)_StuckPos" 0; BmSetF "Plant.$($v)_Block" 0.3 }
-  BmSetF 'Plant.WJump' 0; BmSetB 'Plant.AgTrip' $false; BmSetB 'Plant.RetBlocked' $false; BmSetF 'Plant.Disturb' 0 }
+  BmSetF 'Plant.WJump' 0; BmSetB 'Plant.AgTrip' $false; BmSetB 'Plant.RetBlocked' $false; BmSetF 'Plant.Disturb' 0; BmSetF 'Plant.TtSecs' 0; BmSetF 'Plant.AgSecs' 0 }
 function BmResetBothOpen { $sim.WriteInt32('Plant.BothOpenTicks', [int]0) }   # separate on purpose
 function BmHome {
   # every phase to IDLE: abort the active ones (procedure first), acknowledge, reset
   foreach($i in 8,1,2,3,4,5,6,7){ BmSetB "G.Ph[$i].CmdAccept" $false; if((BmState $i) -in 1,2,3,4,6){ BmCmd $i 'Abort' } }
+  # the faults of the model off BEFORE the wait: the ABORTING of a dose goes on until its end weight is final, and through a valve stuck open (test 5 c) it never is
+  BmModelHealthy; foreach($d in ($BmValves + $BmPosV + $BmMotors)){ BmSetB "$d.OpReset" $true }
   [void](SimWait { @(1..8 | ? { (BmState $_) -notin 0,5,7,9 }).Count -eq 0 } 60 0)
   foreach($i in 8,1,2,3,4,5,6,7){ if((BmState $i) -ne 0){ BmCmd $i 'Ack'; SimSleep 0.3; BmCmd $i 'Reset' } }
   $idle = SimWait { @(1..8 | ? { (BmState $_) -ne 0 }).Count -eq 0 } 30 0
@@ -79,6 +81,8 @@ function BmHome {
   BmModelHealthy
   BmSetF 'Plant.Vessel' 0; BmSetF 'Plant.VesselT' 20; BmSetF 'Plant.StockA' 4000; BmSetF 'Plant.StockB' 4000; BmSetF 'Plant.StockC' 150; BmSetF 'Plant.P1' 0; BmSetF 'Plant.P2' 0
   BmSetB 'Plant.ClrModel' $true
+  # a latched over-temperature trip (test 12) is acknowledged only when the vessel is cool again; the Ack above came too early for it
+  if((BmB 'G.OtTrip')){ [void](SimWait { (BmF 'TT01.Pv') -lt 30 } 30 3); BmCmd 5 'Ack'; [void](SimWait { -not (BmB 'G.OtTrip') } 10 0) }
   SimSleep 5                         # valves of a cleared fault travel back to their fail position
   # devices in auto and reset
   foreach($d in ($BmValves + $BmPosV + $BmMotors)){ BmSetI "$d.OpMode" 2; BmSetB "$d.OpReset" $true }
@@ -89,7 +93,7 @@ function BmHome {
   try { BmSetI 'Rcp.UserId' 1 } catch { try { $sim.WriteInt32('Rcp.UserId', [int]1) } catch {} }
   $empty = SimWait { (BmF 'WT01.Pv') -lt 1.0 -and (BmB 'G.OutletClosed') -and -not (BmB 'G.DoseActive') } 60 2
   $flt = @(($BmValves + $BmPosV + $BmMotors) | ? { BmB "$_.Fault" })
-  "home: phases idle $($idle -ge 0), vessel empty and closed $($empty -ge 0), faulted devices: $($flt -join ' '), clean $(BmB 'G.Clean')" }
+  "home: phases idle $($idle -ge 0), vessel empty and closed $($empty -ge 0), faulted devices: $($flt -join ' '), clean $(BmB 'G.Clean'), over-temperature trip $(BmB 'G.OtTrip')" }
 
 # ---- dosing helpers ----
 $global:BmMat = @{ 1 = 'A'; 2 = 'B'; 3 = 'C' }
@@ -154,7 +158,7 @@ function BmT3 {
   $w60 = BmF 'WT01.Pv'
   BmCheck "weight at HOLD $w0, 3 s later $w3 (material in flight <= 10 kg: $([Math]::Round($w3 - $w0, 2))), 60 s later $w60 (still within 3 kg of the 3 s value: the rest of the pipe and the filter)" (($w3 - $w0) -le 10 -and (BmNear $w60 $w3 3))
   BmCheck "target and tare frozen: target $(BmF 'DoseA.Tgt') (300), tare $(BmF 'DoseA.TareW')" ((BmNear (BmF 'DoseA.Tgt') 300 0.01))
-  BmCmd 1 'Restart'
+  BmCmd 1 'Restart'; [void](SimWait { (BmState 1) -ne 3 } 10 0)      # out of HELD first, or the wait below ends at once with the old state
   [void](BmWaitAny 1 @(3,5,7,9) 400)
   $v = BmDoseVals 1
   BmCheck "COMPLETE after RESTART (state $($v.State)), final $($v.Final) kg in tolerance (error $($v.Err), tolerance $($v.Tol))" ($v.State -eq 5 -and [Math]::Abs($v.Err) -le $v.Tol)

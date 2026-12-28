@@ -1,0 +1,42 @@
+{
+ "test": "Y11",
+ "what": "Undo: not after a change of the span; a proportional band of 0 comes back as 0; Ti 0 (P only) stays over a restart",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "span changed: Kp stays, no way back",
+   "expected": [
+    true,
+    false
+   ],
+   "got": [
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "band of before the Apply",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "after a restart: band, Ti",
+   "expected": [
+    60.0,
+    0.0
+   ],
+   "got": [
+    60.0,
+    0.0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.7
+}

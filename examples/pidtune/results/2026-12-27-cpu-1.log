@@ -1,0 +1,106 @@
+pidtune on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2026-12-27, sources of a6db1060 of the private repository. First part: T13 to T8. From T8 on the plant model A was spoiled by the test bench (after T7), so the run was stopped
+time scale 20
+tuner tests loaded
+=== PtT13
+TEST T13 district heating, hot water loop: tuned, applied, steps of 5 K
+PASS T1: last step 4 (4), reason 0
+PASS T1: band applied, K (100 / 2.163): 46.232 (46.182 to 46.282)
+PASS T1: overshoot, % of the step: 0 (0 to 10)
+PASS T1: peak to peak at the end, K: 0 (0 to 0.5)
+verdict T13: PASS, 4903 CPU s -> C:\pidtune\results\T13.json
+=== PtT13b
+TEST T13b district heating, heating loop: tuned, applied, steps of 5 K
+PASS T2: last step 4 (4), reason 0
+PASS T2: band applied, K (100 / 1.9903): 50.245 (50.194 to 50.294)
+PASS T2: overshoot, % of the step: 0 (0 to 10)
+PASS T2: peak to peak at the end, K: 0.002 (0 to 0.5)
+PASS the hot water loop is the faster one: Tu 13.2867 and 43.963 s
+verdict T13b: PASS, 4128 CPU s -> C:\pidtune\results\T13b.json
+=== PtT14
+TEST T14 one loop in its test does not move another, group lock
+home A after 0 s: PV 50, output 50, step 0
+PASS TC1 in its relay after 47.3 s
+PASS outputs of the others moved, %: 0 (0 to 0.5)
+PASS second start: refused 17 (17), step 3 (3)
+PASS TC2: step 0 (0), refused 16 (16), holder 4 (4)
+PASS a loop of another plant: step 2 (1 or 2)
+PASS after it TC2 starts: step 2 (1 or 2)
+verdict T14: PASS, 1404 CPU s -> C:\pidtune\results\T14.json
+=== PtT1
+TEST T1 model A: steps, Ku, Tu, PV within 5 %, under 10 min
+home A after 0 s: PV 49.9931, output 49.996, step 0
+PASS A last step 4 (4)
+PASS A steps seen, in order: 2 3 4
+PASS Ku: 6.594 (5.5 to 11)
+PASS Tu, s: 48.48 (36 to 56)
+PASS lowest PV, %: 47.989 (45 to 55)
+PASS highest PV, %: 52 (45 to 55)
+PASS duration, s: 261.929 (0 to 600)
+verdict T1: PASS, 665 CPU s -> C:\pidtune\results\T1.json
+=== PtT2
+TEST T2 model B
+home B after 0 s: PV 50, output 25, step 0
+PASS last step 4 (4)
+PASS Ku: 2.579 (1.9 to 3.8)
+PASS Tu, s: 20.232 (17 to 27)
+verdict T2: PASS, 534 CPU s -> C:\pidtune\results\T2.json
+=== PtT3
+TEST T3 no jump at the start and at the end (time scale 4)
+home A after 0 s: PV 49.9999, output 49.9999, step 0
+PASS largest distance of the driven output from Out0, %: 10 (9.9 to 10.1)
+FAIL output in the 30 s after the test minus Out0, largest distance, %: 3.113 (0 to 2)
+PASS Kp, Ti, Td 2 120 0; mode 2 (2), tracked False
+verdict T3: FAIL (1), 699 CPU s -> C:\pidtune\results\T3.json
+=== PtT4
+TEST T4 rule 1 applied on model A, set value step of 10 %
+home A after 0 s: PV 49.9962, output 49.9978, step 0
+PASS last step 4 (4)
+PASS in the controller: 2.0582 / 106.7226 / 0 = the proposal 2.0582 / 106.7226 / 0
+PASS overshoot, % of the step: 0 (0 to 5)
+PASS s until inside +-0.5 % for good: 204.483 (0 to 291.062)
+PASS peak to peak at the end, %: 0.055 (0 to 0.5)
+verdict T4: PASS, 1971 CPU s -> C:\pidtune\results\T4.json
+=== PtT5
+TEST T5 rule 2 applied on model A, set value step of 10 %
+home A after 307.7 s: PV 50.0212, output 50.0122, step 0
+PASS last step 4 (4)
+PASS in the controller: 2.9546 / 40.5516 / 0 = the proposal 2.9546 / 40.5516 / 0
+PASS overshoot, % of the step: 16 (0 to 25)
+PASS s until inside +-0.5 % for good: 79.008 (0 to 145.986)
+PASS peak to peak at the end, %: 0 (0 to 0.5)
+verdict T5: PASS, 2254 CPU s -> C:\pidtune\results\T5.json
+=== PtT5b
+TEST T5b rule 3 applied on model A, set value step of 10 %
+home A after 550.6 s: PV 50.0213, output 50.0122, step 0
+PASS last step 4 (4)
+PASS in the controller: 2.9934 / 106.7867 / 7.7047 = the proposal 2.9934 / 106.7867 / 7.7047
+PASS overshoot, % of the step: 0 (0 to 25)
+PASS s until inside +-0.5 % for good: 94.228 (0 to 291.236)
+PASS peak to peak at the end, %: 0.013 (0 to 0.5)
+verdict T5b: PASS, 2496 CPU s -> C:\pidtune\results\T5b.json
+=== PtT6
+TEST T6 model B before and after calm PI, set value step of 10 %
+home B after 0 s: PV 50, output 25, step 0
+PASS overshoot before, %: 25 (15 to 35)
+PASS last step 4 (4)
+PASS overshoot after, %: 0 (0 to 5)
+PASS peak to peak at the end, %: 0.033 (0 to 0.5)
+verdict T6: PASS, 2529 CPU s -> C:\pidtune\results\T6.json
+=== PtT7
+TEST T7 plant gain x 5: a result; x 8: the PV guard
+home A after 551.1 s: PV 50.0213, output 50.0122, step 0
+PASS x 5: step 4 (4)
+PASS x 5: Ku: 1.547 (1 to 2)
+home A after 606.4 s: PV 49.9788, output 89.9909, step 0
+PASS test ended: step 9 (9), reason 3 (3), driven False, running False
+PASS tuning untouched: 2 / 120 / 0
+verdict T7: PASS, 2304 CPU s -> C:\pidtune\results\T7.json
+=== PtT8
+TEST T8 stuck valve: time-out, TMax 240 s
+home A after -1 s: PV 100.0529, output 0, step 0
+FAIL test ended: step 0 (9), reason 0 (4), driven False, running False
+PASS tuning untouched: 2 / 120 / 0
+FAIL s to the time-out: 131.126 (239 to 241)
+home A after -1 s: PV 100.0529, output 0, step 0
+verdict T8: FAIL (2), 3020 CPU s -> C:\pidtune\results\T8.json
+=== PtT9

@@ -1,0 +1,49 @@
+{
+ "test": "H15b",
+ "what": "H15, the second third of the numbers",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "filter spoiled in the feed: complete",
+   "expected": "5 to 5",
+   "got": 5,
+   "ok": true
+  },
+  {
+   "check": "kg",
+   "expected": "298.5 to 301.5",
+   "got": 300.74,
+   "ok": true
+  },
+  {
+   "check": "signal no number: weight taken as bad at once",
+   "expected": "True to True",
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "signal no number in the feed: held, feeding",
+   "expected": [
+    true,
+    false
+   ],
+   "got": [
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "one number after the other spoiled: wrong ends",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "numbers of the hold": 186
+ },
+ "warnings": [],
+ "wall_s": 55.1
+}

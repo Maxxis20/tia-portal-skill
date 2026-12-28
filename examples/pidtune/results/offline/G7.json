@@ -1,0 +1,36 @@
+{
+ "test": "G7",
+ "what": "heating switched off in its test: the valve is shut in the same cycle; an interlock at a LibPid the same",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "reason",
+   "expected": 5,
+   "got": 5,
+   "ok": true
+  },
+  {
+   "check": "highest valve position from then on, %",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "interlock: reason, highest output from then on",
+   "expected": [
+    6,
+    0.0
+   ],
+   "got": [
+    6,
+    0.0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.6
+}

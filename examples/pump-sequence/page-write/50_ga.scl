@@ -1,0 +1,13 @@
+DATA_BLOCK "Ga"
+{ S7_Optimized_Access := 'TRUE' }
+NON_RETAIN
+VAR
+  Order : Int;                 // 100 + k: the page reads tag k; 200 + k: it writes Val into it
+  Done : Int;
+  Val : DInt;
+  Got : DInt;
+  Err : DInt;                  // LastError of the tag after the access, 0 = good
+  Quality : DInt;
+END_VAR
+BEGIN
+END_DATA_BLOCK

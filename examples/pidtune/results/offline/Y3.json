@@ -1,0 +1,36 @@
+{
+ "test": "Y3",
+ "what": "limits in the loop data that are no number: a typed value is still checked, the loop keeps its last good data and says so",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "typed 500: Kp",
+   "expected": 20.0,
+   "got": 20.0,
+   "ok": true
+  },
+  {
+   "check": "said",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "relay step of a loop with 3 %",
+   "expected": "2.99 to 3.01",
+   "got": 3.0,
+   "ok": true
+  },
+  {
+   "check": "district heating, typed -5: Ti, s",
+   "expected": 5.0,
+   "got": 5.0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.0
+}

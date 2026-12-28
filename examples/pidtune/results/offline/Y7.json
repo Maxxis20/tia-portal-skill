@@ -1,0 +1,121 @@
+{
+ "test": "Y7",
+ "what": "a load that comes in the relay: the result is right within 15 %, or there is none",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "load +2 %: a result that is wrong",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "load -2 %: a result that is wrong",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "load +5 %: a result that is wrong",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "load -5 %: a result that is wrong",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "load +8 %: a result that is wrong",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "load -8 %: a result that is wrong",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "load +9 %: a result that is wrong",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "load -9 %: a result that is wrong",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "load of before the test: last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "Tu, s",
+   "expected": "41 to 55",
+   "got": 47.8,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "+2 %": [
+   4,
+   0,
+   49.333,
+   -17.48
+  ],
+  "-2 %": [
+   4,
+   0,
+   49.133,
+   17.241
+  ],
+  "+5 %": [
+   9,
+   22,
+   0.0,
+   -43.676
+  ],
+  "-5 %": [
+   9,
+   22,
+   0.0,
+   43.581
+  ],
+  "+8 %": [
+   9,
+   22,
+   0.0,
+   -71.486
+  ],
+  "-8 %": [
+   9,
+   22,
+   0.0,
+   71.341
+  ],
+  "+9 %": [
+   9,
+   22,
+   0.0,
+   -82.586
+  ],
+  "-9 %": [
+   9,
+   22,
+   0.0,
+   82.392
+  ]
+ },
+ "warnings": [],
+ "data": {},
+ "wall_s": 3.3
+}

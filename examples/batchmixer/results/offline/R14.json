@@ -1,0 +1,22 @@
+{
+ "test": "R14",
+ "what": "every whole number of every block (an array index is made of some) and every Real of the blocks written with values out of any range, while the batch doses, waits, is held, cleans: the program runs on",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "dose A: 16408 writes, the program stopped at",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [
+  "FB_Plant:510: integer overflow, 1 x",
+  "FB_Proc:471: integer overflow, 1 x",
+  "FB_Recipes:246: conversion out of range, 18 x",
+  "FB_WtHold:517: conversion out of range, 18 x"
+ ],
+ "wall_s": 2.0
+}

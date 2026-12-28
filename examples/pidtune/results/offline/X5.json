@@ -1,0 +1,46 @@
+{
+ "test": "X5",
+ "what": "a proposal outside its limits is cut and says so; the log",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "Kp, cut",
+   "expected": [
+    1.0,
+    true
+   ],
+   "got": [
+    1.0,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "log, newest first: undone, applied, result, started",
+   "expected": [
+    6,
+    5,
+    2,
+    1
+   ],
+   "got": [
+    6,
+    5,
+    2,
+    1
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

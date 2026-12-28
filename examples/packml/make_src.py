@@ -33,6 +33,32 @@ SEQ_IN = [('CmdReset', 'cReset'), ('CmdStart', 'cStart'), ('CmdStop', 'cStop'), 
 DRIVE_PAR = [('OpMode', 2), ('RampUp', 50.0), ('RampDn', 100.0), ('SpdMin', 10.0), ('MaxStarts', 0)]
 
 
+# Inputs of a library block that the plant does not use are assigned in EVERY call all the same: an input that a call leaves
+# out keeps its last value, and a client that may write the data block changes it for good. The operator's inputs (Op..) stay free.
+SAFE = {
+    'LibMotor': dict([('LocRem', 'TRUE'), ('LocStart', 'FALSE'), ('LocStop', 'TRUE'), ('ResetIn', 'FALSE')]
+                     + [(p + str(i), 'TRUE') for p in ('SafIlk', 'PrcIlk', 'Perm') for i in range(1, 5)] + [('Sim', 'FALSE'), ('FbTime', '5.0'), ('FbLoss', '1.0')]),
+    'LibValve': dict([('Ilk%d' % i, 'TRUE') for i in range(1, 5)] + [('ResetIn', 'FALSE'), ('Sim', 'FALSE'), ('FailPos', 'FALSE'), ('TravTime', '15.0')]),
+    'LibValvePos': dict([('Ilk%d' % i, 'TRUE') for i in range(1, 5)] + [('Sim', 'FALSE'), ('FailPos', '0.0'), ('DevLim', '10.0'), ('DevTime', '15.0')]),
+    'LibAnalog': {'Supp': 'FALSE', 'Sim': 'FALSE', 'RawLo': '4.0', 'RawHi': '20.0', 'EuLo': '0.0', 'EuHi': '100.0',
+                  'BadLo': '3.6', 'BadHi': '21.0'},
+    'LibPid': {'PvBad': 'FALSE', 'TrkOn': 'FALSE', 'TrkVal': '0.0', 'Dir': 'TRUE'},
+    'LibTotal': {'FlowBad': 'FALSE', 'Run': 'TRUE', 'Sim': 'FALSE'}}
+SAFE['LibMotorVsd'] = SAFE['LibMotor']
+
+
+def unused(typ, bound, par=None):
+    """the inputs of typ that the binding leaves out, with their start value of par or a constant that lets the device work"""
+    par = {k: lit(v) for k, v in (par or {}).items()}
+    return ['%s := %s' % (k, par.get(k, v)) for k, v in SAFE.get(typ, {}).items() if k not in bound]
+
+
+def more(tag, typ, bound, par=None):
+    """the lines of unused() for the end of the call of tag"""
+    a = unused(typ, bound, par)
+    return ['  %s%s%s' % (' ' * (len(tag) + 3), x, ',' if x is not a[-1] else ');') for x in a]
+
+
 def die(msg):
     raise SystemExit('make_src.py: ' + msg)
 
@@ -246,20 +272,28 @@ def main():
           'VAR_OUTPUT', '  Ticks : DInt;', 'END_VAR',
           'VAR RETAIN', '  Clock : LReal;              // plant clock, s', 'END_VAR',
           'VAR', '  mem : LReal;', '  acc : LReal;',
-          '  techUnh : Array[1..%d] of Bool;   // technician reset in the last tick: Unhold now' % NMAX, 'END_VAR',
-          'VAR_TEMP', '  dtS : LReal;', '  lnc : Int;', '  pk : Int;', 'END_VAR',
+          '  techUnh : Array[1..%d] of Bool;   // technician reset in the last tick: Unhold now' % NMAX,
+          '  prodA : "ProdPar";          // the product in use, second and third copy of "G".Prod', '  prodB : "ProdPar";', 'END_VAR',
+          'VAR_TEMP', '  dtS : LReal;', '  xAcc : LReal;                // checked copies: a client can write between two statements (note 1 of 08_LibFix)', '  clk : LReal;', '  lnc : Int;', '  pk : Int;', '  pG : "ProdPar";', '  pA : "ProdPar";', '  pB : "ProdPar";', 'END_VAR',
           'BEGIN',
           '  // one tick = 0.1 s of the CPU clock (any time scale of the simulator); the remainder is kept',
           '  #dtS := RUNTIME(#mem);',
-          '  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;',
-          '  #acc := #acc + #dtS;',
-          '  IF #acc < 0.1 OR NOT #On THEN RETURN; END_IF;',
-          '  #acc := #acc - 0.1;',
-          '  IF #acc > 0.5 THEN #acc := 0.0; END_IF;',
+          '  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;',
+          '  #xAcc := #acc;',
+          '  IF NOT (#xAcc >= 0.0 AND #xAcc <= 1.0) THEN #xAcc := 0.0; END_IF;     // no number, or far below 0: the ticks would stop for good',
+          '  #xAcc := #xAcc + #dtS;',
+          '  IF #xAcc < 0.1 OR NOT #On THEN #acc := #xAcc; RETURN; END_IF;',
+          '  #xAcc := #xAcc - 0.1;',
+          '  IF #xAcc > 0.5 THEN #xAcc := 0.0; END_IF;',
+          '  #acc := #xAcc;',
           '  #Ticks := #Ticks + 1;',
-          '  #Clock := #Clock + 0.1;',
-          '  "G".Clock := #Clock;',
-          '  "G".ClockR := LREAL_TO_REAL(#Clock);',
+          '  #clk := #Clock;',
+          '  IF NOT (#clk >= 0.0 AND #clk <= 2.0E9) THEN #clk := "G".Clock; END_IF;      // the copy in "G" is one tick old',
+          '  IF NOT (#clk >= 0.0 AND #clk <= 2.0E9) THEN #clk := 0.0; END_IF;',
+          '  #clk := #clk + 0.1;',
+          '  #Clock := #clk;',
+          '  "G".Clock := #clk;',
+          '  "G".ClockR := LREAL_TO_REAL(#clk);',
           '',
           '  // ---- constants from the json files ----',
           '  "G".NM := %d;' % nm,
@@ -278,9 +312,22 @@ def main():
               '  "G".Mx[%d].MtbfMin := %s;' % (i, lit(float(m['mtbf_min']))),
               '  "G".Mx[%d].MttrMin := %s;' % (i, lit(float(m['mttr_min']))),
               '  "G".Mx[%d].Seed := %d;' % (i, int(m['seed']))]
-    u += ['  IF "G".Prod.Id = 0 THEN',
-          '    "G".Prod := "Products".P[1];   // first tick: product 1',
+    same = lambda p, q: ' AND '.join('%s.%s = %s.%s' % (p, k, q, k) for k in ('Id', 'FillT', 'Rate', 'CaseSz', 'Vol'))
+    u += ['  // the product in use is loaded at the start and in a changeover only, so it is kept three times: one of them written',
+          '  // from outside (a rate, a fill time) comes back from the other two, else it would be wrong until the next changeover',
+          '  #pG := "G".Prod;',
+          '  #pA := #prodA;',
+          '  #pB := #prodB;',
+          '  IF NOT (%s)' % same('#pA', '#pB'),
+          '     AND %s THEN' % same('#pG', '#pB'),
+          '    #pA := #pB;',
           '  END_IF;',
+          '  IF #pA.Id = 0 THEN',
+          '    #pA := "Products".P[1];   // first tick: product 1',
+          '  END_IF;',
+          '  "G".Prod := #pA;',
+          '  #prodA := #pA;',
+          '  #prodB := #pA;',
           '',
           '  // ---- plant model (test reject inputs of the machines in, the rest back) ----']
     for m in mach:
@@ -355,7 +402,10 @@ def main():
           '  "Line"();',
           '  IF "Line".LoadProd >= 1 AND "Line".LoadProd <= INT_TO_DINT("Products".Cnt) THEN',
           '    #pk := DINT_TO_INT("Line".LoadProd);',
-          '    "G".Prod := "Products".P[#pk];',
+          '    #pA := "Products".P[#pk];',
+          '    "G".Prod := #pA;',
+          '    #prodA := #pA;',
+          '    #prodB := #pA;',
           '  END_IF;',
           '  "Shift"();',
           '',
@@ -369,12 +419,13 @@ def main():
               '  %sRunFb := %s.DrvFb,' % (' ' * (len(md) + 3), g),
               '  %sSpdFb := %s.DrvSpdFb,' % (' ' * (len(md) + 3), g),
               '  %sDrvOk := %s.DrvOk,' % (' ' * (len(md) + 3), g),
-              '  %sOvlOk := TRUE);' % (' ' * (len(md) + 3)),
+              '  %sOvlOk := TRUE,' % (' ' * (len(md) + 3))] + more(md, 'LibMotorVsd', ()) + [
               '  "%s"(AutoCmd := "%s".ConvCmd,' % (cd, mid),
               '  %sAutoSpd := 80.0,' % (' ' * (len(cd) + 3)),
               '  %sRunFb := %s.ConvFb,' % (' ' * (len(cd) + 3), g),
               '  %sSpdFb := %s.ConvSpdFb,' % (' ' * (len(cd) + 3), g),
-              '  %sOvlOk := TRUE);' % (' ' * (len(cd) + 3)),
+              '  %sOvlOk := TRUE,' % (' ' * (len(cd) + 3)),
+              '  %sDrvOk := TRUE,' % (' ' * (len(cd) + 3))] + more(cd, 'LibMotorVsd', ()) + [
               '  %s.RunCmd := "%s".Out;' % (g, md),
               '  %s.ConvCmd := "%s".Out;' % (g, cd),
               '  %s.DrvRun := "%s".Running;' % (g, md),
@@ -386,10 +437,10 @@ def main():
         f = fillers[0]['id']
         u += ['  "XV_FILL"(AutoCmd := "%s".FillValve,' % f,
               '            ZSO := "G".FillZso,',
-              '            ZSC := "G".FillZsc);',
+              '            ZSC := "G".FillZsc,'] + more('XV_FILL', 'LibValve', (), {'TravTime': 5.0}) + [
               '  "G".FillCmd := "XV_FILL".Out;',
               '  "G".FillOpen := "XV_FILL".Opened;',
-              '  "LT_FILL"(Raw := "G".FillMa);']
+              '  "LT_FILL"(Raw := "G".FillMa,'] + more('LT_FILL', 'LibAnalog', ())
     u += ['END_FUNCTION_BLOCK', '', 'DATA_BLOCK "Unit"', "{ S7_Optimized_Access := 'TRUE' }", 'VERSION : 1.0',
           '"FB_Unit"', 'BEGIN', 'END_DATA_BLOCK', '']
 

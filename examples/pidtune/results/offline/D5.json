@@ -1,0 +1,30 @@
+{
+ "test": "D5",
+ "what": "nothing of the last test in the next one: \"settled\" written from outside right after the start, the set value moved between",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "step, reason",
+   "expected": [
+    9,
+    20
+   ],
+   "got": [
+    9,
+    20
+   ],
+   "ok": true
+  },
+  {
+   "check": "largest distance of the output from its place, %",
+   "expected": "0 to 1",
+   "got": 1.1444e-05,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.2
+}

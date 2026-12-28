@@ -1,6 +1,6 @@
 test 1 state-table
 stimulus: FILLER alone (outfeed C1 = sink, no source, Couple FALSE): from each of the 17 states each of the 9 commands (153 cases, TstHoldDone holds the acting states), then state-complete from each acting state
-started: 2026-12-11T13:45:58 (plant clock 292.1 s, ended 1029.7 s)
+started: 2026-12-27T15:27:45 (plant clock 139.4 s, ended 865.8 s)
 
      rejected count at start 0
 PASS Stopped(2)           Start     -> Stopped(2)           expected unchanged, rejected count +1
@@ -157,15 +157,15 @@ PASS Clearing(1)          Unsuspend -> Clearing(1)          expected unchanged, 
 PASS Clearing(1)          Clear     -> Clearing(1)          expected unchanged, rejected count +1
 PASS Clearing(1)          Abort     -> Aborting(8)          expected Aborting(8), rejected count +0
      state-complete, TstHoldDone off:
-PASS SC Resetting(15)        -> Idle(4)      after 2.4 s from the step (acting time 2 s; expected about 2 .. 6 s)
-PASS SC Starting(3)          -> Execute(6)   after 4.2 s from the step (acting time 3 s; expected about 3 .. 7 s)
+PASS SC Resetting(15)        -> Idle(4)      after 2.5 s from the step (acting time 2 s; expected about 2 .. 6 s)
+PASS SC Starting(3)          -> Execute(6)   after 3.5 s from the step (acting time 3 s; expected about 3 .. 7 s)
 PASS SC Completing(16)       -> Complete(17) after 2.6 s from the step (acting time 2 s; expected about 2 .. 6 s)
 PASS SC Holding(10)          -> Held(11)     after 2.6 s from the step (acting time 2 s; expected about 2 .. 6 s)
-PASS SC Unholding(12)        -> Execute(6)   after 2.6 s from the step (acting time 2 s; expected about 2 .. 6 s)
+PASS SC Unholding(12)        -> Execute(6)   after 2.5 s from the step (acting time 2 s; expected about 2 .. 6 s)
 PASS SC Suspending(13)       -> Suspended(5) after 2.6 s from the step (acting time 1 s; expected about 1 .. 5 s)
 PASS SC Unsuspending(14)     -> Execute(6)   after 2.6 s from the step (acting time 2 s; expected about 2 .. 6 s)
-PASS SC Stopping(7)          -> Stopped(2)   after 3.6 s from the step (acting time 3 s; expected about 3 .. 7 s)
-PASS SC Aborting(8)          -> Aborted(9)   after 3.2 s from the step (acting time 1 s; expected about 1 .. 5 s)
-PASS SC Clearing(1)          -> Stopped(2)   after 2.5 s from the step (acting time 2 s; expected about 2 .. 6 s)
+PASS SC Stopping(7)          -> Stopped(2)   after 3.8 s from the step (acting time 3 s; expected about 3 .. 7 s)
+PASS SC Aborting(8)          -> Aborted(9)   after 2.6 s from the step (acting time 1 s; expected about 1 .. 5 s)
+PASS SC Clearing(1)          -> Stopped(2)   after 2.8 s from the step (acting time 2 s; expected about 2 .. 6 s)
 
 verdict: PASS (163 of 163 checks passed)

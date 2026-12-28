@@ -1,0 +1,16 @@
+{
+ "test": "L4",
+ "what": "buttons and commands that land anywhere in the cycle: none is lost",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "lost",
+   "expected": [],
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "wall_s": 0.4
+}

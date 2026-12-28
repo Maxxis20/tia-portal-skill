@@ -1,0 +1,83 @@
+{
+ "test": "D2",
+ "what": "one wrong sample of the vessel temperature, inside +-1 K of the set value, at the start of the soak while the vessel still lags: beside a twin without it",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "600 kg, 60 degC, 2 K/min: the vessel lags, the wrong sample is in the band",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "600 kg, 60 degC, 2 K/min: s with the output more than 1 % off the twin, in 30 min",
+   "expected": "0 to 60",
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "600 kg, 75 degC, 3 K/min: the vessel lags, the wrong sample is in the band",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "600 kg, 75 degC, 3 K/min: s with the output more than 1 % off the twin, in 30 min",
+   "expected": "0 to 60",
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "1000 kg, 60 degC, 2 K/min: the vessel lags, the wrong sample is in the band",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "1000 kg, 60 degC, 2 K/min: s with the output more than 1 % off the twin, in 30 min",
+   "expected": "0 to 60",
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "1000 kg, 75 degC, 1 K/min: the vessel lags, the wrong sample is in the band",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "1000 kg, 75 degC, 1 K/min: s with the output more than 1 % off the twin, in 30 min",
+   "expected": "0 to 60",
+   "got": 0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 6.5
+}

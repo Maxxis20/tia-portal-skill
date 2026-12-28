@@ -1,0 +1,49 @@
+{
+ "test": "B4",
+ "what": "cleaning broken off in the caustic, then TRANSFER: refused, nothing in a product tank; also by hand; also after a CPU start",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "TRANSFER refused",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "in product tank P1, kg",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "after a CPU start: TRANSFER refused",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "after a CPU start: in product tank P1, kg",
+   "expected": 0.0,
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "route to a product tank by hand: open",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "cleaned, then product: TRANSFER runs, kg in P1",
+   "expected": "290 to 301",
+   "got": 298.0,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "cleaning liquid in the vessel, kg": 20.2
+ },
+ "warnings": [],
+ "wall_s": 0.6
+}

@@ -1,0 +1,21 @@
+{
+ "test": "R9",
+ "doc": "the totals go on counting after years",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "one hour more: run hours, m3, kWh",
+   "expected": "about 1, > 60, > 8",
+   "got": [
+    1.0,
+    126.91,
+    13.57
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.4
+}

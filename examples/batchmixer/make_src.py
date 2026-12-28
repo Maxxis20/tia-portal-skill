@@ -30,6 +30,36 @@ POSV = ('LibValvePos',)
 ILK_PINS = ['Ilk1', 'Ilk2', 'Ilk3', 'Ilk4'] + ['SafIlk%d' % i for i in range(1, 5)] + \
            ['PrcIlk%d' % i for i in range(1, 5)] + ['Perm%d' % i for i in range(1, 5)]
 
+# Inputs of a library block that the plant does not use are assigned in EVERY call all the same: an input that a call leaves
+# out keeps its last value, and a client that may write the data block changes it for good. The operator's inputs (Op..) stay free.
+SAFE = {
+    'LibMotor': dict([('LocRem', 'TRUE'), ('LocStart', 'FALSE'), ('LocStop', 'TRUE'), ('ResetIn', 'FALSE')]
+                     + [(p + str(i), 'TRUE') for p in ('SafIlk', 'PrcIlk', 'Perm') for i in range(1, 5)] + [('Sim', 'FALSE'), ('FbTime', '5.0'), ('FbLoss', '1.0')]),
+    'LibValve': dict([('Ilk%d' % i, 'TRUE') for i in range(1, 5)] + [('ResetIn', 'FALSE'), ('Sim', 'FALSE'), ('FailPos', 'FALSE'), ('TravTime', '15.0')]),
+    'LibValvePos': dict([('Ilk%d' % i, 'TRUE') for i in range(1, 5)] + [('Sim', 'FALSE'), ('FailPos', '0.0'), ('DevLim', '10.0'), ('DevTime', '15.0')]),
+    'LibAnalog': {'Supp': 'FALSE', 'Sim': 'FALSE', 'RawLo': '4.0', 'RawHi': '20.0', 'EuLo': '0.0', 'EuHi': '100.0',
+                  'BadLo': '3.6', 'BadHi': '21.0'},
+    'LibPid': {'PvBad': 'FALSE', 'TrkOn': 'FALSE', 'TrkVal': '0.0', 'Dir': 'TRUE'},
+    'LibTotal': {'FlowBad': 'FALSE', 'Run': 'TRUE', 'Sim': 'FALSE'}}
+SAFE['LibMotorVsd'] = SAFE['LibMotor']
+
+
+def unused(typ, bound, par=None):
+    """the inputs of typ that the binding leaves out, with their start value of par or a constant that lets the device work"""
+    par = {k: lit(v) for k, v in (par or {}).items()}
+    return ['%s := %s' % (k, par.get(k, v)) for k, v in SAFE.get(typ, {}).items() if k not in bound]
+
+
+def constants_free(devs):
+    """no block writes an input that its call here sets to a constant: the constant would win, and that function would be dead"""
+    hand = {fn: re.sub(r'//.*', '', open(os.path.join(SRC, fn), encoding='utf-8').read()) for fn in sorted(os.listdir(SRC)) if fn.endswith('.scl') and fn not in GEN}
+    for d in devs:
+        for pin in SAFE.get(d['type'], {}):
+            if pin not in d.get('bind', {}):
+                for fn, t in hand.items():
+                    if re.search(r'"%s"\.%s\s*:=' % (re.escape(d['tag']), pin), t):
+                        die('%s writes "%s".%s, but the call of %s sets it to a constant: bind it in devices.json' % (fn, d['tag'], pin, d['tag']))
+
 
 def die(msg):
     raise SystemExit('make_src.py: ' + msg)
@@ -111,6 +141,7 @@ class Refs:
 
 def call(tag, d, refs):
     args = ['%s := %s' % (k, refs.expr(v, tag)) for k, v in d.get('bind', {}).items()]
+    args += unused(d['type'], d.get('bind', {}), d.get('par'))
     out = ['', '  // %s %s: %s' % (tag, d['type'], d.get('desc', ''))]
     if args:
         out.append('  "%s"(%s);' % (tag, (',\n' + ' ' * (5 + len(tag))).join(args)))
@@ -130,6 +161,7 @@ def main():
             die('block %s not found in src/' % need)
     gmem = g_members()
     refs = Refs(devs, ifs, gmem)
+    constants_free(devs)
     tags = [d['tag'] for d in devs]
     if len(set(tags)) != len(tags):
         die('duplicate tag in devices.json')
@@ -194,7 +226,7 @@ def main():
             if not isinstance(m.get(k), (int, float)) or m[k] < 0:
                 die('material %s: %s missing or negative' % (mid, k))
     for p in ['Idx', 'RateC', 'RateF', 'PreAct', 'Heel', 'TolPct', 'TolMin', 'IfMin', 'IfMax', 'IsPump', 'SpdC',
-              'SpdF', 'InFlight']:
+              'SpdF', 'InFlight', 'BandP', 'CloseC', 'CloseF', 'Fall', 'TankFs', 'SpdAct', 'OthFlow']:
         if p not in ifs['FB_Dose']:
             die('FB_Dose has no member %s' % p)
 
@@ -301,7 +333,10 @@ def main():
               ('PreAct', float(m['preact'])), ('Heel', float(m['heel'])), ('TolPct', float(m['tol_pct'])),
               ('TolMin', float(m['tol_min'])), ('IfMin', float(m.get('inflight_min', 0.0))),
               ('IfMax', float(m.get('inflight_max', 3.0))), ('IsPump', pump),
-              ('InFlight', float(m.get('inflight_start', 0.0)))]
+              ('InFlight', float(m.get('inflight_start', 0.0))), ('BandP', float(m.get('band', 0.5))),
+              ('CloseC', float(m.get('close_c', 1.0))), ('CloseF', float(m.get('close_f', 0.5))),
+              ('Fall', float(m.get('fall', 1.5))),
+              ('TankFs', float(byTag[m['tank']]['par']['EuHi'] - byTag[m['tank']]['par']['EuLo']))]
         if pump:
             pv += [('SpdC', float(m.get('spd_coarse', 100.0))), ('SpdF', float(m.get('spd_fine', 20.0)))]
         for k, v in pv:
@@ -313,19 +348,27 @@ def main():
           'VAR_OUTPUT', '  Ticks : DInt;', 'END_VAR',
           'VAR RETAIN', '  Clock : LReal;              // plant clock, s', 'END_VAR',
           'VAR', '  mem : LReal;', '  acc : LReal;', 'END_VAR',
-          'VAR_TEMP', '  dtS : LReal;', 'END_VAR',
+          'VAR_TEMP', '  dtS : LReal;', '  oth : Real;', '  xAcc : LReal;                // checked copies: a client can write between two statements (note 1 of 08_LibFix)', '  clk : LReal;', 'END_VAR',
           'BEGIN',
           '  // one tick = 0.1 s of the CPU clock (any time scale of the simulator); the remainder is kept',
           '  #dtS := RUNTIME(#mem);',
-          '  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;',
-          '  #acc := #acc + #dtS;',
-          '  IF #acc < 0.1 OR NOT #On THEN RETURN; END_IF;',
-          '  #acc := #acc - 0.1;',
-          '  IF #acc > 0.5 THEN #acc := 0.0; END_IF;',
+          '  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;',
+          '  #xAcc := #acc;',
+          '  IF NOT (#xAcc >= 0.0 AND #xAcc <= 1.0) THEN #xAcc := 0.0; END_IF;     // no number, or far below 0: the ticks would stop for good',
+          '  #xAcc := #xAcc + #dtS;',
+          '  IF #xAcc < 0.1 OR NOT #On THEN #acc := #xAcc; RETURN; END_IF;',
+          '  #xAcc := #xAcc - 0.1;',
+          '  IF #xAcc > 0.5 THEN #xAcc := 0.0; END_IF;',
+          '  #acc := #xAcc;',
           '  #Ticks := #Ticks + 1;',
-          '  #Clock := #Clock + 0.1;',
-          '  "G".Clock := #Clock;',
-          '  "G".ClockR := LREAL_TO_REAL(#Clock);',
+          '  #clk := #Clock;',
+          '  IF NOT (#clk >= 0.0 AND #clk <= 2.0E9) THEN #clk := "G".Clock; END_IF;      // the copy in "G" is one tick old',
+          '  IF NOT (#clk >= 0.0 AND #clk <= 2.0E9) THEN #clk := 0.0; END_IF;',
+          '  #clk := #clk + 0.1;',
+          '  #Clock := #clk;',
+          '  "G".Clock := #clk;',
+          '  "G".ClockR := LREAL_TO_REAL(#clk);',
+          '  "G".TS := 0.1;',
           '',
           '  // ---- plant model, measurements ----',
           '  "Plant"();']
@@ -361,7 +404,7 @@ def main():
             devl = [c, f]
         ik = ['"%s".%s' % (t, p) for t in devl for p in ILK_PINS if p in byTag[t].get('bind', {}) and not p.startswith('Perm')]
         co.append('IlkOk := %s' % (' AND '.join(ik) if ik else 'TRUE'))
-        args = ['Wt := "WT01".Pv', 'WtBad := "WT01".Bad', 'Stock := "%s".Pv' % lt, 'StockBad := "%s".Bad' % lt] + co + \
+        args = ['Wt := "WT01".Pv', 'WtBad := "WT01".Bad', 'WtOut := NOT ("WT01".Raw >= "WT01".BadLo AND "WT01".Raw <= "WT01".BadHi)', 'Stock := "%s".Pv' % lt, 'StockBad := "%s".Bad' % lt] + co + \
                ['SNo := "Seq_Dose%s_DB".S_NO' % mid]
         tr = ['Go', 'Resume', 'Checked', 'Tared', 'CoarseEnd', 'FineEnd', 'Settled', 'InTol', 'NeedPulse', 'NeedDec',
               'PulseEnd', 'AccDec', 'HoldReq', 'ReGo', 'ReCheck', 'AccHeld', 'ToCoarse', 'ToFine', 'Quit']
@@ -369,7 +412,20 @@ def main():
             if 't' + x not in ifs['FB_Dose']:
                 die('FB_Dose has no output t%s' % x)
         sargs = ['%s := "Dose%s".t%s' % (x, mid, x) for x in tr] + ['INIT_SQ := "Dose%s".InitSq' % mid]
-        u += ['', '  // ---- DOSE_%s (phase %d) ----' % (mid, m['idx']),
+        if 'pump' in m:
+            co.append('SpdAct := "%s".SpdRef' % m['pump'])
+            args = args[:5] + co + args[-1:]
+        args.append('OthFlow := #oth')
+        u += ['', '  // ---- DOSE_%s (phase %d); before it: what other materials let in ----' % (mid, m['idx']), '  #oth := 0.0;']
+        for o in mats:
+            if o is m:
+                continue
+            if 'pump' in o:
+                u.append('  IF "{0}".Running OR "{0}".Out THEN #oth := #oth + {1}; END_IF;'.format(o['pump'], lit(float(o['rate_coarse']))))
+            else:
+                for dv, r in ((o['coarse'], o['rate_coarse']), (o['fine'], o['rate_fine'])):
+                    u.append('  IF NOT "{0}".Closed OR "{0}".Out THEN #oth := #oth + {1}; END_IF;'.format(dv, lit(float(r))))
+        u += [
               '  "Dose%s"(%s);' % (mid, (',\n' + ' ' * (9 + len(mid))).join(args)),
               '  "Seq_Dose%s_DB"(%s);' % (mid, (',\n' + ' ' * (17 + len(mid))).join(sargs))]
         if 'pump' in m:

@@ -44,7 +44,7 @@ WHAT = {
     19: 'Outlet open (auto and manual) during dosing refused and logged',
     20: 'Heating and cooling never together (tests 9..15 and a manual try)',
     21: 'CIP sets clean; START refused when not clean and after expiry',
-    22: 'CIP refused with 20 kg; TRANSFER waits while CIP owns the route',
+    22: 'CIP refused with 20 kg; TRANSFER refused during and after a broken off CIP',
     23: 'ABORT mid-batch: safe, record closed "aborted" with the reason',
 }
 

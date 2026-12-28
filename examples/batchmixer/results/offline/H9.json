@@ -1,0 +1,57 @@
+{
+ "test": "H9",
+ "what": "a bad scale during the question: no answer taken, no RESTART; good again: the question; a cable break in the feed: RESTART goes on",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "bad: state, refused, shown, decisions",
+   "expected": [
+    3,
+    319,
+    5,
+    0
+   ],
+   "got": [
+    3,
+    319,
+    5,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "good again: question",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "cable break in coarse feed, repaired: state, refusal",
+   "expected": [
+    3,
+    0
+   ],
+   "got": [
+    3,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "ends, vessel kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 1.7
+}

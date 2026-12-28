@@ -1,0 +1,54 @@
+{
+ "test": "T11",
+ "what": "noise of +-0.3 % on the PV",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "noise measured, %",
+   "expected": "0.2 to 0.4",
+   "got": 0.31195,
+   "ok": true
+  },
+  {
+   "check": "hysteresis / noise",
+   "expected": "2.99 to 3.01",
+   "got": 3.0,
+   "ok": true
+  },
+  {
+   "check": "shortest half cycle, s",
+   "expected": "10 to 100",
+   "got": 26.1,
+   "ok": true
+  },
+  {
+   "check": "Ku",
+   "expected": "4.125 to 13.75",
+   "got": 5.8065,
+   "ok": true
+  },
+  {
+   "check": "Tu, s",
+   "expected": "27.0 to 70.0",
+   "got": 52.7,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "Amp": 2.3841,
+  "Hz": 0.93584,
+  "Dz": 10.0,
+  "PKp": 1.8145,
+  "PTi": 115.94
+ },
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

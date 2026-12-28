@@ -1,0 +1,24 @@
+{
+ "test": "L4",
+ "what": "a cycle of 1 ms: the times of the tuner run right (10 h of a test that waits for a steady loop)",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "not steady in time (reason 8)",
+   "expected": 8,
+   "got": 8,
+   "ok": true
+  },
+  {
+   "check": "after, s",
+   "expected": "35990 to 36010",
+   "got": 36000,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 5.0
+}

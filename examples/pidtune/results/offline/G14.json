@@ -1,0 +1,50 @@
+{
+ "test": "G14",
+ "what": "the tuning was no number when Apply kept it; an old value spoiled later: no Undo with it",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "last step",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "Undo: the last good tuning",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "test again",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "spoiled old value: Kp stays, no way back",
+   "expected": [
+    true,
+    false
+   ],
+   "got": [
+    true,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

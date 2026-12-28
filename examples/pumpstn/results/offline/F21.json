@@ -1,0 +1,29 @@
+{
+ "test": "F21",
+ "doc": "NaN, + and - infinity and 3E38 written into every set value (Real): each keeps its last number, the program runs on, no member of the control becomes no number",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "102 set values x 4: changed",
+   "expected": "none",
+   "got": "none",
+   "ok": true
+  },
+  {
+   "check": "120 s later: members of the control that are no number",
+   "expected": "none",
+   "got": "none",
+   "ok": true
+  },
+  {
+   "check": "NaN into the duty level, then a restart: duty level",
+   "expected": 1.2000000476837158,
+   "got": 1.2000000476837158,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.1
+}

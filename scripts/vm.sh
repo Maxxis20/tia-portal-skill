@@ -51,10 +51,24 @@ WUSER=${TIAVM_USER:?TIAVM_USER: Windows user at the screen}
 if [ "$TIA_TRANSPORT" = ssh ]; then
   : "${TIA_SSH:?TIA_SSH: the ssh command that reaches the machine, e.g. \"ssh -i ~/.ssh/key admin@host\" (in $TIA_HOME/config)}"
   VMID=ssh-$(printf '%s' "$TIA_SSH" | shasum | cut -c1-8)      # for file names on this side: one per machine
+  upload() { # upload <local> <name> : scp into the home folder there, with the options of TIA_SSH (its -p is scp's -P)
+    local a=() w n; for w in $TIA_SSH; do [ "$w" = -p ] && w=-P; a+=("$w"); done
+    n=${#a[@]}; perl -e 'alarm shift; exec @ARGV' 180 "${a[0]%ssh}scp" -q "${a[@]:1:n-2}" "$1" "${a[n-1]}:$2" </dev/null
+  }
   # run a command line there with this call's stdin, print its stdout, return its exit code
   gx() { # gx <timeout> <command...>
-    local t=$1 err rc res; shift; err=$(mktemp); res=$(mktemp)
-    perl -e 'alarm shift; exec @ARGV' $((t + 20)) $TIA_SSH "$* ; exit \$LASTEXITCODE" >"$res" 2>"$err" && rc=0 || rc=$?
+    local t=$1 err rc res in far="" cmd; shift; err=$(mktemp); res=$(mktemp); in=$(mktemp)
+    # OpenSSH on Windows loses the end of a longer standard input now and then, and the command waits for ever (measured: 4 kB
+    # 8 of 8 good, 16 kB 5 of 8, 140 kB 2 of 8). So more than 3000 bytes go over as a file, and the command reads that (pse).
+    # Shorter input, a password for example, is never written to a disk there
+    cat > "$in"; cmd="$* ; exit \$LASTEXITCODE"
+    if [ "$(wc -c < "$in")" -gt 3000 ]; then
+      far="in-$(date +%s)-$$-$RANDOM.txt"
+      upload "$in" "$far" 2>"$err" || { echo "vm.sh: the input could not be copied to the TIA machine, nothing was started: $(tail -1 "$err")" >&2; rm -f "$err" "$res" "$in"; return 1; }
+      cmd="\$env:TIA_IN=(Join-Path \$HOME '$far'); $* ; \$r=\$LASTEXITCODE; Remove-Item -LiteralPath \$env:TIA_IN -Force -ErrorAction SilentlyContinue; exit \$r"; : > "$in"
+    fi
+    perl -e 'alarm shift; exec @ARGV' $((t + 20)) $TIA_SSH "$cmd" <"$in" >"$res" 2>"$err" && rc=0 || rc=$?
+    rm -f "$in"
     [ "$rc" = 142 ] && { rm -f "$err" "$res"
       echo "vm.sh: TIMEOUT, no answer from the TIA machine within $((t + 20)) s; the command may still run there, its output is lost" >&2; return 124; }
     # 255 is ssh's own exit code: no connection, or a connection lost on the way, then the output may be cut off. A
@@ -159,7 +173,9 @@ Get-ChildItem (Split-Path \$t) -Filter 'tok-*' | ? { \$_.LastWriteTime -lt (Get-
 PS
 }
 enc() { printf '%s' "$1" | iconv -f utf-8 -t utf-16le | base64 | tr -d '\n'; }
-pse() { echo "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand $(enc "$(mark)$1")"; }
+pse() { echo "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand $(enc "$FROMFILE$(mark)$1")"; }
+# over ssh a longer input comes as a file (gx): the command then reads that as its standard input
+FROMFILE=""; if [ "$TIA_TRANSPORT" = ssh ]; then FROMFILE='if($env:TIA_IN){ $x=[IO.File]::ReadAllText($env:TIA_IN); $env:TIA_IN=$null; [Console]::SetIn((New-Object IO.StringReader $x)) }; '; fi
 mark() { echo "[Console]::Out.WriteLine('#ans-$(date +%s)-$$-$RANDOM'); "; }
 
 put() { # put <local> <win path>: base64 over stdin in 700 kB pieces

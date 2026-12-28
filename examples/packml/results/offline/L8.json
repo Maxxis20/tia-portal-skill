@@ -1,0 +1,34 @@
+{
+ "test": "L8",
+ "what": "the product in use, loaded only at the start and in a changeover, written from outside (line running, between two statements): it comes back",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "15 values written: wrong two cycles later",
+   "expected": {},
+   "got": {},
+   "ok": true
+  },
+  {
+   "check": "a changeover still loads the next product",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "and it stays",
+   "expected": [
+    2,
+    true
+   ],
+   "got": [
+    2,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "wall_s": 0.2
+}

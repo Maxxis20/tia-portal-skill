@@ -1,0 +1,35 @@
+{
+ "test": "W2",
+ "what": "what such a write did before: one write of Sim into the vessel temperature while heating, Local into the pump of C in its dose, Sim into the conductivity in a cleaning",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "TT01.Sim while heating: highest vessel temperature in 150 min, degC",
+   "expected": "70 to 80",
+   "got": 75.818,
+   "ok": true
+  },
+  {
+   "check": "P_C.LocRem in the dose of 20 kg: kg of C gone",
+   "expected": "18 to 21",
+   "got": 19.403,
+   "ok": true
+  },
+  {
+   "check": "CT01.Sim in a cleaning: clean, conductivity of the return",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 1.3
+}

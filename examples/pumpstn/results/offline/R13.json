@@ -1,0 +1,29 @@
+{
+ "test": "R13",
+ "doc": "hours after a storm, and hours after a high float was found hanging, a glitch of 1 s of the transmitter does not start the float backup",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "3 h after: backup steps at rest",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "glitch: backup",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "glitch with a hanging high float: backup",
+   "expected": false,
+   "got": false,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.6
+}

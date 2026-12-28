@@ -1,0 +1,42 @@
+{
+ "test": "G17",
+ "what": "no number written into every Real of the tuner, its binding and the controller in the relay: the test ends or goes on right, the loop is given back, everything is a number, a test afterwards gives the same Ku",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "183 numbers, 39 ended the test: wrong",
+   "expected": [],
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "a number the measurement needs: the test ends with reason 20; not so",
+   "expected": [],
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "results of tests that went on: wrong",
+   "expected": [],
+   "got": [],
+   "ok": true
+  },
+  {
+   "check": "a test afterwards",
+   "expected": 4,
+   "got": 4,
+   "ok": true
+  },
+  {
+   "check": "Ku as ever",
+   "expected": "6.0 to 7.5",
+   "got": 6.6984,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 15.6
+}

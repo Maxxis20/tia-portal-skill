@@ -9,29 +9,29 @@ Prompt to reproduce: [PROMPT.md](PROMPT.md)
 
 ![Overview: the unit drawn with library symbols, live values, set values](img/overview.png)
 
-**Known fault in this version: one write from outside into the data of the GRAPH chart, and a fan fault stops only one of the two fans, and the stop command stops neither.** TIA leaves 49 values of a chart's instance data block writable for clients
-(HMI, web API, OPC UA), besides the chart's own inputs and outputs, and this version does not change that. TRUE written once into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of `Seq_AHU_DB` holds the chart in
-its run step. Measured on the simulated CPU on 2026-12-27, written through the interface of the simulator:
+**Every stop acts on the fans and dampers beside the GRAPH chart, since this version.** Before, an orderly stop went through the chart alone: while the chart was held in its step (manual, halt or step mode, set from the engineering tool), the stop command stopped neither fan and a fan fault only
+one of the two. Now `FB_AHU` works out itself whether the fans may run (`FAN_EN`: demand, no alarm of the chain, no fan fault) and shuts the dampers when the fans have stood for the run-on time and 5 s more. A project built from an earlier version has the fault: **take the new `40_ahu.scl`.**
+"Repaired" below has each fault with its test, before and after.
+
+**A client can no longer hold it: the data of the chart is read-only for clients since 2026-12-27** (`ExternalWritable` off on every member, set by `scripts/graph.py`; clients can still read it). TIA's default leaves 49 values writable, and a project built with an earlier version of this skill has that fault too:
+**build it again.** Measured on the simulated CPU, page and chart as built now: a WinCC Unified page wrote each of the 11 values that did harm into the running chart; none arrived, the unit ran on undisturbed, both fans stood 4 s after the stop command, and the unit started again.
+
+What a held chart did **in the version before**, measured on the simulated CPU on 2026-12-27, by TRUE written once into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of `Seq_AHU_DB` through the interface of the simulator:
 
 - **A fan fault** (the running feedback of one fan lost) **stops only the fan that has it. The other fan keeps its command and the dampers stay open** (watched for 60 s); the alarm is up. Without the write both fans stand after 23 s (supply fan's
   fault) and 24 s (extract fan's), and the dampers shut. Measured with each of the five values.
 - **The stop command does not stop the fans** (watched for 120 s and 120 s more), without an alarm. All five values.
 - Freeze, fire and emergency stop still stop both fans and shut the dampers, because they act on the devices directly: both fans stand 36 s after the freeze begins and 4 s after the fire (38 s and 4 s without the write), with each of the five; the emergency stop
   takes the command from both fans within 1.1 s and the dampers are shut 30 s later at most, after a write into each of the 49.
-- Why: a fan fault stops the unit in order, through the chart (its input `Abort`), and the chart does not move. **Every stop that goes only through the chart is open to the same.** By the source, not measured: a requirement of a start step not met in its
-  time (dampers not open, extract fan, supply fan, duct pressures, pre-heat; alarm 16), the sensor TE1 or TE2 failed (alarm 20, `SENS_L`), the end of the time program or of the extended run. A damper lost while running holds both fans off directly, but
-  the rest of that stop goes through the chart too.
-- Six more of the 49 do something else: `OFF_SQ` and `RT_DATA.MOP.OFF` stop the unit without an alarm and the next start does not run; `RT_DATA.MOP.INIT` stops the fans and the chain starts again by itself; `RT_DATA.MOP.OPS_ZERO` stops the unit with
-  an alarm and the next start does not run; with `RT_DATA.MOP.TMS_HALT` TRUE or `SACT_DISP` FALSE the unit runs on, and after the stop command the fans stand but the chart does not get back to step 0 and the dampers stay open; the same
-  after a fan fault. `OFF_SQ`, `RT_DATA.MOP.OFF` and `RT_DATA.MOP.OPS_ZERO` have stopped the unit already when a fan fault comes. A fan fault while the unit starts again after `INIT`: "Known weak points". The other 38: no change seen in the run, the emergency stop, the stop and the next start.
+- Why: a fan fault stops the unit in order, through the chart (its input `Abort`), and the chart does not move. **Every stop that went only through the chart was open to the same**: a requirement of a start step not met in its
+  time (dampers not open, extract fan, supply fan, duct pressures, pre-heat; alarm 16), the sensor TE1 or TE2 failed (alarm 20, `SENS_L`), the end of the time program or of the extended run. A damper lost while running held both fans off directly, but
+  the rest of that stop went through the chart too.
+- Six more of the 49 did something else: `OFF_SQ` and `RT_DATA.MOP.OFF` stopped the unit without an alarm and the next start did not run; `RT_DATA.MOP.INIT` stopped the fans and the chain started again by itself; `RT_DATA.MOP.OPS_ZERO` stopped the unit with
+  an alarm and the next start did not run; with `RT_DATA.MOP.TMS_HALT` TRUE or `SACT_DISP` FALSE the unit ran on, and after the stop command or a fan fault the fans stood but the chart did not get back to step 0 and the dampers stayed open. The other 38: no change seen
+  in the run, the emergency stop, the stop and the next start. These were not measured again on the new version.
 
-Who can do it: any client that may write the CPU's data, for example a page with a tag on such a value, or a program of your own. The page of this example does not write there. The ways in that were tried are in the README of `pump-sequence`.
-**What to do today:** in `scripts/graph_pattern.xml` set every `<BooleanAttribute Name="ExternalWritable" SystemDefined="true">` from `true` to `false` (24 places), build and load again. Clients can still read the
-chart. Tried on `pump-sequence` only. Until then: no write access for clients to `Seq_AHU_DB`. **The edit closes the write; it does not make a held chart safe.** Until the repair, treat an orderly stop through the chart as not guaranteed
-while the chart is in manual, halt or step mode.
-
-**Proven** on the simulated CPU on 2026-12-27: `test.ps1`, all tests in one run at 20 times real time, 134 of 135 checks
-(`results-6.txt`); the failed one, 15d, was a fault of the test and passed after its repair (`results-8.txt`; the runs before: "Changed on 2026-12-26 and 27"); on 2026-11-28 the screens were operated on the runtime page at real time (a device switched
+**Proven** on the simulated CPU on 2026-12-27: `test.ps1`, all 36 tests in one run at 20 times real time, 250 of 250 checks
+(`results-9.txt`, sources 84f9d9ec by `scripts/srcid.py`; the runs of the versions before: "Changed on 2026-12-26 and 27"); on 2026-11-28 the screens were operated on the runtime page at real time (a device switched
 to Manual from its pop-up and back, a fan the same, stop and start, a trip set and reset). Nothing here ran on a
 real CPU, drive, valve or panel. The plant model is made up: it shows that the logic works, not how a real unit
 behaves.
@@ -96,11 +96,12 @@ The fan and rotor drives ramp up in 30 s and down in 10 s.
 | 3 Supply fan | + supply fan TF01 | running, PE1 at least 10 Pa, 3 s | 20 s |
 | 4 Pressure up | + temperature sequence | both duct pressures within 20 % of their set values, 5 s; to step 5 when it was cold at the start, else to step 6 | 120 s |
 | 5 Pre-heat | (heating valve at 75 %, rotor at 100 % since step 1) | pump running, supply air at set value - 2 K, 3 s | 300 s |
-| 6 Run | | stays | a fan (module fault) or a damper lost for 5 s; a damper that holds the fans off (below) at once |
+| 6 Run | | stays | a fan (module fault) or a damper that holds the fans off (below) at once; a damper lost for 5 s |
 | 7 Fans off | dampers stay open | both fans without feedback, 2 s | 40 s |
 | 8 Run-on, dampers | dampers open for the run-on time (`RUNON_S`, 10 s), then closed | run-on over and both closed | 70 s |
 
 - Every step leaves to step 0 on a **trip**; steps 1 to 6 leave to step 7 when the demand goes.
+- **A fan fault** in any of the steps 1 to 6 stops both fans at once and latches the alarm. The fans start again only after the Reset and after the chain has been in step 0.
 - **A requirement not met in its time** (class B): the supervision of the step answers. The alarm is latched
   (`SQ_ALARM`, `AL_STEP`, `AL_T`), the chain stops the unit in order (step 7, step 8, step 0) and waits for Reset.
 - **Around the GRAPH block, in SCL** (`40_ahu.scl`), because the text form or the block cannot do it:
@@ -111,11 +112,13 @@ The fan and rotor drives ramp up in 30 s and down in 10 s.
     the fault does hold the step until Reset. A trip during a held fault puts the block back with `INIT_SQ`.
   - Conditions the text form cannot say: a compare of two variables, ABS, a time from a variable. The pressure
     band, "supply air warm", "lost for 5 s" and the run-on time are computed in SCL and come in as Bool inputs.
+  - The pre-heat can be taken back: 30 s without a break at `PH_ST` + 2 K (11 degC) or more, in the steps 1 to 4, and the start goes on without it.
   - What happens *when a step is entered* (decide the pre-heat at step 1, store the step times) is SCL on the
     change of `S_NO`; the outputs of the actions (`DmpCmd`, `EfCmd`, `SfCmd`, `TempOn`, `RunOnAct`) are read from
     the block's data block and go to the device modules as automatic commands.
 - A trip in the run step passes through step 7 for one logic step (0.1 s, the stop branch is the first
   alternative there); the interlocks have everything off in the same step.
+- **If the chain does not follow** (still in a start step or the run step 5 s after a stop, not in step 0 after 130 s, or 10 s over the time of a step), alarm 16 comes with the number of the step it stands in.
 
 **Supply temperature sequence** (section 4.10 of the description, SCL): one PI per stage on TE2, set value from
 the extract air (21.5 degC at 18, 16 at 23). Heating side: rotor, then heating coil; cooling side (cooling
@@ -134,7 +137,7 @@ group.
 of a broken sensor; a sensor out of range is therefore not frost. TE00, TE1, TE2 and TE7 go through `FB_Sensor`: outside -120..120 degC, or no
 number, the last good value counts for `SENS_DLY` (5 s), so one bad sample changes nothing. After that it is a fault (alarm 20, class B): with TE1
 or TE2 the unit stops in order and waits for the Reset (`SENS_L`), and while TE1 is not measured the pump runs and the heating valve is open;
-without TE00 the unit goes on with 0 degC (and so pre-heats at a start, in mild weather too: "Known weak points"), without TE7 with the fixed set value `ST_FAULT_SP`. A value inside the range at or below the limit
+without TE00 the unit goes on with 0 degC (and so pre-heats at a start, in mild weather too), without TE7 with the fixed set value `ST_FAULT_SP`. A value inside the range at or below the limit
 latches at once: one wrong sample of that kind costs a stopped unit until a Reset, by design. The same holds for the fire limits: TE2 or
 TE7 at 50 degC or more in one sample trips the unit. Until 2026-12-27 one sample out of range
 set the freeze latch.
@@ -150,14 +153,13 @@ stops without supply air, the freeze group forces the pump on and the heating va
 cooling valve and the dampers. All of that also in Manual. Supervision: fans and pump 15 s, rotor 40 s, dampers
 45 s, valves 150 s at more than 5 % deviation.
 
-**When a damper counts as shut for the fans**: at once when its module no longer commands it open, or when the "closed" switch is on without the
-"open" switch; when only the "open" switch is gone, after `DMP_DLY` (3 s, 0.2 to 10). So one wrong sample of the "open" switch alone does not stop the fans.
+**When a damper counts as shut for the fans**: at once when its module no longer commands it open; when the "open" switch is gone, whatever
+the "closed" switch says, after `DMP_DLY` (3 s, 0.2 to 10). So one wrong sample of the switches does not stop the fans.
 The 3 s are safe because a damper needs 30 s to shut: one that runs shut by itself is still 88 % open when the fans stop, 3.5 s after it began
 to move (offline). Do not set `DMP_DLY` near the running time of a faster damper.
 When a damper holds the fans off in the steps 2 to 6, the alarm of the chain comes with it: the unit stops in order and waits for the Reset. The fans never
 start again by themselves after it.
-**Known: both end switches of a damper wrong in ONE call ("closed" on and "open" off) stop the unit until a Reset** (offline). "Closed without open" acts at once, and since this version the alarm
-latches with it; in the version before, the fans stopped and started again by themselves. First on the list for the next version: this path waits `DMP_DLY` too, only the module's own command acts at once.
+Both end switches of a damper wrong at once ("closed" on and "open" off) count through `DMP_DLY` too since this version.
 
 **Alarms**: 25 bits `AL01` ... `AL25` (8 class A = the latches, 13 class B, 4 class C), counted in `N_A`, `N_B`,
 `N_C`, each a discrete alarm of the panel. Acknowledging is the alarm list's own; Reset is the controller's.
@@ -186,25 +188,36 @@ Both were in the earlier version this one was written from, and both were found 
 Left out: a weekly calendar, night modes, a low speed mode, alarm acknowledgement in the controller.
 Time program and season can be tested at any time of day: the tests set the window around the CPU's hour.
 
+## Repaired: what was wrong, the test, before and after
+
+"Before" is the version published before, with one test hook added (`results-10.txt`); "after" is this one (`results-9.txt`). Both on the simulated CPU, the same tests.
+
+| Fault | Test | Before | After |
+|---|---|---|---|
+| Chart held in the run step: the stop command, a fan fault, TE1 or TE2 out of range, a damper lost | 19a to 19e: seven stops, the chart held in five ways | 35 of 35 fail: a fan runs on or the dampers stay open | 35 of 35 pass: both fans off after 0 s (stop), 14.8 to 15.7 s (fan fault: the 15 s supervision of the fan), 4.8 to 5.8 s (sensor), 2.9 to 3.6 s (damper); dampers shut at most 48 s later, alarm up; a Reset with the chart still held starts nothing |
+| A fan fault in a start step: the other fan ran on until the time of the step was over | 19f, chart free, both fans in the steps 2 to 5 | 3 of 7 fail: a fault in step 3 (extract fan) and step 4 (both) | 7 of 7: both fans off after 14.8 to 15.4 s |
+| Outdoor sensor out of range, or far too cold, in the first 2 s after a CPU start: a needless pre-heat. **Repaired from 11 degC outdoors up; NOT between 9 and 11 degC** ("Known weak points") | 18b at 12 and 15 degC | pre-heat, supply air up to 27.7 degC | no pre-heat, supply air at most 19.6 degC |
+| One warm first reading at 10 degC outdoors left the season on cooling | 18b | cooling | heating |
+| The hold of the rotor (20 min) stayed after a pre-heat that was taken back, and kept the cooling season away. Found by the CPU run of the other repairs | 18b, 12 degC, -30 read for 2 s | season not cooling after 700 s | cooling |
+| `otmT` written with 0 or less started the outdoor mean again | 18c | mean from -8.6 to 12 degC, season to cooling | mean unchanged |
+| Both end switches of a damper wrong at once stopped the unit until a Reset | 18a, run again with 0.3 s (`results-11.txt` after, `results-12.txt` before) | both dampers: the unit stops, alarm | both dampers: supply fan moves by at most 0.2 %, no alarm |
+
+18a first lasted one step (0.1 s) in `results-9.txt` and `results-10.txt`. It passed on the version before too and proved nothing, so it was made longer; the program is the same.
+
+19f is a weak test: it takes up to 22 s (20 s and 2 s for the poll), and the fault in step 3 ends after 20 s by itself. On the version before, a supply fan fault in step 3 (21.1 s) and both faults in step 5 (20.4 to 20.6 s) passed it. The 14.8 to 15.4 s show the repair, not the limit.
+
+With the trips (freeze, fire, emergency stop, heat supply, pump) the chart was held in the same five ways, 40 cases, and the time of each of the five start steps with a held chart, 25 cases: all pass after (19a2 to 19e3); not run on the version before.
+
 ## Known weak points
 
-- **A fan fault during the start: the other fan runs on until the time of the step is over.** Without any write from outside, measured on the simulated CPU on 2026-12-27: the running feedback of one fan lost in step 4 (duct pressures): that fan goes off after
-  15 s, the other one keeps its command until the 120 s of the step are over; only then alarm 16 comes and the unit stops in order. The supply fan's feedback lost in step 3: the same until its 20 s are over. Only the run step watches the fans.
-  A repair (a fan fault stops both fans at once, in every step) comes with a later version.
 - After a start with pre-heat the supply air overshoots (to 22 ... 26 degC for some minutes, the more the warmer
   the unit already is): the heating valve is loaded with 75 % whatever the temperature, and the coil controller
   winds down from there with its 90 s integral time. The 5 K deviation alarm has a
   300 s delay and did not come in the tests.
-- **The outdoor sensor wrong or missing at a CPU start: one needless pre-heat in mild weather.** Three cases do it: two readings or more (0.2 s) far too cold; two readings or more out of range; a sensor
-  dead from the start. For the last two the reason is that `FB_Sensor` has no last good value yet at a CPU start and holds 0 degC, which is below `PH_ST` (9 degC). The unit does not wait for a good reading: it
-  can start 0.5 s after the CPU, with 0 degC. Size, offline, at 12 and 15 degC outdoors, beside a twin with right readings: supply air up to 27.4 and 27.9 degC, 13.0 and 11.9 K above the twin, more than 2 K above it for
-  12 and 14 minutes; the season is forced to heating for 1326 s. One wrong reading (0.1 s) costs 0.5 K at most. The likely case in practice is inputs that are zero or out of range in the first cycles after a
-  power return. Not repaired in this version.
-- **One wrong warm first reading at a CPU start can leave the automatic season on cooling for hours**, when it is between 9 and 11 degC outdoors. The mean begins at the raw first reading, so 25 degC read once
-  switches the season to cooling (at 11 degC and above); the mean itself is right again within seconds, but the season goes back only at 9 degC or below. Offline at 10 and 10.5 degC: still cooling when the run ended after 3 h, the
-  twin on heating. Some seconds of wrong readings in the first minute do the same. No effect on supply air or valves was measured in this plant model (within 0.2 K and 0.9 %). A start in the cold pre-heats all the same. Not repaired in this version.
-- **`otmT` written with 0 or less** (the time the outdoor mean has run) starts the mean again from the present outdoor value, and the season can jump with it. Offline, after 1 h at -10 degC and 2 min at 12 degC: the mean
-  went from -4.57 to 12.00 degC and the season to cooling. A value that is no number does nothing. Not repaired in this version.
+- **Known fault: between 9 and 11 degC outdoors two wrong readings at a CPU start still give a full needless pre-heat.** Two readings (0.2 s) of 9 degC or less are enough, for example 0 degC from inputs that are not yet up after a power return. The pre-heat is taken back only at 11 degC or more, and there it never is. Supply air beside a twin with right
+  readings (a reader's offline model, not run on the CPU): at 9.5 degC, -30 read: 13.8 K too warm, more than 2 K for 652 s; at 10 degC, 0 or -30 read: 13.6 K, 660 s; at 10.9 degC, -30 read: 13.4 K, 680 s. One reading (0.1 s) does nothing; at 11.2 and 12 degC there is no pre-heat.
+- **The outdoor sensor wrong for longer at a CPU start still gives needless heat in mild weather** (offline, 12 degC outdoors): out of range for good, it counts as 0 degC after 5 s, by design, and the unit starts after 5.2 s with a pre-heat, supply air up to 27.4 degC; -30 degC read for the first
+  60 s: also up to 27.4 degC, the pre-heat step itself is left out. On the CPU 2 s of either were tested, not more.
 - **The test inputs of the plant model** (`SBAD_*`, `INJ_*`, `BOOT*`) can be written by any client: a wrong sensor for up to an hour. They go with the model.
 - **One wrong sample of a fan's feedback** still counts (by reading, not tested): the supply fan's stops the rotor for that call and counts a start of it;
   both fans' feedbacks gone in one call of step 7, later than 2 s, begin the run-on, so the dampers close 10 s later while a fan may still run down.
@@ -240,9 +253,8 @@ latch after 5.1 and 5.3 s, stopped in order, pump on, running again only after t
   pre-heat. It is kept twice (`phNeed2`) and decided again when the two differ.
 - **One wrong sample of the outdoor sensor** at the start (15 degC) did the same: supply air down to 7.2 degC at -10 degC outdoors, freeze trip at -20.
   The outdoor value is now the middle one of the last three, and a start that turns out cold in the steps 1 to 4 pre-heats after all.
-- **The same at a CPU start**: the 1 h mean of the outdoor temperature began at the first reading. 15 degC read there put the automatic season to cooling for 11 to 17
-  minutes, and with it the pre-heat away: 7.2 degC, or the freeze trip. Now the mean is the plain average of all readings until an hour is full, so a wrong first one fades from the mean in seconds (not
-  always from the season: "Known weak points"); no start is given before the third 0.1 s step of the block, which counts steps, not good readings; and a start in the cold pre-heats whatever the mean of the last hour says (`SEASON_SEL` 2, cooling chosen by hand, still does not).
+- **The same at a CPU start** (the version before this one): the 1 h mean of the outdoor temperature began at the first reading. 15 degC read there put the automatic season to cooling for 11 to 17
+  minutes, and with it the pre-heat away: 7.2 degC, or the freeze trip. Now the mean is the plain average of all readings until an hour is full, so a wrong first one fades from the mean in seconds; no start is given before the third 0.1 s step of the block, which counts steps, not good readings; and a start in the cold pre-heats whatever the mean of the last hour says (`SEASON_SEL` 2, cooling chosen by hand, still does not).
 - **One wrong sample of a damper's "open" switch** stopped both fans: the supply fan from 45.9 to 20 %, more than 1 % off for 125 s, PE1 from 79 to 38 Pa, a start counted
   on each. Now the switch must be gone for 3 s ("When a damper counts as shut", above).
 - The PI controller `FB_PI` held its integral inside limits worked out from P in the same call: one bad sample of the measurement moved the
@@ -257,7 +269,7 @@ for one step and 10 s at the start, at -10 and -20 degC: pre-heat, supply air ne
 The hour ended during the test, the time window it had set began, and the unit started again as it must. The old test fails the same way when the clock is set one minute before the
 hour; the repaired one (window two hours away) passes there and at another time (`results-5.txt`).
 
-**The build of this version ran all tests in one run: 134 of 135 checks** (`results-6.txt`). New in it:
+**The version published before this one ran all tests in one run: 134 of 135 checks** (`results-6.txt`). New in it:
 
 - Test 17, a CPU start (STOP, RUN) in automatic season with the first outdoor readings wrong: 15 degC at -10 and -20 degC, for one step and 10 s: pre-heat each time, supply air never below 19.4 degC, no
   freeze latch; -30 degC for one step at +12: no pre-heat. On the program before (`results-7.txt`) all five fail: no pre-heat, supply air down to 7.1 degC at -10, freeze trip at -20.
@@ -272,9 +284,9 @@ plain law; an outside program cannot aim at a place inside a call.
 ## Not tested
 
 A real CPU, drive, damper, valve or panel; a CPU restart in the middle of the chain; the GRAPH block's own
-operating modes (`SW_MAN`, `S_SEL` ...); the rotor frost limit (the model makes no ice); a fault of TE00 or TE7 on the CPU (`BAD_TE00`,
+operating modes beyond the five of test 19; the rotor frost limit (the model makes no ice); a fault of TE00 or TE7 on the CPU (`BAD_TE00`,
 `BAD_TE7`; TE1 and TE2 are test 14); valve position faults, the rotor drive fault injection, the
-deviation alarms; cooling without cooling recovery; the season in automatic; the trend and alarm list beyond
+deviation alarms; cooling without cooling recovery; the season in automatic beyond the tests 17 and 18; the trend and alarm list beyond
 looking at them; six of the eight pop-ups (TV1 and TF01 were operated); the flashing alarm step of the step flow
 on the page; class C alarms in the alarm list. The time program was tested by moving its window, not by
 waiting for the clock.

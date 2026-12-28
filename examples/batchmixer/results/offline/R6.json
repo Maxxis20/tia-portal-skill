@@ -1,0 +1,109 @@
+{
+ "test": "R6",
+ "what": "the closed limit of the CIP supply valve: 1 s without it changes nothing, 5 s mark the vessel; a person's word releases it, not in a CIP; SetClean only with an empty vessel",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "1 s: liquid, batch",
+   "expected": [
+    false,
+    1
+   ],
+   "got": [
+    false,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "5 s: liquid, batch",
+   "expected": [
+    true,
+    3
+   ],
+   "got": [
+    true,
+    3
+   ],
+   "ok": true
+  },
+  {
+   "check": "cause of the dose",
+   "expected": 8,
+   "got": 8,
+   "ok": true
+  },
+  {
+   "check": "RESTART refused, why",
+   "expected": [
+    3,
+    315
+   ],
+   "got": [
+    3,
+    315
+   ],
+   "ok": true
+  },
+  {
+   "check": "released, logged",
+   "expected": [
+    false,
+    19,
+    false
+   ],
+   "got": [
+    false,
+    19,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "goes on: steps, A kg",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "SetClean with product in the vessel: clean",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "release in a CIP: liquid",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "release while it drains, supply shut: liquid",
+   "expected": [
+    true,
+    true
+   ],
+   "got": [
+    true,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 3.5
+}

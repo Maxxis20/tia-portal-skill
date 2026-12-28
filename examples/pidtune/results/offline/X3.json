@@ -1,0 +1,36 @@
+{
+ "test": "X3",
+ "what": "a CPU restart in the relay: no test, no result, the controller has the loop",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "step, running, driven, result, mode",
+   "expected": [
+    0,
+    false,
+    false,
+    false,
+    2
+   ],
+   "got": [
+    0,
+    false,
+    false,
+    false,
+    2
+   ],
+   "ok": true
+  },
+  {
+   "check": "PV, %",
+   "expected": "49.5 to 50.5",
+   "got": 50.0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.4
+}

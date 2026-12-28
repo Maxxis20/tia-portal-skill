@@ -1,0 +1,212 @@
+{
+ "test": "T9",
+ "what": "Abort; then Man with a manual output of 40 % in the test, the output 0, 1 and 2 cycles after the mode",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "step",
+   "expected": 9,
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "reason",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "not driven any more, not running",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "Kp, Ti, Td untouched",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "output handed back at, %",
+   "expected": "49.998 to 50.018",
+   "got": 50.008,
+   "ok": true
+  },
+  {
+   "check": "step",
+   "expected": 9,
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "reason",
+   "expected": 5,
+   "got": 5,
+   "ok": true
+  },
+  {
+   "check": "not driven any more, not running",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "Kp, Ti, Td untouched",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "output 0 cycles after the mode: output, mode",
+   "expected": [
+    40.0,
+    1
+   ],
+   "got": [
+    40.0,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "step",
+   "expected": 9,
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "reason",
+   "expected": 5,
+   "got": 5,
+   "ok": true
+  },
+  {
+   "check": "not driven any more, not running",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "Kp, Ti, Td untouched",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "output 1 cycles after the mode: output, mode",
+   "expected": [
+    40.0,
+    1
+   ],
+   "got": [
+    40.0,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "step",
+   "expected": 9,
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "reason",
+   "expected": 5,
+   "got": 5,
+   "ok": true
+  },
+  {
+   "check": "not driven any more, not running",
+   "expected": [
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "Kp, Ti, Td untouched",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "output 2 cycles after the mode: output, mode",
+   "expected": [
+    40.0,
+    1
+   ],
+   "got": [
+    40.0,
+    1
+   ],
+   "ok": true
+  },
+  {
+   "check": "Man without an output: that of before the test, %",
+   "expected": "49.998 to 50.018",
+   "got": 50.008,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 1.6
+}

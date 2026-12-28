@@ -17,6 +17,7 @@ VERSION : 0.1
     HoldSec : Real;
     Alarms : Int;
     OpActs : Int;                  // operator actions
+    Hw : "DoseHw";                 // DOSE: the weight over its holds, kg taken from the raw tank
   END_STRUCT;
 END_TYPE
 
@@ -39,7 +40,8 @@ VERSION : 0.1
     ReasonOp : Int;                // operator's reason code ("G".Ph[x].Reason)
     NSteps : Int;                  // step records written
     Stp : Array[1..12] of "RepStep";
-    ConsA : Real;                  // kg dosed in this batch (sum of the dose steps)
+    Stray : Array[1..3] of Real;   // kg of A, B, C that ran in while their phase did not dose, by valve time and rate
+    ConsA : Real;                  // kg taken from the raw tanks in this batch (sum of Stp[].Hw.Used, and Stray)
     ConsB : Real;
     ConsC : Real;
     MassPre : Real;                // vessel weight before the TRANSFER step
@@ -80,21 +82,50 @@ VAR_TEMP
   si : Int;
   rc : Int;
   tNow : DTL;
+  v : Real;
+      // copies of this call (note 1 of 08_LibFix): x + the name
+      xViewSel : Int;
+      xOpen : Bool;
+      xNHist : Int;
+      xTotA : Real;
+      xTotB : Real;
+      xTotC : Real;
+      xTotBatches : DInt;
+      xNStored : Int;
 END_VAR
 BEGIN
+  // ---- every pin and memory value is read once (note 1 of 08_LibFix) ----
+  #xViewSel := #ViewSel;
+  #xOpen := #Open;
+  #xNHist := #NHist;
+  #xTotA := #TotA;
+  #xTotB := #TotB;
+  #xTotC := #TotC;
+  #xTotA := "DzNum"(V := #xTotA, D := 0.0);
+  #xTotB := "DzNum"(V := #xTotB, D := 0.0);
+  #xTotC := "DzNum"(V := #xTotC, D := 0.0);
+  #v := #Cur.Size;  IF NOT (ABS(#v) <= 1.0E12) THEN #Cur.Size := 0.0; END_IF;
+  #v := #Cur.MassPre;  IF NOT (ABS(#v) <= 1.0E12) THEN #Cur.MassPre := 0.0; END_IF;
+  #v := #Cur.HoldSec;  IF NOT (ABS(#v) <= 1.0E12) THEN #Cur.HoldSec := 0.0; END_IF;
+  #v := #Cur.ConsA;  IF NOT (ABS(#v) <= 1.0E12) THEN #Cur.ConsA := 0.0; END_IF;
+  #v := #Cur.ConsB;  IF NOT (ABS(#v) <= 1.0E12) THEN #Cur.ConsB := 0.0; END_IF;
+  #v := #Cur.ConsC;  IF NOT (ABS(#v) <= 1.0E12) THEN #Cur.ConsC := 0.0; END_IF;
+  #xTotBatches := #TotBatches;
+  #xNStored := #nStored;
+
   IF #CloseReq THEN
     #CloseReq := FALSE;
-    #Cur.ConsA := 0.0;
-    #Cur.ConsB := 0.0;
-    #Cur.ConsC := 0.0;
+    #Cur.ConsA := #Cur.Stray[1];
+    #Cur.ConsB := #Cur.Stray[2];
+    #Cur.ConsC := #Cur.Stray[3];
     FOR #si := 1 TO 12 DO
       IF #si <= #Cur.NSteps THEN
         IF #Cur.Stp[#si].Ph = 1 THEN
-          #Cur.ConsA := #Cur.ConsA + #Cur.Stp[#si].Actual;
+          #Cur.ConsA := #Cur.ConsA + #Cur.Stp[#si].Hw.Used;
         ELSIF #Cur.Stp[#si].Ph = 2 THEN
-          #Cur.ConsB := #Cur.ConsB + #Cur.Stp[#si].Actual;
+          #Cur.ConsB := #Cur.ConsB + #Cur.Stp[#si].Hw.Used;
         ELSIF #Cur.Stp[#si].Ph = 3 THEN
-          #Cur.ConsC := #Cur.ConsC + #Cur.Stp[#si].Actual;
+          #Cur.ConsC := #Cur.ConsC + #Cur.Stp[#si].Hw.Used;
         END_IF;
       END_IF;
     END_FOR;
@@ -102,30 +133,39 @@ BEGIN
       #Hist[#hi] := #Hist[#hi - 1];
     END_FOR;
     #Hist[0] := #Cur;
-    #TotA := #TotA + #Cur.ConsA;
-    #TotB := #TotB + #Cur.ConsB;
-    #TotC := #TotC + #Cur.ConsC;
-    #TotBatches := #TotBatches + 1;
-    IF #nStored < 10 THEN #nStored := #nStored + 1; END_IF;
+    #xTotA := "DzNum"(V := #xTotA, D := 0.0) + "DzNum"(V := #Cur.ConsA, D := 0.0);      // one number that is none must not end the total
+    #xTotB := "DzNum"(V := #xTotB, D := 0.0) + "DzNum"(V := #Cur.ConsB, D := 0.0);      // one number that is none must not end the total
+    #xTotC := "DzNum"(V := #xTotC, D := 0.0) + "DzNum"(V := #Cur.ConsC, D := 0.0);      // one number that is none must not end the total
+    #xTotBatches := #xTotBatches + 1;
+    IF #xNStored < 10 THEN #xNStored := #xNStored + 1; END_IF;
   END_IF;
 
   IF #OpTotReset THEN
     #OpTotReset := FALSE;
-    #TotA := 0.0;
-    #TotB := 0.0;
-    #TotC := 0.0;
-    #TotBatches := 0;
+    #xTotA := 0.0;
+    #xTotB := 0.0;
+    #xTotC := 0.0;
+    #xTotBatches := 0;
     #rc := RD_LOC_T(OUT => #tNow);
     #TotSince := UINT_TO_DINT(#tNow.YEAR) * 10000 + USINT_TO_DINT(#tNow.MONTH) * 100 + USINT_TO_DINT(#tNow.DAY);
   END_IF;
 
-  #Open := #Cur.BNo > 0 AND #Cur.Result = 0;
-  #NHist := #nStored;
-  IF #ViewSel >= 0 AND #ViewSel <= 9 THEN
-    #View := #Hist[#ViewSel];
+  #xOpen := #Cur.BNo > 0 AND #Cur.Result = 0;
+  #xNHist := #xNStored;
+  IF #xViewSel >= 0 AND #xViewSel <= 9 THEN
+    #View := #Hist[#xViewSel];
   ELSE
     #View := #Cur;
   END_IF;
+
+  // ---- memory and outputs: written once, at the end, never read again ----
+  #Open := #xOpen;
+  #NHist := #xNHist;
+  #TotA := #xTotA;
+  #TotB := #xTotB;
+  #TotC := #xTotC;
+  #TotBatches := #xTotBatches;
+  #nStored := #xNStored;
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Rep"

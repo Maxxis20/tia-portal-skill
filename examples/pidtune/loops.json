@@ -1,0 +1,14 @@
+{
+  "_doc": "One entry = one control loop with its own tuner; then python3 make_src.py. Times in s; d in % of the output; h, band and guard in % of the PV span. Loops of one plant that disturb each other get the same group: only one of them can be tested at a time. dir: reverse = more output raises the PV (heating), direct = more output lowers it (cooling).",
+  "defaults": {"d": 10, "h": 0.5, "band": 2, "settle": 30, "guard": 10, "tmax": 1800, "rule": 1, "kp": [0.1, 20], "ti": [5, 3600]},
+  "loops": [
+    {"id": "A", "tag": "TIC A", "text": "Model A, like a heating circuit", "group": "A", "bind": "LibPid", "dir": "reverse",
+     "model": {"k": 1.0, "tau": 60, "dead": 10, "bias": 0}, "pid": {"kp": 2.0, "ti": 120, "td": 0, "sp": 50}},
+    {"id": "B", "tag": "TIC B", "text": "Model B, fast, high gain", "group": "B", "bind": "LibPid", "dir": "reverse",
+     "model": {"k": 2.0, "tau": 20, "dead": 5, "bias": 0}, "pid": {"kp": 2.0, "ti": 120, "td": 0, "sp": 50}},
+    {"id": "C", "tag": "TIC C", "text": "Model A as cooling: more output, lower PV", "group": "C", "bind": "LibPid", "dir": "direct",
+     "model": {"k": -1.0, "tau": 60, "dead": 10, "bias": 100}, "pid": {"kp": 2.0, "ti": 120, "td": 0, "sp": 50}},
+    {"id": "T1", "tag": "TC1", "text": "District heating: hot water", "group": "DH", "bind": "FB_PI", "dh": 1, "dead": 3},
+    {"id": "T2", "tag": "TC2", "text": "District heating: heating supply", "group": "DH", "bind": "FB_PI", "dh": 2, "dead": 10}
+  ]
+}

@@ -1,0 +1,31 @@
+{
+ "test": "R8",
+ "doc": "the drives lose their ready contact with the voltage: after the outage the pumps run without a reset",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "a pump runs again",
+   "expected": "within 900 s",
+   "got": 64.0,
+   "ok": true
+  },
+  {
+   "check": "drive faults",
+   "expected": [
+    false,
+    false,
+    false
+   ],
+   "got": [
+    false,
+    false,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.3
+}

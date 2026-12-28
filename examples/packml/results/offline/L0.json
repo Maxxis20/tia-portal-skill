@@ -1,0 +1,54 @@
+{
+ "test": "L0",
+ "what": "the line itself: start, ten minutes of production, run-out, stop; no bottle lost",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "the line comes up",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "ten minutes later every machine in Execute within 120 s",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "bottles counted at the labeller",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "run-out ends in Stopped",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "balance, ticks with it off",
+   "expected": [
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "Line.Total": 3644,
+  "Line.Good": 3634,
+  "Plant.Packed": 3634,
+  "Plant.Rejects": 17,
+  "Line.LineOee.OEE": 0.8427644371986389,
+  "FILLER.Oee.A": 0.8567950129508972,
+  "G.LogN": 80
+ },
+ "wall_s": 0.4
+}

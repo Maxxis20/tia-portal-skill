@@ -1,0 +1,59 @@
+{
+ "test": "L2",
+ "doc": "windows parked at 1E12 s (start limit, thermal trips, cleanings): no pump has started or tripped yet, so the pumps run",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "start window 1E12: a pump starts",
+   "expected": "within 1800 s",
+   "got": 21.0,
+   "ok": true
+  },
+  {
+   "check": "start window 1E12: starts counted, trips counted, cleanings",
+   "expected": "<= 1, 0, 0",
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "thermal window 1E12: a pump starts",
+   "expected": "within 1800 s",
+   "got": 21.0,
+   "ok": true
+  },
+  {
+   "check": "thermal window 1E12: starts counted, trips counted, cleanings",
+   "expected": "<= 1, 0, 0",
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "cleaning window 1E12: a pump starts",
+   "expected": "within 1800 s",
+   "got": 21.0,
+   "ok": true
+  },
+  {
+   "check": "cleaning window 1E12: starts counted, trips counted, cleanings",
+   "expected": "<= 1, 0, 0",
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.8
+}

@@ -1,0 +1,37 @@
+{
+ "test": "F8",
+ "doc": "on the generator with one pump allowed: pumps in Man count, a second one is not started by hand",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "one pump runs on the generator",
+   "expected": "within 900 s",
+   "got": 123.0,
+   "ok": true
+  },
+  {
+   "check": "running after two starts by hand",
+   "expected": "1 pump",
+   "got": [
+    true,
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "two starts by hand in the same moment",
+   "expected": "1 pump",
+   "got": [
+    false,
+    true,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.5
+}

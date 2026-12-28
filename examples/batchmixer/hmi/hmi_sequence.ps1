@@ -178,6 +178,12 @@ $i = Tx 'sq_cres' 788 500 464 22 '' '#4A5866' 12 $false 'Left'
 $i = Rc 'sq_dc' 776 552 488 160 '#FFFFFF' '#C3CCD5' 1
 $i = Tx 'sq_dc_t' 788 560 464 24 'Operator decision' '#1E2830' 15 $true 'Left'
 $i = Tx 'sq_dnone' 788 588 464 22 'No decision waits.' '#4A5866' 12 $false 'Left'
+$i = Tx 'sq_hwt' 788 614 464 22 '' '#1E2830' 12 $false 'Left'
+$i = Tx 'sq_hand' 788 638 464 22 '' '#1E2830' 12 $false 'Left'
+$i = Tx 'sq_qwas' 788 608 464 22 '' '#1E2830' 12 $true 'Left'
+$i = Bt 'sq_qin' 788 636 228 40 'The material is in the vessel' 'let k = Tags(''G_DecisionPh'').Read(); if(k >= 1 && k <= 3 && Tags(''G_Ph'' + k + ''_Decision'').Read() == 4){ Tags(''G_Ph'' + k + ''_CmdWtIn'').Write(true); }' 13
+$i = Bt 'sq_qoff' 1024 636 228 40 'The scale is wrong' 'let k = Tags(''G_DecisionPh'').Read(); if(k >= 1 && k <= 3 && Tags(''G_Ph'' + k + ''_Decision'').Read() == 4){ Tags(''G_Ph'' + k + ''_CmdWtOff'').Write(true); }' 13
+$i = Tx 'sq_qhint' 788 682 464 20 'Then RESTART: the dose goes on to its target.' '#4A5866' 11 $false 'Left'
 $i = Tx 'sq_dwhat' 788 584 464 22 '' '#C62828' 13 $true 'Left'
 $i = Tx 'sq_ddet' 788 608 464 22 '' '#1E2830' 12 $false 'Left'
 $i = Bt 'sq_rs1' 788 636 112 30 'Material short' 'let k = Tags(''G_DecisionPh'').Read(); if(k >= 1 && k <= 8){ Tags(''G_Ph'' + k + ''_Reason'').Write(1); }' 12
@@ -193,10 +199,11 @@ var PHN = ["","DOSE_A","DOSE_B","DOSE_C","AGITATE","TEMP","TRANSFER","CIP","PROC
 var STN = ['IDLE', 'RUNNING', 'HOLDING', 'HELD', 'RESTARTING', 'COMPLETE', 'STOPPING', 'STOPPED', 'ABORTING', 'ABORTED'];
 var STC = [0xFF4A5866, 0xFF1E7E34, 0xFF8A4B00, 0xFF8A4B00, 0xFF1E7E34, 0xFF1F5FA8, 0xFF4A5866, 0xFF4A5866, 0xFFC62828, 0xFFC62828];
 var STB = [0xFFFFFFFF, 0xFFDFF3E4, 0xFFFFE9C7, 0xFFFFE9C7, 0xFFDFF3E4, 0xFFDCE8F7, 0xFFE4E8EC, 0xFFE4E8EC, 0xFFF9D6D5, 0xFFF9D6D5];
-var CAUSE = ['none', 'time-out', 'no flow', 'weighing fault', 'device fault', 'operator', 'procedure', 'power loss', 'interlock / condition lost', 'dry run', 'over-temperature trip', 'return blocked'];
-var WHY = ['', 'wrong state', 'stock too low', 'outlet not closed', 'another dose active', 'weight below 150 kg', 'route busy / no room', 'vessel not empty', 'CIP active', 'not clean', 'batch active', 'cause not acknowledged', 'device fault or not in auto', 'parameter out of range', 'start checks not all passed'];
+var CAUSE = ['none', 'time-out', 'no flow', 'weighing fault', 'device fault', 'operator', 'procedure', 'power loss', 'interlock / condition lost', 'dry run', 'over-temperature trip', 'return blocked', 'weight changed in the hold', 'valve of another material', 'vessel does not get empty: check the return and the scale zero', 'product tank full'];
+var WHY = ['', 'wrong state', 'stock too low', 'outlet not closed', 'another dose active', 'weight below 150 kg', 'route busy / no room', 'vessel not empty', 'CIP active', 'not clean', 'batch active', 'cause not acknowledged', 'device fault or not in auto', 'parameter out of range', 'start checks not all passed', 'cleaning liquid in the vessel', 'aborted batch: release first', 'weight not at rest yet', 'weight changed: decide', 'scale bad', 'a dosing valve is open'];
 var CMD = ['', 'START', 'HOLD', 'RESTART', 'STOP', 'ABORT', 'RESET'];
-var DEC = ['none', 'under tolerance after 3 fine pulses', 'over tolerance', 'held by a fault'];
+var DEC = ['none', 'under tolerance after 3 fine pulses', 'over tolerance', 'held by a fault', 'weight changed during the hold'];
+var SAY = ['', 'weight comes to rest', 'weight at rest, RESTART goes on from the scale', 'question', 'a dosing valve is open', 'scale bad'];
 var RES = ['open', 'complete', 'aborted', 'stopped'];
 var REASON = {1: 'material short', 2: 'within customer spec', 3: 'test', 9: 'other'};
 var MED = ['none', 'water', 'caustic', 'acid'];
@@ -259,6 +266,8 @@ function upd(){
     var IF = [0, R('DoseA_InFlight'), R('DoseB_InFlight'), R('DoseC_InFlight')];
     var arm = Screen.Items('sq_arm').Left; if(!(arm >= 1 && arm <= 8)) arm = 0;
     var dk = R('G_DecisionPh'); if(!(dk >= 1 && dk <= 8)) dk = 0;
+    var dq = dk >= 1 && dk <= 3 && R('G_Ph' + dk + '_Decision') == 4, qd = dq ? R('G_Hw' + dk + '_Now') - R('G_Hw' + dk + '_WHold') : 0;
+    var hk = 0; for(var hi = 1; hi <= 3; hi++){ if(R('G_Hw' + hi + '_Say') > 0){ hk = hi; } }
   } catch(e){ ERR(e); }
   try { qv('sq_shdr', 'Text', R('Proc_Rc_N') > 0 ? rcpName(R('Proc_Rc_Id')) + ' version ' + R('Proc_Rc_Ver') + ', ' + fx(R('Proc_Rc_Size'), 1) + ' kg, batch ' + bid(R('Proc_BatchDate'), R('Proc_BatchNo')) : 'No recipe has run yet'); } catch(e){ ERR(e); }
   try { qv('sq_r1_bg', 'BackColor', SA[1] ? 0xFFFFF4C2 : (SD[1] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
@@ -446,24 +455,33 @@ function upd(){
   try { qv('sq_cres', 'Text', arm > 0 ? 'Abort ' + (arm == 8 ? 'the batch' : PHN[arm] + ' and so the batch') + '? Press Confirm ABORT.' : (function(){ var r = R('G_Ph8_Refused'); return r > 0 ? 'Last refused: ' + (CMD[Math.floor(r / 100)] || '?') + ', ' + (WHY[r % 100] || '?') : 'No command refused'; })()); } catch(e){ ERR(e); }
   try { qv('sq_cres', 'ForeColor', arm > 0 ? 0xFFC62828 : 0xFF4A5866); } catch(e){ ERR(e); }
   try { qv('sq_dnone', 'Visible', dk == 0); } catch(e){ ERR(e); }
+  try { qv('sq_hwt', 'Text', hk > 0 ? PHN[hk] + ' held at ' + fx(R('G_Hw' + hk + '_WHold'), 2) + ' kg: ' + SAY[R('G_Hw' + hk + '_Say')] : ''); } catch(e){ ERR(e); }
+  try { qv('sq_hwt', 'Visible', dk == 0); } catch(e){ ERR(e); }
+  try { qv('sq_hand', 'Text', hk > 0 && (R('G_Hw' + hk + '_Hand') || R('G_Hw' + hk + '_HandNo')) ? 'By hand in this dose: ' + fx(R('G_Hw' + hk + '_Hand'), 2) + ' kg counted, ' + fx(R('G_Hw' + hk + '_HandNo'), 2) + ' kg not weighed' : ''); } catch(e){ ERR(e); }
+  try { qv('sq_hand', 'Visible', dk == 0); } catch(e){ ERR(e); }
+  try { qv('sq_qwas', 'Text', dq ? 'At the hold ' + fx(R('G_Hw' + dk + '_WHold'), 2) + ' kg, on the scale now ' + fx(R('G_Hw' + dk + '_Now'), 2) + ' kg (' + (qd >= 0 ? '+' : '') + fx(qd, 2) + ' kg)' : ''); } catch(e){ ERR(e); }
+  try { qv('sq_qwas', 'Visible', dq); } catch(e){ ERR(e); }
+  try { qv('sq_qin', 'Visible', dq); } catch(e){ ERR(e); }
+  try { qv('sq_qoff', 'Visible', dq); } catch(e){ ERR(e); }
+  try { qv('sq_qhint', 'Visible', dq); } catch(e){ ERR(e); }
   try { qv('sq_dwhat', 'Text', dk > 0 ? PHN[dk] + ': ' + (DEC[R('G_Ph' + dk + '_Decision')] || '?') : ''); } catch(e){ ERR(e); }
   try { qv('sq_dwhat', 'Visible', dk > 0); } catch(e){ ERR(e); }
   try { qv('sq_ddet', 'Text', dk > 0 ? 'Target ' + pv(dk, R('G_Ph' + dk + '_Target')) + ', actual ' + pv(dk, R('G_Ph' + dk + '_Actual')) + ' (' + fx(R('G_Ph' + dk + '_Actual') - R('G_Ph' + dk + '_Target'), 2) + ' kg); reason:' : ''); } catch(e){ ERR(e); }
-  try { qv('sq_ddet', 'Visible', dk > 0); } catch(e){ ERR(e); }
+  try { qv('sq_ddet', 'Visible', dk > 0 && !dq); } catch(e){ ERR(e); }
   try { qv('sq_rs1', 'BackColor', dk > 0 && R('G_Ph' + dk + '_Reason') == 1 ? 0xFF22313F : 0xFFE4E8EC); } catch(e){ ERR(e); }
   try { qv('sq_rs1', 'ForeColor', dk > 0 && R('G_Ph' + dk + '_Reason') == 1 ? 0xFFFFFFFF : 0xFF22313F); } catch(e){ ERR(e); }
-  try { qv('sq_rs1', 'Visible', dk > 0); } catch(e){ ERR(e); }
+  try { qv('sq_rs1', 'Visible', dk > 0 && !dq); } catch(e){ ERR(e); }
   try { qv('sq_rs2', 'BackColor', dk > 0 && R('G_Ph' + dk + '_Reason') == 2 ? 0xFF22313F : 0xFFE4E8EC); } catch(e){ ERR(e); }
   try { qv('sq_rs2', 'ForeColor', dk > 0 && R('G_Ph' + dk + '_Reason') == 2 ? 0xFFFFFFFF : 0xFF22313F); } catch(e){ ERR(e); }
-  try { qv('sq_rs2', 'Visible', dk > 0); } catch(e){ ERR(e); }
+  try { qv('sq_rs2', 'Visible', dk > 0 && !dq); } catch(e){ ERR(e); }
   try { qv('sq_rs3', 'BackColor', dk > 0 && R('G_Ph' + dk + '_Reason') == 3 ? 0xFF22313F : 0xFFE4E8EC); } catch(e){ ERR(e); }
   try { qv('sq_rs3', 'ForeColor', dk > 0 && R('G_Ph' + dk + '_Reason') == 3 ? 0xFFFFFFFF : 0xFF22313F); } catch(e){ ERR(e); }
-  try { qv('sq_rs3', 'Visible', dk > 0); } catch(e){ ERR(e); }
+  try { qv('sq_rs3', 'Visible', dk > 0 && !dq); } catch(e){ ERR(e); }
   try { qv('sq_rs9', 'BackColor', dk > 0 && R('G_Ph' + dk + '_Reason') == 9 ? 0xFF22313F : 0xFFE4E8EC); } catch(e){ ERR(e); }
   try { qv('sq_rs9', 'ForeColor', dk > 0 && R('G_Ph' + dk + '_Reason') == 9 ? 0xFFFFFFFF : 0xFF22313F); } catch(e){ ERR(e); }
-  try { qv('sq_rs9', 'Visible', dk > 0); } catch(e){ ERR(e); }
-  try { qv('sq_acc', 'Visible', dk > 0); } catch(e){ ERR(e); }
-  try { qv('sq_dab', 'Visible', dk > 0); } catch(e){ ERR(e); }
+  try { qv('sq_rs9', 'Visible', dk > 0 && !dq); } catch(e){ ERR(e); }
+  try { qv('sq_acc', 'Visible', dk > 0 && !dq); } catch(e){ ERR(e); }
+  try { qv('sq_dab', 'Visible', dk > 0 && !dq); } catch(e){ ERR(e); }
 }
 HMIRuntime.Timers.SetInterval(upd, 500);
 upd();

@@ -1,0 +1,23 @@
+{
+ "test": "R12b",
+ "doc": "a welded contactor on the generator (one pump allowed): it turns, with current, and keeps the place: no second pump",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "pumps on the generator at a time",
+   "expected": 1,
+   "got": 1,
+   "ok": true
+  },
+  {
+   "check": "the welded pump turns",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 0.3
+}

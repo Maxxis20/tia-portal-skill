@@ -1,0 +1,83 @@
+{
+ "test": "H1",
+ "what": "a step of the scale during a hold, up and down: RESTART does not go on",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "+15 kg: the dose goes on without a question",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "+15 kg: fed after RESTART, kg",
+   "expected": "0 to 0.5",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "-15 kg: the dose goes on without a question",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "-15 kg: fed after RESTART, kg",
+   "expected": "0 to 0.5",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "+8 kg: the dose goes on without a question",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "+8 kg: fed after RESTART, kg",
+   "expected": "0 to 0.5",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "-8 kg: the dose goes on without a question",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "-8 kg: fed after RESTART, kg",
+   "expected": "0 to 0.5",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "+40 kg: the dose goes on without a question",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "+40 kg: fed after RESTART, kg",
+   "expected": "0 to 0.5",
+   "got": 0.0,
+   "ok": true
+  },
+  {
+   "check": "-40 kg: the dose goes on without a question",
+   "expected": false,
+   "got": false,
+   "ok": true
+  },
+  {
+   "check": "-40 kg: fed after RESTART, kg",
+   "expected": "0 to 0.5",
+   "got": 0.0,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 5.6
+}

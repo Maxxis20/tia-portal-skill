@@ -1,0 +1,18 @@
+{
+ "test": "Y9",
+ "what": "a program that writes Kp in every cycle: the controller still controls",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "PV after 600 s, %",
+   "expected": "54 to 56",
+   "got": 54.978,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 0.3
+}

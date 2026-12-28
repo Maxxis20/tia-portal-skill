@@ -1,0 +1,23 @@
+{
+ "test": "L1b",
+ "doc": "as L1, into a pump with its drive, the floats, the telemetry, the clock",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "two pumps on level control",
+   "expected": "within 3000 s",
+   "got": 102.0,
+   "ok": true
+  },
+  {
+   "check": "17328 writes in a cycle of 40544 statements: values that spread or stay, or a pump that stops",
+   "expected": "none",
+   "got": [],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 18.5
+}
