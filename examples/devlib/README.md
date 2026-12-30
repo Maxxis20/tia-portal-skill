@@ -69,7 +69,11 @@ Build: `python3 make_src.py`, then `tia.sh build <folder> devlib`, `sim-on`, `lo
   clears the command after it has acted on it.
 - Interlock, permissive and `...Ok` inputs: 1 = healthy. Unused inputs default to 1.
 - **Cycle**: the program calls `"Bench"` and `"Demo"` every 100 ms of the CPU clock (`RUNTIME` gate in a program cycle
-  OB). Each type measures its own sample time with `RUNTIME`, so any caller between 10 ms and 1 s works.
+  OB). Each type measures its own sample time with `RUNTIME`, so any caller between 10 ms and 0.9 s works.
+- **Known fault: called more than 1.0 s apart, the blocks of this library stand still in time, without a message.** Every block takes a longer interval as 0 s, so a task of 1 s or slower must not call them. Offline (`scripts/sclsim.py`), at 2 s and at 5 s:
+  `LibPid` is a P controller only (no I, no D: 10 % of output beside the textbook law after a drift of 5 % of the span), its set value does not move while `SpRate` is above 0 and `AlmDev` never comes; `LibAnalog` gives no HH alarm, keeps `Pv` at its old value and does not report a broken wire;
+  `LibMotor` never reports a missing feedback; `LibTotal` counts nothing. A task of 1 s is hit as well, because its interval swings round 1.0 s: with +-0.02 s half of the time is lost (300 of 600 units counted, `AlmDev` after about 130 instead of 60 s). `LibValve`, `LibValvePos` and
+  `LibMotorVsd` have the same line, by reading. Call the blocks every 0.1 s to 0.5 s.
 - `Status` (Word): 0 on / open, 1 fault / bad, 2 interlocked / forced, 3 manual, 4 local, 5 simulated,
   6 unacknowledged, 7 maintenance, 8 inhibit / travelling / tracking, 9 cascade, 10 parameter limited. Which bits each
   type uses is listed under each table.
