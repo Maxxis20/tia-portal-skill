@@ -293,6 +293,9 @@ zone).
 
 ## Not tested, and what differs from a real plant
 
+- **A manual value written by a client can be lost now and then** (by reading, not measured here): the manual commands, speeds and valve positions (`..._MCMD`, `..._MSPD`,
+  `..._MPOS`) of AHU01 are in-out parameters of `FB_Motor`, `FB_Valve` and `FB_Damper`, copied in at the call and back at its end; a write that lands in between is overwritten without a message. The same
+  form in the example `pidtune` lost 6 of 1223 writes on the simulated CPU. After every write wait two cycles, read the value back and write it again if it did not stay (read at once it can still show the new value).
 - A simulated CPU, not a real one; no I/O. The plant models stand in for rooms, valves and VAV boxes. Tests run at
   20 times real time (`sim-speed 20`); a real CPU has no such switch. Scale 50 stopped this CPU (cycle time).
 - The live sensor reaches the simulated CPU through a port proxy on the simulator PC (the simulated CPU sees only

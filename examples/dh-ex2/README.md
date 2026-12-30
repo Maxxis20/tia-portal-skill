@@ -79,6 +79,12 @@ The numbers were the same on all three versions.
 - **One sample of `P2_TRIP`** (0.1 s): the pump is off and the controller of the heating is switched off in the same call, its integral
   cleared. TV2 is up to 23 % off for 208 s and TE2A up to 4.8 K, as long as one bad sensor sample cost before `FB_Sensor`. It is not delayed on purpose: the contact
   is the motor protection. Where it bounces, delay it in the input, not here. `P1_TRIP`: nothing, that controller goes on. Offline, beside a twin; the same logic in all three programs.
+- **An outdoor sensor that delivers not-a-number raises no fault.** The range check is written with `<` and `>`, which are both false for
+  it. The filter keeps its last value, so nothing jumps, but the outdoor temperature stands still without an alarm as long as it lasts:
+  not-a-number for 2 hours while it is truly -20 degC leaves the set value at 45.25 instead of 58.0 degC; it recovers afterwards. Write the
+  check as `NOT (TE2B >= -45.0 AND TE2B <= 50.0)`. SCL program offline; function block diagram and ladder by reading (the same comparison).
+- **The outdoor filter starts from one sample.** A first value 30 K too high after a CPU start leaves the heating set value 25 K off at once
+  and 11 K after 15 minutes. SCL program offline; the filter block is the same in all three.
 - **`Dband` of the two PI controllers is not wired in the call.** A client that writes it (up to 1000 K is accepted) changes the dead band until somebody
   writes it back: with a large one the controller stands still. In a plant give it `Dband := 0.5` in the call.
 

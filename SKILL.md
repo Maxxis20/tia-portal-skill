@@ -386,7 +386,10 @@ statements. So a guard that checks a pin in place and lets the block read the pi
 memory once into a `VAR_TEMP`, check the copy, use only the copy, write memory and outputs once at the end, and never read
 an output back. An array index needs it most: outside its limits the CPU stops when there is no OB 121. AND / OR evaluate
 both sides, so check an index in its own IF before the one that uses it. A pulse is cleared only when it was seen TRUE, else
-one that lands during the block is lost. A value set only when a step starts (a target, a destination, a recipe copy) stays
+one that lands during the block is lost. The same holds for a **number passed as VAR_IN_OUT**: it is copied in at the call and
+back at its end, so a client's write to the original in between is overwritten without a message (measured on the simulated CPU, on a development build of `examples/pidtune`:
+6 of 1223 writes at random moments, 0 of 1522 on numbers not passed on). A test, a gateway or a panel that writes such a number waits two cycles, reads it back and
+writes again if it did not stay (read at once it still shows the new value); in your own block, give the client a field of its own instead. A value set only when a step starts (a target, a destination, a recipe copy) stays
 wrong until the next start when a client writes it: keep it three times, and let two that agree overrule the third. `Sim(..., midwrite=True)` and `cycle_write()` put a write at any statement:
 sweep them over your own blocks.
 

@@ -114,8 +114,9 @@ sequences, each a GRAPH instance per station called right after it:
   station start (1-2-3-1) or to the available pump with the fewest hours (`AltHours`).
 - **n_min** from the self-cleansing velocity: Q_min = 0.7 m/s x pi D^2 / 4, n where one pump gives Q_min at the stop
   level (worst static head), + 2 %: Station 1 22.0 l/s, 84.0 %; Station 2 34.4 l/s, 82.8 %; Station 3 79.1 %.
-- **Transmitter**: signal < 3.6 or > 21 mA for 10 s (timed on the raw signal), frozen (change < 5 mm in 10 min with
-  a pump at full speed, paused while the overflow sensor is on), contradiction (high float with the transmitter
+- **Transmitter**: signal < 3.6 or > 21 mA for 10 s (timed on the raw signal), frozen (the pumped flow changed by 5 l/s or
+  more, and the level stayed within 5 mm for 180 s before and 180 s after it; a pump that stops earlier starts the second time anew; not
+  judged while the overflow sensor is on or the flow meter is in doubt), contradiction (high float with the transmitter
   below 2.0 m for 2 s). Then the level control stops and the float backup alone runs the well. The float backup
   also starts on the high float while the transmitter is healthy; then it only adds pumps.
 - **Storm**: above 1.80 m with all available pumps running and the level still rising for 5 min; all pumps 100 %,

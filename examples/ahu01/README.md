@@ -210,6 +210,9 @@ With the trips (freeze, fire, emergency stop, heat supply, pump) the chart was h
 
 ## Known weak points
 
+- **A manual value written by a client can be lost now and then** (by reading, not measured here): the manual commands, speeds and valve positions (`..._MCMD`, `..._MSPD`,
+  `..._MPOS`) are in-out parameters of `FB_Motor`, `FB_Valve` and `FB_Damper`, copied in at the call and back at its end; a write that lands in between is overwritten without a message. The same
+  form in the example `pidtune` lost 6 of 1223 writes on the simulated CPU. After every write wait two cycles, read the value back and write it again if it did not stay (read at once it can still show the new value).
 - After a start with pre-heat the supply air overshoots (to 22 ... 26 degC for some minutes, the more the warmer
   the unit already is): the heating valve is loaded with 75 % whatever the temperature, and the coil controller
   winds down from there with its 90 s integral time. The 5 K deviation alarm has a

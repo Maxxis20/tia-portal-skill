@@ -238,6 +238,10 @@ output of before the test is now kept three times, hysteresis and relay height t
 - Two quick changes of the tuning from OUTSIDE the page, less than 2 s apart: the second can move the valve (the controller is
   made to follow its own output once per 2 s at most, so that a program writing `Kp` all the time does not stop the control).
 - The proportional band controller has no tracking input: a new band moves its output by the change of its P part.
+- **`Kp`, `Ti` and `Td` written straight into the controller's data block, past the page, are lost now and then.** They are in-out parameters of
+  `FB_TunePid` (`PBand` and `Ti` of `FB_TunePb`): the CPU copies them in when the tuner is called and back when it ends, so a write that lands in between is overwritten.
+  Measured on the simulated CPU (on the development build; the published source has the same in-out parameters, by reading): 6 of 1223 writes at random moments, 0 of 1522 on numbers of the same controller that the tuner does not
+  share. The value then stands at the old one, with no message. After every write wait two cycles, read it back and write it again if it did not stay (read at once it still shows the new value); or type it on the page, whose fields are made for this.
 - A value typed in the very moment the CPU copies the fields: 400 writes spread over the cycle, none lost (L3), offline only.
 - The PID rule is refused by one sign in the swing, tried on models with one to four lags. `Td` typed by hand is not checked: on a loop
   with a long dead time leave it 0. Near the limit, where PID is still

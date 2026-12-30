@@ -734,6 +734,9 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
   input passed on as VAR_IN_OUT, `VAR RETAIN` in a global data block. The runner accepts all four.
 - **proven** (runner's own test) Int wraps at 16 bit, Real has 32 bit, comparisons with NaN are false and `<>` is true, an
   index out of limits stops the program, `T_ADD` / `T_SUB` with a DTL (its calendar has 28 days in every month), TON, retained members, GRAPH steps with `.X`, `.T` and N actions.
+- **proven** on the simulated CPU 1511-1 PN, V21 (2026-12-30): `Kp` and `Ti` of a controller, passed as VAR_IN_OUT (Real) to a block of optimized access (a development build of `examples/pidtune`), lost 6
+  of 1223 writes made at random moments of the cycle, though a read right after the write gave the new value; numbers of the same controller that were not passed on lost 0 of 1522. 3304 writes
+  made always just after the end of the program lost none, so a check that waits for a new cycle before it writes does not see it.
 
 ## Sources and test host (2026-12-27)
 
