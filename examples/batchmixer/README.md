@@ -307,6 +307,9 @@ and the page.
 supervision times and limits (`FbTime`, `FbLoss`, `TravTime`, `DevTime`, `DevLim`) write into inputs that the program assigns in every call ("Every input of a library block ..." above): the value is back in the next cycle. The program is as intended,
 the buttons should not be there. Seen on 2026-12-31: a click on "Simulation on / off" of TT01 on the page, and one write from outside of each of the other six on the simulated CPU, read back 0.5 s later. To change one of these values, change it in the source.
 Limits, hysteresis, delays of the alarms and the filter time are not touched by this; `LimHH` of TT01 and `FiltT` of WT01 were written and kept.
+**The same in the window of the temperature controller TIC01: Man, Auto, Cas, the set value and the manual output have no effect, in any state, and the page does not say so.** TEMP sets the mode in every call: Cas while it controls, Man with output 0 otherwise. A mode is back
+0.5 s later; the set value and the manual output are overwritten while TEMP does not control, and while it does they stay as typed but nothing uses them. So the temperature cannot be run by hand from this page. Found on 2026-12-31 by reading the program, then offline, one write each with TEMP idle, running and
+held (not on a CPU). In the page since it was published (2026-12-11). Set the temperature with the parameters of TEMP (its window, or the recipe) and stop heating with STOP or ABORT of TEMP; HOLD does not stop it, it holds the temperature. The tuning in the same window (`Kp`, `Ti`, `Td`) is taken over.
 
 - **Process**: tanks with level fill and stock; the vessel with weight, net of the active dose, temperature, set value,
   agitator speed; jacket red heating, blue cooling; pipes highlighted and flow marks only where there is flow; the
