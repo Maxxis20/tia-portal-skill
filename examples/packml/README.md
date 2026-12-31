@@ -25,6 +25,14 @@ refused was measured on the charts of `pump-sequence`, `ahu01` and `confroom`, n
 Offline (`scripts/sclsim.py`), 5 written once at each of the 13 264 statements of a cycle: lost at 1000 of them, and the line goes on as without a write (`lessons.py` L10); at each of the other 12 264 places the 5 bottles were rejected and the machine went to Held (a run of its own, not in L10). Seen twice on the simulated CPU: "A client's write that is lost, and test 7".
 **After every write wait two cycles, read the number back and write it again if it is 0** (a number of 1 can be used up by then: look at the count of rejected bottles too). The operator commands are not affected: line stop, emergency stop, run-out, machine hold, new reel, shift close and the resets lost none, each at 400 random places of the cycle (offline, L4; line start was not in that test). **Not repaired in this version.**
 
+**Known fault: the test input `Plant.TstClear` leaves the machines' own bottle counts standing, and the next run-out never ends.** It empties the plant model (buffers, bottles inside the machines, all counts of the model),
+but each machine block counts the bottles inside it for itself (`Inside`: in minus out), and the clear does not reach that count. A machine completes in a run-out only when its `Inside` is 0, so one that still counts bottles that are gone waits for good, and the machines after it wait with it.
+What it looks like: line step 7 (running out), all buffers empty, one machine in Execute (6) whose `Inside` is above 0 while `Plant.Wip` of the same machine is 0, or stands above it; the machines before it are Complete (17), those after it Suspended (5) with their last bottles.
+Shown on the offline model (`scripts/sclsim.py`, the sources of this version), not on a CPU: line stopped with 23 / 5 / 7 / 0 bottles in FILLER / CAPPER / LABELLER / PACKER, `TstClear`, start, 3 minutes, run-out. Not ended after 1500 s, states 6 5 5 5; with only the CAPPER's count left standing 17 6 5 5, with only the LABELLER's 17 17 6 5.
+With `Inside` set to 0 in every machine after the clear, the run-out ended in Stopped after 76.8 s.
+**After `TstClear`, with the line stopped, write 0 into `Inside` of FILLER, CAPPER, LABELLER and PACKER, wait two cycles, read it back and write it again until it stays 0**: the block writes its own copy back at the end of its call, so a single write can be overwritten.
+`TstClear` is a test input: no page has it, and no command of the program sets it (searched in the sources and the page files). **Not repaired in this version.**
+
 ## Files
 
 | File | What |
