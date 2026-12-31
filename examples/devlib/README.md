@@ -15,7 +15,7 @@ The runs of version 1.2 (2026-12-27):
    **16 of 16 checks passed**.
 
 The Result column is written from `results/<test>.json` by `fill_results.py`: from the last run of each test. The HMI pages (stage 4)
-were looked at in full with version 1.0 (2026-12-10; its runs: `results/2026-12-10-*.log`). With version 1.3 they were built new and opened by hand on 2026-12-30, simulated CPU, before the last change of `LibAnalog` and `LibPid` (how they begin again after a fault and a pause; no pin has changed); the page scripts were generated again after that and not built with the present program. What was opened: plant run, the views of LT01, LIC01 and XV01, simulation on; nothing else was clicked again. Offline, `lib_numbers.py` and `lib_lessons.py` pass as well.
+were looked at in full with version 1.0 (2026-12-10; its runs: `results/2026-12-10-*.log`). With the present version 1.3 they were built new (0 errors) and opened on 2026-12-31, simulated CPU, both overview screens: plant run, simulation of LT01 on and off, the wired lines of LT01 and the tracking of LIC01 (on with XV01 shut, off with it open); nothing else was clicked again. Offline, `lib_numbers.py` and `lib_lessons.py` pass as well.
 
 ## What it is
 

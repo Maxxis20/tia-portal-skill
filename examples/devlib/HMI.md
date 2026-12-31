@@ -2,7 +2,7 @@
 
 Status 2026-12-10 (evening): **built and run on the machine** with the final library build (simulated CPU, WinCC
 Unified PC runtime in the browser): 551 items per overview screen (with the stage 5 views), 0 findings, panel compile 0 errors.
-Built again on 2026-12-30 with library 1.3: 552 items per screen, 0 findings, compile 0 errors. New on the page, both seen: the view of a measurement
+Built again on 2026-12-31 with the present library 1.3: 552 items per screen, 0 findings, compile 0 errors. New on the page, both seen: the view of a measurement
 lists `LIC01 PvAlt = LT01.Sim`, and the tracking of LIC01 reads `not XV01.Out`, as the program has it.
 
 ## Seen on the page (shots in `shots/`, all of this build; the nine overview shots retaken after the pump
@@ -164,7 +164,7 @@ exported by Openness in V21 (the skill's `reference/findings.md`, WinCC Unified)
   - **Interlocks:** motor: 4 safety, 4 process, 4 permissive rows; valve: 4 rows. Each row is `[ok]` / `[TRIP]` /
     `[ACTING]` / `[MISSING]` with the `ilk_text` of `devices.json` (else the binding), `<< FIRST OUT` on the
     `FirstOut` one, `[--] not used` for a pin that is not wired. Analog: the bindings of other devices that read it
-    (`P01 PrcIlk1 = not LT01.HH: LT01 level high high (now 0)`), taken from `devices.json`. PID: tracking, bad PV and
+    (`P01 PrcIlk1 = not LT01.HH: LT01 level high high (now 0)`), taken from `devices.json`; **"now" is the value of the signal named, `LT01.HH`, not of the input: behind a `not` 0 is the healthy state and 1 blocks**. PID: tracking, bad PV and
     forcing, where PV comes from.
   - **Alarms / limits:** alarm states with their class; motor feedback times and start limit; valve travel time and
     fail position; analog HH / H / L / LL, hysteresis, the two delays, suppression on / off; PID deviation limit and
