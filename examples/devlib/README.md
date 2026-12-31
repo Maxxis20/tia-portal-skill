@@ -187,7 +187,11 @@ time has brought it back. The two extra copies take 16 bytes per instance, none 
 a cycle, about 6000 cycles): 9.8 us per call on average with them, 9.4 us without, so 4 to 5 % more (lowest 8.5 and 8.1 us). The simulator runs
 on a PC: take the ratio, not the microseconds, for a real CPU.
 
-**`LibAnalog` passes on the middle one of the last three good readings, always (new in 1.3)**, also with `FiltT` 0; the filter runs behind it. One wrong reading never comes out of the block.
+**`LibAnalog` passes on the middle one of the last three good readings, always (new in 1.3)**, also with `FiltT` 0; the filter runs behind it. One wrong reading does not come out of the block, except in the first two good readings after a CPU start, which are passed on as they are.
+**Known fault: the CPU starts while the sensor is already bad, the block is called at intervals of `BadDly` or longer (0.5 s as delivered), and the SECOND good reading is wrong. `Bad` goes in exactly that call, and `LibPid` begins from the wrong value.**
+Offline, that reading 40 % of span wrong, 54 cases with each sign (three simple processes, `Kp` 2, `FiltT` 0, 2 and 10 s, span 0 to 100 EU), calls of 0.5 and 1 s. Each case is compared with the same case with a right reading; "peak" is the largest distance of the measured value
+from the SET VALUE in the 1200 s from the first good reading. The peak was more than 0.5 EU larger in 30 cases (reading too high) and 36 cases (too low), at worst 48.5 EU against 26.8 EU with the right reading, and 27.6 against 10.7 EU. The output moved in the first 10 s, counted from
+where it stood at the end of the fault, by up to 80 % of its range more than with the right reading. At calls of 0.1 s nothing: `Bad` goes in the sixth good call there. After a fault while the program runs the values from before the fault cover it (the peak at most 0.2 EU larger than with the right reading). Until it is repaired call `LibAnalog` more often than `BadDly`, or set `BadDly` above the call interval: `Bad` then goes in the third good call (offline).
 After a fault and after a pause in the calls the three are kept and the filter goes on from the value it held, as in 1.2.
 
 **The start of `LibPid` takes the middle one of three values of `Pv` (new in 1.3).** In the call in which it takes over (first call, tracking ends, Man to
