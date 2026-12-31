@@ -21,6 +21,10 @@ Whether an OPC UA client may by default was not measured.
 **The data of the GRAPH charts is read-only for clients** (`ExternalWritable` off, set by `scripts/graph.py`). TIA's default leaves it writable, and one write can keep a sequence from stopping. That a page's write is
 refused was measured on the charts of `pump-sequence`, `ahu01` and `confroom`, not here; the attribute is the same.
 
+**Known fault: a client's write into `TstRejRow` may be lost without a message** (the test input "reject the next N bottles", one per machine). The program copies the number to the plant model at the start of its cycle and the rest back a little later; a write that lands between the two copies is overwritten.
+Offline (`scripts/sclsim.py`), 5 written once at each of the 13 218 statements of a cycle: lost at 1000 of them, about 1 in 13, and the line goes on as without a write; at 3130 other places tried the machine went to Held each time. Seen once on the simulated CPU, on a development build: 5 written, no Hold, no reason; the cause there is likely this one, not shown.
+After every write wait two cycles, read the number back and write it again if it is 0 (a number of 1 can be used up by then: look at the count of rejected bottles too). The operator commands are not affected: line stop, emergency stop, run-out, machine hold, new reel, shift close and the resets lost none, each at 400 random places of the cycle (offline, L4; line start was not in that test). Not repaired in this version.
+
 ## Files
 
 | File | What |
