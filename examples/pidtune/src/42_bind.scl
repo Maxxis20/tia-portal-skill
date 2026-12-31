@@ -8,6 +8,8 @@ FUNCTION_BLOCK "FB_TunePid"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 1.0
    VAR_INPUT
+      Id : Int := 1;             // number of the loop, 1..16, and its group: one test at a time in a group. Both are written in EVERY call,
+      Grp : Int := 1;            // as constants, and win over Par: a client cannot take a loop out of its group
       Par : "TunePar";
       TS : Real;
       SNo : Int := 1;
@@ -63,6 +65,7 @@ VERSION : 1.0
    END_VAR
    VAR_TEMP
       x : "TuneIn";
+      p : "TunePar";
       edit : Bool;
       typed : Bool;
       chg : Bool;
@@ -71,6 +74,8 @@ VERSION : 1.0
       span : Real;
       v : Real;
       // copies of this call (note 1 of 10_LibFix): x + the name
+      xId : Int;
+      xGrp : Int;
       xTS : Real;
       xSNo : Int;
       xHeld : Bool;
@@ -124,6 +129,8 @@ VERSION : 1.0
    END_VAR
 BEGIN
    // ---- every pin and memory value is read once (note 1 of 10_LibFix) ----
+   #xId := #Id;
+   #xGrp := #Grp;
    #xTS := #TS;
    #xSNo := #SNo;
    #xHeld := #Held;
@@ -237,7 +244,8 @@ BEGIN
    #x.HasTd := TRUE;
    #x.Spoilt := NOT (ABS(#xSp) <= 1.0E12) OR NOT (ABS(#xOut) <= 1.0E12);
 
-   #Core(Par := #Par, X := #x, TS := #xTS, SNo := #xSNo, Bus := #Bus);
+   #p := #Par; #p.Id := #xId; #p.Grp := #xGrp;
+   #Core(Par := #p, X := #x, TS := #xTS, SNo := #xSNo, Bus := #Bus);
    #cDrv := #Core.Drv; #cWr := #Core.Wr;
    #cVal := #Core.Val;                                // the tuner gives 0 to 100 %; anything else somebody has written: the valve stands
    IF NOT (#cVal >= -0.01 AND #cVal <= 100.01) THEN #cVal := #xKU; END_IF;
@@ -319,6 +327,8 @@ FUNCTION_BLOCK "FB_TunePb"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 1.0
    VAR_INPUT
+      Id : Int := 1;             // number of the loop, 1..16, and its group: one test at a time in a group. Both are written in EVERY call,
+      Grp : Int := 1;            // as constants, and win over Par: a client cannot take a loop out of its group
       Par : "TunePar";
       TS : Real;
       SNo : Int := 1;
@@ -361,8 +371,11 @@ VERSION : 1.0
    END_VAR
    VAR_TEMP
       x : "TuneIn";
+      p : "TunePar";
       fx : Bool;
       // copies of this call (note 1 of 10_LibFix): x + the name
+      xId : Int;
+      xGrp : Int;
       xTS : Real;
       xSNo : Int;
       xHeld : Bool;
@@ -401,6 +414,8 @@ VERSION : 1.0
    END_VAR
 BEGIN
    // ---- every pin and memory value is read once (note 1 of 10_LibFix) ----
+   #xId := #Id;
+   #xGrp := #Grp;
    #xTS := #TS;
    #xSNo := #SNo;
    #xHeld := #Held;
@@ -486,7 +501,8 @@ BEGIN
    #x.HasTd := FALSE;
    #x.Spoilt := NOT (ABS(#xSp) <= 1.0E12) OR NOT (ABS(#xU) <= 1.0E12);
 
-   #Core(Par := #Par, X := #x, TS := #xTS, SNo := #xSNo, Bus := #Bus);
+   #p := #Par; #p.Id := #xId; #p.Grp := #xGrp;
+   #Core(Par := #p, X := #x, TS := #xTS, SNo := #xSNo, Bus := #Bus);
    #cDrv := #Core.Drv; #cWr := #Core.Wr;
    #cVal := #Core.Val;                                // the tuner gives 0 to 100 %; anything else somebody has written: the valve stands
    IF NOT (#cVal >= -0.01 AND #cVal <= 100.01) THEN #cVal := #xKU; END_IF;

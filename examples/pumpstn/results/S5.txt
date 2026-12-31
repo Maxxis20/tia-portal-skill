@@ -1,16 +1,16 @@
 test S5 storm-overflow
 stimulus: storm on Station 1 (+45 l/s: 20 min up, 60 min hold, 60 min down) on the diurnal inflow from 10:00; overflow log against the model truth
-started: 2026-12-28T01:42:12
-model time: 900074.306 .. 907625.674 s (span 7551.4 s = 2.1 h, model day 10)
+started: 2026-12-31T03:04:26
+model time: 1072871.4 .. 1080326.906 s (span 7455.5 s = 2.07 h, model day 12)
 warp: 10, 1 model s per CPU s, x sim-speed 20
 
-     home: idle after 1.1 s, rested after 21.5 s (model), clock 900070.2 s (tod 36071.2 s), S1 level 0.9323 m, inflow 13.9799 l/s, S1 pumps 0/0/0, S2 1.0239 m, S3 0.5866 m, pumps not ready: , 
-PASS storm mode at true level 2.3428 m, 313.5 s after all three pumps first ran (5 min rising with all running above 1.80 m)
-PASS storm mode: all three pumps at 100 % in 1594 of 1594 samples; storm alarm True
+     home: idle after 1 s, rested after 97 s (model), clock 1072866.2 s (tod 36067.2 s), S1 level 0.9304 m, inflow 13.981 l/s, S1 pumps 0/0/0, S2 0.7097 m, S3 0.5895 m, pumps not ready: , 
+PASS storm mode at true level 2.3478 m, 313.1 s after all three pumps first ran (5 min rising with all running above 1.80 m)
+PASS storm mode: all three pumps at 100 % in 1857 of 1857 samples; storm alarm True
      highest true level 2.7348 m; overflow alarm seen True
 PASS overflow logged: 1 event(s)
-PASS start logged 1723.9 s, model (water over the crest) 1722.3..1722.7 s: off by at most 1.5 s (<= 60)
-PASS end logged 5728.7 s, model 5753.4..5753.8 s: off by at most 25.1 s (<= 60; the sensor sits 2 mm above the crest)
-PASS volume logged 40.809 m3 against the model 40.81 m3: 0 % (within 20 %); duration 4004.8 s; flagged 'no level' False (False)
+PASS start logged 1720.9 s, model (water over the crest) 1719.7..1720 s: off by at most 1.2 s (<= 60)
+PASS end logged 5727.8 s, model 5752.6..5752.9 s: off by at most 25.1 s (<= 60; the sensor sits 2 mm above the crest)
+PASS volume logged 40.837 m3 against the model 40.837 m3: 0 % (within 20 %); duration 4006.9 s; flagged 'no level' False (False)
 
 verdict: PASS (6 of 6 checks passed)

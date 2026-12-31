@@ -1,17 +1,17 @@
 {
     "test":  "P5",
     "stimulus":  "reverse action (Dir 0): Auto at Pv = Sp 50, then Pv 60",
-    "started":  "2026-12-27T05:20:05",
+    "started":  "2026-12-30T21:54:55",
     "samples":  [
                     {
-                        "t":  134.81,
-                        "label":  "P5a reverse: e -10 (-10), Out 50 -\u003e 29.679 (P step -20) -\u003e 27.923 after 10 s (I lowers it further)",
+                        "t":  134.51,
+                        "label":  "P5a reverse: e -10 (-10), Out 50 -\u003e 29.68 (P step -20) -\u003e 27.926 after 10 s (I lowers it further)",
                         "TstPid.Pv":  60,
                         "TstPid.Sp":  50,
-                        "TstPid.Out":  27.889,
+                        "TstPid.Out":  27.892,
                         "TstPid.Mode":  2,
                         "TstPid.Err":  -10,
-                        "TstPid.Integ":  47.872,
+                        "TstPid.Integ":  47.857,
                         "TstPid.AtLim":  false,
                         "TstPid.OpOut":  50,
                         "TstPid.OpSp":  50,
@@ -23,8 +23,8 @@
                 ],
     "checks":  [
                    {
-                       "t":  135.21,
-                       "check":  "P5a reverse: e -10 (-10), Out 50 -\u003e 29.679 (P step -20) -\u003e 27.923 after 10 s (I lowers it further)",
+                       "t":  135.22,
+                       "check":  "P5a reverse: e -10 (-10), Out 50 -\u003e 29.68 (P step -20) -\u003e 27.926 after 10 s (I lowers it further)",
                        "pass":  true
                    }
                ],

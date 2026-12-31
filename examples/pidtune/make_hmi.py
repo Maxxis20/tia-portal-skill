@@ -76,7 +76,7 @@ WHY = ['', 'aborted by the operator', 'the PV is bad', 'the PV went too far from
        'the two halves of a cycle differ too much', 'the swing is too fast for the calls of the tuner']
 EVT = ['', 'started', 'result', 'aborted', 'refused', 'applied', 'undone']
 RULES = ['', 'the calmest, slower', 'faster, more overshoot', 'only where the PV is quiet']
-NOPID = 'no PID here: long dead time'
+NOPID = 'no PID: dead time or noise'
 
 
 class Page(pu.Pg):

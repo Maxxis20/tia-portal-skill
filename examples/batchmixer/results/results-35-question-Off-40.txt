@@ -1,12 +1,12 @@
 test 35 question-Off-40
 stimulus: H3: batch of 800 kg held in the dose of A, the scale steps by -40 kg, answer Off
-started: 2026-12-28T04:01:08 (plant clock 50732.1 s, ended 50935.1 s)
+started: 2026-12-30T22:51:34 (plant clock 51127.8 s, ended 51330.9 s)
 
 PASS batch 3 and dose 3 stay HELD (3), refused 318 (318), question 4 (4)
-PASS difference of the two weights shown -39.96 kg (-40)
+PASS difference of the two weights shown -39.97 kg (-40)
 PASS operator actions 0 -> 1
-PASS A in the vessel 520.122 kg, reported 519.999 kg (517 to 523)
-PASS report: choice 2 (2), decisions 1 (1), added 0 off -39.947
-PASS taken from tank A 519.999 kg (520 +-3)
+PASS A in the vessel 520.099 kg, reported 519.947 kg (517 to 523)
+PASS report: choice 2 (2), decisions 1 (1), added 0 off -39.97
+PASS taken from tank A 519.947 kg (520 +-3)
 
 verdict: PASS (6 of 6 checks passed)

@@ -1,65 +1,65 @@
 {
     "test":  "Z2",
     "stimulus":  "low-flow cutoff 1.0: 0.8 units/s for 20 s, 1.5 for 20 s, -2 for 10 s",
-    "started":  "2026-12-27T05:23:50",
+    "started":  "2026-12-30T21:58:21",
     "samples":  [
                     {
-                        "t":  24.39,
+                        "t":  25.54,
                         "label":  "Z2a 0.8 (below the cutoff) for 20 s: TotalDay 0 (0), FlowAct 0 (0), Status 256 (bit 8)",
-                        "TstTot.Total":  150.17,
+                        "TstTot.Total":  150.19,
                         "TstTot.TotalDay":  0,
                         "TstTot.FlowAct":  0,
                         "TstTot.Pulses":  150,
                         "TstTot.Status":  256,
                         "TstTotRig.Flow":  0,
                         "TstTotRig.Busy":  false,
-                        "TstTotRig.GateSec":  20.065,
-                        "TstTotRig.Volume":  16.052,
+                        "TstTotRig.GateSec":  20.05,
+                        "TstTotRig.Volume":  16.04,
                         "TstTotRig.PulsesSeen":  150
                     },
                     {
-                        "t":  47,
-                        "label":  "Z2b 1.5 (above the cutoff) for 20 s: TotalDay 30.039 (30 within 0.5 %)",
-                        "TstTot.Total":  180.209,
-                        "TstTot.TotalDay":  30.039,
+                        "t":  48.08,
+                        "label":  "Z2b 1.5 (above the cutoff) for 20 s: TotalDay 30.059 (30 within 0.5 %)",
+                        "TstTot.Total":  180.248,
+                        "TstTot.TotalDay":  30.059,
                         "TstTot.FlowAct":  0,
                         "TstTot.Pulses":  153,
                         "TstTot.Status":  256,
                         "TstTotRig.Flow":  0,
                         "TstTotRig.Busy":  false,
-                        "TstTotRig.GateSec":  20.026,
-                        "TstTotRig.Volume":  30.039,
+                        "TstTotRig.GateSec":  20.039,
+                        "TstTotRig.Volume":  30.059,
                         "TstTotRig.PulsesSeen":  153
                     },
                     {
-                        "t":  59.59,
-                        "label":  "Z2c -2 (reverse) for 10 s: not counted, TotalDay 30.039 (30.039)",
-                        "TstTot.Total":  180.209,
-                        "TstTot.TotalDay":  30.039,
+                        "t":  61,
+                        "label":  "Z2c -2 (reverse) for 10 s: not counted, TotalDay 30.059 (30.059)",
+                        "TstTot.Total":  180.248,
+                        "TstTot.TotalDay":  30.059,
                         "TstTot.FlowAct":  0,
                         "TstTot.Pulses":  153,
                         "TstTot.Status":  256,
                         "TstTotRig.Flow":  0,
                         "TstTotRig.Busy":  false,
-                        "TstTotRig.GateSec":  10.065,
-                        "TstTotRig.Volume":  -20.13,
+                        "TstTotRig.GateSec":  10.035,
+                        "TstTotRig.Volume":  -20.07,
                         "TstTotRig.PulsesSeen":  153
                     }
                 ],
     "checks":  [
                    {
-                       "t":  24.99,
+                       "t":  25.99,
                        "check":  "Z2a 0.8 (below the cutoff) for 20 s: TotalDay 0 (0), FlowAct 0 (0), Status 256 (bit 8)",
                        "pass":  true
                    },
                    {
-                       "t":  47.51,
-                       "check":  "Z2b 1.5 (above the cutoff) for 20 s: TotalDay 30.039 (30 within 0.5 %)",
+                       "t":  48.64,
+                       "check":  "Z2b 1.5 (above the cutoff) for 20 s: TotalDay 30.059 (30 within 0.5 %)",
                        "pass":  true
                    },
                    {
-                       "t":  60.13,
-                       "check":  "Z2c -2 (reverse) for 10 s: not counted, TotalDay 30.039 (30.039)",
+                       "t":  61.61,
+                       "check":  "Z2c -2 (reverse) for 10 s: not counted, TotalDay 30.059 (30.059)",
                        "pass":  true
                    }
                ],

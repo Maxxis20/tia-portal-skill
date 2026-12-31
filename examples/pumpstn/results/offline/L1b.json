@@ -7,11 +7,11 @@
   {
    "check": "two pumps on level control",
    "expected": "within 3000 s",
-   "got": 102.0,
+   "got": 103.0,
    "ok": true
   },
   {
-   "check": "17328 writes in a cycle of 40544 statements: values that spread or stay, or a pump that stops",
+   "check": "17328 writes in a cycle of 40902 statements: values that spread or stay, or a pump that stops",
    "expected": "none",
    "got": [],
    "ok": true
@@ -19,5 +19,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 18.5
+ "wall_s": 17.0
 }

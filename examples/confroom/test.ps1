@@ -57,7 +57,7 @@ $global:CrRoomDef = [ordered]@{ Ovr_Time = 14400.0; H_Occ = 21.0; C_Occ = 24.0; 
   CO2_Alm = 1200.0; CO2_Hyst = 50.0; CO2_AlmDelay = 600.0;
   T_AlmDev = 2.0; T_AlmDelay = 900.0; T_AlmModeHold = 3600.0; Sens_AlmDelay = 30.0; VAV_AlmDelay = 300.0;
   VAV_AhuHold = 0.0; VAV_PMin = 20.0; Rogue_Damper = 95.0; Rogue_Time = 1800.0 }
-$global:CrSimDef = [ordered]@{ Gain_W = 0.0; RH_Add = 0.0; CO2_Fix = -1.0; RH_Fix = -1.0; T_Fix = -100.0 }
+$global:CrSimDef = [ordered]@{ Gain_W = 0.0; RH_Add = 0.0; CO2_Fix = -1.0; RH_Fix = -1.0; T_Fix = -100.0; T_Back = -100.0 }
 $global:CrFloorDef = [ordered]@{ OT = 0.0; RH_Base = 35.0; CO2_Out = 420.0; RunOn = 900.0 }
 $global:CrResetDef = [ordered]@{ Band_Lo = 70.0; Band_Hi = 90.0; Period = 120.0; Respond = 4.0; Trim = 2.0; Freeze = 300.0; P_Min = 50.0; P_Max = 150.0 }
 $global:CrAhuDef = [ordered]@{ SP_Y1 = 21.5; SP_Y2 = 16.0; TOUT = 0.0; SP_PE1 = 80.0 }
@@ -439,6 +439,24 @@ function CrT6gSpikeIn { $r = 'CR103'
   CrSpikeIn $r 'HV' 'CV' 10 'T6g4'
   CrDone }
 
+# the first reading after 20 s without the sensor is 10 K wrong: the valve at work comes back to its place all the same
+function CrBackWrong([string]$r, [string]$v, [double]$add, [string]$id){
+  CrSetB "${r}_Sim.T_Broken" $true; $b = SimWait { CrB "$r.T_Fault" } 20 0; SimSleep 13
+  $t = ([double]$sim.ReadDouble("${r}_Sim.t_acc")) + $add; CrSetF "${r}_Sim.T_Back" $t; CrSetB "${r}_Sim.T_Broken" $false; $c = SimWait { -not (CrB "$r.T_Fault") } 20 0; SimSleep 5; CrTrackReset
+  [void](SimWait { CrTrack "$r.$v"; $false } 150 0)
+  $used = (CrF "${r}_Sim.T_Back") -le -50; "$b $c $used $($global:CrLo) $($global:CrHi)" }
+function CrT6hBack { $r = 'CR103'
+  CrBegin 'T6h the first reading after 20 s without the temperature sensor is 10 K wrong, in a cooling and in a heating stage: beside the same loss without it' 1
+  CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1; CrSetF "$r.HV_Man" -1; CrSetF "$r.CV_Man" -1
+  foreach($c in @('CV', 1500, 'SP_C', 22.5), @('HV', 0, 'SP_H', 0)){ $global:CrHv = $c
+    CrSetF "${r}_Sim.Gain_W" $(if($c[1]){ (CrGainFor $r $c[3]) + $c[1] } else { 0 })
+    $e = @()
+    foreach($add in 0, 10, -10){
+      $a = SimWait { (CrF "$r.$($CrHv[0])") -gt 20 -and [Math]::Abs((CrF "$r.T") - (CrF "$r.$($CrHv[2])")) -lt 0.2 -and -not (CrB "$r.Cond_On") } 2400 120
+      $b, $f, $u, $lo, $hi = (CrBackWrong $r $c[0] $add 'T6h') -split ' '; $e += ,@($add, $a, [double]$lo, [double]$hi, $u, $b, $f) }
+    foreach($x in $e[1], $e[2]){ CrCheck ("T6h $($c[0]), first reading back $($x[0]) K wrong (hook used $($x[4]), fault after $($x[5]) s, gone after $($x[6]) s): valve {0:N1}..{1:N1} % in the 150 s after, without the wrong reading {2:N1}..{3:N1} (4 % apart at most)" -f $x[2], $x[3], $e[0][2], $e[0][3]) ($x[1] -ge 0 -and $e[0][1] -ge 0 -and $x[4] -eq 'True' -and [double]$x[5] -ge 0 -and [Math]::Abs($x[2] - $e[0][2]) -le 4 -and [Math]::Abs($x[3] - $e[0][3]) -le 4) (CrLine $r) } }
+  CrDone }
+
 # ---------------------------------------------------------------- room functions
 
 # the release rule also on the way back from the sensor-fault position. A room above its heating
@@ -448,6 +466,9 @@ function CrT6fFaultBack { $r = 'CR103'
   CrBegin 'T6f fault clears with the room above its heating set value: heating 0 within 5 s' 1
   if((CrFreeBad $r) -notcontains 'T'){ (CrCheck 'T6f' $false "$r T is bound with a status: its T_BadIn is not free"); CrDone; return }
   CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1; CrSetF "$r.HV_Man" -1; CrSetF "$r.CV_Man" -1
+  # the heat is worked out with the airflow of the occupied room: at the start it is still the standby one (12 instead of 38 l/s, the room then rests at 21.2 degC)
+  $q = SimWait { (CrF "$r.VAV_SP") -gt 30 -and (CrF "$r.Flow") -gt 0.95 * (CrF "$r.VAV_SP") } 300 10
+  if($q -lt 0){ CrCheck 'T6f' $false "no occupied airflow: $(CrLine $r)" }
   $g = CrGainFor $r 22.3; CrSetF "${r}_Sim.Gain_W" $g
   $a = SimWait { (CrF "$r.T") -gt (CrF "$r.SP_H") + 0.8 -and (CrF "$r.HV") -le 0.5 -and (CrF "$r.CV") -le 0.5 } 1800 30
   CrCheck "T6f1 room above its heating set value (extra heat $g W), heating and cooling shut for 30 s, after $a s" ($a -ge 0) (CrLine $r)
@@ -805,7 +826,8 @@ function CrT21aFlat { $r = 'CR103'
   # T and RH bands 0.01 for this test: the model's T / RH always move that much, so only the frozen CO2 can warn
   CrSetF "$r.Flat_Time" 600; CrSetF "$r.Flat_BandT" 0.01; CrSetF "$r.Flat_BandH" 0.01
   CrSetF "$r.Ovr_Time" 0; CrSetI "$r.Mode_Ovr" 1; CrSetF "$r.HV_Man" -1; CrSetF "$r.CV_Man" -1
-  $a = SimWait { (CrF "$r.HV") -gt 2 -and [Math]::Abs((CrF "$r.T") - (CrF "$r.SP_H")) -lt 0.2 } 1200 60
+  # from a cold room (17 degC) it is within 0.2 K for good after 930 to 1160 s: 1200 s was too tight
+  $a = SimWait { (CrF "$r.HV") -gt 2 -and [Math]::Abs((CrF "$r.T") - (CrF "$r.SP_H")) -lt 0.2 } 1800 60
   CrCheck "T21a1 forced occupied, T within 0.2 K of the heating set value for 60 s after $a s, no flat warning yet" ($a -ge 0 -and (CrI "$r.Mode") -eq 1 -and -not (CrB "$r.Warn_Flat")) (CrLine $r)
   $hv0 = CrF "$r.HV"; $cv0 = CrF "$r.CV"; $q0 = CrF "$r.VAV_SP"; $n0 = CrI 'Floor.CO2_Count'
   $global:CrFl = @{ Bad = 0; Sens = 0; Fault = 0; Out = 0; Air = 0; HvOff = 0; HvLo = $hv0; HvHi = $hv0; N = 0; Count0 = $n0; Q0 = $q0 }

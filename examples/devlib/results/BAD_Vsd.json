@@ -1,10 +1,10 @@
 {
     "test":  "BAD_Vsd",
     "stimulus":  "no number, infinity, 3E38 into every Real pin and memory",
-    "started":  "2026-12-27T05:00:02",
+    "started":  "2026-12-30T22:00:26",
     "samples":  [
                     {
-                        "t":  1093.92,
+                        "t":  1048.42,
                         "label":  "Vsd, 272 of 272 writes: outputs kept, value repaired, nothing left (0 wrong)",
                         "TstVsd.Out":  true,
                         "TstVsd.Spd":  50,
@@ -13,7 +13,7 @@
                         "TstVsd.Starts":  9
                     },
                     {
-                        "t":  1107,
+                        "t":  1060.05,
                         "label":  "AutoSpd no number: ParLim True, SpdRef 50 stays at 50",
                         "TstVsd.Out":  true,
                         "TstVsd.Spd":  50,
@@ -24,12 +24,12 @@
                 ],
     "checks":  [
                    {
-                       "t":  1094.16,
+                       "t":  1048.66,
                        "check":  "Vsd, 272 of 272 writes: outputs kept, value repaired, nothing left (0 wrong)",
                        "pass":  true
                    },
                    {
-                       "t":  1107.29,
+                       "t":  1060.27,
                        "check":  "AutoSpd no number: ParLim True, SpdRef 50 stays at 50",
                        "pass":  true
                    }

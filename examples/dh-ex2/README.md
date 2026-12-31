@@ -85,6 +85,8 @@ The numbers were the same on all three versions.
   check as `NOT (TE2B >= -45.0 AND TE2B <= 50.0)`. SCL program offline; function block diagram and ladder by reading (the same comparison).
 - **The outdoor filter starts from one sample.** A first value 30 K too high after a CPU start leaves the heating set value 25 K off at once
   and 11 K after 15 minutes. SCL program offline; the filter block is the same in all three.
+- **`FB_Sensor` holds the LAST value inside the range, whatever it was** (by reading). A sensor that breaks often gives one wild value inside the range on its way out; that one is then held for up to `SENS_DLY` (5 s) and the controller works on it.
+  `FB_Sensor` of the `ahu01` example holds the middle one of the last three good values instead.
 - **`Dband` of the two PI controllers is not wired in the call.** A client that writes it (up to 1000 K is accepted) changes the dead band until somebody
   writes it back: with a large one the controller stands still. In a plant give it `Dband := 0.5` in the call.
 

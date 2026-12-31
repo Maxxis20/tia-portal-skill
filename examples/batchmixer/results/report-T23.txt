@@ -1,11 +1,11 @@
-Batch B20261228-007   recipe 1 BASE-SYRUP version 1   size 800 kg
-start 143117 (clock 48505 s)   end 143420 (clock 48691 s)   duration 186 s   operator 1
+Batch B20261231-007   recipe 1 BASE-SYRUP version 1   size 800 kg
+start 93038 (clock 49005 s)   end 93355 (clock 49205 s)   duration 200 s   operator 1
 result aborted   reason 5 (phase 8, operator reason 3)   holds 0 (0 s)
 
 step  phase      target    actual    dev       dev %    dur s    holds  hold s  alarms  op.acts
-   1  DOSE_A       520.00    520.03      0.03     0.01      171      0       0       0        0
-   2  AGITATE       30.00      0.59    -29.41   -98.02        1      0       0       0        0
-   3  DOSE_B       260.00      7.65   -252.35   -97.06        7      0       0       0        0
+   1  DOSE_A       520.00    520.02      0.02     0.00      171      0       0       0        0
+   2  AGITATE       30.00      0.58    -29.42   -98.06        1      0       0       0        0
+   3  DOSE_B       260.00     39.60   -220.40   -84.77       21      0       0       0        0
 
-consumption A 520.033 kg, B 7.654 kg, C 0 kg; vessel before transfer 0 kg
-totals since 0: A 3115.284 kg, B 1135.684 kg, C 77.34 kg, 7 batches
+consumption A 520.018 kg, B 39.603 kg, C 0 kg; vessel before transfer 0 kg
+totals since 0: A 3115.344 kg, B 1167.633 kg, C 77.336 kg, 7 batches

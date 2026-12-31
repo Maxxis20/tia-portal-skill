@@ -11,19 +11,19 @@ The line: source -> C0 (200 bottles) -> FILLER (24 valves) -> C1 (300) -> CAPPER
 reject) -> C3 (300) -> PACKER (case packer placeholder) -> cases. Each conveyor is the infeed of the machine after it
 and belongs to that machine. Products A 0.33 l (fill 2.8 s, line rate 300 bottles/min, 24 per case), B 0.5 l (4.0 s,
 240, 24), C 1.0 l (7.6 s, 150, 12); a label reel holds 3000 labels. The drives and the filler's bowl valve and level
-are the device library of the skill's examples (VSD motor, valve, analog), copied unchanged into `src/08..18` (version 1.2).
+are the device library of the skill's examples (VSD motor, valve, analog), copied unchanged into `src/08..18` (version 1.3).
 
 **Every input of a library block that this example does not use is assigned in every call.** An input that a call leaves out keeps for good what a client writes into it. One write of `LocRem` = FALSE let a drive or a conveyor
 run on after the line STOP; `LT_FILL.Sim` held the filling valve open with the bowl full. Test L9 of `lessons.py` writes each of the 180 BOOL
-inputs once and fails on the sources before; on the simulated CPU (2026-12-27) none of the 180 keeps the value either (`scripts/pins.ps1`; the list of the inputs comes from `scripts/pins_list.py`). The parameters stay open to a client that may write the instance data blocks (ramps, speed limits, alarm limits, filter, start limit): let no client write there except through the page.
+inputs once and fails on the sources before; on the simulated CPU (`results/2026-12-31-cpu.log`) none of the 180 keeps the value either (`scripts/pins.ps1`; the list of the inputs comes from `scripts/pins_list.py`). The parameters stay open to a client that may write the instance data blocks (ramps, speed limits, alarm limits, filter, start limit): let no client write there except through the page.
 Whether an OPC UA client may by default was not measured.
 
 **The data of the GRAPH charts is read-only for clients** (`ExternalWritable` off, set by `scripts/graph.py`). TIA's default leaves it writable, and one write can keep a sequence from stopping. That a page's write is
 refused was measured on the charts of `pump-sequence`, `ahu01` and `confroom`, not here; the attribute is the same.
 
-**Known fault: a client's write into `TstRejRow` may be lost without a message** (the test input "reject the next N bottles", one per machine). The program copies the number to the plant model at the start of its cycle and the rest back a little later; a write that lands between the two copies is overwritten.
-Offline (`scripts/sclsim.py`), 5 written once at each of the 13 218 statements of a cycle: lost at 1000 of them, about 1 in 13, and the line goes on as without a write; at 3130 other places tried the machine went to Held each time. Seen once on the simulated CPU, on a development build: 5 written, no Hold, no reason; the cause there is likely this one, not shown.
-After every write wait two cycles, read the number back and write it again if it is 0 (a number of 1 can be used up by then: look at the count of rejected bottles too). The operator commands are not affected: line stop, emergency stop, run-out, machine hold, new reel, shift close and the resets lost none, each at 400 random places of the cycle (offline, L4; line start was not in that test). Not repaired in this version.
+**Known fault: a client's write into `TstRejRow` may be lost without a message** (the test input "reject the next N bottles", one per machine). The program copies the number to the plant model at the start of its cycle and the rest back into the same input a little later; a write that lands between the two copies is overwritten.
+Offline (`scripts/sclsim.py`), 5 written once at each of the 13 264 statements of a cycle: lost at 1000 of them, and the line goes on as without a write (`lessons.py` L10); at each of the other 12 264 places the 5 bottles were rejected and the machine went to Held (a run of its own, not in L10). Seen twice on the simulated CPU: "A client's write that is lost, and test 7".
+**After every write wait two cycles, read the number back and write it again if it is 0** (a number of 1 can be used up by then: look at the count of rejected bottles too). The operator commands are not affected: line stop, emergency stop, run-out, machine hold, new reel, shift close and the resets lost none, each at 400 random places of the cycle (offline, L4; line start was not in that test). **Not repaired in this version.**
 
 ## Files
 
@@ -50,6 +50,8 @@ One 100 ms tick of the CPU clock (`FB_Unit`, a `RUNTIME` gate) drives everything
 never `TON` or GRAPH step times. Cross-block data goes only through `"G"`: the plant model, the line control and the
 shift block address a machine as `"G".Mx[i]` and never name its data block. A GRAPH sequence only keeps the step:
 every transition is a Bool computed in SCL. Bottles are whole numbers (`DInt`) moved per tick with a fractional carry.
+**Do not move the call into a slow task** (by reading): the gate gives one tick of 0.1 s per call at most, so called less often than every 0.1 s all times of the program run slow (in a task of 0.5 s five times), and
+above 1 s between two calls it stands still without a message. The library blocks have the same 1 s limit ([devlib](../devlib/README.md), "Known fault").
 
 ## Build and run
 
@@ -239,7 +241,7 @@ this line.
 
 ## Operator pages
 
-The runtime page in the browser, cut to the panel (1280 x 800). Checked on the running panel: a tap on a machine
+The runtime page in the browser, cut to the panel (1280 x 800). Checked on the running panel on 2026-12-11, with the first version of the program: a tap on a machine
 opens the shared machine view, Hold and Unhold pressed on the page arrived at the CPU, the OEE bars and the Pareto
 (sized by screen scripts) work.
 
@@ -279,10 +281,11 @@ pulsing outline (one second on, one off).
 
 ## Tests
 
-At `sim-speed 20`. All twelve ran on 2026-12-27 in one go on one loaded program, the sources shipped here (fingerprint `6c2cee88`: `python3 scripts/srcid.py <this folder>` works it
-out), plant clock up to 15 672 s; the log is `results/2026-12-27-cpu.log`. Durations are
+At `sim-speed 20`. All twelve ran on 2026-12-31 in one go on one loaded program, the sources shipped here with library 1.3 (fingerprint `b5818411`: `python3 scripts/srcid.py <this folder>` works it
+out): **234 of 234 checks**, the check of the library inputs (above) among them, log `results/2026-12-31-cpu.log`. Test 7 needed its second write ("A client's write that is lost"). **This run loaded the program only, with no page; the pages were not built or opened with this program, last on 2026-12-11 with the first version.**
+The numbers in the table are those of an earlier run, with library 1.2 (2026-12-27, `6c2cee88`, plant clock up to 15 672 s, `results/2026-12-27-cpu.log`). Durations are
 read from the plant clock `"G".Clock`; one read from outside costs about 0.8 s of CPU time, so delay checks are loose
-on purpose: they show that a delay exists and roughly fits. Every test passed: 233 of 233 checks. The check of the library inputs (above) ran after them and passed.
+on purpose: they show that a delay exists and roughly fits.
 
 | n | What | Verdict | Checks | Telling numbers (from the result file) |
 |---|---|---|---|---|
@@ -333,10 +336,20 @@ on purpose: they show that a delay exists and roughly fits. Every test passed: 2
 - Page: a WinCC discrete alarm needs one Bool per alarm, so `FB_Machine` keeps `AlmOn[10..16]` and `WarnOn[101..102]`
   next to the PackTags alarm slots.
 
+## A client's write that is lost, and test 7
+
+The fault itself is stated near the top of this page ("Known fault"). **It is not repaired in this version; only test 7 was changed.** How it was seen and measured:
+
+- **Seen in test 7 on the simulated CPU, twice.** 2026-12-30 (`results/2026-12-30_3-cpu.log`, 233 of 234 checks): 5 forced rejects written at the LABELLER, no Hold within 60 s, reason 0; neither the input nor the number of rejects was printed. 2026-12-31 (`results/2026-12-31-cpu.log`): the first write had no effect again, the second one gave the Hold.
+- **Shown offline** (`lessons.py` L10): 5 written once at each of the 13 264 statements of a cycle. At 1000 of them, one piece without a gap, the write is lost, and the line goes on as without a write: no Hold, reason 0. Written just before or just after that piece: 5 rejects, Hold, reason 13.
+- **Measured on the simulated CPU** (`results/2026-12-31_2-lost-writes.log`; 2026-12-31, the load of the run above, 20 times real time). Line running: 23 of 1082 writes at random moments lost (2.1 %), all of them written 2.0 to 3.4 ms after the start of a 5 ms cycle was seen; straight after the reads test 7 makes, 5 of 140 (3.6 %). Line stopped: 2 of 709 (0.3 %), and 0 of 709 on `TstRejEvery`, which the program does not write back.
+  In real time, line stopped, 0 of 118; the running line was not measured in real time. The share of the statements (1 in 13) is therefore not the share of the writes. A lost write already read 0 right after it was written. Test 7 made 20 such writes in its last ten runs (2026-12-27, two on 2026-12-30, one of them without a shipped log, 2026-12-31 and the six below) and lost two: at 3.6 % each, two or more losses have a chance of about 16 % (7 % at 2.1 %). So no other cause is needed for the two misses, though none is excluded.
+- **Test 7 was changed after the first miss**: it writes the 5 again when the input is 0 and fewer than 5 bottles were rejected, at most three times, and prints the number of rejects and of writes. Run six more times on the same load, it passed each time with the first write (the same log).
+
 ## Changed on 2026-12-26
 
 The blocks now read each pin and memory value once, check the copy and work with it, because a client can write in the middle
-of a cycle. `python3 lessons.py` passes 12 of 12 offline; on the sources before, 11 of the 12 fail: a write into the running hour of
+of a cycle. `python3 lessons.py` passes 13 of 13 offline; on the sources before, 11 of the first 12 fail (L10 is newer: "A client's write that is lost"): a write into the running hour of
 the OEE (`HrIdx`) could stop the program, no number in an acting time left a machine standing in that state, a button pressed
 at the wrong moment was lost, and the seconds per stop reason were 73 s short after a shift of 8 h (now summed in LReal). Two values were set only when a step started: a write into the number
 of the machine being started left the line standing half started, one into the reason of a suspend left a machine suspended for good. The product in use (`"G".Prod`: rate, fill time, case size) is loaded

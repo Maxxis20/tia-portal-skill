@@ -14,6 +14,9 @@ function PtR([string]$k){                              # read a tag of any type 
   if(-not $PtKind[$k]){ throw "tag $k cannot be read" }
   $v = $sim."Read$($PtKind[$k])"($k); if($v -is [single]){ [Math]::Round([double]$v, 4) } else { $v } }
 function PtF([string]$k, [double]$v){ $sim.WriteFloat($k, [single]$v) }
+# Kp, Ti, Td are in-out parameters of the tuner: TIA copies them in at the start of its call and back at the end, a write that lands in between is lost
+# (2026-12-30: 6 of 1223 writes at random moments, 0 of 3304 always just after the call, 0 of 1522 on numbers it does not share; D1c most likely ran with Kp 2 instead of 0.3, not read back). Written until it stays.
+function PtS([string]$k, [double]$v){ for($n = 1; $n -le 8; $n++){ PtF $k $v; SimSleep 0.4; if([Math]::Abs((PtR $k) - $v) -le 1e-5 * [Math]::Max(1, [Math]::Abs($v))){ return } }; throw "$k did not take $v" }
 function PtB([string]$k, $v){ $sim.WriteBool($k, [bool]$v) }
 function PtI([string]$k, [int]$v){ $sim.WriteInt16($k, [int16]$v) }
 function PtG([string]$l, [string]$n){ PtR "T_$l.Core.$n" }
@@ -37,7 +40,7 @@ function PtHome([string]$l, [double]$settle = 400){
   SimSleep 0.5; PtF "PL_$l.ub" 0; PtF "PL_$l.yb" (PtR "PL_$l.Bias")
   if((PtG $l 'Running')){ PtGo $l 'OpAbort'; SimSleep 2 }
   if((PtG $l 'Step') -eq 4){ PtGo $l 'OpDiscard' }; PtGo $l 'OpClose'
-  PtI "PID_$l.OpMode" 2; PtF "PID_$l.OpSp" 50; PtF "PID_$l.Kp" 2; PtF "PID_$l.Ti" 120; PtF "PID_$l.Td" 0; PtI "T_$l.Core.Rule" 1
+  PtI "PID_$l.OpMode" 2; PtF "PID_$l.OpSp" 50; PtS "PID_$l.Kp" 2; PtS "PID_$l.Ti" 120; PtS "PID_$l.Td" 0; PtI "T_$l.Core.Rule" 1
   SimSleep 5; $global:PtL = $l; $w = SimWait { [Math]::Abs((PtR "PID_$PtL.Pv") - 50) -lt 0.3 } 1500 $settle
   "home $l after $w s: PV $(PtR "PID_$l.Pv"), output $(PtR "PID_$l.Out"), step $(PtG $l 'Step')" }
 # samples until the condition holds or $secs CPU s: rows t, pv, sp, out, step, drv
@@ -82,7 +85,7 @@ function PtT5 { PtRule 'T5' 2 25 3 }
 function PtT5b { PtRule 'T5b' 3 25 6 }
 # dead time long against the lag: model A made such a loop, tested, the proposal applied, the loop closed. $pid3: PID rule offered?
 function PtDead([string]$id, [double]$dead, [double]$tau, [bool]$pid3){ PtBegin $id "dead time $dead s, lag $tau s: PID rule offered $pid3; applied, a set value step settles"; PtHome A 5
-  PtF 'PID_A.Kp' 0.3; PtF 'PID_A.Ti' (40 + $dead); PtF 'PL_A.K' 0.8; PtF 'PL_A.Tau' $tau; PtF 'PL_A.Dead' $dead; SimSleep 1500; PtI 'T_A.Core.Rule' 3
+  PtS 'PID_A.Kp' 0.3; PtS 'PID_A.Ti' (40 + $dead); PtF 'PL_A.K' 0.8; PtF 'PL_A.Tau' $tau; PtF 'PL_A.Dead' $dead; SimSleep 1500; PtI 'T_A.Core.Rule' 3
   $s = PtTest A; PtCheck "last step $s (4), reason $(PtG A 'Reason')" ($s -eq 4); SimSleep 1; PtI 'T_A.Core.Rule' 3; SimSleep 1; $want = $(if($pid3){ 3 } else { 1 })
   PtCheck "asked for PID: rule $(PtG A 'Rule') ($want), NoPid $(PtG A 'NoPid') ($(-not $pid3)), Td proposed $(PtG A 'PTd')" ((PtG A 'Rule') -eq $want -and (PtG A 'NoPid') -eq (-not $pid3) -and ((PtG A 'PTd') -gt 0) -eq $pid3)
   foreach($k in 'DeadF','Ku','Tu','PKp','PTi','PTd'){ $global:PtCur.notes[$k] = PtG A $k }; PtGo A 'OpApply'; SimSleep 600
@@ -135,6 +138,20 @@ function PtT15 { $sim.ScaleFactor = $PtFast; PtBegin 'T15' 'district heating, a 
       else { PtCheck "$($c[2]) out of range for $s s: fault seen $f, valve $o % to 0 (moved $([Math]::Round($m, 2)) %)" ($f -and $m -ge $o - 1); SimSleep 900 } }
     [void](PtRelay $l); PtF $w 0.0001; [void](SimWait { (PtG $l 'Step') -ne 3 } 30 0); SimSleep 1; PtCheck "$l relay test, one sample out of range: step $(PtG $l 'Step') (9), reason $(PtG $l 'Reason') (2), driven $(PtG $l 'Drv')" ((PtG $l 'Step') -eq 9 -and (PtG $l 'Reason') -eq 2 -and -not (PtG $l 'Drv')); SimSleep 30; PtCheck "$l after the ended test: valve $(PtR $tv) %, no fault" ((PtR $tv) -gt 5 -and -not (PtR "DH.$($c[2])_FAULT")); PtGo $l 'OpClose' }
   PtSave }
+function PtD6 { PtBegin 'D6' 'noise of 0.3 % on the PV, lag 20 s, dead time 5 s: PID not offered, the calm PI applied moves the valve little'; PtHome A
+  PtS 'PID_A.Kp' 0.3; PtS 'PID_A.Ti' 45; PtF 'PL_A.K' 0.8; PtF 'PL_A.Tau' 20; PtF 'PL_A.Dead' 5; PtF 'PL_A.Noise' 0.3; SimSleep 1500; PtI 'T_A.Core.Rule' 3
+  $s = PtTest A; SimSleep 1; PtCheck "last step $s (4), noise $(PtG A 'Noise'), Ku $(PtG A 'Ku'): NoPid $(PtG A 'NoPid') (True), rule $(PtG A 'Rule') (1)" ($s -eq 4 -and (PtG A 'NoPid') -and (PtG A 'Rule') -eq 1)
+  PtI 'T_A.Core.Rule' 3; PtGo A 'OpApply'; SimSleep 600; PtTrace A 100; $m = $PtRow | measure out -Maximum -Minimum; PtCheck "Td in use $(PtR 'PID_A.Td') (0)" ((PtR 'PID_A.Td') -eq 0); PtIn 'swing of the valve in 100 s, %' ($m.Maximum - $m.Minimum) 0 2.5; PtSave; PtHome A }
+function PtG18 { $sim.ScaleFactor = $PtFast; PtBegin 'G18' 'group and number of T_T2 written by a client: the lock of the group stays'
+  foreach($c in @('Grp', 99), @('Id', 9)){ foreach($l in 'T1','T2'){ if((PtG $l 'Running')){ PtGo $l 'OpAbort' }; SimSleep 3; if((PtG $l 'Step') -eq 4){ PtGo $l 'OpDiscard' }; PtGo $l 'OpClose' }; SimSleep 1500
+    $o = PtR "T_T2.Par.$($c[0])"; PtI "T_T2.Par.$($c[0])" $c[1]; SimSleep 1; $w = PtRelay T1; PtGo T2 'OpStart'; SimSleep 2
+    PtCheck "T_T2.Par.$($c[0]) := $($c[1]); T1 in its relay after $w s; start of T2: refused $(PtG T2 'Refused') (16), running $(PtG T2 'Running') (False)" ($w -ge 0 -and (PtG T2 'Refused') -eq 16 -and -not (PtG T2 'Running'))
+    PtI "T_T2.Par.$($c[0])" $o; PtGo T1 'OpAbort'; SimSleep 2; PtGo T1 'OpClose'; PtGo T2 'OpClose' }; PtSave }
+function PtG19 { PtBegin 'G19' 'Tu, Ku or an old value changed by a client between the test and Apply or Undo: it does not reach the controller'
+  foreach($c in @('Tu', 1e9, 'OpApply'), @('Ku', 20, 'OpApply'), @('OldKp', 50, 'OpUndo')){ PtHome A 60; $s = PtTest A; SimSleep 1; if($c[2] -eq 'OpUndo'){ PtGo A 'OpApply'; SimSleep 1 }
+    $a = @('Kp','Ti','Td' | % { PtR "PID_A.$_" }) -join ' / '; PtF "T_A.Core.$($c[0])" $c[1]; PtGo A $c[2]; SimSleep 1; $b = @('Kp','Ti','Td' | % { PtR "PID_A.$_" }) -join ' / '
+    PtCheck "last step $s (4); $($c[0]) := $($c[1]), $($c[2]): tuning $a, after it $b" ($s -eq 4 -and $a -eq $b) }
+  PtHome A; PtSave }
 function PtT14 { $sim.ScaleFactor = $PtFast; PtBegin 'T14' 'one loop in its test does not move another, group lock'; PtHome A; SimSleep 900
   foreach($l in 'T1','T2'){ if((PtG $l 'Step') -eq 4){ PtGo $l 'OpDiscard' }; PtGo $l 'OpClose' }
   $h = PtR 'DH.TV2'; $o = PtR 'PID_A.Out'; $w = PtRelay T1; PtCheck "TC1 in its relay after $w s" ($w -ge 0)

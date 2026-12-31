@@ -1,12 +1,12 @@
 test 31 step-in-the-hold
 stimulus: H1: the scale steps by +-8, +-15, +-40 kg while a dose of A is held: RESTART does not go on by itself
-started: 2026-12-28T03:59:29 (plant clock 48757.5 s, ended 49369.7 s)
+started: 2026-12-30T22:50:00 (plant clock 49263 s, ended 49859.7 s)
 
-PASS 15 kg (held after 48.8 s of feed and 3.7 s, net 162.054 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
-PASS -15 kg (held after 49.4 s of feed and 3.3 s, net 164.556 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
-PASS 8 kg (held after 49.4 s of feed and 3.3 s, net 163.641 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
-PASS -8 kg (held after 49.4 s of feed and 3 s, net 163.038 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
-PASS 40 kg (held after 49.3 s of feed and 3.6 s, net 164.108 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
-PASS -40 kg (held after 48.9 s of feed and 3 s, net 163.257 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
+PASS 15 kg (held after 49.2 s of feed and 3 s, net 163.786 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
+PASS -15 kg (held after 48.9 s of feed and 3.1 s, net 162.242 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
+PASS 8 kg (held after 48.9 s of feed and 3.4 s, net 162.635 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
+PASS -8 kg (held after 48.9 s of feed and 3.7 s, net 162.329 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
+PASS 40 kg (held after 49.5 s of feed and 3 s, net 164.031 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
+PASS -40 kg (held after 49.2 s of feed and 3 s, net 162.548 kg): state 3 (3 HELD), question 4 (4), fed after RESTART 0 kg (< 0.5)
 
 verdict: PASS (6 of 6 checks passed)

@@ -1,16 +1,16 @@
-Batch B20261228-005   recipe 1 BASE-SYRUP version 1   size 800 kg
-start 105721 (clock 35458 s)   end 133330 (clock 44967 s)   duration 9509 s   operator 1
+Batch B20261231-005   recipe 1 BASE-SYRUP version 1   size 800 kg
+start 55810 (clock 36062 s)   end 83426 (clock 45567 s)   duration 9505 s   operator 1
 result complete   reason 0 (phase 0, operator reason 0)   holds 2 (9.6 s)
 
 step  phase      target    actual    dev       dev %    dur s    holds  hold s  alarms  op.acts
-   1  DOSE_A       520.00    520.05      0.05     0.01      183      1       8       0        0
-   2  AGITATE       30.00      0.63    -29.37   -97.90        1      0       0       0        0
-   3  DOSE_B       260.00    260.08      0.08     0.03      133      0       0       0        0
-   4  DOSE_C        20.00     20.03      0.03     0.17      124      0       0       0        0
-   5  AGITATE       80.00     31.12    -48.88   -61.10        1      0       0       0        0
-   6  TEMP          75.00     75.48      0.48     0.64    3,904      1       2       0        0
-   7  TEMP          35.00     35.33      0.33     0.95    4,860      1       2       0        0
-   8  TRANSFER     800.39    798.38     -2.00    -0.25      308      0       0       0        0
+   1  DOSE_A       520.00    520.12      0.12     0.02      182      1       9       0        0
+   2  AGITATE       30.00      0.60    -29.40   -98.01        1      0       0       0        0
+   3  DOSE_B       260.00    259.99     -0.01     0.00      132      0       0       0        0
+   4  DOSE_C        20.00     19.95     -0.05    -0.24      120      0       0       0        0
+   5  AGITATE       80.00     31.08    -48.92   -61.15        1      0       0       0        0
+   6  TEMP          75.00     75.48      0.48     0.64    3,905      1       3       0        0
+   7  TEMP          35.00     35.33      0.33     0.95    4,860      1       3       0        0
+   8  TRANSFER     800.32    798.37     -1.95    -0.24      308      0       0       0        0
 
-consumption A 520.047 kg, B 260.075 kg, C 20.034 kg; vessel before transfer 800.405 kg
-totals since 0: A 2235.285 kg, B 1090.087 kg, C 75.357 kg, 5 batches
+consumption A 520.119 kg, B 259.99 kg, C 19.951 kg; vessel before transfer 800.316 kg
+totals since 0: A 2235.259 kg, B 1089.924 kg, C 75.333 kg, 5 batches

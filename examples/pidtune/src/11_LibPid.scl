@@ -1,5 +1,5 @@
 // COPY of ../devlib/src/16_LibPid.scl by make_src.py - change it there.
-// Device library 1.2, PID: positional, error in % of the PV span, output 0..100 %. Own SCL algorithm (not
+// Device library 1.3, PID: positional, error in % of the PV span, output 0..100 %. Own SCL algorithm (not
 // PID_Compact): this block has its own formula, mode priority, bumpless rules, conditional integration,
 // set value ramp and cascade, and the tests check the integral itself (P3) - PID_Compact has no cascade set value input
 // with set value hand-over, no ramp in EU/min, its own anti-windup, and its I part is not settable.
@@ -14,13 +14,22 @@
 // because it cancels P, and such a limit would take one bad sample of Pv for a reason to pull it away for good. A client's write
 // into it is found by keeping it three times: all are written last, and at the next call the two that agree win. It is not worked
 // back from the output: during a kick of the derivative part the output stands at a limit and does not tell the integral.
+// START WITHOUT A BUMP (Man to Auto, end of tracking, a healed Pv, first call): the integral is set from the MIDDLE ONE of the last three
+// values of Pv, so one wild sample in that call does not count. The three must be good ones of three calls in a row: after a CPU start
+// the output is held until they are there (two calls at most); in Man and while tracking they are there already.
+// AFTER A FAULT (PvBad gone) IT DOES NOT WAIT: it begins at once from Pv as it is. LibAnalog in front keeps one wrong reading out of Pv; without
+// LibAnalog there is no protection against one wrong first reading after a fault. Waiting cost the loop more than that at slow calls.
+// An output that is held through a bad Pv (BadAct 0) is the middle one of the last three: the last value before a sensor fails is often wild.
+// A block that was not called for a while (LibPause) forgets its old values of Pv: a controller that begins after it waits for three new
+// ones. One that was in Auto or Cas goes on at once with Pv as it is: only LibAnalog in front keeps one wrong value away from it there.
 // Priority: TrkOn (TrkVal) > Forced (bad PV in Auto / Cas, BadAct) > Man (OpOut) > Cas (SpExt) > Auto (OpSp).
 FUNCTION_BLOCK "LibPid"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.2
+VERSION : 1.3
 VAR_INPUT
   Pv : Real;                   // process value, EU
   PvBad : Bool := FALSE;       // its quality
+  PvAlt : Bool := FALSE;       // Pv comes from the other source (Sim, a substitute, a second sensor): at each change the values before it are forgotten
   SpExt : Real := 0.0;         // master set value (Cas), EU
   TrkOn : Bool := FALSE;       // tracking: Out = TrkVal
   TrkVal : Real := 0.0;
@@ -85,6 +94,13 @@ VAR
   unack : Bool;
   outK : Real;                 // last good output
   tNum : Real;                 // s the sign for a number that was none still stays
+  pv1 : Real;                  // Pv of the last call and of the one before, EU
+  pv2 : Real;
+  nGood : Int;                 // good values of Pv in a row, 3 = three or more
+  out1 : Real;                 // the outputs of the two calls before outK, %
+  out2 : Real;
+  dtOld : LReal;               // s, memory of LibPause
+  altOld : Bool;               // PvAlt of the last call
 END_VAR
 VAR_TEMP
   dtS : LReal;
@@ -129,6 +145,7 @@ VAR_TEMP
   xPvHi : Real;
   xPv : Real;
   xPvBad : Bool;
+  xPvAlt : Bool;
   xTrkOn : Bool;
   xTrkVal : Real;
   xSpExt : Real;
@@ -145,6 +162,14 @@ VAR_TEMP
   xPvOld : LReal;
   xOutK : Real;
   xTNum : Real;
+  xPv1 : Real;
+  xPv2 : Real;
+  xNGood : Int;
+  xOut1 : Real;
+  xOut2 : Real;
+  xDtOld : LReal;
+  pvM : LReal;                 // the middle one of the last three values of Pv, % of span
+  begins : Bool;               // the integral is set in this call
   xTDev : LReal;
   xOut : Real;
   xSp : Real;
@@ -166,6 +191,7 @@ BEGIN
   #xOut := #Out;
   #xPv := #Pv;
   #xPvBad := #PvBad;
+  #xPvAlt := #PvAlt;
   #xTrkOn := #TrkOn;
   #xTrkVal := #TrkVal;
   #xSpExt := #SpExt;
@@ -178,6 +204,12 @@ BEGIN
   #xOutK := #outK;
   #xTNum := #tNum;
   #xTDev := #tDev;
+  #xPv1 := #pv1;
+  #xPv2 := #pv2;
+  #xNGood := #nGood;
+  #xOut1 := #out1;
+  #xOut2 := #out2;
+  #xDtOld := #dtOld;
   #bn := FALSE;
   #xSpLo := #SpLo;
   IF "LibKeep"(D := 10.0, V := #xSpLo, K := #rPar[5]) THEN #SpLo := #xSpLo;  #bn := TRUE; END_IF;
@@ -216,6 +248,10 @@ BEGIN
   #fx := "LibFix"(D := LIMIT(MN := 0.0, IN := #xSafeOut, MX := 100.0), V := #xOut);
   #fx := "LibFix"(D := #xOut, V := #xOutK);
   #xOut := #xOutK;
+  #fx := "LibFix"(D := #xOutK, V := #xOut1);
+  #fx := "LibFix"(D := #xOutK, V := #xOut2);
+  #fx := "LibFix"(D := #pvU, V := #xPv1);
+  #fx := "LibFix"(D := #pvU, V := #xPv2);
   #xI2 := #iAcc2;
   #xI3 := #iAcc3;
   #fxI := FALSE;
@@ -244,6 +280,11 @@ BEGIN
   #oLo := LIMIT(MN := -100.0, IN := REAL_TO_LREAL(#xOutLo), MX := 100.0);
   IF #oLo > #oHi THEN #oLo := #oHi; END_IF;
   #dtS := RUNTIME(#mem);
+  #fx := "LibPause"(Secs := #dtS, Old := #xDtOld);
+  IF #pvBadN THEN #xNGood := 0;                  // good values in a row, this one counted
+  ELSIF (#fx AND #modeOld <> 6) OR #xPvAlt <> #altOld OR NOT #started THEN #xNGood := 1;     // 6: it waits already, else a cycle above 1 s never begins
+  ELSE #xNGood := LIMIT(MN := 0, IN := #xNGood, MX := 2) + 1;
+  END_IF;
   IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;   // also a spoiled time memory
   IF #bn THEN #xTNum := 60.0; ELSIF #xTNum > 0.0 THEN #xTNum := #xTNum - LREAL_TO_REAL(#dtS); END_IF;
   IF #xTNum > 0.0 THEN #ParLim := TRUE; END_IF;
@@ -256,6 +297,8 @@ BEGIN
     #mNew := 4;
   ELSIF #pvBadN AND (#xOpMode = 2 OR #xOpMode = 3) THEN
     #mNew := 5;
+  ELSIF (#xOpMode = 2 OR #xOpMode = 3) AND #xNGood < 3 AND #modeOld <> 2 AND #modeOld <> 3 AND #modeOld <> 5 THEN
+    #mNew := 6;                                  // Auto or Cas begins as soon as three good values are there; after a fault (5) at once
   ELSIF #xOpMode = 3 THEN
     #mNew := 3;
   ELSIF #xOpMode = 2 THEN
@@ -301,6 +344,7 @@ BEGIN
 
   // ---- error and derivative (on the PV) ----
   #pvPct := (REAL_TO_LREAL(#pvU) - #xPvLo) / #span * 100.0;
+  #pvM := ("LibMid"(A := #pvU, B := #xPv1, C := #xPv2) - #xPvLo) / #span * 100.0;
   #spPct := (#xSpAcc - #xPvLo) / #span * 100.0;
   #ev := #sgn * (#pvPct - #spPct);
   #fx := "LibFixL"(D := #pvPct, V := #xPvOld);
@@ -323,7 +367,11 @@ BEGIN
     5:  // forced by a bad PV
       IF #BadAct = 1 THEN
         #outN := LIMIT(MN := 0.0, IN := REAL_TO_LREAL(#xSafeOut), MX := 100.0);
-      END_IF;                                     // BadAct 0: hold
+      ELSIF #modeOld = 2 OR #modeOld = 3 THEN      // BadAct 0: hold, from the middle one of the last three outputs
+        #outN := LIMIT(MN := MIN(IN1 := 0.0, IN2 := #oLo), IN := "LibMid"(A := #xOut, B := #xOut1, C := #xOut2), MX := 100.0);
+      END_IF;
+    6:  // waiting for three good values: hold
+      ;
     1:  // Man; entering Man copies Out to OpOut (not at the first call: OpOut keeps its start value)
       // the pin is written only when it has to change: a value entered during this call is not lost
       #pinU := #xOpOut;
@@ -332,8 +380,13 @@ BEGIN
       IF #xOpOut <> #pinU THEN #OpOut := #xOpOut;  #rPar[1] := #xOpOut; END_IF;
       #outN := REAL_TO_LREAL(#xOpOut);
     ELSE  // 2 Auto, 3 Cas
-      IF (#modeOld <> 2 AND #modeOld <> 3) OR #fxI THEN    // entering: bumpless, also back from tracking and a healed PV
+      #begins := (#modeOld <> 2 AND #modeOld <> 3) OR #fxI;
+      IF #begins THEN                              // entering: bumpless, also back from tracking and a healed PV
         #xDFilt := 0.0;
+        IF #xNGood >= 3 THEN                       // the middle one of three, for P and I of this call and the memory of D
+          #ev := #sgn * (#pvM - #spPct);
+          #xPvOld := #pvM;
+        END_IF;
         // from inside the limits: else the output waits at the limit until the integral has made up the gap
         #xIAcc := LIMIT(MN := #oLo, IN := REAL_TO_LREAL(#xOut), MX := #oHi) - #xKp * #ev;
       ELSIF #xTi > 0.0 THEN                        // conditional integration (anti-windup)
@@ -346,6 +399,8 @@ BEGIN
       #outN := LIMIT(MN := #oLo, IN := #outU, MX := #oHi);
   END_CASE;
   IF ABS(#outN) <= 100.0 THEN #xOut := LREAL_TO_REAL(#outN); END_IF;     // the last look before it is the output
+  #xOut2 := #xOut1;
+  #xOut1 := #xOutK;
   #xOutK := #xOut;
   #AtLim := (#mNew = 2 OR #mNew = 3) AND (REAL_TO_LREAL(#xOut) >= #oHi OR REAL_TO_LREAL(#xOut) <= #oLo);
   #Forced := #mNew = 5;
@@ -393,6 +448,13 @@ BEGIN
   #outK := #xOutK;
   #tNum := #xTNum;
   #tDev := #xTDev;
+  #pv2 := #xPv1;
+  #pv1 := #pvU;
+  #nGood := #xNGood;
+  #out1 := #xOut1;
+  #out2 := #xOut2;
+  #dtOld := #xDtOld;
+  #altOld := #xPvAlt;
   #Out := #xOut;
   #Sp := #xSp;
   #Err := #xErr;

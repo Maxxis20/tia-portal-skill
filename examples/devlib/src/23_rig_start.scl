@@ -1,0 +1,197 @@
+// The start of the PID, inside the CPU: what one wrong value costs at the moment in which the integral is set or the output is held.
+// 60 cases, each about 13 to 17 s. In every call, side by side:
+//   StartPid        LibPid with the measured value as it is
+//   StartPid2       LibPid behind the measurement StartAna (LibAnalog, 0..20 mA, BadDly 0.5 s)
+//   the plain law   textbook PI, starts with I = Out - P from the ONE value of that call, holds its last output while the signal is bad
+//   the twin        the same plain law that sees no wrong value and is called in every call
+// Off1, Off2, OffP [case]: output minus the twin's, with its sign, 10 s after the start, %.
+//   Case = 4 x kind + 2 x (StartAna.FiltT 2 s, else 0) + (1: every sign turned)
+//   kind  0 Man to Auto, nothing wrong            1 Man to Auto, wrong in the call that starts     2 ... in the call before it
+//         3 ... in both of them (the limit of the form)     4 end of tracking, wrong in the call that starts
+//         5 signal bad for 2 s, value moved by 5 meanwhile  6 the same, first good value wrong
+//         7 last value before the bad signal wrong          8 first call after a CPU start wrong (made by the rig: see below)
+//         9 not called for 5 s in Man, the value moves by 5, then Auto   10 the same, first value after it wrong
+//        11 not called for 5 s in Auto, the value moves by 5            12 signal bad for 2 s, set value + 1 in the second good call (a price)
+//        13 value moves by 0.5 per s through the start (a price)        14 last value before the bad signal and first one after it wrong
+// Wrong = 10 too high (sign turned: too low); Kp 2, so 20 % of output. All values are % of the span.
+// Kind 8 writes started, fltInit = FALSE and modeOld = -1 after 2 s without a call: what a CPU start leaves, but the output stays.
+// The test sets Run; the rig ends by itself (Done).
+DATA_BLOCK "StartPid"
+{ S7_Optimized_Access := 'TRUE' }
+"LibPid"
+BEGIN
+  Kp := 2.0;
+  Ti := 1200.0;
+  SpRate := 0.0;
+  BadAct := 0;
+END_DATA_BLOCK
+
+DATA_BLOCK "StartPid2"
+{ S7_Optimized_Access := 'TRUE' }
+"LibPid"
+BEGIN
+  Kp := 2.0;
+  Ti := 1200.0;
+  SpRate := 0.0;
+  BadAct := 0;
+END_DATA_BLOCK
+
+DATA_BLOCK "StartAna"
+{ S7_Optimized_Access := 'TRUE' }
+"LibAnalog"
+BEGIN
+  RawLo := 4.0;
+  RawHi := 20.0;
+  BadDly := 0.5;
+END_DATA_BLOCK
+
+FUNCTION_BLOCK "RigStart"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Run : Bool := FALSE;         // test: start, cleared here at the end
+END_VAR
+VAR_OUTPUT
+  Done : Bool;
+  Case : Int;
+  Wrongs : Int;                // calls with a wrong value made, all cases
+  Bads : Int;                  // calls with a bad signal made
+  Pauses : Int;                // calls left out
+  Off1 : Array[0..63] of Real;
+  Off2 : Array[0..63] of Real;
+  OffP : Array[0..63] of Real;
+END_VAR
+VAR
+  on : Bool;
+  mem : LReal;
+  k : Int;                     // calls in this case
+  iTw : LReal;
+  oTw : LReal;
+  aTw : Bool;                  // controls
+  iPl : LReal;
+  oPl : LReal;
+  aPl : Bool;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  kind : Int;
+  sg : LReal;
+  kS : Int;                    // the call that starts
+  kB : Int;                    // first call with a bad signal, 0 = none
+  v : LReal;                   // the right value
+  w : LReal;                   // the value with what is wrong in it
+  sp : LReal;
+  bad : Bool;
+  auto : Bool;
+  trk : Bool;
+  called : Bool;
+  sim : Bool;                  // the value comes from Sim
+  p : LReal;
+  i : Int;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  IF NOT #Run THEN
+    #on := FALSE;
+    RETURN;
+  END_IF;
+  IF NOT #on THEN
+    #on := TRUE;  #Done := FALSE;  #Case := 0;  #k := 0;  #Wrongs := 0;  #Bads := 0;  #Pauses := 0;
+    FOR #i := 0 TO 63 DO #Off1[#i] := 9999.0;  #Off2[#i] := 9999.0;  #OffP[#i] := 9999.0; END_FOR;
+  END_IF;
+  #kind := #Case / 4;
+  IF #Case MOD 2 = 0 THEN #sg := 1.0; ELSE #sg := -1.0; END_IF;
+  #k := #k + 1;
+
+  // ---- the plan of this case, in calls ----
+  #kB := 0;
+  #kS := 30;
+  CASE #kind OF
+    5, 6, 7, 12, 14: #kB := 40;  #kS := 60;
+    8: #kS := 50;
+    9, 10, 11: #kS := 80;
+  END_CASE;
+  #bad := #kB > 0 AND #k >= #kB AND #k < #kS;
+  #trk := #kind = 4 AND #k < #kS;
+  #auto := #k >= #kS OR #kind = 4 OR ((#kB > 0 OR #kind = 8 OR #kind = 11) AND #k >= 10);
+  #called := NOT ((#kind >= 9 AND #kind <= 11 AND #k >= 30 AND #k < #kS) OR (#kind = 8 AND #k >= 30 AND #k < #kS));
+  #sp := 50.0;
+  IF #kind = 12 AND #k > #kS THEN #sp := 50.0 + #sg; END_IF;
+  #v := 50.0 + 5.0 * #sg;
+  CASE #kind OF
+    5, 6: #v := #v + 5.0 * #sg * LIMIT(MN := 0.0, IN := INT_TO_LREAL(#k - #kB) / 20.0, MX := 1.0);
+    9, 10, 11: #v := #v + 5.0 * #sg * LIMIT(MN := 0.0, IN := INT_TO_LREAL(#k - 30) / 50.0, MX := 1.0);
+    13: #v := #v + 0.05 * #sg * LIMIT(MN := -30.0, IN := INT_TO_LREAL(#k - #kS), MX := 30.0);
+  END_CASE;
+  #w := #v;
+  IF ((#kind = 1 OR #kind = 3 OR #kind = 4 OR #kind = 6 OR #kind = 8 OR #kind = 10 OR #kind = 14) AND #k = #kS)
+     OR ((#kind = 2 OR #kind = 3) AND #k = #kS - 1) OR ((#kind = 7 OR #kind = 14) AND #k = #kB - 1) THEN
+    #w := #v + 10.0 * #sg;
+    #Wrongs := #Wrongs + 1;
+  END_IF;
+  #sim := #kind = 15 AND #k < #kS;               // Sim is switched off in the call that starts: two of the last three values are not the sensor's
+  IF #bad THEN #Bads := #Bads + 1; END_IF;
+
+  // ---- the blocks ----
+  IF #k = 1 THEN "StartAna".fltInit := FALSE; END_IF;            // the filter forgets the case before
+  IF #kind = 8 AND #k = #kS THEN
+    "StartPid".started := FALSE;  "StartPid".modeOld := -1;
+    "StartPid2".started := FALSE;  "StartPid2".modeOld := -1;
+    "StartAna".started := FALSE;  "StartAna".fltInit := FALSE;
+  END_IF;
+  IF #called THEN
+    "StartPid".OpSp := LREAL_TO_REAL(#sp);  "StartPid2".OpSp := LREAL_TO_REAL(#sp);
+    "StartPid".OpOut := 40.0;  "StartPid2".OpOut := 40.0;
+    IF #auto THEN "StartPid".OpMode := 2;  "StartPid2".OpMode := 2; ELSE "StartPid".OpMode := 1;  "StartPid2".OpMode := 1; END_IF;
+    IF (#Case / 2) MOD 2 = 0 THEN "StartAna".FiltT := 0.0; ELSE "StartAna".FiltT := 2.0; END_IF;
+    "StartAna".SimVal := LREAL_TO_REAL(#v + 10.0 * #sg);
+    IF #sim THEN #w := #v + 10.0 * #sg; END_IF;
+    "StartPid"(Pv := LREAL_TO_REAL(#w), PvBad := #bad, PvAlt := #sim, TrkOn := #trk, TrkVal := 40.0, Dir := TRUE);
+    IF #bad THEN "StartAna"(Raw := 2.0, Sim := FALSE); ELSE "StartAna"(Raw := LREAL_TO_REAL(4.0 + 0.16 * SEL(G := #sim, IN0 := #w, IN1 := #v)), Sim := #sim); END_IF;
+    "StartPid2"(Pv := "StartAna".Pv, PvBad := "StartAna".Bad, PvAlt := "StartAna".Sim, TrkOn := #trk, TrkVal := 40.0, Dir := TRUE);
+  ELSE
+    #Pauses := #Pauses + 1;
+  END_IF;
+
+  // ---- the twin: right values, called always ----
+  #p := 2.0 * (#v - #sp);
+  IF NOT #auto OR #trk THEN
+    #oTw := 40.0;  #aTw := FALSE;
+  ELSIF #bad THEN
+    #aTw := FALSE;
+  ELSE
+    IF NOT #aTw THEN #iTw := #oTw - #p; ELSE #iTw := #iTw + #p * #dtS / 1200.0; END_IF;
+    #aTw := TRUE;
+    #oTw := LIMIT(MN := 0.0, IN := #p + #iTw, MX := 100.0);
+  END_IF;
+  // ---- the plain law: the values the blocks get, called when they are ----
+  IF #called THEN
+    #p := 2.0 * (#w - #sp);
+    IF #kind = 8 AND #k = #kS THEN #aPl := FALSE; END_IF;
+    IF NOT #auto OR #trk THEN
+      #oPl := 40.0;  #aPl := FALSE;
+    ELSIF #bad THEN
+      #aPl := FALSE;
+    ELSE
+      IF NOT #aPl THEN #iPl := #oPl - #p; ELSE #iPl := #iPl + #p * #dtS / 1200.0; END_IF;
+      #aPl := TRUE;
+      #oPl := LIMIT(MN := 0.0, IN := #p + #iPl, MX := 100.0);
+    END_IF;
+  END_IF;
+
+  // ---- end of the case ----
+  IF #k >= #kS + 100 THEN
+    #Off1[#Case] := LREAL_TO_REAL(REAL_TO_LREAL("StartPid".Out) - #oTw);
+    #Off2[#Case] := LREAL_TO_REAL(REAL_TO_LREAL("StartPid2".Out) - #oTw);
+    #OffP[#Case] := LREAL_TO_REAL(#oPl - #oTw);
+    #k := 0;
+    IF #Case >= 63 THEN #Done := TRUE;  #Run := FALSE; ELSE #Case := #Case + 1; END_IF;
+  END_IF;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "StartRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigStart"
+BEGIN
+END_DATA_BLOCK

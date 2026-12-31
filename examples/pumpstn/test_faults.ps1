@@ -137,6 +137,27 @@ function PfR10cCheck { $j = $global:PsJob
   PsSave }
 
 # the run feedback of the pump in control missing for one tick, 0.5 s, 2 s (F24 of faults.py)
+# F26 of faults.py: the number of capacity readings is an index into an array. Before: 32767 + 1 = -32768, and the CPU stops
+function PfF26 {
+  $h = PfHome -lvl 0.9 -warp 10 -inq 12
+  [void](PsBegin 'F26' 'capacity-counter' 'number of capacity readings written with 32760 in all three pumps, then normal running'); PsNote $h
+  foreach($p in 1..3){ PsWrF "S1P$p.CapBase" 34.9; PsWrF "S1P$p.CapMean" 34.9; PsWrI "S1P$p.CapN" 32760 }; SimSleep 0.5
+  $n0 = @(1..3 | % { PsRdI "S1P$_.CapN" }); $global:PfS0 = @(1..3 | % { PsRdD "S1P$_.Starts" })
+  $t = PsWaitM { "$($sim.OperatingState)" -ne 'Run' -or @(1..3 | ? { (PsRdD "S1P$_.Starts") - $PfS0[$_ - 1] -ge 10 }).Count -eq 3 } 60000
+  $st = "$($sim.OperatingState)"; $n = @(1..3 | % { PsRdI "S1P$_.CapN" }); $k = @(1..3 | % { (PsRdD "S1P$_.Starts") - $PfS0[$_ - 1] })
+  PsCheck "numbers $($n0 -join ' ') at the start; after $t s and $($k -join ' ') starts (10 or more): $($n -join ' ') (1 to 32766), CPU $st" ($t -ge 0 -and $st -eq 'Run' -and @($n0 | ? { $_ -ge 30000 }).Count -eq 3 -and @($n | ? { $_ -lt 1 -or $_ -gt 32766 }).Count -eq 0)
+  if($st -ne 'Run'){ $sim.Run(); Start-Sleep 5 }
+  PsSave }
+
+# F27 of faults.py: a capacity baseline that is a number, but far from the pump
+function PfF27 {
+  $h = PfHome -lvl 0.9 -warp 10 -inq 12
+  [void](PsBegin 'F27' 'capacity-baseline' 'capacity baseline written with 9000, 110, 9 and 0.2 l/s (nominal 34.7): thrown away at once and measured again; 38 l/s is a baseline and stays'); PsNote $h
+  foreach($x in 9000, 110, 9, 0.2, 38){ PsWrF 'S1P2.CapMean' 34.9; PsWrI 'S1P2.CapN' 12; PsWrF 'S1P2.CapBase' $x; SimSleep 1
+    $b = PsRdF 'S1P2.CapBase'; $a = (PsRdB 'S1P2.Alm[5]') -or (PsRdB 'S1P2.Alm[6]'); $keep = $x -eq 38
+    PsCheck "$x l/s written: baseline in use $b, readings counted $(PsRdI 'S1P2.CapN'), capacity % $(PsRdF 'S1P2.CapPct'), alarm or warning $a" ($(if($keep){ [Math]::Abs($b - 38) -lt 0.1 } else { $b -eq 0 -or ($b -gt 25 -and $b -lt 45) }) -and -not $a) }
+  PsWrF 'S1P2.CapBase' 0; PsSave }
+
 function PfF24 {
   $h = PfHome -lvl 0.8 -warp 10 -inq 28; PsWrI 'S1P2.Drv.OpMode' 0; PsWrI 'S1P3.Drv.OpMode' 0
   [void](PsBegin 'F24' 'feedback-gap' 'run feedback of Pump01 missing for one tick, 0.5 s and 2 s while the level controller sets the speed'); PsNote $h

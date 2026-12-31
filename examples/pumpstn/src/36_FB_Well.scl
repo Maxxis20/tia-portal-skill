@@ -134,7 +134,7 @@ VERSION : 0.1
       nan : Real;
    END_VAR
 BEGIN
-   #tdt := "G".Dts;
+   #tdt := "TickS"();                 // checked: a client can write "G".Dts between the tick and here
    IF NOT #init THEN
       #vol := REAL_TO_LREAL(#Area * 0.80);
       #init := TRUE;

@@ -7,303 +7,72 @@
   {
    "check": "start, 800 kg, +10 K for 0.1 s: vessel off the twin, K",
    "expected": "0 to 0.5",
-   "got": 0.019958,
+   "got": 0.0068531,
    "ok": true
   },
   {
    "check": "start, 800 kg, +10 K for 2 s: vessel off the twin, K",
    "expected": "0 to 0.5",
-   "got": 0.051552,
+   "got": 0.043623,
    "ok": true
   },
   {
    "check": "start, 800 kg, +10 K for 10 s: vessel off the twin, K",
    "expected": "0 to 2.5",
-   "got": 0.18491,
+   "got": 0.23349,
    "ok": true
   },
   {
    "check": "start, 800 kg, -10 K for 0.1 s: vessel off the twin, K",
    "expected": "0 to 0.5",
-   "got": 0.019947,
+   "got": 0.0068531,
    "ok": true
   },
   {
    "check": "start, 800 kg, -10 K for 2 s: vessel off the twin, K",
    "expected": "0 to 0.5",
-   "got": 0.019947,
+   "got": 0.01959,
    "ok": true
   },
   {
    "check": "start, 800 kg, -10 K for 10 s: vessel off the twin, K",
    "expected": "0 to 2.5",
-   "got": 0.080683,
-   "ok": true
-  },
-  {
-   "check": "cool, 800 kg, +10 K for 0.1 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.027443,
-   "ok": true
-  },
-  {
-   "check": "cool, 800 kg, +10 K for 2 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.045624,
-   "ok": true
-  },
-  {
-   "check": "cool, 800 kg, +10 K for 10 s: vessel off the twin, K",
-   "expected": "0 to 2.5",
-   "got": 0.20799,
-   "ok": true
-  },
-  {
-   "check": "cool, 800 kg, +3 K for 0.1 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.028229,
-   "ok": true
-  },
-  {
-   "check": "cool, 800 kg, +3 K for 2 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.024826,
-   "ok": true
-  },
-  {
-   "check": "cool, 800 kg, +3 K for 10 s: vessel off the twin, K",
-   "expected": "0 to 2.5",
-   "got": 0.13329,
-   "ok": true
-  },
-  {
-   "check": "cool, 800 kg, -10 K for 0.1 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.026329,
-   "ok": true
-  },
-  {
-   "check": "cool, 800 kg, -10 K for 2 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.053207,
-   "ok": true
-  },
-  {
-   "check": "cool, 800 kg, -10 K for 10 s: vessel off the twin, K",
-   "expected": "0 to 2.5",
-   "got": 0.18719,
-   "ok": true
-  },
-  {
-   "check": "cool, 300 kg, +10 K for 0.1 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.029449,
-   "ok": true
-  },
-  {
-   "check": "cool, 300 kg, +10 K for 2 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.030029,
-   "ok": true
-  },
-  {
-   "check": "cool, 300 kg, +10 K for 10 s: vessel off the twin, K",
-   "expected": "0 to 2.5",
-   "got": 0.2401,
-   "ok": true
-  },
-  {
-   "check": "restart, 300 kg, reads 75 degC for 0.1 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.018578,
-   "ok": true
-  },
-  {
-   "check": "restart, 300 kg, reads 75 degC for 2 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.06361,
-   "ok": true
-  },
-  {
-   "check": "restart, 300 kg, reads 75 degC for 10 s: vessel off the twin, K",
-   "expected": "0 to 2.5",
-   "got": 0.3405,
-   "ok": true
-  },
-  {
-   "check": "restart, 300 kg, +10 K for 0.1 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.02533,
-   "ok": true
-  },
-  {
-   "check": "restart, 300 kg, +10 K for 2 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.069923,
-   "ok": true
-  },
-  {
-   "check": "restart, 300 kg, +10 K for 10 s: vessel off the twin, K",
-   "expected": "0 to 2.5",
-   "got": 0.3466,
-   "ok": true
-  },
-  {
-   "check": "restart, 300 kg, -10 K for 0.1 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.030087,
-   "ok": true
-  },
-  {
-   "check": "restart, 300 kg, -10 K for 2 s: vessel off the twin, K",
-   "expected": "0 to 0.5",
-   "got": 0.07473,
-   "ok": true
-  },
-  {
-   "check": "restart, 300 kg, -10 K for 10 s: vessel off the twin, K",
-   "expected": "0 to 2.5",
-   "got": 0.39616,
+   "got": 0.18536,
    "ok": true
   }
  ],
  "notes": {
   "start, 800 kg, +10 K for 0.1 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
-   0.019958,
-   59.818,
-   10.0
+   0.0068531,
+   59.805,
+   0.0050011
   ],
   "start, 800 kg, +10 K for 2 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
-   0.051552,
-   59.85,
-   10.0
+   0.043623,
+   59.831,
+   0.03167
   ],
   "start, 800 kg, +10 K for 10 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
-   0.18491,
-   59.982,
-   10.0
+   0.23349,
+   59.964,
+   0.165
   ],
   "start, 800 kg, -10 K for 0.1 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
-   0.019947,
-   59.778,
-   10.0
+   0.0068531,
+   59.805,
+   0.0050011
   ],
   "start, 800 kg, -10 K for 2 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
-   0.019947,
-   59.778,
-   10.0
+   0.01959,
+   59.798,
+   0.001667
   ],
   "start, 800 kg, -10 K for 10 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
-   0.080683,
-   59.778,
-   10.0
-  ],
-  "cool, 800 kg, +10 K for 0.1 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.027443,
-   74.848,
-   0.020042
-  ],
-  "cool, 800 kg, +10 K for 2 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.045624,
-   74.847,
-   0.020042
-  ],
-  "cool, 800 kg, +10 K for 10 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.20799,
-   74.831,
-   0.020042
-  ],
-  "cool, 800 kg, +3 K for 0.1 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.028229,
-   74.848,
-   0.020042
-  ],
-  "cool, 800 kg, +3 K for 2 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.024826,
-   74.847,
-   0.0042114
-  ],
-  "cool, 800 kg, +3 K for 10 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.13329,
-   74.837,
-   0.0049591
-  ],
-  "cool, 800 kg, -10 K for 0.1 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.026329,
-   74.848,
-   0.019951
-  ],
-  "cool, 800 kg, -10 K for 2 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.053207,
-   74.848,
-   0.035789
-  ],
-  "cool, 800 kg, -10 K for 10 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.18719,
-   74.912,
-   0.10246
-  ],
-  "cool, 300 kg, +10 K for 0.1 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.029449,
-   74.753,
-   0.019997
-  ],
-  "cool, 300 kg, +10 K for 2 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.030029,
-   74.753,
-   0.019997
-  ],
-  "cool, 300 kg, +10 K for 10 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
-   0.2401,
-   74.747,
-   0.019997
-  ],
-  "restart, 300 kg, reads 75 degC for 0.1 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
-   0.018578,
-   75.616,
-   0.018669
-  ],
-  "restart, 300 kg, reads 75 degC for 2 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
-   0.06361,
-   75.633,
-   0.050339
-  ],
-  "restart, 300 kg, reads 75 degC for 10 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
-   0.3405,
-   75.7,
-   0.18367
-  ],
-  "restart, 300 kg, +10 K for 0.1 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
-   0.02533,
-   75.616,
-   0.018669
-  ],
-  "restart, 300 kg, +10 K for 2 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
-   0.069923,
-   75.633,
-   0.050339
-  ],
-  "restart, 300 kg, +10 K for 10 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
-   0.3466,
-   75.7,
-   0.18367
-  ],
-  "restart, 300 kg, -10 K for 0.1 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
-   0.030087,
-   75.592,
-   0.021339
-  ],
-  "restart, 300 kg, -10 K for 2 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
-   0.07473,
-   75.592,
-   0.021339
-  ],
-  "restart, 300 kg, -10 K for 10 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
-   0.39616,
-   75.592,
-   0.021339
+   0.18536,
+   59.798,
+   0.001667
   ]
  },
  "warnings": [],
- "wall_s": 35.3
+ "wall_s": 38.4
 }

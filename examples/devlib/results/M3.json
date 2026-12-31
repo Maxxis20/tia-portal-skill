@@ -1,10 +1,10 @@
 {
     "test":  "M3",
     "stimulus":  "Auto -\u003e Man stop -\u003e Local start -\u003e PrcIlk1 0 -\u003e SafIlk1 0",
-    "started":  "2026-12-27T04:50:31",
+    "started":  "2026-12-30T21:52:15",
     "samples":  [
                     {
-                        "t":  8.3,
+                        "t":  7.54,
                         "label":  "M3a Auto -\u003e Man keeps the run state, Status bit 3 (manual): 9",
                         "TstMotor.Out":  true,
                         "TstMotor.Running":  true,
@@ -15,16 +15,16 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.02,
+                        "TstMotor.RunHrs":  0.012,
                         "TstMotor.Starts":  4,
-                        "TstMotor.RunHrsSvc":  0.02,
+                        "TstMotor.RunHrsSvc":  0.012,
                         "TstMotor.StartsSvc":  4,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  2282.575
+                        "TstMotorRig.Clock":  5777.561
                     },
                     {
-                        "t":  11.92,
-                        "label":  "M3b Local start: running after 1.2 s, Mode 3",
+                        "t":  11.17,
+                        "label":  "M3b Local start: running after 1.1 s, Mode 3",
                         "TstMotor.Out":  true,
                         "TstMotor.Running":  true,
                         "TstMotor.Fault":  false,
@@ -34,15 +34,15 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  3,
-                        "TstMotor.RunHrs":  0.021,
+                        "TstMotor.RunHrs":  0.013,
                         "TstMotor.Starts":  5,
-                        "TstMotor.RunHrsSvc":  0.021,
+                        "TstMotor.RunHrsSvc":  0.013,
                         "TstMotor.StartsSvc":  5,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  2286.549
+                        "TstMotorRig.Clock":  5781.125
                     },
                     {
-                        "t":  15.29,
+                        "t":  14.93,
                         "label":  "M3c Local runs on with PrcIlk1 0",
                         "TstMotor.Out":  true,
                         "TstMotor.Running":  true,
@@ -53,15 +53,15 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  3,
-                        "TstMotor.RunHrs":  0.021,
+                        "TstMotor.RunHrs":  0.014,
                         "TstMotor.Starts":  5,
-                        "TstMotor.RunHrsSvc":  0.022,
+                        "TstMotor.RunHrsSvc":  0.014,
                         "TstMotor.StartsSvc":  5,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  2289.74
+                        "TstMotorRig.Clock":  5785.005
                     },
                     {
-                        "t":  17.19,
+                        "t":  16.87,
                         "label":  "M3d SafIlk1 0 stops it in Local: Tripped, FirstOut 1 (1)",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -72,15 +72,15 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  3,
-                        "TstMotor.RunHrs":  0.022,
+                        "TstMotor.RunHrs":  0.014,
                         "TstMotor.Starts":  5,
-                        "TstMotor.RunHrsSvc":  0.022,
+                        "TstMotor.RunHrsSvc":  0.014,
                         "TstMotor.StartsSvc":  5,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  2291.667
+                        "TstMotorRig.Clock":  5786.842
                     },
                     {
-                        "t":  20.87,
+                        "t":  18.96,
                         "label":  "M3e reset in Local: no start",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -91,37 +91,37 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  3,
-                        "TstMotor.RunHrs":  0.022,
+                        "TstMotor.RunHrs":  0.014,
                         "TstMotor.Starts":  5,
-                        "TstMotor.RunHrsSvc":  0.022,
+                        "TstMotor.RunHrsSvc":  0.014,
                         "TstMotor.StartsSvc":  5,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  2295.73
+                        "TstMotorRig.Clock":  5789.173
                     }
                 ],
     "checks":  [
                    {
-                       "t":  9.06,
+                       "t":  8.49,
                        "check":  "M3a Auto -\u003e Man keeps the run state, Status bit 3 (manual): 9",
                        "pass":  true
                    },
                    {
-                       "t":  12.97,
-                       "check":  "M3b Local start: running after 1.2 s, Mode 3",
+                       "t":  11.98,
+                       "check":  "M3b Local start: running after 1.1 s, Mode 3",
                        "pass":  true
                    },
                    {
-                       "t":  16.01,
+                       "t":  15.81,
                        "check":  "M3c Local runs on with PrcIlk1 0",
                        "pass":  true
                    },
                    {
-                       "t":  17.94,
+                       "t":  17.63,
                        "check":  "M3d SafIlk1 0 stops it in Local: Tripped, FirstOut 1 (1)",
                        "pass":  true
                    },
                    {
-                       "t":  21.86,
+                       "t":  19.89,
                        "check":  "M3e reset in Local: no start",
                        "pass":  true
                    }

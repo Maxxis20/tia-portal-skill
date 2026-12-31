@@ -1,7 +1,7 @@
 test 7 weighing-fault
 stimulus: DOSE_A 300 kg, load cell jump +50 kg in fine feed
-started: 2026-12-28T03:19:53 (plant clock 1520.1 s, ended 1634.8 s)
+started: 2026-12-30T22:10:39 (plant clock 2310.1 s, ended 2425.4 s)
 
-PASS fine feed reached (87.5 s); jump: hold (1.1 s), cause 3 (3 weighing fault), 20 s later state 3 (3 HELD), COMPLETE events 0 (0)
+PASS fine feed reached (88 s); jump: hold (1.1 s), cause 3 (3 weighing fault), 20 s later state 3 (3 HELD), COMPLETE events 0 (0)
 
 verdict: PASS (1 of 1 checks passed)

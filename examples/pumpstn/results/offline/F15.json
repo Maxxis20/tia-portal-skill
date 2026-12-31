@@ -7,13 +7,13 @@
   {
    "check": "overflow event running",
    "expected": "within 3 h",
-   "got": 395.0,
+   "got": 391.0,
    "ok": true
   },
   {
    "check": "model clock after the restart",
-   "expected": "33097 s (+- 60)",
-   "got": 33099,
+   "expected": "33093 s (+- 60)",
+   "got": 33095,
    "ok": true
   },
   {
@@ -21,7 +21,7 @@
    "expected": "running, volume >= 9.9 m3",
    "got": [
     true,
-    10.0
+    9.9
    ],
    "ok": true
   },
@@ -35,18 +35,18 @@
    "check": "logged once with its start and volume",
    "expected": [
     1,
-    32787,
+    32783,
     ">= 9.9"
    ],
    "got": [
     1,
-    32787,
-    10.5
+    32783,
+    10.4
    ],
    "ok": true
   }
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 0.6
+ "wall_s": 1.6
 }

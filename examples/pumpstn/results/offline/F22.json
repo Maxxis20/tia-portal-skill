@@ -5,7 +5,7 @@
  "pass": true,
  "checks": [
   {
-   "check": "3759 writes: the program stopped at",
+   "check": "3788 writes: the program stopped at",
    "expected": "none",
    "got": [],
    "ok": true
@@ -31,7 +31,7 @@
   {
    "check": "telemetry number written with 0: station 2 still sends",
    "expected": "age < 180 s",
-   "got": 12.000009536743164,
+   "got": 11.900009155273438,
    "ok": true
   },
   {
@@ -43,7 +43,7 @@
   {
    "check": "telemetry number written with 5: station 2 still sends",
    "expected": "age < 180 s",
-   "got": 12.000009536743164,
+   "got": 11.900009155273438,
    "ok": true
   },
   {
@@ -55,5 +55,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 2.2
+ "wall_s": 6.4
 }

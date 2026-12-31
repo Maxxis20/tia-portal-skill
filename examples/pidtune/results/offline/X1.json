@@ -73,7 +73,7 @@
   {
    "check": "largest move of the output in a cycle at Undo, %",
    "expected": "0 to 0.5",
-   "got": 0.11169,
+   "got": 0.18996,
    "ok": true
   },
   {
@@ -100,5 +100,5 @@
  "notes": {},
  "warnings": [],
  "data": {},
- "wall_s": 0.3
+ "wall_s": 1.8
 }

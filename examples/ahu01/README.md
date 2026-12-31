@@ -14,7 +14,7 @@ one of the two. Now `FB_AHU` works out itself whether the fans may run (`FAN_EN`
 "Repaired" below has each fault with its test, before and after.
 
 **A client can no longer hold it: the data of the chart is read-only for clients since 2026-12-27** (`ExternalWritable` off on every member, set by `scripts/graph.py`; clients can still read it). TIA's default leaves 49 values writable, and a project built with an earlier version of this skill has that fault too:
-**build it again.** Measured on the simulated CPU, page and chart as built now: a WinCC Unified page wrote each of the 11 values that did harm into the running chart; none arrived, the unit ran on undisturbed, both fans stood 4 s after the stop command, and the unit started again.
+**build it again.** Measured on the simulated CPU, page and chart as built on 2026-12-27: a WinCC Unified page wrote each of the 11 values that did harm into the running chart; none arrived, the unit ran on undisturbed, both fans stood 4 s after the stop command, and the unit started again.
 
 What a held chart did **in the version before**, measured on the simulated CPU on 2026-12-27, by TRUE written once into `SW_MAN`, `SW_TAP`, `RT_DATA.MOP.MAN`, `RT_DATA.MOP.TAP` or `RT_DATA.MOP.HALT` of `Seq_AHU_DB` through the interface of the simulator:
 
@@ -30,8 +30,9 @@ What a held chart did **in the version before**, measured on the simulated CPU o
   an alarm and the next start did not run; with `RT_DATA.MOP.TMS_HALT` TRUE or `SACT_DISP` FALSE the unit ran on, and after the stop command or a fan fault the fans stood but the chart did not get back to step 0 and the dampers stayed open. The other 38: no change seen
   in the run, the emergency stop, the stop and the next start. These were not measured again on the new version.
 
-**Proven** on the simulated CPU on 2026-12-27: `test.ps1`, all 36 tests in one run at 20 times real time, 250 of 250 checks
-(`results-9.txt`, sources 84f9d9ec by `scripts/srcid.py`; the runs of the versions before: "Changed on 2026-12-26 and 27"); on 2026-11-28 the screens were operated on the runtime page at real time (a device switched
+**Proven** on the simulated CPU on 2026-12-31: `test.ps1`, all 37 tests in one run at 20 times real time, 254 of 254 checks
+(`results-14.txt`, sources a4e0c08c by `scripts/srcid.py`; the runs of the versions before: "Changed on 2026-12-26 and 27"). **This run loaded the program only, with no page;
+the pages were not built or opened with this program, last with that of 2026-12-27.** On 2026-11-28 the screens were operated on the runtime page at real time (a device switched
 to Manual from its pop-up and back, a fan the same, stop and start, a trip set and reset). Nothing here ran on a
 real CPU, drive, valve or panel. The plant model is made up: it shows that the logic works, not how a real unit
 behaves.
@@ -112,7 +113,7 @@ The fan and rotor drives ramp up in 30 s and down in 10 s.
     the fault does hold the step until Reset. A trip during a held fault puts the block back with `INIT_SQ`.
   - Conditions the text form cannot say: a compare of two variables, ABS, a time from a variable. The pressure
     band, "supply air warm", "lost for 5 s" and the run-on time are computed in SCL and come in as Bool inputs.
-  - The pre-heat can be taken back: 30 s without a break at `PH_ST` + 2 K (11 degC) or more, in the steps 1 to 4, and the start goes on without it.
+  - The pre-heat can be taken back: 30 s without a break at `PH_ST` + 0.5 K (9.5 degC) or more, in the steps 1 to 4, and the start goes on without it.
   - What happens *when a step is entered* (decide the pre-heat at step 1, store the step times) is SCL on the
     change of `S_NO`; the outputs of the actions (`DmpCmd`, `EfCmd`, `SfCmd`, `TempOn`, `RunOnAct`) are read from
     the block's data block and go to the device modules as automatic commands.
@@ -166,6 +167,7 @@ Both end switches of a damper wrong at once ("closed" on and "open" off) count t
 
 **Time**: the logic of `FB_AHU` runs every 100 ms of the CPU's clock (the block adds up `RUNTIME` and returns
 until 0.1 s have passed), so the numbers are the same at any time scale of the simulator.
+**Do not move the call into a slow task** (by reading): `FB_AHU` counts at most 0.5 s per call, so called less often than that all its times run slow, and above 1 s between two calls it stands still without a message.
 
 **Screens**: Overview (the unit as a schematic: fans and pump turning with their speed and coloured by state,
 rotor lines moving with its speed, damper blades turning with the position, valve bars, live values, set values;
@@ -190,35 +192,37 @@ Time program and season can be tested at any time of day: the tests set the wind
 
 ## Repaired: what was wrong, the test, before and after
 
-"Before" is the version published before, with one test hook added (`results-10.txt`); "after" is this one (`results-9.txt`). Both on the simulated CPU, the same tests.
+"Before" is the version published before, with one test hook added (`results-10.txt`); "after" is the version of 2026-12-27 (`results-9.txt`). Both on the simulated CPU, the same tests. The present version passes them all again (`results-14.txt`); what it changed: the last two rows.
 
 | Fault | Test | Before | After |
 |---|---|---|---|
 | Chart held in the run step: the stop command, a fan fault, TE1 or TE2 out of range, a damper lost | 19a to 19e: seven stops, the chart held in five ways | 35 of 35 fail: a fan runs on or the dampers stay open | 35 of 35 pass: both fans off after 0 s (stop), 14.8 to 15.7 s (fan fault: the 15 s supervision of the fan), 4.8 to 5.8 s (sensor), 2.9 to 3.6 s (damper); dampers shut at most 48 s later, alarm up; a Reset with the chart still held starts nothing |
 | A fan fault in a start step: the other fan ran on until the time of the step was over | 19f, chart free, both fans in the steps 2 to 5 | 3 of 7 fail: a fault in step 3 (extract fan) and step 4 (both) | 7 of 7: both fans off after 14.8 to 15.4 s |
-| Outdoor sensor out of range, or far too cold, in the first 2 s after a CPU start: a needless pre-heat. **Repaired from 11 degC outdoors up; NOT between 9 and 11 degC** ("Known weak points") | 18b at 12 and 15 degC | pre-heat, supply air up to 27.7 degC | no pre-heat, supply air at most 19.6 degC |
+| Outdoor sensor out of range, or far too cold, in the first 2 s after a CPU start: a needless pre-heat. **Repaired from 9.5 degC outdoors up** ("Known weak points") | 18b at 12 and 15 degC | pre-heat, supply air up to 27.7 degC | no pre-heat, supply air at most 19.6 degC |
 | One warm first reading at 10 degC outdoors left the season on cooling | 18b | cooling | heating |
 | The hold of the rotor (20 min) stayed after a pre-heat that was taken back, and kept the cooling season away. Found by the CPU run of the other repairs | 18b, 12 degC, -30 read for 2 s | season not cooling after 700 s | cooling |
 | `otmT` written with 0 or less started the outdoor mean again | 18c | mean from -8.6 to 12 degC, season to cooling | mean unchanged |
 | Both end switches of a damper wrong at once stopped the unit until a Reset | 18a, run again with 0.3 s (`results-11.txt` after, `results-12.txt` before) | both dampers: the unit stops, alarm | both dampers: supply fan moves by at most 0.2 %, no alarm |
+| The same needless pre-heat between 9.5 and 11 degC outdoors | 18b at 10 and 9.8 degC (`results-14.txt`); before: offline only, A6 of `lessons.py` | pre-heat, supply air up to 27.3 degC | no pre-heat, supply air at most 19.6 degC |
+| The last supply air temperature before the sensor is lost for 3 s is 8 K wrong: it was held | 20 (`results-14.txt`); before: offline only | heating valve up to 16.4 % off in the gap | at most 0.2 % in the gap, 0.8 % after it |
 
 18a first lasted one step (0.1 s) in `results-9.txt` and `results-10.txt`. It passed on the version before too and proved nothing, so it was made longer; the program is the same.
 
-19f is a weak test: it takes up to 22 s (20 s and 2 s for the poll), and the fault in step 3 ends after 20 s by itself. On the version before, a supply fan fault in step 3 (21.1 s) and both faults in step 5 (20.4 to 20.6 s) passed it. The 14.8 to 15.4 s show the repair, not the limit.
+19f allows 17 s now (the 15 s supervision of a fan and 2 s for the poll). It allowed 22 s in `results-9.txt` and `results-10.txt`, and three cases of the version before passed it at 20.4 to 21.1 s: with 17 s they fail, by that record. In `results-14.txt`: 14.5 to 15.7 s.
 
 With the trips (freeze, fire, emergency stop, heat supply, pump) the chart was held in the same five ways, 40 cases, and the time of each of the five start steps with a held chart, 25 cases: all pass after (19a2 to 19e3); not run on the version before.
 
 ## Known weak points
 
-- **A manual value written by a client can be lost now and then** (by reading, not measured here): the manual commands, speeds and valve positions (`..._MCMD`, `..._MSPD`,
-  `..._MPOS`) are in-out parameters of `FB_Motor`, `FB_Valve` and `FB_Damper`, copied in at the call and back at its end; a write that lands in between is overwritten without a message. The same
-  form in the example `pidtune` lost 6 of 1223 writes on the simulated CPU. After every write wait two cycles, read the value back and write it again if it did not stay (read at once it can still show the new value).
 - After a start with pre-heat the supply air overshoots (to 22 ... 26 degC for some minutes, the more the warmer
   the unit already is): the heating valve is loaded with 75 % whatever the temperature, and the coil controller
   winds down from there with its 90 s integral time. The 5 K deviation alarm has a
   300 s delay and did not come in the tests.
-- **Known fault: between 9 and 11 degC outdoors two wrong readings at a CPU start still give a full needless pre-heat.** Two readings (0.2 s) of 9 degC or less are enough, for example 0 degC from inputs that are not yet up after a power return. The pre-heat is taken back only at 11 degC or more, and there it never is. Supply air beside a twin with right
-  readings (a reader's offline model, not run on the CPU): at 9.5 degC, -30 read: 13.8 K too warm, more than 2 K for 652 s; at 10 degC, 0 or -30 read: 13.6 K, 660 s; at 10.9 degC, -30 read: 13.4 K, 680 s. One reading (0.1 s) does nothing; at 11.2 and 12 degC there is no pre-heat.
+- **A manual value written by a client can perhaps be lost now and then** (by reading; on the simulated CPU none of 822 writes to a manual speed and a valve position was lost, too few to exclude it; no record of that run is published): the manual commands, speeds and valve positions (`..._MCMD`, `..._MSPD`,
+  `..._MPOS`) are in-out parameters of `FB_Motor`, `FB_Valve` and `FB_Damper`, copied in at the call and back at its end; a write that lands in between is overwritten without a message. The same
+  form in the example `pidtune` lost 6 of 1223 writes on the simulated CPU. After every write wait two cycles, read the value back and write it again if it did not stay (read at once it can still show the new value).
+- **At 9.0 to 9.5 degC outdoors two wrong readings (0.2 s) at a CPU start still give a needless pre-heat: supply air up to 13.9 K too warm, more than 2 K for 11 minutes** (offline, not in `lessons.py`: 0 degC read at 9.2 and 9.4 degC, for example from inputs that are not yet up after a power return; one reading does nothing). The pre-heat is taken back after 30 s at `PH_ST` + 0.5 K (9.5 degC) or more. In the version before it was taken back only at 11 degC: two readings (0.2 s) or more of 9 degC or less
+  between 9 and 11 degC gave a supply air of up to 27.3 degC (offline, 18 of the 40 cases of A6). On the CPU: 18b at 10 and 9.8 degC.
 - **The outdoor sensor wrong for longer at a CPU start still gives needless heat in mild weather** (offline, 12 degC outdoors): out of range for good, it counts as 0 degC after 5 s, by design, and the unit starts after 5.2 s with a pre-heat, supply air up to 27.4 degC; -30 degC read for the first
   60 s: also up to 27.4 degC, the pre-heat step itself is left out. On the CPU 2 s of either were tested, not more.
 - **The test inputs of the plant model** (`SBAD_*`, `INJ_*`, `BOOT*`) can be written by any client: a wrong sensor for up to an hour. They go with the model.
@@ -234,11 +238,19 @@ With the trips (freeze, fire, emergency stop, heat supply, pump) the chart was h
 0.81 us without, on average over about 6000 cycles of 500 calls on the simulated CPU (a PC: take the ratio, not the microseconds). The choice of the pre-heat is
 kept twice as well (one Bool): a start in the cold without pre-heat can end in the freeze trip.
 
-**The bumpless start of a PI rests on one sample.** While a stage is not in control, `FB_PI` sets its integral in every call so that the output will
-not jump at the take-over; the last of these calls counts. If the temperature is wrong in exactly that call, the integral is wrong by gain times
-error and comes back only with the integral time. Measured offline on the bare block with a simple heating model (a bench of the lab, not shipped), not on a CPU, beside a twin without the wrong sample
-(5 %/K, 120 s, one call of 0.1 s wrong by 10 K): the valve was more than 5 % off for 57 to 62 minutes, the temperature up to 1.8 K off. The same sample 5 s
-after the take-over costs 10 s at most. The trips do not depend on it: the protection chain reads the sensors itself. The repair is chosen (the median of three good values) and not in this version.
+**The start of a PI takes the middle one of three values.** Up to the version before it rested on one sample: one call of 0.1 s wrong by 10 K and the valve was more than 5 % off for 57 to 62 minutes, the temperature
+up to 1.8 K (offline, simple heating model, 5 %/K, 120 s).
+Now `FB_PI` begins only when it has three good values from three calls in a row; until then the output stays. Then it begins like a plain PI that has followed the output: P of the middle one of the three goes onto the output at once, on top of the integral of the
+tracking, which is worked out from the middle one too. A value held through a sensor fault is the middle one of the last three good ones. The block has an input `GOOD` for this: FALSE while a value is held in front of it. Offline (`lessons.py`, A5) the valve was up to
+16.5 % off beside a twin before, now at most 1 %; on the CPU test 20. The return water controller after a CPU start, first `TE1` 60 degC where 18.5 is right (offline): valve to 100 % before, now it stays at 0.
+
+**The price, with nothing wrong: the start comes two calls later when control begins in the very first call or in the call in which the value comes back after a fault.** Offline, block alone, two simple processes: **at calls of 1 s the largest deviation was 19.1 instead of 18.1
+in the very first call and 13.7 instead of 12.9 after a fault** (added up 2.4 and 2.8 % more); at calls of 0.1 s, as in this unit, the deviation added up at most 0.3 % more. In 58 runs of the whole unit beside the version before (a bench that is not shipped), none with right readings was worse.
+
+**Worse than the published version in this case: `TE1` out of range (reads 200 degC) in the first step after a CPU start.** The protection opens the heating valve to 100 %, and it now comes down from there with the controller: **return water up to 9.3 K off its set value,
+8.5 K before** (offline, too warm; the same bench, not shipped). The version before shut the valve at once only because its integral was taken from the wrong value. The unit inside `confroom` is the same program and has this too.
+
+**What stays:** two wrong values among the three still win. A value read wrong while the loop is in control acts through P in that call, as in every PI. The trips do not depend on any of this: the protection chain reads the sensors itself.
 
 ## Changed on 2026-12-26 and 27, run on the simulated CPU on 2026-12-27
 
@@ -281,7 +293,7 @@ hour; the repaired one (window two hours away) passes there and at another time 
 **15d failed: a fault of the test, not of the program.** It wrote "Manual" and "close" for a damper in the same moment. A block that goes to Manual takes over the running command in its first 100 ms step, so that
 nothing jumps, and a command written in that same step is lost. The test now waits 1 s between the two, as the others do, and test 15 passed again: 18 of 18 (`results-8.txt`). A client that writes both at once has the same: write the mode first.
 
-Tested offline only: writes in the middle of a call (`lessons.py` of the confroom example, H1, with SCL stand-ins for the ladder and STL blocks) and the bad sample beside the
+Tested offline only (`lessons.py`, A1 to A6: `python3 lessons.py`; it uses parts of `../confroom/lessons.py`): writes in the middle of a call (H1 of the confroom example, with SCL stand-ins for the ladder and STL blocks) and the bad sample beside the
 plain law; an outside program cannot aim at a place inside a call.
 
 ## Not tested

@@ -35,7 +35,7 @@
   {
    "check": "reported minus vessel, kg",
    "expected": "-1 to 1",
-   "got": -0.27324,
+   "got": -0.28552,
    "ok": true
   },
   {
@@ -53,11 +53,11 @@
   {
    "check": "consumption of the batch minus vessel, kg",
    "expected": "-12 to 12",
-   "got": -0.081573,
+   "got": -0.085388,
    "ok": true
   }
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 0.8
+ "wall_s": 0.9
 }

@@ -7,7 +7,7 @@
   {
    "check": "Pump01 blocked",
    "expected": "within 1800 s",
-   "got": 417.8,
+   "got": 418.0,
    "ok": true
   },
   {
@@ -31,7 +31,7 @@
   {
    "check": "Pump01 and Pump02 at their start limit",
    "expected": "within 3000 s",
-   "got": 931.0,
+   "got": 939.0,
    "ok": true
   },
   {
@@ -49,5 +49,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 0.8
+ "wall_s": 3.4
 }

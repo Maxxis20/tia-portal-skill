@@ -1,0 +1,166 @@
+{
+    "test":  "P14",
+    "stimulus":  "EveryRig: the output in every call after a pause in Auto, a bad signal and a CPU start, called every 0.1 s and every 0.9 s, FiltT 0 and 2 s, with a right and a wrong first reading (15 off); this library beside version 1.2 and beside 1.2 without the wrong reading; all in the CPU",
+    "started":  "2026-12-30T21:47:31",
+    "samples":  [
+                    {
+                        "t":  2913.43,
+                        "label":  "P14a ran to the end: last case 87 (87), wrong readings 56 (56), calls with a bad signal 1344 (1344), calls compared 5808 (5808)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2916.66,
+                        "label":  "P14 pause in Auto: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 0 (0); 0.1 s, FiltT 2: 0.002 (0.004) against 0.002 (0.003); 0.9 s, FiltT 0: 0 (0) against 0 (0); 0.9 s, FiltT 2: 0.001 (0.001) against 0.001 (0.001)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2918.11,
+                        "label":  "P14 pause in Auto, first reading wrong: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 30 (3.116); 0.1 s, FiltT 2: 0.001 (0.001) against 0.001 (0.001); 0.9 s, FiltT 0: 0 (0) against 30 (27.34); 0.9 s, FiltT 2: 0.001 (0.001) against 0 (0)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2919.73,
+                        "label":  "P14 bad, safe value: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 0 (0); 0.1 s, FiltT 2: 0.038 (0.259) against 0.001 (0); 0.9 s, FiltT 0: 0 (0) against 0 (0); 0.9 s, FiltT 2: 0 (0) against 0 (0.004)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2921.25,
+                        "label":  "P14 bad, safe value, first good one wrong: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 29.999 (304.316); 0.1 s, FiltT 2: 0.012 (0.022) against 1.476 (11.378); 0.9 s, FiltT 0: 0 (0) against 29.992 (820.488); 0.9 s, FiltT 2: 0 (0.001) against 10.991 (277.383)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2922.87,
+                        "label":  "P14 bad, held: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 0 (0); 0.1 s, FiltT 2: 0.018 (0.021) against 0.002 (0.011); 0.9 s, FiltT 0: 0 (0) against 0 (0); 0.9 s, FiltT 2: 0.008 (0.203) against 0.001 (0.014)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2924.34,
+                        "label":  "P14 bad, held, first good one wrong: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 29.999 (303.953); 0.1 s, FiltT 2: 0.008 (0.023) against 1.473 (11.326); 0.9 s, FiltT 0: 0 (0) against 29.992 (821.14); 0.9 s, FiltT 2: 0.191 (5.022) against 10.954 (277.167)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2925.64,
+                        "label":  "P14 true step in the call of Man to Auto (price): off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 10 (101.491) against 0 (0); 0.1 s, FiltT 2: 0.491 (4.043) against 0.001 (0.005); 0.9 s, FiltT 0: 10 (273.506) against 0 (0); 0.9 s, FiltT 2: 3.657 (94.305) against 0 (0)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2926.96,
+                        "label":  "P14 first reading after a CPU start wrong (made by the rig): off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0.001 (0.008) against 29.999 (304.484); 0.1 s, FiltT 2: 0.001 (0.008) against 29.762 (245.7); 0.9 s, FiltT 0: 0.008 (0.201) against 29.992 (821.462); 0.9 s, FiltT 2: 0.008 (0.203) against 29.953 (775.229)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2929.11,
+                        "label":  "P14 pause in Auto, first one wrong against the movement: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 10 (1.017) against 20 (2.029); 0.1 s, FiltT 2: 0.007 (0.007) against 0.001 (0.001); 0.9 s, FiltT 0: 10 (9.117) against 20 (18.236); 0.9 s, FiltT 2: 0.016 (0.039) against 0.001 (0.001)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2930.64,
+                        "label":  "P14 bad, safe value, first good one wrong against the movement: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 9.999 (100.313) against 30 (303.62); 0.1 s, FiltT 2: 0.487 (3.327) against 1.473 (12.156); 0.9 s, FiltT 0: 9.992 (264.348) against 30 (820.324); 0.9 s, FiltT 2: 3.673 (87.865) against 11.045 (284.903)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    },
+                    {
+                        "t":  2931.96,
+                        "label":  "P14 bad, held, first good one wrong against the movement: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 9.999 (100.501) against 30 (304.543); 0.1 s, FiltT 2: 0.497 (3.431) against 1.502 (12.39); 0.9 s, FiltT 0: 9.992 (264.341) against 30 (820.925); 0.9 s, FiltT 2: 3.666 (87.628) against 11.018 (284.095)",
+                        "EveryRig.Case":  87,
+                        "EveryRig.Wrongs":  56,
+                        "EveryRig.Bads":  1344,
+                        "EveryRig.Seen":  5808
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  2914.13,
+                       "check":  "P14a ran to the end: last case 87 (87), wrong readings 56 (56), calls with a bad signal 1344 (1344), calls compared 5808 (5808)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2916.93,
+                       "check":  "P14 pause in Auto: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 0 (0); 0.1 s, FiltT 2: 0.002 (0.004) against 0.002 (0.003); 0.9 s, FiltT 0: 0 (0) against 0 (0); 0.9 s, FiltT 2: 0.001 (0.001) against 0.001 (0.001)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2918.48,
+                       "check":  "P14 pause in Auto, first reading wrong: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 30 (3.116); 0.1 s, FiltT 2: 0.001 (0.001) against 0.001 (0.001); 0.9 s, FiltT 0: 0 (0) against 30 (27.34); 0.9 s, FiltT 2: 0.001 (0.001) against 0 (0)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2920.05,
+                       "check":  "P14 bad, safe value: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 0 (0); 0.1 s, FiltT 2: 0.038 (0.259) against 0.001 (0); 0.9 s, FiltT 0: 0 (0) against 0 (0); 0.9 s, FiltT 2: 0 (0) against 0 (0.004)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2921.6,
+                       "check":  "P14 bad, safe value, first good one wrong: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 29.999 (304.316); 0.1 s, FiltT 2: 0.012 (0.022) against 1.476 (11.378); 0.9 s, FiltT 0: 0 (0) against 29.992 (820.488); 0.9 s, FiltT 2: 0 (0.001) against 10.991 (277.383)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2923.18,
+                       "check":  "P14 bad, held: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 0 (0); 0.1 s, FiltT 2: 0.018 (0.021) against 0.002 (0.011); 0.9 s, FiltT 0: 0 (0) against 0 (0); 0.9 s, FiltT 2: 0.008 (0.203) against 0.001 (0.014)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2924.63,
+                       "check":  "P14 bad, held, first good one wrong: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0 (0) against 29.999 (303.953); 0.1 s, FiltT 2: 0.008 (0.023) against 1.473 (11.326); 0.9 s, FiltT 0: 0 (0) against 29.992 (821.14); 0.9 s, FiltT 2: 0.191 (5.022) against 10.954 (277.167)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2925.92,
+                       "check":  "P14 true step in the call of Man to Auto (price): off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 10 (101.491) against 0 (0); 0.1 s, FiltT 2: 0.491 (4.043) against 0.001 (0.005); 0.9 s, FiltT 0: 10 (273.506) against 0 (0); 0.9 s, FiltT 2: 3.657 (94.305) against 0 (0)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2927.29,
+                       "check":  "P14 first reading after a CPU start wrong (made by the rig): off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 0.001 (0.008) against 29.999 (304.484); 0.1 s, FiltT 2: 0.001 (0.008) against 29.762 (245.7); 0.9 s, FiltT 0: 0.008 (0.201) against 29.992 (821.462); 0.9 s, FiltT 2: 0.008 (0.203) against 29.953 (775.229)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2929.54,
+                       "check":  "P14 pause in Auto, first one wrong against the movement: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 10 (1.017) against 20 (2.029); 0.1 s, FiltT 2: 0.007 (0.007) against 0.001 (0.001); 0.9 s, FiltT 0: 10 (9.117) against 20 (18.236); 0.9 s, FiltT 2: 0.016 (0.039) against 0.001 (0.001)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2930.9,
+                       "check":  "P14 bad, safe value, first good one wrong against the movement: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 9.999 (100.313) against 30 (303.62); 0.1 s, FiltT 2: 0.487 (3.327) against 1.473 (12.156); 0.9 s, FiltT 0: 9.992 (264.348) against 30 (820.324); 0.9 s, FiltT 2: 3.673 (87.865) against 11.045 (284.903)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2932.22,
+                       "check":  "P14 bad, held, first good one wrong against the movement: off the reference, largest in any call % (added up, % x s), this library against 1.2: 0.1 s, FiltT 0: 9.999 (100.501) against 30 (304.543); 0.1 s, FiltT 2: 0.497 (3.431) against 1.502 (12.39); 0.9 s, FiltT 0: 9.992 (264.341) against 30 (820.925); 0.9 s, FiltT 2: 3.666 (87.628) against 11.018 (284.095)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

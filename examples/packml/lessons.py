@@ -322,7 +322,50 @@ def L9(src):
     return b
 
 
-TESTS = "L0 L1 L1b L1c L2 L3 L4 L5 L6 L7 L8 L9".split()
+def L10(src):
+    """5 written ONCE into LABELLER.TstRejRow at every place of one cycle, line running: the program copies the number to the
+    model and back in every cycle; a write between the two copies is lost, any other one arrives. A lost one looks as in test 7 on the CPU
+    (2026-12-30): no Hold, reason 0"""
+    b = Line(src)
+    b.s["Plant.AutoRepair"] = True
+    b.check("the line comes up", b.up() is not None, True)
+    s, tag = b.s, "LABELLER.TstRejRow"
+    shot, steps, lost = Shot(s), s.cycle_write(None, 0, -1), []
+    for at in range(steps):
+        shot.back()
+        r0 = s["Plant.RejM[3]"]
+        s.cycle_write(tag, 5, at)
+        s.cycle(1)
+        if s[tag] == 0 and s["Plant.RejM[3]"] == r0:
+            lost.append(at)
+
+    def after(at):                                           # 60 s later: rejected, Holding or Held seen, reason
+        shot.back()
+        r0 = s["Plant.RejM[3]"]
+        s.cycle_write(tag if at >= 0 else None, 5 if at >= 0 else 0, at)
+        held = b.until(lambda: b.st()[2] in (10, 11), 60) is not None
+        return [s["Plant.RejM[3]"] - r0, held, s["G.Mx[3].Reason"]]
+
+    b.notes = {"statements in the cycle": steps, "places where the write is lost": len(lost), "first and last": [lost[0], lost[-1]] if lost else [],
+               "share of the statements, %": round(100 * len(lost) / steps, 1)}
+    b.check("there are places where the write is lost", len(lost) > 0, True)
+    if lost:
+        a, z, none = lost[0], lost[-1], after(-1)            # none: 60 s without any write (the line rejects a bottle by itself now and then)
+        b.notes["60 s without a write: rejects, Hold, reason"] = none
+        b.check("60 s without a write: Hold, reason", none[1:], [False, 0])
+        b.check("they are one piece of the cycle, without a gap", len(lost) == z - a + 1, True)
+        b.check("written at the first, middle and last of them, 60 s: rejects, Hold, reason as without a write", [after(x) for x in (a, (a + z) // 2, z)], [none] * 3)
+        b.check("written just before and just after them: rejects, Hold, reason", [after(x) for x in (a - 1, z + 1)], [[5, True, 13]] * 2)
+        shot.back()
+        s.cycle_write(tag, 5, a)
+        s.cycle(2)
+        got = s[tag]
+        s.cycle_write(tag, 5, 0)
+        b.check("read back two cycles later: 0; written again, it arrives", [got, b.until(lambda: b.st()[2] in (10, 11), 60) is not None], [0, True])
+    return b
+
+
+TESTS = "L0 L1 L1b L1c L2 L3 L4 L5 L6 L7 L8 L9 L10".split()
 
 
 def one(a):

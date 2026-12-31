@@ -1,14 +1,14 @@
-Batch B20261228-002   recipe 2 LIGHT-BLEND version 1   size 600 kg
-start 82513 (clock 26144 s)   end 83809 (clock 26935 s)   duration 791 s   operator 1
+Batch B20261231-002   recipe 2 LIGHT-BLEND version 1   size 600 kg
+start 32643 (clock 26801 s)   end 33941 (clock 27593 s)   duration 792 s   operator 1
 result complete   reason 0 (phase 0, operator reason 0)   holds 0 (0 s)
 
 step  phase      target    actual    dev       dev %    dur s    holds  hold s  alarms  op.acts
-   1  DOSE_A       540.00    540.09      0.09     0.02      177      0       0       0        0
-   2  AGITATE       30.00      0.56    -29.44   -98.13        1      0       0       0        0
-   3  DOSE_B        57.00     57.18      0.18     0.32       45      0       0       0        0
-   4  DOSE_C         3.00      2.96     -0.04    -1.47       36      0       0       0        0
+   1  DOSE_A       540.00    540.03      0.03     0.01      177      0       0       0        0
+   2  AGITATE       30.00      0.59    -29.41   -98.02        1      0       0       0        0
+   3  DOSE_B        57.00     57.12      0.12     0.22       44      0       0       0        0
+   4  DOSE_C         3.00      2.92     -0.08    -2.60       39      0       0       0        0
    5  AGITATE       60.00     60.00      0.00     0.00      300      0       0       0        0
-   6  TRANSFER     600.47    598.51     -1.96    -0.33      233      0       0       0        0
+   6  TRANSFER     600.12    598.14     -1.98    -0.33      233      0       0       0        0
 
-consumption A 540.087 kg, B 57.182 kg, C 2.956 kg; vessel before transfer 600.464 kg
-totals since 0: A 1060.171 kg, B 317.359 kg, C 22.842 kg, 2 batches
+consumption A 540.034 kg, B 57.123 kg, C 2.922 kg; vessel before transfer 600.096 kg
+totals since 0: A 1060.16 kg, B 317.419 kg, C 23.05 kg, 2 batches

@@ -19,12 +19,12 @@
   {
    "check": "largest distance of the output from its place, %",
    "expected": "0 to 1",
-   "got": 1.1444e-05,
+   "got": 7.6294e-06,
    "ok": true
   }
  ],
  "notes": {},
  "warnings": [],
  "data": {},
- "wall_s": 0.2
+ "wall_s": 1.2
 }

@@ -13,7 +13,7 @@
   {
    "check": "kg",
    "expected": "298.5 to 301.5",
-   "got": 300.74,
+   "got": 300.77,
    "ok": true
   },
   {
@@ -45,5 +45,5 @@
   "numbers of the hold": 186
  },
  "warnings": [],
- "wall_s": 55.1
+ "wall_s": 74.3
 }

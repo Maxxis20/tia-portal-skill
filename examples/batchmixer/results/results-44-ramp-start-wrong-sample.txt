@@ -1,12 +1,12 @@
 test 44 ramp-start-wrong-sample
 stimulus: D4: TT01 wrong for 2 s and 10 s when TEMP starts, gets a new set value (cooling step), restarts from a hold: the ramp starts from the vessel, not from the wrong value
-started: 2026-12-28T03:23:13 (plant clock 5292.4 s, ended 7388 s)
+started: 2026-12-30T22:13:56 (plant clock 6038.3 s, ended 8129.8 s)
 
-PASS START, 10 K too low for 2 s: vessel 39.986 degC, set value in use 40.055 (within 2.5)
-PASS RESTART, TT01 reads the target 75 for 2 s: vessel 44.561 degC, set value in use 44.456 (within 2.5)
-PASS cooling step, 10 K too high for 2 s: vessel 44.697 degC, set value in use 44.267 (within 2.5), hottest in 10 min 45.86 (at most 1.5 more)
-PASS START, 10 K too low for 10 s: vessel 41.908 degC, set value in use 41.926 (within 2.5)
-PASS RESTART, TT01 reads the target 75 for 10 s: vessel 46.443 degC, set value in use 46.597 (within 2.5)
-PASS cooling step, 10 K too high for 10 s: vessel 46.721 degC, set value in use 47.254 (within 2.5), hottest in 10 min 47.666 (at most 1.5 more)
+PASS START, 10 K too low for 2 s: vessel 39.986 degC, set value in use 40.101 (within 2.5)
+PASS RESTART, TT01 reads the target 75 for 2 s: vessel 44.551 degC, set value in use 44.426 (within 2.5)
+PASS cooling step, 10 K too high for 2 s: vessel 44.686 degC, set value in use 44.226 (within 2.5), hottest in 10 min 45.842 (at most 1.5 more)
+PASS START, 10 K too low for 10 s: vessel 41.876 degC, set value in use 42.173 (within 2.5)
+PASS RESTART, TT01 reads the target 75 for 10 s: vessel 46.414 degC, set value in use 46.532 (within 2.5)
+PASS cooling step, 10 K too high for 10 s: vessel 46.693 degC, set value in use 47.189 (within 2.5), hottest in 10 min 47.629 (at most 1.5 more)
 
 verdict: PASS (6 of 6 checks passed)

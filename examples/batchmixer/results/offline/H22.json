@@ -1,0 +1,35 @@
+{
+ "test": "H22",
+ "what": "a dosing valve stuck open in ABORTING or STOPPING: an ACK of a person on the procedure does not end it, an ACK on the dose does",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Abort, ACK on the procedure: dose",
+   "expected": 8,
+   "got": 8,
+   "ok": true
+  },
+  {
+   "check": "Abort, ACK on the dose: dose",
+   "expected": 9,
+   "got": 9,
+   "ok": true
+  },
+  {
+   "check": "Stop, ACK on the procedure: dose",
+   "expected": 6,
+   "got": 6,
+   "ok": true
+  },
+  {
+   "check": "Stop, ACK on the dose: dose",
+   "expected": 7,
+   "got": 7,
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 2.6
+}

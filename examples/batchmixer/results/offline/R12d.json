@@ -16,5 +16,5 @@
   "held until the set value is there again": "DoseA.Heel feed DoseA.Heel hold DoseA.Heel settling DoseA.IfMax feed DoseA.IfMax hold DoseA.IfMax settling DoseA.BandP feed DoseA.BandP hold DoseA.BandP settling DoseA.TankFs feed DoseA.TankFs hold DoseA.TankFs settling"
  },
  "warnings": [],
- "wall_s": 40.3
+ "wall_s": 85.1
 }

@@ -1314,7 +1314,7 @@ BEGIN
    #LIC.Ti := #xTiS / MAX(IN1 := 1.0, IN2 := "G".Warp);
    #LIC.OutLo := #xNMin; #LIC.OutHi := 100.0; #LIC.Dir := TRUE; #LIC.BadAct := 0;
    #LIC.OpSp := #xLvlVsd;
-   #LIC(Pv := #xLevel, PvBad := NOT #xLevelOk, TrkOn := #xSnoSpd <> 3, TrkVal := #xSpeed, Dir := TRUE);
+   #LIC(Pv := #xLevel, PvBad := NOT #xLevelOk, PvAlt := FALSE, TrkOn := #xSnoSpd <> 3, TrkVal := #xSpeed, Dir := TRUE);
    CASE #xSnoSpd OF
       3: #xSpeed := #LIC.Out;
          IF NOT (#xSpeed >= #xNMin AND #xSpeed <= 100.0) THEN #xSpeed := 100.0; END_IF;

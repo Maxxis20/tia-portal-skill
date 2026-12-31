@@ -1,0 +1,111 @@
+{
+ "test": "D4d",
+ "what": "the same: at RESTART",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "restart, 300 kg, reads 75 degC for 0.1 s: vessel off the twin, K",
+   "expected": "0 to 0.5",
+   "got": 0.0056038,
+   "ok": true
+  },
+  {
+   "check": "restart, 300 kg, reads 75 degC for 2 s: vessel off the twin, K",
+   "expected": "0 to 0.5",
+   "got": 0.038925,
+   "ok": true
+  },
+  {
+   "check": "restart, 300 kg, reads 75 degC for 10 s: vessel off the twin, K",
+   "expected": "0 to 2.5",
+   "got": 0.31543,
+   "ok": true
+  },
+  {
+   "check": "restart, 300 kg, +10 K for 0.1 s: vessel off the twin, K",
+   "expected": "0 to 0.5",
+   "got": 0.0056038,
+   "ok": true
+  },
+  {
+   "check": "restart, 300 kg, +10 K for 2 s: vessel off the twin, K",
+   "expected": "0 to 0.5",
+   "got": 0.044235,
+   "ok": true
+  },
+  {
+   "check": "restart, 300 kg, +10 K for 10 s: vessel off the twin, K",
+   "expected": "0 to 2.5",
+   "got": 0.32118,
+   "ok": true
+  },
+  {
+   "check": "restart, 300 kg, -10 K for 0.1 s: vessel off the twin, K",
+   "expected": "0 to 0.5",
+   "got": 0.0056076,
+   "ok": true
+  },
+  {
+   "check": "restart, 300 kg, -10 K for 2 s: vessel off the twin, K",
+   "expected": "0 to 0.5",
+   "got": 0.07901,
+   "ok": true
+  },
+  {
+   "check": "restart, 300 kg, -10 K for 10 s: vessel off the twin, K",
+   "expected": "0 to 2.5",
+   "got": 0.40343,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "restart, 300 kg, reads 75 degC for 0.1 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
+   0.0056038,
+   75.61,
+   0.0050049
+  ],
+  "restart, 300 kg, reads 75 degC for 2 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
+   0.038925,
+   75.625,
+   0.03167
+  ],
+  "restart, 300 kg, reads 75 degC for 10 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
+   0.31543,
+   75.694,
+   0.165
+  ],
+  "restart, 300 kg, +10 K for 0.1 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
+   0.0056038,
+   75.61,
+   0.0050049
+  ],
+  "restart, 300 kg, +10 K for 2 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
+   0.044235,
+   75.625,
+   0.03167
+  ],
+  "restart, 300 kg, +10 K for 10 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
+   0.32118,
+   75.694,
+   0.165
+  ],
+  "restart, 300 kg, -10 K for 0.1 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
+   0.0056076,
+   75.61,
+   0.0050049
+  ],
+  "restart, 300 kg, -10 K for 2 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
+   0.07901,
+   75.605,
+   0.0029984
+  ],
+  "restart, 300 kg, -10 K for 10 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
+   0.40343,
+   75.605,
+   0.0029984
+  ]
+ },
+ "warnings": [],
+ "wall_s": 51.7
+}

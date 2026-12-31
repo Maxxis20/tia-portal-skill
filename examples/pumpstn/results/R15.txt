@@ -1,11 +1,11 @@
 test R15 transmitter-back-at-the-same-reading
 stimulus: dead for 15 and 90 min while pumps run, back at the reading it had
-started: 2026-12-28T02:08:54
-model time: 2368872.571 .. 2379759.736 s (span 10887.2 s = 3.02 h, model day 27)
+started: 2026-12-31T03:30:55
+model time: 2541667.133 .. 2552558.885 s (span 10891.8 s = 3.03 h, model day 29)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 34.8 s, rested after 174 s (model), clock 2368867.3 s (tod 36068.4 s), S1 level 0.8464 m, inflow 20 l/s, S1 pumps 0/0/0, S2 0.6935 m, S3 0.7648 m, pumps not ready: , 
+     home: idle after 1 s, rested after 117.1 s (model), clock 2541663 s (tod 36064.1 s), S1 level 0.8408 m, inflow 20 l/s, S1 pumps 0/0/0, S2 0.727 m, S3 0.6623 m, pumps not ready: , 
 PASS dead 900 s, back at 1.112 m: code 0 (0), 'frozen' seen False (False), level believed True
-PASS dead 5400 s, back at 1.073 m: code 0 (0), 'frozen' seen False (False), level believed True
+PASS dead 5400 s, back at 1.077 m: code 0 (0), 'frozen' seen False (False), level believed True
 
 verdict: PASS (2 of 2 checks passed)

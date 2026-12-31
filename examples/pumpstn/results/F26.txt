@@ -1,0 +1,10 @@
+test F26 capacity-counter
+stimulus: number of capacity readings written with 32760 in all three pumps, then normal running
+started: 2026-12-31T02:57:50
+model time: 36070.239 .. 55606.105 s (span 19535.9 s = 5.43 h, model day 0)
+warp: 10 model s per CPU s, x sim-speed 20
+
+     home: idle after 2 s, rested after 1 s (model), clock 36065.1 s (tod 36065.1 s), S1 level 0.9293 m, inflow 12 l/s, S1 pumps 0/0/0, S2 1.0245 m, S3 0.9794 m, pumps not ready: , 
+PASS numbers 32760 32760 32760 at the start; after 19500.3 s and 10 10 10 starts (10 or more): 30001 30001 30001 (1 to 32766), CPU Run
+
+verdict: PASS (1 of 1 checks passed)

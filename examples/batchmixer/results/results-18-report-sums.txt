@@ -1,12 +1,12 @@
 test 18 report-sums
 stimulus: LIGHT-BLEND 400 kg: doses per material = batch consumption = increase of the totals = raw tank drop (1 %); vessel before transfer = sum of doses (+-2 kg)
-started: 2026-12-28T03:56:24 (plant clock 45060.6 s, ended 45806.6 s)
+started: 2026-12-30T22:46:59 (plant clock 45642.3 s, ended 46360.2 s)
 
 PASS recipe 2 (LIGHT-BLEND) at 400 kg loaded, start checks all passed, START taken (taken: recipe 2 size 400 kg, CrOk True; checks: 1 ok, 2 ok, 3 ok, 4 ok, 5 ok, 6 ok, 7 ok, 8 ok; all True)
 PASS batch COMPLETE, result 1
-PASS A: step doses 359.96 = consumption 359.965 = totals added 359.97 = raw tank drop 360.1 kg (1 %, at least 0.2 kg: the scale's noise is 0.1 to 0.3 kg)
-PASS B: step doses 37.94 = consumption 37.943 = totals added 37.94 = raw tank drop 38.01 kg (1 %, at least 0.2 kg: the scale's noise is 0.1 to 0.3 kg)
-PASS C: step doses 1.98 = consumption 1.983 = totals added 1.98 = raw tank drop 2.05 kg (1 %, at least 0.2 kg: the scale's noise is 0.1 to 0.3 kg)
-PASS vessel before transfer 400.228 kg = sum of doses 399.89 kg (+-2 kg)
+PASS A: step doses 360.07 = consumption 360.066 = totals added 360.07 = raw tank drop 360.11 kg (1 %, at least 0.2 kg: the scale's noise is 0.1 to 0.3 kg)
+PASS B: step doses 38.11 = consumption 38.106 = totals added 38.11 = raw tank drop 38.12 kg (1 %, at least 0.2 kg: the scale's noise is 0.1 to 0.3 kg)
+PASS C: step doses 2 = consumption 2.003 = totals added 2 = raw tank drop 2.01 kg (1 %, at least 0.2 kg: the scale's noise is 0.1 to 0.3 kg)
+PASS vessel before transfer 400.35 kg = sum of doses 400.17 kg (+-2 kg)
 
 verdict: PASS (6 of 6 checks passed)

@@ -1,10 +1,10 @@
 {
     "test":  "S1",
     "stimulus":  "MOTOR Sim: Man start",
-    "started":  "2026-12-27T04:52:07",
+    "started":  "2026-12-30T21:53:34",
     "samples":  [
                     {
-                        "t":  14.12,
+                        "t":  14.2,
                         "label":  "S1a simulated feedback after 1.1 s (1 s +-0.1, + 1 cycle and one read: 0.9 .. 1.3, scale 1), Out held 0, Status bit 5, no fault",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  true,
@@ -15,15 +15,15 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.119,
+                        "TstMotor.RunHrs":  0.115,
                         "TstMotor.Starts":  42,
-                        "TstMotor.RunHrsSvc":  0.028,
+                        "TstMotor.RunHrsSvc":  0.032,
                         "TstMotor.StartsSvc":  36,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  4208.269
+                        "TstMotorRig.Clock":  7348.568
                     },
                     {
-                        "t":  14.99,
+                        "t":  15.07,
                         "label":  "S1b counters frozen",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  true,
@@ -34,22 +34,22 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.119,
+                        "TstMotor.RunHrs":  0.115,
                         "TstMotor.Starts":  42,
-                        "TstMotor.RunHrsSvc":  0.028,
+                        "TstMotor.RunHrsSvc":  0.032,
                         "TstMotor.StartsSvc":  36,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  4209.185
+                        "TstMotorRig.Clock":  7349.384
                     }
                 ],
     "checks":  [
                    {
-                       "t":  14.88,
+                       "t":  14.96,
                        "check":  "S1a simulated feedback after 1.1 s (1 s +-0.1, + 1 cycle and one read: 0.9 .. 1.3, scale 1), Out held 0, Status bit 5, no fault",
                        "pass":  true
                    },
                    {
-                       "t":  15.81,
+                       "t":  15.84,
                        "check":  "S1b counters frozen",
                        "pass":  true
                    }

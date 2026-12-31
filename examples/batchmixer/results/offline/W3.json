@@ -37,7 +37,7 @@
   {
    "check": "span 0 to 40 degC: trip, s after the steam opened",
    "expected": "0.1 to 900",
-   "got": 2.0,
+   "got": 2.1,
    "ok": true
   },
   {
@@ -55,5 +55,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 7.0
+ "wall_s": 4.6
 }

@@ -1,9 +1,9 @@
 test 39 accept-refused
 stimulus: R17: ACCEPT with cleaning liquid in a held dose is refused and not remembered: the dose goes on to its target
-started: 2026-12-28T04:03:16 (plant clock 53273.4 s, ended 53439.1 s)
+started: 2026-12-30T22:53:40 (plant clock 53638 s, ended 53800.9 s)
 
-PASS after 40 s of feed: state 3 (3), refused 315 (..15)
-PASS goes on and is complete after 66.7 s: 299.973 kg (298.5 to 301.5)
+PASS after 40.7 s of feed: state 3 (3), refused 315 (..15)
+PASS goes on and is complete after 65.5 s: 300.041 kg (298.5 to 301.5)
 PASS supply valve not closed: the button says why 2 (2)
 PASS closed again: reason 0 (0), liquid flag stays True
 

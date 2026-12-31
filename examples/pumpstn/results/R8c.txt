@@ -1,13 +1,13 @@
 test R8c hidden-dip
 stimulus: a dip of 3 s that the voltage signal does not show, three pumps and two pumps running
-started: 2026-12-28T02:07:52
-model time: 2109681.038 .. 2111127.919 s (span 1446.9 s = 0.4 h, model day 24)
+started: 2026-12-31T03:29:56
+model time: 2282470.252 .. 2283910.232 s (span 1440 s = 0.4 h, model day 26)
 warp: 10, 1, 2 model s per CPU s, x sim-speed 20
 
-     home: idle after 1 s, rested after 82.2 s (model), clock 2109674.8 s (tod 36075.8 s), S1 level 0.8361 m, inflow 13.9787 l/s, S1 pumps 0/0/0, S2 0.6822 m, S3 0.7384 m, pumps not ready: , 
-PASS 3 pumps run after 84 s
-PASS dip 3 s: the station saw pumps drop (0 s), all 3 run again after 198 s, drive faults: 0 (0)
-PASS 2 pumps run after 1.1 s
-PASS dip 3 s: the station saw pumps drop (0.1 s), all 2 run again after 187.6 s, drive faults: 0 (0)
+     home: idle after 1 s, rested after 118.2 s (model), clock 2282466.2 s (tod 36066.2 s), S1 level 0.8322 m, inflow 13.9813 l/s, S1 pumps 0/0/0, S2 0.7369 m, S3 0.6387 m, pumps not ready: , 
+PASS 3 pumps run after 83.4 s
+PASS dip 3 s: the station saw pumps drop (0 s), all 3 run again after 197.8 s, drive faults: 0 (0)
+PASS 2 pumps run after 1 s
+PASS dip 3 s: the station saw pumps drop (0 s), all 2 run again after 187.9 s, drive faults: 0 (0)
 
 verdict: PASS (4 of 4 checks passed)

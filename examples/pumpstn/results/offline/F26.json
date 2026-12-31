@@ -1,0 +1,33 @@
+{
+ "test": "F26",
+ "doc": "the number of capacity readings is an index: written with 32760, or grown to it in some years, it stays below 32767 and the program runs on",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "numbers of readings 11 h later, starts of pump 2 in between",
+   "expected": "all 1 .. 32766, 8 or more",
+   "got": [
+    [
+     30001,
+     30001,
+     30001
+    ],
+    20
+   ],
+   "ok": true
+  },
+  {
+   "check": "baseline and capacity %",
+   "expected": "> 30, 80 .. 120",
+   "got": [
+    34.97142791748047,
+    100.06514739990234
+   ],
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 1.9
+}

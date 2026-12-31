@@ -31,7 +31,7 @@ SAFE = {
     'LibValve': dict([('Ilk%d' % i, 'TRUE') for i in range(1, 5)] + [('ResetIn', 'FALSE'), ('Sim', 'FALSE'), ('FailPos', 'FALSE')]),
     'LibValvePos': dict([('Ilk%d' % i, 'TRUE') for i in range(1, 5)] + [('Sim', 'FALSE'), ('FailPos', '0.0')]),
     'LibAnalog': {'Supp': 'FALSE', 'Sim': 'FALSE'},
-    'LibPid': {'PvBad': 'FALSE', 'TrkOn': 'FALSE', 'TrkVal': '0.0', 'Dir': 'TRUE'},
+    'LibPid': {'PvBad': 'FALSE', 'PvAlt': 'FALSE', 'TrkOn': 'FALSE', 'TrkVal': '0.0', 'Dir': 'TRUE'},
     'LibTotal': {'FlowBad': 'FALSE', 'Run': 'TRUE', 'Sim': 'FALSE'}}
 SAFE['LibMotorVsd'] = SAFE['LibMotor']
 for _t in SAFE.values():

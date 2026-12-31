@@ -58,6 +58,7 @@ VAR RETAIN
   kWStartB : Real;
   kDestA : Int;
   kDestB : Int;
+  RfSec : Real;                // s the other route has held the pump off
 END_VAR
 VAR_TEMP
   phs : Int;
@@ -99,6 +100,7 @@ VAR_TEMP
       xWaitLogged : Bool;
       xDryAlm : Bool;
       xOpenSec : Real;
+      xRfSec : Real;
       xEmptySec : Real;
       xRunOnSec : Real;
       xDrySec : Real;
@@ -124,6 +126,7 @@ BEGIN
   #xWaitLogged := #WaitLogged;
   #xDryAlm := #DryAlm;
   #xOpenSec := #OpenSec;
+  #xRfSec := "DzS"(V := #RfSec);
   #xEmptySec := #EmptySec;
   #xRunOnSec := #RunOnSec;
   #xDrySec := #DrySec;
@@ -178,6 +181,9 @@ BEGIN
   IF #phs = 3 THEN
     #xDryAlm := FALSE;                                // the operator decides on RESTART; a new window then
   END_IF;
+  // a full tank whose route valve does not close holds the pump off, the tank of the OTHER route too: 10 s for a valve on its way, then a
+  // cause and an alarm; without them the transfer stands in Pumping for ever and says nothing
+  IF #phs = 1 AND #xOwnRoute AND "G".RouteFull THEN #xRfSec := MIN(IN1 := #xRfSec + "TickS"(), IN2 := 1000.0); ELSE #xRfSec := 0.0; END_IF;
   #faultReq := FALSE;
   #faultCause := 0;
   IF #phs = 1 OR #phs = 4 THEN
@@ -187,7 +193,7 @@ BEGIN
       #faultReq := TRUE;  #faultCause := 4;
     ELSIF "G".CipLiq THEN
       #faultReq := TRUE;  #faultCause := 8;
-    ELSIF #xOwnRoute AND (#xDest = 1 AND "G".P1Full OR #xDest = 2 AND "G".P2Full) THEN
+    ELSIF #xOwnRoute AND (#xDest = 1 AND "G".P1Full OR #xDest = 2 AND "G".P2Full OR #xRfSec >= 10.0) THEN
       #faultReq := TRUE;  #faultCause := 15;          // the tank fills from elsewhere too: the room was right at the start
     END_IF;
   END_IF;
@@ -219,6 +225,7 @@ BEGIN
   ELSE
     #room := 2950.0 - "Plant".P1;
   END_IF;
+  IF #xDest = 2 AND "G".P2Full OR #xDest <> 2 AND "G".P1Full THEN #room := 0.0; END_IF;      // full, or a content that is none
   #routeOk := FALSE;
   #xWaiting := FALSE;
   IF #phs = 1 AND "Seq_Xfer_DB".WaitRoute.X THEN
@@ -392,6 +399,7 @@ BEGIN
   #WaitLogged := #xWaitLogged;
   #DryAlm := #xDryAlm;
   #OpenSec := #xOpenSec;
+  #RfSec := #xRfSec;
   #EmptySec := #xEmptySec;
   #RunOnSec := #xRunOnSec;
   #DrySec := #xDrySec;

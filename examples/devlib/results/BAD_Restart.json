@@ -1,10 +1,10 @@
 {
     "test":  "BAD_Restart",
     "stimulus":  "no number in pins and retentive memory, CPU STOP -\u003e RUN",
-    "started":  "2026-12-27T05:25:44",
+    "started":  "2026-12-30T22:03:32",
     "samples":  [
                     {
-                        "t":  62.34,
+                        "t":  45.89,
                         "label":  "CPU in Stop (Stop)",
                         "TstPid.OpMode":  2,
                         "TstPid.Kp":  2,
@@ -13,8 +13,8 @@
                         "TstMotor.StartWin":  3600
                     },
                     {
-                        "t":  123.88,
-                        "label":  "restarted: calls counted 6860 before, 566 after",
+                        "t":  107.58,
+                        "label":  "restarted: calls counted 44718 before, 564 after",
                         "TstPid.OpMode":  2,
                         "TstPid.Kp":  2,
                         "TstPid.Out":  0,
@@ -22,7 +22,7 @@
                         "TstMotor.StartWin":  3600
                     },
                     {
-                        "t":  133.05,
+                        "t":  116.64,
                         "label":  "written while in STOP (2 of 2 read back as no number)",
                         "TstPid.OpMode":  2,
                         "TstPid.Kp":  2,
@@ -31,7 +31,7 @@
                         "TstMotor.StartWin":  3600
                     },
                     {
-                        "t":  133.47,
+                        "t":  117.04,
                         "label":  "after the restart: tags that are no number: 0 ; PID OpMode 2 (2), Kp 2, Out 0",
                         "TstPid.OpMode":  2,
                         "TstPid.Kp":  2,
@@ -42,22 +42,22 @@
                 ],
     "checks":  [
                    {
-                       "t":  62.51,
+                       "t":  46.12,
                        "check":  "CPU in Stop (Stop)",
                        "pass":  true
                    },
                    {
-                       "t":  124.05,
-                       "check":  "restarted: calls counted 6860 before, 566 after",
+                       "t":  107.77,
+                       "check":  "restarted: calls counted 44718 before, 564 after",
                        "pass":  true
                    },
                    {
-                       "t":  133.27,
+                       "t":  116.84,
                        "check":  "written while in STOP (2 of 2 read back as no number)",
                        "pass":  true
                    },
                    {
-                       "t":  133.65,
+                       "t":  117.23,
                        "check":  "after the restart: tags that are no number: 0 ; PID OpMode 2 (2), Kp 2, Out 0",
                        "pass":  true
                    }

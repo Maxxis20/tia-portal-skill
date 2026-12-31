@@ -37,6 +37,7 @@ VAR_INPUT
   SBAD_TE1 : Real;           // test: s for which TE1 / TE2 reads SBAD_VAL; any value above 0 is at least one step
   SBAD_TE2 : Real;
   SBAD_VAL : Real := 200.0;
+  SBAD_PRE : Real := -99.0;   // test: above -90, TE2 reads this value for one step before SBAD_TE2 acts
   SBAD_TE00 : Real;          // test: the same for the outdoor sensor
   SBAD_FZ1 : Real;           // test: s for which the end switch "open" of a damper reads FALSE
   SBAD_FZ2 : Real;
@@ -287,5 +288,7 @@ BEGIN
   IF #SBAD_FZ2 > 0.0 THEN #FZ02_OPEN := FALSE; #SBAD_FZ2 := #SBAD_FZ2 - #TS; END_IF;
   IF #SCLS_FZ1 > 0.0 THEN #FZ01_CLOSED := TRUE; #SCLS_FZ1 := #SCLS_FZ1 - #TS; END_IF;
   IF #SCLS_FZ2 > 0.0 THEN #FZ02_CLOSED := TRUE; #SCLS_FZ2 := #SCLS_FZ2 - #TS; END_IF;
-  IF #SBAD_TE2 > 0.0 THEN #TE2 := #SBAD_VAL; #SBAD_TE2 := #SBAD_TE2 - #TS; END_IF;
+  IF #SBAD_TE2 > 0.0 THEN
+    IF #SBAD_PRE > -90.0 THEN #TE2 := #SBAD_PRE; #SBAD_PRE := -99.0; ELSE #TE2 := #SBAD_VAL; #SBAD_TE2 := #SBAD_TE2 - #TS; END_IF;
+  END_IF;
 END_FUNCTION_BLOCK

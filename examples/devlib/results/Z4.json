@@ -1,13 +1,13 @@
 {
     "test":  "Z4",
     "stimulus":  "CPU STOP -\u003e RUN: Total, TotalDay, Pulses, Cutoff, PulseQty kept",
-    "started":  "2026-12-27T05:25:08",
+    "started":  "2026-12-30T21:59:43",
     "samples":  [
                     {
-                        "t":  47.03,
-                        "label":  "Z4 Total 262.851 -\u003e 262.851, TotalDay 10.048 -\u003e 10.048 (= the rig volume 10.048, 1 unit/s for 10 s, the gate +-1 cycle), Pulses 162 -\u003e 162, Cutoff 0.2 (0.2), PulseQty 5 (5) kept",
-                        "TstTot.Total":  262.851,
-                        "TstTot.TotalDay":  10.048,
+                        "t":  46.29,
+                        "label":  "Z4 Total 262.26 -\u003e 262.26, TotalDay 10.015 -\u003e 10.015 (= the rig volume 10.015, 1 unit/s for 10 s, the gate +-1 cycle), Pulses 162 -\u003e 162, Cutoff 0.2 (0.2), PulseQty 5 (5) kept",
+                        "TstTot.Total":  262.26,
+                        "TstTot.TotalDay":  10.015,
                         "TstTot.FlowAct":  0,
                         "TstTot.Pulses":  162,
                         "TstTot.Status":  256,
@@ -22,8 +22,8 @@
                 ],
     "checks":  [
                    {
-                       "t":  47.69,
-                       "check":  "Z4 Total 262.851 -\u003e 262.851, TotalDay 10.048 -\u003e 10.048 (= the rig volume 10.048, 1 unit/s for 10 s, the gate +-1 cycle), Pulses 162 -\u003e 162, Cutoff 0.2 (0.2), PulseQty 5 (5) kept",
+                       "t":  46.95,
+                       "check":  "Z4 Total 262.26 -\u003e 262.26, TotalDay 10.015 -\u003e 10.015 (= the rig volume 10.015, 1 unit/s for 10 s, the gate +-1 cycle), Pulses 162 -\u003e 162, Cutoff 0.2 (0.2), PulseQty 5 (5) kept",
                        "pass":  true
                    }
                ],

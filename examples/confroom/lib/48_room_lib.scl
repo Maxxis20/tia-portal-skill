@@ -3,7 +3,7 @@
 // PI for a room valve: positional, conditional integration (no integrating while the output sits at a limit in
 // the direction the error pushes), tracking: while not active the output follows TRK and the integral is set so
 // that the first active cycle continues from there (no step when a block on the valve ends). The integral is set
-// again in that first active cycle, from the PV of that cycle: a PV that jumped while tracking (a frozen value
+// again in that first active cycle, from the middle one of the last three values of PV: a PV that jumped while tracking (a frozen value
 // after a sensor fault) gives no P step either. Release rule: with no demand (PV on the far side of
 // SP) the output steps to LO at once; it never steps open.
 // The integral has no limit worked out from P: one bad sample of PV would pull it away for good. A second copy, written last,
@@ -12,6 +12,7 @@ FUNCTION_BLOCK "FB_RoomPI"
 { S7_Optimized_Access := 'TRUE' }
 VAR_INPUT
   PV : Real;
+  GOOD : Bool := TRUE; // PV is measured in this call: FALSE while a value is held in front of the block
   SP : Real;
   KP : Real;           // % per K
   TI : Real;           // s; 0 = P only
@@ -24,23 +25,43 @@ VAR_INPUT
 END_VAR
 VAR_OUTPUT
   OUTV : Real;
+  WAITS : Bool;        // asked to control, still tracking: it waits for its three good values
 END_VAR
 VAR
   integ : LReal;
   integ2 : LReal;      // the same number again
   actOld : Bool;
+  pv1 : Real;          // PV of the two calls before
+  pv2 : Real;
+  nGood : Int;         // good values in a row
+  mem : LReal;
+  longest : LReal;
 END_VAR
 VAR_TEMP
   dev : LReal;
   p : LReal;
   i : LReal;
   outp : LReal;
+  x : Real;
+  run : Bool;
+  secs : LReal;
+  n : Int;
 END_VAR
 BEGIN
+  // Taking over: everything in that call is worked out from the MIDDLE ONE of the last three values of PV, so one wild value does not count.
+  // The three must be good ones of three calls in a row; until they are there the block goes on tracking.
+  #x := #PV;
+  #secs := RUNTIME(#mem);
+  #n := "FC_GoodRow"(GOOD := #GOOD AND ABS(#x) <= 1.0E9, N := #nGood, SECS := #secs, LONGEST := #longest);
+  #nGood := #n;
+  #run := #ACT AND (#actOld OR #n >= 3);
+  IF #run AND NOT #actOld THEN #x := "FC_Mid"(A := #PV, B := #pv1, C := #pv2); END_IF;
+  #pv2 := #pv1;
+  #pv1 := #PV;
   IF #REV THEN
-    #dev := #PV - #SP;
+    #dev := #x - #SP;
   ELSE
-    #dev := #SP - #PV;
+    #dev := #SP - #x;
   END_IF;
   #p := #KP * #dev;
   #i := #integ;
@@ -50,7 +71,7 @@ BEGIN
     IF NOT (#outp >= #LO) THEN #outp := #LO; END_IF;
     #i := #outp - #p;
   END_IF;
-  IF NOT #ACT THEN
+  IF NOT #run THEN
     #outp := #TRK;                              // by hand: LIMIT lets a value through that is no number
     IF #outp > #HI THEN #outp := #HI; END_IF;
     IF NOT (#outp >= #LO) THEN #outp := #LO; END_IF;
@@ -73,7 +94,8 @@ BEGIN
     END_IF;
     #outp := LIMIT(MN := #LO, IN := #outp, MX := #HI);
   END_IF;
-  #actOld := #ACT;
+  #actOld := #run;
+  #WAITS := #ACT AND NOT #run;
   #integ := #i;
   #integ2 := #i;
   #OUTV := LREAL_TO_REAL(#outp);

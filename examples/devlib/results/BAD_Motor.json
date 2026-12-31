@@ -1,20 +1,20 @@
 {
     "test":  "BAD_Motor",
     "stimulus":  "no number, infinity, 3E38 into every Real pin and memory",
-    "started":  "2026-12-27T04:59:19",
+    "started":  "2026-12-30T21:59:47",
     "samples":  [
                     {
-                        "t":  767.3,
+                        "t":  719.94,
                         "label":  "Motor, 212 of 212 writes: outputs kept, value repaired, nothing left (0 wrong)",
                         "TstMotor.Out":  true,
                         "TstMotor.Fault":  false,
                         "TstMotor.Starts":  46,
-                        "TstMotor.RunHrs":  0.34
+                        "TstMotor.RunHrs":  0.322
                     }
                 ],
     "checks":  [
                    {
-                       "t":  767.58,
+                       "t":  720.24,
                        "check":  "Motor, 212 of 212 writes: outputs kept, value repaired, nothing left (0 wrong)",
                        "pass":  true
                    }

@@ -1,0 +1,212 @@
+// The controller behind the measurement in EVERY call after it begins again, version 1.3 beside the published 1.2, inside the CPU.
+// Three pairs LibAnalog -> LibPid get the same mode and the same calls:
+//   EvAna, EvPid        this library, with the wrong reading
+//   EvAnaO, EvPidO      version 1.2 (24_rig_lib12.scl), with the wrong reading
+//   EvAnaR, EvPidR      version 1.2 without the wrong reading: the reference
+// "Off" = how far an output lies outside the band between the reference of this call and of the call before (one call late is the stated price), %.
+// MaxN, MaxO [case]: the largest Off in any call; SumN, SumO: Off added up over the time, % x s; N: 1.3, O: 1.2. From the call that begins to 100 (30) calls after it.
+//   Case = 8 x kind + 4 x (called every 9th cycle, about 0.9 s; else every cycle, 0.1 s) + 2 x (FiltT 2 s, else 0) + (1: every sign turned)
+//   kind  0 not called for about 5 s in Auto                1 the same, first reading after it wrong
+//         2 signal bad, safe value 30 %                     3 the same, first good reading wrong
+//         4 signal bad, output held                         5 the same, first good reading wrong
+//         6 true step of 5 in the call of Man to Auto (the price of the middle one of three)
+//         7 first reading after a CPU start wrong (made by the rig as in 23_rig_start.scl)
+//         8, 9, 10 as 1, 3, 5 with the wrong reading on the OTHER side: against the direction in which the value has moved
+// The value moves by 5 while the signal is bad or the blocks are not called. Wrong = 15 too high (sign turned: too low). Kp 2: 30 % of output. All values are % of the span.
+// 0.9 s and not 1 s: the blocks take an interval above 1.0 s as 0 s (known fault, see README), so a task of 1 s with a little jitter is no fair test.
+// The test sets Run; the rig ends by itself (Done).
+DATA_BLOCK "EvAna"
+{ S7_Optimized_Access := 'TRUE' }
+"LibAnalog"
+BEGIN
+  RawLo := 4.0;
+  RawHi := 20.0;
+  BadDly := 0.0;
+END_DATA_BLOCK
+
+DATA_BLOCK "EvPid"
+{ S7_Optimized_Access := 'TRUE' }
+"LibPid"
+BEGIN
+  Kp := 2.0;
+  Ti := 1200.0;
+  SpRate := 0.0;
+  SafeOut := 30.0;
+END_DATA_BLOCK
+
+DATA_BLOCK "EvAnaO"
+{ S7_Optimized_Access := 'TRUE' }
+"LibAnalog12"
+BEGIN
+  RawLo := 4.0;
+  RawHi := 20.0;
+  BadDly := 0.0;
+END_DATA_BLOCK
+
+DATA_BLOCK "EvPidO"
+{ S7_Optimized_Access := 'TRUE' }
+"LibPid12"
+BEGIN
+  Kp := 2.0;
+  Ti := 1200.0;
+  SpRate := 0.0;
+  SafeOut := 30.0;
+END_DATA_BLOCK
+
+DATA_BLOCK "EvAnaR"
+{ S7_Optimized_Access := 'TRUE' }
+"LibAnalog12"
+BEGIN
+  RawLo := 4.0;
+  RawHi := 20.0;
+  BadDly := 0.0;
+END_DATA_BLOCK
+
+DATA_BLOCK "EvPidR"
+{ S7_Optimized_Access := 'TRUE' }
+"LibPid12"
+BEGIN
+  Kp := 2.0;
+  Ti := 1200.0;
+  SpRate := 0.0;
+  SafeOut := 30.0;
+END_DATA_BLOCK
+
+FUNCTION_BLOCK "RigEvery"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Run : Bool := FALSE;         // test: start, cleared here at the end
+END_VAR
+VAR_OUTPUT
+  Done : Bool;
+  Case : Int;
+  Wrongs : Int;                // calls with a wrong reading made, all cases
+  Bads : Int;                  // calls with a bad signal made
+  Seen : Int;                  // calls in which the outputs were compared
+  MaxN : Array[0..87] of Real;
+  MaxO : Array[0..87] of Real;
+  SumN : Array[0..87] of Real;
+  SumO : Array[0..87] of Real;
+END_VAR
+VAR
+  on : Bool;
+  mem : LReal;
+  cyc : Int;                   // cycles since the last call
+  k : Int;                     // calls in this case, the left out ones counted
+  tC : LReal;                  // s since the last call
+  rOld : LReal;                // reference of the call before
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  kind : Int;
+  slow : Bool;
+  sg : LReal;
+  kE : Int;                    // first call of the event
+  kS : Int;                    // the call that begins again
+  kZ : Int;                    // last call
+  v : LReal;
+  w : LReal;
+  bad : Bool;
+  r : LReal;
+  lo : LReal;
+  hi : LReal;
+  x : LReal;
+  mode : Int;
+  act : Int;
+  ft : Real;
+  i : Int;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  IF NOT #Run THEN
+    #on := FALSE;
+    RETURN;
+  END_IF;
+  IF NOT #on THEN
+    #on := TRUE;  #Done := FALSE;  #Case := 0;  #k := 0;  #cyc := 0;  #tC := 0.0;  #Wrongs := 0;  #Bads := 0;  #Seen := 0;
+    FOR #i := 0 TO 87 DO #MaxN[#i] := 9999.0;  #MaxO[#i] := 9999.0;  #SumN[#i] := 9999.0;  #SumO[#i] := 9999.0; END_FOR;
+  END_IF;
+  #tC := #tC + #dtS;
+  #cyc := #cyc + 1;
+  #slow := (#Case / 4) MOD 2 = 1;
+  IF #slow AND #cyc < 9 THEN RETURN; END_IF;
+  #cyc := 0;
+  #kind := #Case / 8;
+  IF #Case MOD 2 = 0 THEN #sg := 1.0; ELSE #sg := -1.0; END_IF;
+  IF (#Case / 2) MOD 2 = 0 THEN #ft := 0.0; ELSE #ft := 2.0; END_IF;
+  #k := #k + 1;
+  IF #k = 1 THEN #MaxN[#Case] := 0.0;  #MaxO[#Case] := 0.0;  #SumN[#Case] := 0.0;  #SumO[#Case] := 0.0; END_IF;
+
+  // ---- the plan of this case, in calls ----
+  #kE := 20;
+  IF #kind = 6 THEN #kS := 20; ELSIF #slow THEN #kS := 26; ELSE #kS := 70; END_IF;
+  IF #slow THEN #kZ := #kS + 30; ELSE #kZ := #kS + 100; END_IF;
+  #bad := ((#kind >= 2 AND #kind <= 5) OR #kind >= 9) AND #k >= #kE AND #k < #kS;
+  IF #k >= 10 AND (#kind <> 6 OR #k >= #kS) THEN #mode := 2; ELSE #mode := 1; END_IF;
+  #act := SEL(G := #kind = 2 OR #kind = 3 OR #kind = 9, IN0 := 0, IN1 := 1);
+  #v := 50.0;
+  IF #kind = 6 THEN
+    IF #k >= #kS THEN #v := 50.0 + 5.0 * #sg; END_IF;
+  ELSE
+    #v := 50.0 + 5.0 * #sg * LIMIT(MN := 0.0, IN := INT_TO_LREAL(#k - #kE) / INT_TO_LREAL(#kS - #kE), MX := 1.0);
+  END_IF;
+  #w := #v;
+  IF (#kind = 1 OR #kind = 3 OR #kind = 5 OR #kind = 7) AND #k = #kS THEN
+    #w := #v + 15.0 * #sg;
+    #Wrongs := #Wrongs + 1;
+  ELSIF #kind >= 8 AND #k = #kS THEN
+    #w := #v - 15.0 * #sg;
+    #Wrongs := #Wrongs + 1;
+  END_IF;
+  IF #bad THEN #Bads := #Bads + 1; END_IF;
+
+  // ---- the blocks ----
+  IF #k = 1 THEN "EvAna".fltInit := FALSE;  "EvAnaO".fltInit := FALSE;  "EvAnaR".fltInit := FALSE; END_IF;       // the filter forgets the case before
+  IF #kind = 7 AND #k = #kS THEN
+    "EvPid".started := FALSE;  "EvPid".modeOld := -1;  "EvAna".started := FALSE;  "EvAna".fltInit := FALSE;
+    "EvPidO".started := FALSE;  "EvPidO".modeOld := -1;  "EvAnaO".started := FALSE;  "EvAnaO".fltInit := FALSE;
+    "EvPidR".started := FALSE;  "EvPidR".modeOld := -1;  "EvAnaR".started := FALSE;  "EvAnaR".fltInit := FALSE;
+  END_IF;
+  IF NOT ((#kind <= 1 OR #kind = 7 OR #kind = 8) AND #k >= #kE AND #k < #kS) THEN
+    "EvPid".OpOut := 45.0;  "EvPid".OpSp := 50.0;  "EvPid".OpMode := #mode;  "EvPid".BadAct := #act;  "EvAna".FiltT := #ft;
+    "EvPidO".OpOut := 45.0;  "EvPidO".OpSp := 50.0;  "EvPidO".OpMode := #mode;  "EvPidO".BadAct := #act;  "EvAnaO".FiltT := #ft;
+    "EvPidR".OpOut := 45.0;  "EvPidR".OpSp := 50.0;  "EvPidR".OpMode := #mode;  "EvPidR".BadAct := #act;  "EvAnaR".FiltT := #ft;
+    "EvAna"(Raw := LREAL_TO_REAL(SEL(G := #bad, IN0 := 4.0 + 0.16 * #w, IN1 := 2.0)));
+    "EvPid"(Pv := "EvAna".Pv, PvBad := "EvAna".Bad, Dir := TRUE);
+    "EvAnaO"(Raw := LREAL_TO_REAL(SEL(G := #bad, IN0 := 4.0 + 0.16 * #w, IN1 := 2.0)));
+    "EvPidO"(Pv := "EvAnaO".Pv, PvBad := "EvAnaO".Bad, Dir := TRUE);
+    "EvAnaR"(Raw := LREAL_TO_REAL(SEL(G := #bad, IN0 := 4.0 + 0.16 * #v, IN1 := 2.0)));
+    "EvPidR"(Pv := "EvAnaR".Pv, PvBad := "EvAnaR".Bad, Dir := TRUE);
+    #r := "EvPidR".Out;
+    IF #k >= #kS THEN                                              // in every call
+      #Seen := #Seen + 1;
+      #lo := MIN(IN1 := #r, IN2 := #rOld);  #hi := MAX(IN1 := #r, IN2 := #rOld);
+      #x := MAX(IN1 := #lo - "EvPid".Out, IN2 := "EvPid".Out - #hi);
+      IF #x > 0.0 THEN
+        #SumN[#Case] := LREAL_TO_REAL(#SumN[#Case] + #x * #tC);
+        IF #x > #MaxN[#Case] THEN #MaxN[#Case] := LREAL_TO_REAL(#x); END_IF;
+      END_IF;
+      #x := MAX(IN1 := #lo - "EvPidO".Out, IN2 := "EvPidO".Out - #hi);
+      IF #x > 0.0 THEN
+        #SumO[#Case] := LREAL_TO_REAL(#SumO[#Case] + #x * #tC);
+        IF #x > #MaxO[#Case] THEN #MaxO[#Case] := LREAL_TO_REAL(#x); END_IF;
+      END_IF;
+    END_IF;
+    #rOld := #r;
+  END_IF;
+  #tC := 0.0;
+
+  // ---- end of the case ----
+  IF #k >= #kZ THEN
+    #k := 0;
+    IF #Case >= 87 THEN #Done := TRUE;  #Run := FALSE; ELSE #Case := #Case + 1; END_IF;
+  END_IF;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "EveryRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigEvery"
+BEGIN
+END_DATA_BLOCK

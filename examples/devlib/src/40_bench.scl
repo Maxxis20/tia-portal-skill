@@ -199,6 +199,10 @@ BEGIN
   "LawRig"();
   // one write into a copy of the PID's integral (22_rig_vote.scl); does nothing until the test sets VoteRig.Run
   "VoteRig"();
+  // one wrong value at the start of the PID, in front of a bad signal and after a pause (23_rig_start.scl); does nothing until the test sets StartRig.Run
+  "StartRig"();
+  // the output in every call after a pause, a fault and a CPU start, beside version 1.2 (25_rig_every.scl); does nothing until the test sets EveryRig.Run
+  "EveryRig"();
 END_FUNCTION_BLOCK
 
 DATA_BLOCK "Bench"

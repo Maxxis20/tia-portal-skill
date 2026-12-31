@@ -78,6 +78,7 @@ BEGIN
   // LIC01 LibPid: Tank level control on FCV01
   "LIC01"(Pv := "LT01".Pv,
           PvBad := "LT01".Bad,
+          PvAlt := "LT01".Sim,
           TrkOn := NOT "XV01".Out,
           TrkVal := 0.0,
           Dir := TRUE);

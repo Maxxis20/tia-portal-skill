@@ -541,9 +541,9 @@ BEGIN
     #PH_NEED := TRUE;
     #phNeed2 := TRUE;
   END_IF;
-  // and the other way: 30 s without a break clearly warmer than PH_ST in the start steps, then no pre-heat (it read too cold when the
+  // and the other way: 30 s without a break 0.5 K warmer than PH_ST in the start steps, then no pre-heat (it read too cold when the
   // start was given). 30 s, because a start in the cold without pre-heat can end in the freeze trip
-  IF #SQ_STEP >= 1 AND #SQ_STEP <= 4 AND #OT_OK AND #OT >= #PH_ST + 2.0 THEN
+  IF #SQ_STEP >= 1 AND #SQ_STEP <= 4 AND #OT_OK AND #OT >= #PH_ST + 0.5 THEN
     #phWarm := "FC_Within"(INV := #phWarm, MNV := 0.0, MXV := 1000.0, DFLT := 0.0) + #TS;
     IF #phWarm >= 30.0 THEN
       #PH_NEED := FALSE;
@@ -707,11 +707,11 @@ BEGIN
     ELSE
       #trk := LIMIT(MN := 0.0, IN := 100.0 * (1.0 - EXP(-(#fbRO.SPD - 17.5) / 10.0)) / 0.993, MX := 100.0);
     END_IF;
-    #fbHRU(PV := #TE2, SP := #ACTIVE_SP, KP := #HRU_KP, TI := #HRU_TI, DZ := #T_DZ, REV := #COOL_SIDE,
+    #fbHRU(PV := #TE2, GOOD := #fbS2.MEAS, SP := #ACTIVE_SP, KP := #HRU_KP, TI := #HRU_TI, DZ := #T_DZ, REV := #COOL_SIDE,
            ACT := FALSE, TRK := #trk, TS := #TS, LO := 0.0, HI := 100.0);
   ELSE
     IF #ROT_HELD THEN #trk := 100.0; ELSE #trk := 0.0; END_IF;
-    #fbHRU(PV := #TE2, SP := #ACTIVE_SP, KP := #HRU_KP, TI := #HRU_TI, DZ := #T_DZ, REV := #COOL_SIDE,
+    #fbHRU(PV := #TE2, GOOD := #fbS2.MEAS, SP := #ACTIVE_SP, KP := #HRU_KP, TI := #HRU_TI, DZ := #T_DZ, REV := #COOL_SIDE,
            ACT := #HRU_ACT, TRK := #trk, TS := #TS, LO := 0.0, HI := 100.0);
   END_IF;
   IF #HRU_ACT THEN
@@ -722,10 +722,10 @@ BEGIN
     #SC3_SEQ := 0.0;
   END_IF;
   IF #TV2_MODE <> 2 THEN
-    #fbCOOL(PV := #TE2, SP := #ACTIVE_SP, KP := #COOL_KP, TI := #COOL_TI, DZ := #T_DZ, REV := TRUE,
+    #fbCOOL(PV := #TE2, GOOD := #fbS2.MEAS, SP := #ACTIVE_SP, KP := #COOL_KP, TI := #COOL_TI, DZ := #T_DZ, REV := TRUE,
             ACT := FALSE, TRK := #fbTV2.POS, TS := #TS, LO := 0.0, HI := 100.0);
   ELSE
-    #fbCOOL(PV := #TE2, SP := #ACTIVE_SP, KP := #COOL_KP, TI := #COOL_TI, DZ := #T_DZ, REV := TRUE,
+    #fbCOOL(PV := #TE2, GOOD := #fbS2.MEAS, SP := #ACTIVE_SP, KP := #COOL_KP, TI := #COOL_TI, DZ := #T_DZ, REV := TRUE,
             ACT := #COOL_ACT, TRK := 0.0, TS := #TS, LO := 0.0, HI := 100.0);
   END_IF;
   IF #COOL_ACT THEN
@@ -734,13 +734,13 @@ BEGIN
     #TV2_SEQ := 0.0;
   END_IF;
   IF #TV1_MODE <> 2 THEN
-    #fbHC(PV := #TE2, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
+    #fbHC(PV := #TE2, GOOD := #fbS2.MEAS, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
           ACT := FALSE, TRK := #fbTV1.POS, TS := #TS, LO := 0.0, HI := 100.0);
   ELSIF #PREHEAT THEN
-    #fbHC(PV := #TE2, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
+    #fbHC(PV := #TE2, GOOD := #fbS2.MEAS, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
           ACT := FALSE, TRK := #PH_VALVE, TS := #TS, LO := 0.0, HI := 100.0);
   ELSE
-    #fbHC(PV := #TE2, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
+    #fbHC(PV := #TE2, GOOD := #fbS2.MEAS, SP := #ACTIVE_SP, KP := #HC_KP, TI := #HC_TI, DZ := #T_DZ, REV := FALSE,
           ACT := #HC_ACT, TRK := 0.0, TS := #TS, LO := 0.0, HI := 100.0);
   END_IF;
   IF #PREHEAT THEN
@@ -786,10 +786,10 @@ BEGIN
   IF #TE1 - #coilSt < 10.0 THEN #COIL_EN := TRUE; END_IF;
   IF #TE1 - #coilSt > 12.0 THEN #COIL_EN := FALSE; END_IF;
   IF #FREEZE_GRP THEN
-    #fbCOIL(PV := #TE1, SP := #coilSt, KP := #COIL_KP, TI := #COIL_TI, DZ := 0.1, REV := FALSE,
+    #fbCOIL(PV := #TE1, GOOD := #fbS1.MEAS, SP := #coilSt, KP := #COIL_KP, TI := #COIL_TI, DZ := 0.1, REV := FALSE,
             ACT := FALSE, TRK := 100.0, TS := #TS, LO := 0.0, HI := 100.0);
   ELSE
-    #fbCOIL(PV := #TE1, SP := #coilSt, KP := #COIL_KP, TI := #COIL_TI, DZ := 0.1, REV := FALSE,
+    #fbCOIL(PV := #TE1, GOOD := #fbS1.MEAS, SP := #coilSt, KP := #COIL_KP, TI := #COIL_TI, DZ := 0.1, REV := FALSE,
             ACT := #COIL_EN, TRK := 0.0, TS := #TS, LO := 0.0, HI := 100.0);
   END_IF;
   IF #FREEZE_GRP OR #COIL_EN THEN
@@ -820,17 +820,17 @@ BEGIN
   #SF_AC := "Seq_AHU_DB".SfCmd AND #FAN_EN;
   // duct pressure: the speed of a fan in Auto comes from its PI; out of Auto the PI follows the fan
   IF #SF_MODE = 2 THEN
-    #fbPSF(PV := #PE1, SP := #SP_PE1_ACT, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := #fbSF.CMD,
+    #fbPSF(PV := #PE1, GOOD := TRUE, SP := #SP_PE1_ACT, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := #fbSF.CMD,
            TRK := #FAN_MIN, LO := #FAN_MIN, HI := #FAN_MAX, TS := #TS);
   ELSE
-    #fbPSF(PV := #PE1, SP := #SP_PE1_ACT, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := FALSE,
+    #fbPSF(PV := #PE1, GOOD := TRUE, SP := #SP_PE1_ACT, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := FALSE,
            TRK := #fbSF.SPD, LO := #FAN_MIN, HI := #FAN_MAX, TS := #TS);
   END_IF;
   IF #EF_MODE = 2 THEN
-    #fbPEF(PV := #PE2, SP := #SP_PE2, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := #fbEF.CMD,
+    #fbPEF(PV := #PE2, GOOD := TRUE, SP := #SP_PE2, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := #fbEF.CMD,
            TRK := #FAN_MIN, LO := #FAN_MIN, HI := #FAN_MAX, TS := #TS);
   ELSE
-    #fbPEF(PV := #PE2, SP := #SP_PE2, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := FALSE,
+    #fbPEF(PV := #PE2, GOOD := TRUE, SP := #SP_PE2, KP := #FAN_KP, TI := #FAN_TI, DZ := 1.0, REV := FALSE, ACT := FALSE,
            TRK := #fbEF.SPD, LO := #FAN_MIN, HI := #FAN_MAX, TS := #TS);
   END_IF;
   #SF_AV := #fbPSF.OUTV;

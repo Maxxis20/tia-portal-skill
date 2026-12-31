@@ -1,0 +1,115 @@
+{
+ "test": "H23",
+ "what": "a tank content below zero is no content: no TRANSFER into it, a running one is held, no batch for it",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "P1 := -1e+30 before START: pump runs, tank counts as full",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "P1 := -1e+30 in Pumping: state, cause, pump runs",
+   "expected": [
+    3,
+    15,
+    false
+   ],
+   "got": [
+    3,
+    15,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "P1 := -50 before START: pump runs, tank counts as full",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "P1 := -50 in Pumping: state, cause, pump runs",
+   "expected": [
+    3,
+    15,
+    false
+   ],
+   "got": [
+    3,
+    15,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "P2 := -1e+30 before START: pump runs, tank counts as full",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "P2 := -1e+30 in Pumping: state, cause, pump runs",
+   "expected": [
+    3,
+    15,
+    false
+   ],
+   "got": [
+    3,
+    15,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "P2 := -50 before START: pump runs, tank counts as full",
+   "expected": [
+    false,
+    true
+   ],
+   "got": [
+    false,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "P2 := -50 in Pumping: state, cause, pump runs",
+   "expected": [
+    3,
+    15,
+    false
+   ],
+   "got": [
+    3,
+    15,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 8.0
+}

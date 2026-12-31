@@ -35,7 +35,7 @@
   {
    "check": "the transmitter dies 3 h later: highest level",
    "expected": "< 2.6 m",
-   "got": 1.6904425621032715,
+   "got": 2.0178561210632324,
    "ok": true
   },
   {
@@ -47,5 +47,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 1.4
+ "wall_s": 6.1
 }

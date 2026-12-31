@@ -8,7 +8,7 @@
    "check": "lowest level, dry-run stops",
    "expected": ">= 0.32 m, 0",
    "got": [
-    0.35,
+    0.34,
     0
    ],
    "ok": true
@@ -34,5 +34,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 1.1
+ "wall_s": 5.3
 }

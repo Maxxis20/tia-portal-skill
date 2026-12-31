@@ -1,11 +1,11 @@
 {
     "test":  "M1",
     "stimulus":  "Man start, feedback blocked; later RunFb lost while running; reset",
-    "started":  "2026-12-27T04:50:22",
+    "started":  "2026-12-30T21:52:10",
     "samples":  [
                     {
-                        "t":  9.59,
-                        "label":  "M1a no feedback: FaultCode 1 after 5.063 s from the start (5 +-0.5, + 1 cycle), Out off",
+                        "t":  10.28,
+                        "label":  "M1a no feedback: FaultCode 1 after 5.078 s from the start (5 +-0.5, + 1 cycle), Out off",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
                         "TstMotor.Fault":  true,
@@ -20,10 +20,10 @@
                         "TstMotor.RunHrsSvc":  0,
                         "TstMotor.StartsSvc":  0,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  2110.762
+                        "TstMotorRig.Clock":  5678.161
                     },
                     {
-                        "t":  11.87,
+                        "t":  11.47,
                         "label":  "M1b reset: fault cleared, stays off (Man command dropped)",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -39,11 +39,11 @@
                         "TstMotor.RunHrsSvc":  0,
                         "TstMotor.StartsSvc":  0,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  2112.702
+                        "TstMotorRig.Clock":  5679.392
                     },
                     {
-                        "t":  18.16,
-                        "label":  "M1c running after 1.1 s; RunFb lost: FaultCode 3 after 1.015 s (1 +-0.2, + 1 cycle)",
+                        "t":  18.08,
+                        "label":  "M1c running after 1.4 s; RunFb lost: FaultCode 3 after 1.014 s (1 +-0.2, + 1 cycle)",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
                         "TstMotor.Fault":  true,
@@ -58,10 +58,10 @@
                         "TstMotor.RunHrsSvc":  0.001,
                         "TstMotor.StartsSvc":  1,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  2119.104
+                        "TstMotorRig.Clock":  5686.083
                     },
                     {
-                        "t":  24.36,
+                        "t":  23.06,
                         "label":  "M1d reset: stays off",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -77,27 +77,27 @@
                         "TstMotor.RunHrsSvc":  0.001,
                         "TstMotor.StartsSvc":  1,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  2125.498
+                        "TstMotorRig.Clock":  5691.057
                     }
                 ],
     "checks":  [
                    {
-                       "t":  10.75,
-                       "check":  "M1a no feedback: FaultCode 1 after 5.063 s from the start (5 +-0.5, + 1 cycle), Out off",
+                       "t":  11.26,
+                       "check":  "M1a no feedback: FaultCode 1 after 5.078 s from the start (5 +-0.5, + 1 cycle), Out off",
                        "pass":  true
                    },
                    {
-                       "t":  12.71,
+                       "t":  12.36,
                        "check":  "M1b reset: fault cleared, stays off (Man command dropped)",
                        "pass":  true
                    },
                    {
-                       "t":  18.93,
-                       "check":  "M1c running after 1.1 s; RunFb lost: FaultCode 3 after 1.015 s (1 +-0.2, + 1 cycle)",
+                       "t":  18.99,
+                       "check":  "M1c running after 1.4 s; RunFb lost: FaultCode 3 after 1.014 s (1 +-0.2, + 1 cycle)",
                        "pass":  true
                    },
                    {
-                       "t":  25.19,
+                       "t":  23.8,
                        "check":  "M1d reset: stays off",
                        "pass":  true
                    }

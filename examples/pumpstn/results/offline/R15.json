@@ -5,7 +5,7 @@
  "pass": true,
  "checks": [
   {
-   "check": "dead 900 s, back at 0.75 m: code, alarm 'frozen', level believed",
+   "check": "dead 900 s, back at 0.77 m: code, alarm 'frozen', level believed",
    "expected": "0, False, True",
    "got": [
     0,
@@ -27,5 +27,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 0.3
+ "wall_s": 1.9
 }

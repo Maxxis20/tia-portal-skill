@@ -7,13 +7,13 @@
   {
    "check": "twelve measurements, a baseline, l/s",
    "expected": "> 30",
-   "got": 34.97108459472656,
+   "got": 34.97142791748047,
    "ok": true
   },
   {
    "check": "a baseline again, l/s",
    "expected": "> 30",
-   "got": 34.95906448364258,
+   "got": 34.95378875732422,
    "ok": true
   },
   {
@@ -25,5 +25,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 0.8
+ "wall_s": 1.9
 }

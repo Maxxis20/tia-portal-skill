@@ -39,7 +39,7 @@
   {
    "check": "overflow m3",
    "expected": "< 100",
-   "got": 1.5810025721160912,
+   "got": 1.5820550875014305,
    "ok": true
   },
   {
@@ -60,7 +60,7 @@
   {
    "check": "after the reset it runs",
    "expected": "within 1 h",
-   "got": 950.2,
+   "got": 951.4,
    "ok": true
   },
   {
@@ -113,5 +113,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 2.4
+ "wall_s": 9.1
 }

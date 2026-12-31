@@ -7,7 +7,7 @@
   {
    "check": "start window 1E12: a pump starts",
    "expected": "within 1800 s",
-   "got": 21.0,
+   "got": 22.0,
    "ok": true
   },
   {
@@ -23,7 +23,7 @@
   {
    "check": "thermal window 1E12: a pump starts",
    "expected": "within 1800 s",
-   "got": 21.0,
+   "got": 22.0,
    "ok": true
   },
   {
@@ -39,7 +39,7 @@
   {
    "check": "cleaning window 1E12: a pump starts",
    "expected": "within 1800 s",
-   "got": 21.0,
+   "got": 22.0,
    "ok": true
   },
   {
@@ -55,5 +55,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 1.8
+ "wall_s": 5.6
 }

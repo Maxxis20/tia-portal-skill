@@ -43,7 +43,7 @@
   {
    "check": "ACCEPT during the question, answer, RESTART: vessel, kg",
    "expected": "298.4 to 301.6",
-   "got": 300.02,
+   "got": 300.37,
    "ok": true
   }
  ],

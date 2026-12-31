@@ -1,8 +1,8 @@
 test 19 outlet-ilk
 stimulus: DOSE_A 300 kg running; TRANSFER START (auto: opens the outlet) and a manual open of XV_OUT are refused / held closed and logged
-started: 2026-12-28T03:57:04 (plant clock 45853 s, ended 45907.2 s)
+started: 2026-12-30T22:47:37 (plant clock 46390 s, ended 46442.2 s)
 
-PASS DOSE_A running in coarse feed (net 23.019 kg after 13.1 s)
+PASS DOSE_A running in coarse feed (net 21.821 kg after 12.8 s)
 PASS auto: TRANSFER START refused (state IDLE, refused 104, count 1 -> 2), outlet still closed (Out False, Closed True)
 PASS auto: logged as refused command (code 2, source 6): 1 event(s)
 PASS manual: XV_OUT open pulse in Man held closed by its interlock (Out False, Closed True, first-out 0)

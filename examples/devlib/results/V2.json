@@ -1,11 +1,11 @@
 {
     "test":  "V2",
     "stimulus":  "Man open, Ilk2 0, then 1",
-    "started":  "2026-12-27T04:52:17",
+    "started":  "2026-12-30T21:53:40",
     "samples":  [
                     {
-                        "t":  11.98,
-                        "label":  "V2a opened after 7.9 s; Ilk2 0: Out to fail position 0 s later (1 cycle), FirstOut 2 (2)",
+                        "t":  11.51,
+                        "label":  "V2a opened after 7.6 s; Ilk2 0: Out to fail position 0 s later (1 cycle), FirstOut 2 (2)",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
                         "TstValve.Closed":  false,
@@ -13,12 +13,12 @@
                         "TstValve.FaultCode":  0,
                         "TstValve.FirstOut":  2,
                         "TstValve.Mode":  1,
-                        "TstValveRig.Pos":  80.87,
+                        "TstValveRig.Pos":  77.196,
                         "TstValveRig.ZSO":  false,
                         "TstValveRig.ZSC":  false
                     },
                     {
-                        "t":  23.39,
+                        "t":  22.72,
                         "label":  "V2b Ilk2 1: stays closed (Man waits for the operator)",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
@@ -32,8 +32,8 @@
                         "TstValveRig.ZSC":  true
                     },
                     {
-                        "t":  32.39,
-                        "label":  "V2c OpOpen: opened after 8.3 s, FirstOut 0",
+                        "t":  31.49,
+                        "label":  "V2c OpOpen: opened after 8 s, FirstOut 0",
                         "TstValve.Out":  true,
                         "TstValve.Opened":  true,
                         "TstValve.Closed":  false,
@@ -48,18 +48,18 @@
                 ],
     "checks":  [
                    {
-                       "t":  12.58,
-                       "check":  "V2a opened after 7.9 s; Ilk2 0: Out to fail position 0 s later (1 cycle), FirstOut 2 (2)",
+                       "t":  12.14,
+                       "check":  "V2a opened after 7.6 s; Ilk2 0: Out to fail position 0 s later (1 cycle), FirstOut 2 (2)",
                        "pass":  true
                    },
                    {
-                       "t":  23.82,
+                       "t":  23.29,
                        "check":  "V2b Ilk2 1: stays closed (Man waits for the operator)",
                        "pass":  true
                    },
                    {
-                       "t":  33.09,
-                       "check":  "V2c OpOpen: opened after 8.3 s, FirstOut 0",
+                       "t":  31.99,
+                       "check":  "V2c OpOpen: opened after 8 s, FirstOut 0",
                        "pass":  true
                    }
                ],

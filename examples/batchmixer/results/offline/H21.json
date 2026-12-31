@@ -1,0 +1,103 @@
+{
+ "test": "H21",
+ "what": "the OTHER tank is full and its route valve stands half open: a running TRANSFER is held with cause 15 instead of standing in Pumping without a word; RESTART after the valve is right. A valve only on its way costs nothing",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "to P1, P2 full and its valve half open: held after, s",
+   "expected": "8 to 20",
+   "got": 10.1,
+   "ok": true
+  },
+  {
+   "check": "... state, cause, alarms, pump runs",
+   "expected": [
+    3,
+    15,
+    true,
+    false
+   ],
+   "got": [
+    3,
+    15,
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "... valve right again, RESTART: COMPLETE, rest in the vessel below 6 kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "to P1, P2 full, its valve closed: COMPLETE, alarms",
+   "expected": [
+    5,
+    0
+   ],
+   "got": [
+    5,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "to P2, P1 full and its valve half open: held after, s",
+   "expected": "8 to 20",
+   "got": 10.1,
+   "ok": true
+  },
+  {
+   "check": "... state, cause, alarms, pump runs",
+   "expected": [
+    3,
+    15,
+    true,
+    false
+   ],
+   "got": [
+    3,
+    15,
+    true,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "... valve right again, RESTART: COMPLETE, rest in the vessel below 6 kg",
+   "expected": [
+    5,
+    true
+   ],
+   "got": [
+    5,
+    true
+   ],
+   "ok": true
+  },
+  {
+   "check": "to P2, P1 full, its valve closed: COMPLETE, alarms",
+   "expected": [
+    5,
+    0
+   ],
+   "got": [
+    5,
+    0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "wall_s": 4.4
+}

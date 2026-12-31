@@ -13,23 +13,23 @@
   {
    "check": "Station 1 single readings (one pump alone 34.7 l/s)",
    "expected": "29.5..40.0",
-   "got": "34.4..35.1 (6 values)",
+   "got": "34.4..35.1 (5 values)",
    "ok": true
   },
   {
    "check": "Station 2 single readings (one pump alone 55.4 l/s)",
    "expected": "47.1..63.7",
-   "got": "54.7..56.3 (10 values)",
+   "got": "54.6..56.3 (11 values)",
    "ok": true
   },
   {
    "check": "Station 3 single readings (one pump alone 58.3 l/s)",
    "expected": "49.5..67.0",
-   "got": "57.2..59.2 (10 values)",
+   "got": "57.3..59.3 (11 values)",
    "ok": true
   }
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 4.1
+ "wall_s": 5.8
 }

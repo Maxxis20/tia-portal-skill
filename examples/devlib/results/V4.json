@@ -1,11 +1,11 @@
 {
     "test":  "V4",
     "stimulus":  "Auto close, ZSC never makes (fault 2)",
-    "started":  "2026-12-27T04:52:27",
+    "started":  "2026-12-30T21:53:46",
     "samples":  [
                     {
-                        "t":  26.3,
-                        "label":  "V4a FaultCode 2 (2) 15.017 s after the close command (15 +-1), Out at fail position",
+                        "t":  26,
+                        "label":  "V4a FaultCode 2 (2) 15.1 s after the close command (15 +-1), Out at fail position",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
                         "TstValve.Closed":  false,
@@ -16,10 +16,10 @@
                         "TstValveRig.Pos":  0,
                         "TstValveRig.ZSO":  false,
                         "TstValveRig.ZSC":  false,
-                        "TstValveRig.dFltCmd":  15.017
+                        "TstValveRig.dFltCmd":  15.1
                     },
                     {
-                        "t":  27.02,
+                        "t":  26.87,
                         "label":  "V4b reset without the closed limit: fault stays",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
@@ -31,10 +31,10 @@
                         "TstValveRig.Pos":  0,
                         "TstValveRig.ZSO":  false,
                         "TstValveRig.ZSC":  false,
-                        "TstValveRig.dFltCmd":  15.017
+                        "TstValveRig.dFltCmd":  15.1
                     },
                     {
-                        "t":  29.68,
+                        "t":  29.95,
                         "label":  "V4c closed limit back, ResetIn rising edge: cleared, acknowledged (Status bit 6 off)",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
@@ -46,22 +46,22 @@
                         "TstValveRig.Pos":  0,
                         "TstValveRig.ZSO":  false,
                         "TstValveRig.ZSC":  true,
-                        "TstValveRig.dFltCmd":  15.017
+                        "TstValveRig.dFltCmd":  15.1
                     }
                 ],
     "checks":  [
                    {
-                       "t":  26.86,
-                       "check":  "V4a FaultCode 2 (2) 15.017 s after the close command (15 +-1), Out at fail position",
+                       "t":  26.69,
+                       "check":  "V4a FaultCode 2 (2) 15.1 s after the close command (15 +-1), Out at fail position",
                        "pass":  true
                    },
                    {
-                       "t":  27.57,
+                       "t":  27.51,
                        "check":  "V4b reset without the closed limit: fault stays",
                        "pass":  true
                    },
                    {
-                       "t":  30.2,
+                       "t":  30.59,
                        "check":  "V4c closed limit back, ResetIn rising edge: cleared, acknowledged (Status bit 6 off)",
                        "pass":  true
                    }

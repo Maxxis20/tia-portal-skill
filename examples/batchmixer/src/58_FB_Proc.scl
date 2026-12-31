@@ -348,7 +348,7 @@ BEGIN
     ELSE
       #cont := 1.0E9;
     END_IF;
-    #xChk[5] := #xTankCap - #cont >= "Rcp".DoseSum * 1.05 AND "G".Route = 0;
+    #xChk[5] := #cont >= -1.0 AND #xTankCap - #cont >= "Rcp".DoseSum * 1.05 AND "G".Route = 0;
     IF NOT #xChk[5] THEN #xChkWhy[5] := 6; END_IF;
     #xChk[6] := NOT "G".CipActive AND NOT #anyActive AND NOT "G".Ph[7].Active;
     IF "G".CipActive OR "G".Ph[7].Active THEN
@@ -497,7 +497,9 @@ BEGIN
     IF #xRstTicks > 0 THEN #xRstTicks := #xRstTicks - 1; END_IF;
     FOR #k := 1 TO 6 DO
       #ps := "G".Ph[#k].State;
-      IF "G".Ph[#k].AckNeeded THEN
+      IF #ackIn AND "G".Ph[#k].NotShut AND (#ps = 6 OR #ps = 8) THEN
+        ;                                  // a dosing valve that stays open: only an ACK given on that dose says that somebody shut the supply
+      ELSIF "G".Ph[#k].AckNeeded THEN
         IF #ackIn THEN "G".Ph[#k].CmdAck := TRUE; ELSE "G".Ph[#k].AckProc := TRUE; END_IF;
       ELSIF #xRstTicks > 0 AND (#ps = 5 OR #ps = 7 OR #ps = 9) THEN
         "G".Ph[#k].CmdReset := TRUE;

@@ -1,12 +1,12 @@
 test 46 tank-full
 stimulus: H20: a full product tank shuts its route valve and stops the transfer pump, by hand too; a running TRANSFER is held (cause 15) and goes on only by RESTART after the tank is emptied
-started: 2026-12-28T03:25:56 (plant clock 8551.5 s, ended 9572.7 s)
+started: 2026-12-30T22:16:38 (plant clock 9274.4 s, ended 10295.3 s)
 
-PASS P1 by hand: pump ran after 0 s, stopped 49 s later; in the tank 2950.024 kg (2940 to 2960), route shut True, pump runs False
-PASS P1 TRANSFER, 400 kg from elsewhere: HELD after 64.9 s, cause 15 (15), in the tank 2950.24 kg (2940 to 2960)
-PASS P1 emptied: state 3 before RESTART (3), COMPLETE 146 s after it, vessel 2 kg (below 6)
-PASS P2 by hand: pump ran after 1.2 s, stopped 48.1 s later; in the tank 2950.024 kg (2940 to 2960), route shut True, pump runs False
-PASS P2 TRANSFER, 400 kg from elsewhere: HELD after 63.4 s, cause 15 (15), in the tank 2950.241 kg (2940 to 2960)
-PASS P2 emptied: state 3 before RESTART (3), COMPLETE 145.6 s after it, vessel 2 kg (below 6)
+PASS P1 by hand: pump ran after 0.9 s, stopped 48.9 s later; in the tank 2950.024 kg (2940 to 2960), route shut True, pump runs False
+PASS P1 TRANSFER, 400 kg from elsewhere: HELD after 63.3 s, cause 15 (15), in the tank 2950.241 kg (2940 to 2960)
+PASS P1 emptied: state 3 before RESTART (3), COMPLETE 145.5 s after it, vessel 2 kg (below 6)
+PASS P2 by hand: pump ran after 0.9 s, stopped 49.1 s later; in the tank 2950.024 kg (2940 to 2960), route shut True, pump runs False
+PASS P2 TRANSFER, 400 kg from elsewhere: HELD after 64.8 s, cause 15 (15), in the tank 2950.24 kg (2940 to 2960)
+PASS P2 emptied: state 3 before RESTART (3), COMPLETE 145.8 s after it, vessel 2 kg (below 6)
 
 verdict: PASS (6 of 6 checks passed)

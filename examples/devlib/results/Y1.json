@@ -1,11 +1,11 @@
 {
     "test":  "Y1",
     "stimulus":  "position valve follows: Auto 0 -\u003e 60 %; Man, OpPos 25 % (positioner 20 %/s)",
-    "started":  "2026-12-27T05:23:21",
+    "started":  "2026-12-30T21:57:59",
     "samples":  [
                     {
-                        "t":  6.96,
-                        "label":  "Y1a Auto: Pos 60 within 0.5 of 60 after 2.944 s (3.0 at 20 %/s, + 1 cycle), PosRef 60, no fault, Status bit 0, Track 0",
+                        "t":  8.14,
+                        "label":  "Y1a Auto: Pos 60 within 0.5 of 60 after 2.942 s (3.0 at 20 %/s, + 1 cycle), PosRef 60, no fault, Status bit 0, Track 0",
                         "TstVpos.AutoPos":  60,
                         "TstVpos.OpPos":  0,
                         "TstVpos.PosRef":  60,
@@ -18,14 +18,14 @@
                         "TstVpos.Track":  false,
                         "TstVpos.Status":  1,
                         "TstVposRig.PosFb":  60,
-                        "TstVposRig.dReach":  2.944,
+                        "TstVposRig.dReach":  2.942,
                         "TstVposRig.dFltDev":  -1,
                         "TstVposRig.dRefIlk":  -1,
                         "TstVposRig.dThr":  -1,
                         "TstVposRig.MaxStep":  60
                     },
                     {
-                        "t":  8.74,
+                        "t":  9.88,
                         "label":  "Y1b Man: OpPos takes PosRef 60 (60), Track 1, Status bit 3",
                         "TstVpos.AutoPos":  60,
                         "TstVpos.OpPos":  60,
@@ -39,15 +39,15 @@
                         "TstVpos.Track":  true,
                         "TstVpos.Status":  9,
                         "TstVposRig.PosFb":  60,
-                        "TstVposRig.dReach":  2.944,
+                        "TstVposRig.dReach":  2.942,
                         "TstVposRig.dFltDev":  -1,
                         "TstVposRig.dRefIlk":  -1,
                         "TstVposRig.dThr":  -1,
                         "TstVposRig.MaxStep":  60
                     },
                     {
-                        "t":  13.4,
-                        "label":  "Y1c Man OpPos 25: Pos 25 after 1.628 s (1.75, + 1 cycle)",
+                        "t":  14.22,
+                        "label":  "Y1c Man OpPos 25: Pos 25 after 1.721 s (1.75, + 1 cycle)",
                         "TstVpos.AutoPos":  60,
                         "TstVpos.OpPos":  25,
                         "TstVpos.PosRef":  25,
@@ -60,7 +60,7 @@
                         "TstVpos.Track":  true,
                         "TstVpos.Status":  9,
                         "TstVposRig.PosFb":  25,
-                        "TstVposRig.dReach":  1.628,
+                        "TstVposRig.dReach":  1.721,
                         "TstVposRig.dFltDev":  -1,
                         "TstVposRig.dRefIlk":  -1,
                         "TstVposRig.dThr":  0,
@@ -69,18 +69,18 @@
                 ],
     "checks":  [
                    {
-                       "t":  7.56,
-                       "check":  "Y1a Auto: Pos 60 within 0.5 of 60 after 2.944 s (3.0 at 20 %/s, + 1 cycle), PosRef 60, no fault, Status bit 0, Track 0",
+                       "t":  8.75,
+                       "check":  "Y1a Auto: Pos 60 within 0.5 of 60 after 2.942 s (3.0 at 20 %/s, + 1 cycle), PosRef 60, no fault, Status bit 0, Track 0",
                        "pass":  true
                    },
                    {
-                       "t":  9.39,
+                       "t":  10.51,
                        "check":  "Y1b Man: OpPos takes PosRef 60 (60), Track 1, Status bit 3",
                        "pass":  true
                    },
                    {
-                       "t":  14.12,
-                       "check":  "Y1c Man OpPos 25: Pos 25 after 1.628 s (1.75, + 1 cycle)",
+                       "t":  14.92,
+                       "check":  "Y1c Man OpPos 25: Pos 25 after 1.721 s (1.75, + 1 cycle)",
                        "pass":  true
                    }
                ],

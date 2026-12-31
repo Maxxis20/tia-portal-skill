@@ -375,6 +375,7 @@ BEGIN
   // TIC01 LibPid: Vessel temperature controller, split range
   "TIC01"(Pv := "TT01".Pv,
           PvBad := "TT01".Bad,
+          PvAlt := "TT01".Sim,
           SpExt := "G".TempSp,
           TrkOn := "G".TempTrk,
           TrkVal := "G".TempTrkVal,

@@ -1,11 +1,11 @@
 {
     "test":  "M9",
     "stimulus":  "LocStart held through a trip and its reset; ResetIn acts on its rising edge",
-    "started":  "2026-12-27T04:51:10",
+    "started":  "2026-12-30T21:52:43",
     "samples":  [
                     {
-                        "t":  7.17,
-                        "label":  "M9a Local start (1.8 s), SafIlk1 0: Tripped, off; LocStart still held",
+                        "t":  8.26,
+                        "label":  "M9a Local start (1.2 s), SafIlk1 0: Tripped, off; LocStart still held",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
                         "TstMotor.Fault":  false,
@@ -15,15 +15,15 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  3,
-                        "TstMotor.RunHrs":  0.098,
+                        "TstMotor.RunHrs":  0.091,
                         "TstMotor.Starts":  12,
-                        "TstMotor.RunHrsSvc":  0.007,
+                        "TstMotor.RunHrsSvc":  0.008,
                         "TstMotor.StartsSvc":  6,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  3060.951
+                        "TstMotorRig.Clock":  6326.676
                     },
                     {
-                        "t":  11.88,
+                        "t":  12.4,
                         "label":  "M9b reset with LocStart held: trip cleared, stays off (no edge)",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -34,15 +34,15 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  3,
-                        "TstMotor.RunHrs":  0.098,
+                        "TstMotor.RunHrs":  0.091,
                         "TstMotor.Starts":  12,
-                        "TstMotor.RunHrsSvc":  0.007,
+                        "TstMotor.RunHrsSvc":  0.008,
                         "TstMotor.StartsSvc":  6,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  3065.713
+                        "TstMotorRig.Clock":  6331.028
                     },
                     {
-                        "t":  14,
+                        "t":  14.93,
                         "label":  "M9c released and pressed again: starts (0 s)",
                         "TstMotor.Out":  true,
                         "TstMotor.Running":  false,
@@ -53,15 +53,15 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  3,
-                        "TstMotor.RunHrs":  0.098,
+                        "TstMotor.RunHrs":  0.091,
                         "TstMotor.Starts":  13,
-                        "TstMotor.RunHrsSvc":  0.007,
+                        "TstMotor.RunHrsSvc":  0.008,
                         "TstMotor.StartsSvc":  7,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  3068.062
+                        "TstMotorRig.Clock":  6333.677
                     },
                     {
-                        "t":  20.05,
+                        "t":  21.14,
                         "label":  "M9d stopped motor, SafIlk2 0: Tripped, FirstOut 2 (2, recorded while stopped); ResetIn pressed while SafIlk2 is still 0: stays Tripped",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -72,15 +72,15 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.099,
+                        "TstMotor.RunHrs":  0.091,
                         "TstMotor.Starts":  13,
-                        "TstMotor.RunHrsSvc":  0.008,
+                        "TstMotor.RunHrsSvc":  0.009,
                         "TstMotor.StartsSvc":  7,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  3074.055
+                        "TstMotorRig.Clock":  6339.99
                     },
                     {
-                        "t":  22.81,
+                        "t":  24.21,
                         "label":  "M9e SafIlk2 healthy, ResetIn still held: stays Tripped (edge only)",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -91,15 +91,15 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.099,
+                        "TstMotor.RunHrs":  0.091,
                         "TstMotor.Starts":  13,
-                        "TstMotor.RunHrsSvc":  0.008,
+                        "TstMotor.RunHrsSvc":  0.009,
                         "TstMotor.StartsSvc":  7,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  3076.989
+                        "TstMotorRig.Clock":  6343.043
                     },
                     {
-                        "t":  26.01,
+                        "t":  28.07,
                         "label":  "M9f ResetIn released and pressed: trip cleared, FirstOut 0, Man: no start",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -110,42 +110,42 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.099,
+                        "TstMotor.RunHrs":  0.091,
                         "TstMotor.Starts":  13,
-                        "TstMotor.RunHrsSvc":  0.008,
+                        "TstMotor.RunHrsSvc":  0.009,
                         "TstMotor.StartsSvc":  7,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  3080.135
+                        "TstMotorRig.Clock":  6346.897
                     }
                 ],
     "checks":  [
                    {
-                       "t":  7.97,
-                       "check":  "M9a Local start (1.8 s), SafIlk1 0: Tripped, off; LocStart still held",
+                       "t":  9.1,
+                       "check":  "M9a Local start (1.2 s), SafIlk1 0: Tripped, off; LocStart still held",
                        "pass":  true
                    },
                    {
-                       "t":  12.63,
+                       "t":  13.45,
                        "check":  "M9b reset with LocStart held: trip cleared, stays off (no edge)",
                        "pass":  true
                    },
                    {
-                       "t":  14.95,
+                       "t":  16.04,
                        "check":  "M9c released and pressed again: starts (0 s)",
                        "pass":  true
                    },
                    {
-                       "t":  20.82,
+                       "t":  22.15,
                        "check":  "M9d stopped motor, SafIlk2 0: Tripped, FirstOut 2 (2, recorded while stopped); ResetIn pressed while SafIlk2 is still 0: stays Tripped",
                        "pass":  true
                    },
                    {
-                       "t":  23.65,
+                       "t":  25.13,
                        "check":  "M9e SafIlk2 healthy, ResetIn still held: stays Tripped (edge only)",
                        "pass":  true
                    },
                    {
-                       "t":  26.76,
+                       "t":  28.95,
                        "check":  "M9f ResetIn released and pressed: trip cleared, FirstOut 0, Man: no start",
                        "pass":  true
                    }

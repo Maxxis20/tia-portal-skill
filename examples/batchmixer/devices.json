@@ -78,7 +78,7 @@
      "par": {"OpMode": 2, "FailPos": 0.0, "PosRate": 0.0, "DevLim": 10.0, "DevTime": 15.0},
      "ilk_text": {"Ilk1": "Cooling open", "Ilk2": "Agitator below 20 %", "Ilk3": "Over-temperature trip"}},
     {"tag": "TIC01", "type": "LibPid", "group": "pid", "desc": "Vessel temperature controller, split range",
-     "bind": {"Pv": "TT01.Pv", "PvBad": "TT01.Bad", "SpExt": "G.TempSp", "TrkOn": "G.TempTrk", "TrkVal": "G.TempTrkVal"},
+     "bind": {"Pv": "TT01.Pv", "PvBad": "TT01.Bad", "PvAlt": "TT01.Sim", "SpExt": "G.TempSp", "TrkOn": "G.TempTrk", "TrkVal": "G.TempTrkVal"},
      "par": {"OpMode": 1, "OpOut": 0.0, "OpSp": 20.0, "Kp": 30.0, "Ti": 400.0, "Td": 0.0, "Dir": false,
              "PvLo": 0.0, "PvHi": 150.0, "SpLo": 0.0, "SpHi": 95.0, "SpRate": 0.0,
              "OutLo": -100.0, "OutHi": 100.0, "BadAct": 1, "SafeOut": 0.0, "DevLim": 10.0, "DevDly": 600.0}},

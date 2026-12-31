@@ -1,9 +1,9 @@
 test 43 agitator-feedback-gap
 stimulus: D3: 1000 kg, ramp 2 K/min to 60 degC; run and speed feedback of the agitator missing for one tick, 0.5 s and 5 s while the integral of the ramp stands
-started: 2026-12-28T03:22:19 (plant clock 4424.6 s, ended 5208 s)
+started: 2026-12-30T22:13:03 (plant clock 5181.8 s, ended 5965.7 s)
 
-PASS one tick (hook run out: True): integral 40.02 %, lowest in 8 s 40.02 % (at most 5 lower), tracking seen False, phase held False
-PASS 0.5 s (hook run out: True): integral 41.188 %, lowest in 8 s 41.188 % (at most 5 lower), tracking seen False, phase held False
+PASS one tick (hook run out: True): integral 40.047 %, lowest in 8 s 40.047 % (at most 5 lower), tracking seen False, phase held False
+PASS 0.5 s (hook run out: True): integral 41.214 %, lowest in 8 s 41.214 % (at most 5 lower), tracking seen False, phase held False
 PASS 5 s: phase held True
 
 verdict: PASS (3 of 3 checks passed)

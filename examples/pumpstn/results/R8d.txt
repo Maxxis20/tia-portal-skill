@@ -1,16 +1,16 @@
 test R8d pump-pulls-supply-down
 stimulus: every start of Pump02 pulls the supply down 5 s later, unseen by the voltage signal
-started: 2026-12-28T02:08:20
-model time: 2282479.487 .. 2285306.86 s (span 2827.4 s = 0.79 h, model day 26)
+started: 2026-12-31T03:30:22
+model time: 2455266.04 .. 2458092.036 s (span 2826 s = 0.78 h, model day 28)
 warp: 10, 2, 1 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 110.7 s (model), clock 2282474.3 s (tod 36074.3 s), S1 level 1.0926 m, inflow 40 l/s, S1 pumps 0/0/0, S2 0.694 m, S3 0.6368 m, pumps not ready: , 
-     dip 1 at 5.2 s after the start of Pump02
-     dip 2 at 5.6 s after the start of Pump02
+     home: idle after 0 s, rested after 120.7 s (model), clock 2455262 s (tod 36062 s), S1 level 1.0922 m, inflow 40 l/s, S1 pumps 0/0/0, S2 0.729 m, S3 0.6693 m, pumps not ready: , 
+     dip 1 at 5.1 s after the start of Pump02
+     dip 2 at 5.2 s after the start of Pump02
 PASS kept out after 2 dips (1..4) and 10.3 min: P2 (P2 alone), drive faults 0 (0)
-PASS Pump02 alarm 1 True, the two others run after 191.3 s, overflow 1.4 m3 (< 100)
+PASS Pump02 alarm 1 True, the two others run after 191.6 s, overflow 1.4 m3 (< 100)
 PASS a thermal trip and its automatic reset leave it out: True
 PASS CPU restart: still out True, known to the station: outIx 2 (2)
-PASS after the reset it runs, after 45.6 s
+PASS after the reset it runs, after 46.1 s
 
 verdict: PASS (5 of 5 checks passed)

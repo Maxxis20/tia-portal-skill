@@ -1,0 +1,7 @@
+test 48 procedure-ack
+stimulus: H22: XV_A1 stuck open, ABORT: five ACKs on the procedure do not end the dose, one on the dose does
+started: 2026-12-30T22:09:09 (plant clock 510.5 s, ended 620.8 s)
+
+PASS alarm after 10 s; after five ACKs on the procedure the dose is in 8 (8 ABORTING); after its own ACK ABORTED in 1.1 s
+
+verdict: PASS (1 of 1 checks passed)

@@ -1,0 +1,131 @@
+{
+ "test": "L10",
+ "what": "5 written ONCE into LABELLER.TstRejRow at every place of one cycle, line running: the program copies the number to the model and back in every cycle; a write between the two copies is lost, any other one arrives. A lost one looks as in test 7 on the CPU (2026-12-30): no Hold, reason 0",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "the line comes up",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "there are places where the write is lost",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "60 s without a write: Hold, reason",
+   "expected": [
+    false,
+    0
+   ],
+   "got": [
+    false,
+    0
+   ],
+   "ok": true
+  },
+  {
+   "check": "they are one piece of the cycle, without a gap",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "written at the first, middle and last of them, 60 s: rejects, Hold, reason as without a write",
+   "expected": [
+    [
+     1,
+     false,
+     0
+    ],
+    [
+     1,
+     false,
+     0
+    ],
+    [
+     1,
+     false,
+     0
+    ]
+   ],
+   "got": [
+    [
+     1,
+     false,
+     0
+    ],
+    [
+     1,
+     false,
+     0
+    ],
+    [
+     1,
+     false,
+     0
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "written just before and just after them: rejects, Hold, reason",
+   "expected": [
+    [
+     5,
+     true,
+     13
+    ],
+    [
+     5,
+     true,
+     13
+    ]
+   ],
+   "got": [
+    [
+     5,
+     true,
+     13
+    ],
+    [
+     5,
+     true,
+     13
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "read back two cycles later: 0; written again, it arrives",
+   "expected": [
+    0,
+    true
+   ],
+   "got": [
+    0,
+    true
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {
+  "statements in the cycle": 13264,
+  "places where the write is lost": 1000,
+  "first and last": [
+   146,
+   1145
+  ],
+  "share of the statements, %": 7.5,
+  "60 s without a write: rejects, Hold, reason": [
+   1,
+   false,
+   0
+  ]
+ },
+ "wall_s": 0.6
+}

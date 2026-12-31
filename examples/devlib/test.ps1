@@ -9,6 +9,8 @@
 #   tia.sh sim 'DlR1' 'DlR2'                       restart: latches, start history, mode, counters over STOP -> RUN;
 #                                                  R2 valve, analog, PID and two multi-instances in a unit block
 #   tia.sh sim 'DlX6' 'DlY6' 'DlZ4'                optional, stage 5: restart (latches, operator values, totals) over STOP -> RUN
+#   tia.sh sim 'DlP14'                             the output in every call after a pause, a fault and a CPU start, beside version 1.2 in the same CPU
+#   tia.sh sim 'DlP13'                             the start rig: one wrong value at the start of the controller, LibPid alone and behind LibAnalog
 #   tia.sh sim 'DlEnd'                             shortened values restored, the result line
 # Each test writes results\<test>.json (stimulus, samples, checks, verdict) under $DlDir.
 param([string]$OutDir = 'C:\devlib\results')
@@ -539,6 +541,45 @@ function DlP12 { DlBegin 'P12' 'VoteRig, second table: two copies of the integra
   $w = 0..2 | % { $s = $_; ($s * 9)..($s * 9 + 8) | % { DlF "VoteRig.DevC[$_]" } | Measure-Object -Maximum | % { $_.Maximum } }
   DlCheck "P12c off the twin: $(DlI 'VoteRig.BadCases') cases above 0.5 %, worst $(DlF 'VoteRig.Worst') % (case $(DlI 'VoteRig.WorstCase')); output staying at its limit $($w[0]) %, free $($w[1]) %, at its limit and jump to a free one $($w[2]) %" ((DlI 'VoteRig.BadCases') -eq 0)
   DlSetB 'VoteRig.Pairs' $false
+  DlSave }
+
+# kind: % of output off the twin that is right, for a wrong value too high: plain law, LibPid, behind LibAnalog without filter, with FiltT 2 s (the same table as START in lib_lessons.py)
+$global:DlStart = @(
+  @('Man to Auto, nothing wrong',0,0,0,0), @('Man to Auto, wrong in the call that starts',-20,0,0,0), @('Man to Auto, wrong one call before',0,0,0,0), @('Man to Auto, wrong in both (limit of LibPid alone)',-20,-20,0,0),
+  @('end of tracking, wrong in the call that starts',-20,0,0,0), @('bad 2 s, value moved',0,0,0,9.4), @('bad 2 s, value moved, first good one wrong',-20,-20,0,9.4), @('last value before bad wrong',20,0,0,0),
+  @('first call of a CPU start wrong (made by the rig)',-20,0,0,0), @('not called 5 s in Man, value moved',0,0,0,9.4), @('the same, first value after it wrong',-20,0,0,9.4), @('not called 5 s in Auto, value moved',0,0,0,0),
+  @('bad 2 s, set value + 1 in the second good call (price)',0,0,2,2), @('value moves 0.5 per s through the start (price)',0,0.1,0.2,1.5), @('wrong before and after bad',0,-20,0,0),
+  @('Sim switched off in the call that starts',0,0,0,0))
+function DlP13 { DlBegin 'P13' 'StartRig: one wrong value, 10 too high and too low, at the start of LibPid, before and after a bad signal, after a CPU start and after 5 s without a call; alone and behind LibAnalog, beside the plain law and a twin that sees no wrong value; all in the CPU' @('StartRig.Case','StartRig.Wrongs','StartRig.Bads','StartRig.Pauses')
+  DlSetB 'StartRig.Run' $true; SimSleep 2; [void](SimWait { DlB 'StartRig.Done' } 1500 5)
+  DlCheck "P13a ran to the end: last case $(DlI 'StartRig.Case') (63), calls with a wrong value $(DlI 'StartRig.Wrongs') (44), with a bad signal $(DlI 'StartRig.Bads') (400), left out $(DlI 'StartRig.Pauses') (680)" ((DlB 'StartRig.Done') -and (DlI 'StartRig.Case') -eq 63 -and (DlI 'StartRig.Wrongs') -eq 44 -and (DlI 'StartRig.Bads') -eq 400 -and (DlI 'StartRig.Pauses') -eq 680)
+  0..15 | % { $k = $_; $e = $DlStart[$k]
+    $g = @(); $ok = $true
+    foreach($s in 0,1){ $f = 1 - 2 * $s; $i = 4 * $k + $s
+      $v = @((DlF "StartRig.OffP[$i]"), (DlF "StartRig.Off1[$i]"), (DlF "StartRig.Off2[$i]"), (DlF "StartRig.Off2[$($i + 2)]"))
+      0..3 | % { if(-not (DlNear $v[$_] ($f * $e[$_ + 1]) 0.3)){ $ok = $false } }
+      $g += ($v -join ' / ') }
+    DlCheck "P13 $($e[0]): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: $($g[0]); -10: $($g[1]) (wanted +-0.3: $($e[1]) / $($e[2]) / $($e[3]) / $($e[4]), signs turned for -10)" $ok }
+  DlSave }
+
+# kinds of 25_rig_every.scl; the limits were fixed on 2026-12-30 before the first run on a CPU (README, "P14"); the same ones in lib_lessons.py, A16
+$global:DlEvery = 'pause in Auto','pause in Auto, first reading wrong','bad, safe value','bad, safe value, first good one wrong','bad, held','bad, held, first good one wrong','true step in the call of Man to Auto (price)','first reading after a CPU start wrong (made by the rig)','pause in Auto, first one wrong against the movement','bad, safe value, first good one wrong against the movement','bad, held, first good one wrong against the movement'
+function DlP14 { DlBegin 'P14' 'EveryRig: the output in every call after a pause in Auto, a bad signal and a CPU start, called every 0.1 s and every 0.9 s, FiltT 0 and 2 s, with a right and a wrong first reading (15 off); this library beside version 1.2 and beside 1.2 without the wrong reading; all in the CPU' @('EveryRig.Case','EveryRig.Wrongs','EveryRig.Bads','EveryRig.Seen')
+  DlSetB 'EveryRig.Run' $true; SimSleep 2; [void](SimWait { DlB 'EveryRig.Done' } 3600 5)
+  DlCheck "P14a ran to the end: last case $(DlI 'EveryRig.Case') (87), wrong readings $(DlI 'EveryRig.Wrongs') (56), calls with a bad signal $(DlI 'EveryRig.Bads') (1344), calls compared $(DlI 'EveryRig.Seen') (5808)" ((DlB 'EveryRig.Done') -and (DlI 'EveryRig.Case') -eq 87 -and (DlI 'EveryRig.Wrongs') -eq 56 -and (DlI 'EveryRig.Bads') -eq 1344 -and (DlI 'EveryRig.Seen') -eq 5808)
+  0..10 | % { $k = $_; $ok = $true; $g = @()
+    0..3 | % { $j = $_; $m = 0.0,0.0,0.0,0.0
+      foreach($q in 0,1){ $i = 8 * $k + 2 * $j + $q; $n = 0
+        $v = @((DlF "EveryRig.MaxN[$i]"), (DlF "EveryRig.SumN[$i]"), (DlF "EveryRig.MaxO[$i]"), (DlF "EveryRig.SumO[$i]"))
+        0..3 | % { if($v[$_] -gt $m[$_]){ $m[$_] = $v[$_] } }
+        if($k -eq 6){ if($v[0] -gt 10.5){ $ok = $false } }                                                        # the price: Kp x step
+        else {
+          if($v[0] -gt $v[2] + 0.5 -or $v[1] -gt 1.05 * $v[3] + 5.0){ $ok = $false }                              # not worse than 1.2, in any call and added up
+          if($k -le 7 -and $v[0] -gt 0.5){ $ok = $false }                                                         # nothing of the wrong reading, nothing lost when all is right
+          if($k -ge 8 -and $v[0] -gt 10.5){ $ok = $false } }                                                      # at most Kp x what the value moved
+        if(($k -in 1,3,5,7 -or $k -ge 8) -and $j % 2 -eq 0 -and $v[2] -lt 15.0){ $ok = $false } }                 # the rig sees the wrong reading: 1.2 without a filter shows it
+      $g += "$(('0.1','0.9')[[int][Math]::Floor($j / 2)]) s, FiltT $(2 * ($j % 2)): $($m[0]) ($($m[1])) against $($m[2]) ($($m[3]))" }
+    DlCheck "P14 $($DlEvery[$k]): off the reference, largest in any call % (added up, % x s), this library against 1.2: $($g -join '; ')" $ok }
   DlSave }
 
 # ================= stage 3: demo plant T01 =================

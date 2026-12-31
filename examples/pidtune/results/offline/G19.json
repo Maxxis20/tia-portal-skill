@@ -1,0 +1,180 @@
+{
+ "test": "G19",
+ "what": "a kept number changed by a client between a test and Apply, or between Apply and Undo: a plausible one too, no way into the controller",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "Tu := 1e+09, Apply: tuning in use",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "Tu := -50, Apply: tuning in use",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "Tu := 95.5333, Apply: tuning in use",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "Ku := 20.0952, Apply: tuning in use",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "Ku := -1, Apply: tuning in use",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "Ku := 100000, Apply: tuning in use",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "OldKp := 50, Undo: tuning in use",
+   "expected": [
+    2.0933,
+    105.09,
+    0.0
+   ],
+   "got": [
+    2.0933,
+    105.09,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "OldKp := -3, Undo: tuning in use",
+   "expected": [
+    2.0933,
+    105.09,
+    0.0
+   ],
+   "got": [
+    2.0933,
+    105.09,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "OldTi := 0.01, Undo: tuning in use",
+   "expected": [
+    2.0933,
+    105.09,
+    0.0
+   ],
+   "got": [
+    2.0933,
+    105.09,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "OldTd := 100000, Undo: tuning in use",
+   "expected": [
+    2.0933,
+    105.09,
+    0.0
+   ],
+   "got": [
+    2.0933,
+    105.09,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "Fresh written without a test, OpApply: tuning in use",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  },
+  {
+   "check": "CanUndo written without a test, OpUndo: tuning in use",
+   "expected": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "got": [
+    2.0,
+    120.0,
+    0.0
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 19.2
+}

@@ -1,10 +1,10 @@
 {
     "test":  "BAD_Valve",
     "stimulus":  "no number, infinity, 3E38 into every Real pin and memory",
-    "started":  "2026-12-27T05:01:02",
+    "started":  "2026-12-30T22:01:21",
     "samples":  [
                     {
-                        "t":  61.65,
+                        "t":  60.59,
                         "label":  "Valve, 28 of 28 writes: outputs kept, value repaired, nothing left (0 wrong)",
                         "TstValve.Out":  true,
                         "TstValve.Fault":  false,
@@ -14,7 +14,7 @@
                 ],
     "checks":  [
                    {
-                       "t":  61.83,
+                       "t":  60.83,
                        "check":  "Valve, 28 of 28 writes: outputs kept, value repaired, nothing left (0 wrong)",
                        "pass":  true
                    }

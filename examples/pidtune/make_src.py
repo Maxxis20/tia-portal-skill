@@ -55,6 +55,11 @@ def par(l, n, groups):
             + "   Par.KpMin := %s; Par.KpMax := %s; Par.TiMin := %s; Par.TiMax := %s;\n" % tuple(f(x) for x in (*p["kp"], *p["ti"])))
 
 
+def place(l):
+    """number and group of a loop, as in par(): constants in its call"""
+    return D["loops"].index(l) + 1, list(dict.fromkeys(x["group"] for x in D["loops"])).index(l["group"]) + 1
+
+
 def db(name, typ, body=""):
     return 'DATA_BLOCK "%s"\n%s\n"%s"\nBEGIN\n%sEND_DATA_BLOCK\n\n' % (name, OPT, typ, body)
 
@@ -85,8 +90,8 @@ def dh():
         rep("   %s := #fbPlant.%s;\n" % (te, te[2:]), "   #fbDead%d(X := #fbPlant.%s, X0 := #fbPlant.%s, Dead := %s, TS := #TS);\n   %s := #fbDead%d.Y;\n" % (n, te[2:], te[2:], f(l["dead"]), te, n))
         pv = "#xPV%d" % n                     # what the controller sees: the last good value while the sensor is out of range
         a = "   #fbPI%d(PV := %s, " % (n, pv)
-        rep(a, '   "T_%s"(TS := #tsT, SNo := "Q_%s".S_NO, Pv := %s, Bad := #fbSen%d.Held, Sp := %s, IsOn := %s, U := #xTV%d,\n'
-               '         PBand := %s, Ti := %s, Bus := "Tunes".Bus);\n' % (i, i, pv, n, sp, en, n, bnd, ti) + '   #fbPI%d(PV := "T_%s".PvPi, ' % (n, i))
+        rep(a, '   "T_%s"(Id := %d, Grp := %d, TS := #tsT, SNo := "Q_%s".S_NO, Pv := %s, Bad := #fbSen%d.Held, Sp := %s, IsOn := %s, U := #xTV%d,\n'
+               '         PBand := %s, Ti := %s, Bus := "Tunes".Bus);\n' % (i, *place(l), i, pv, n, sp, en, n, bnd, ti) + '   #fbPI%d(PV := "T_%s".PvPi, ' % (n, i))
         a = "   #xTV%d := #fbPI%d.Y;\n" % (n, n)
         rep(a, a + '   IF "T_%s".Core.Drv THEN #xTV%d := "NumLim"(V := "T_%s".Core.Val, D := #xTV%d, Mn := 0.0, Mx := 100.0); END_IF;\n' % (i, n, i, n) + seq(i))
     a = 'DATA_BLOCK "DH"\n{ S7_Optimized_Access := \'TRUE\' }\n"FB_DH"\nBEGIN\n'
@@ -114,12 +119,12 @@ def main():
                 % (f(p["sp"]), f(p["kp"]), f(p["ti"]), f(p["td"]), str(l["dir"] == "direct").upper()))
         c += ('   // {1}: {2}. On a real plant the first line reads the measured value and writes the valve\n'
               '   "PL_{0}"(U := "PID_{0}".Out, TS := #dtS);\n'
-              '   "T_{0}"(TS := #dtS, SNo := "Q_{0}".S_NO, Held := "PL_{0}".Ilk OR ("PL_{0}".Warm AND "PID_{0}".OpMode <> 1 AND NOT ("PID_{0}".rInit AND "PID_{0}".rMode = 1)),\n'
+              '   "T_{0}"(Id := {4}, Grp := {5}, TS := #dtS, SNo := "Q_{0}".S_NO, Held := "PL_{0}".Ilk OR ("PL_{0}".Warm AND "PID_{0}".OpMode <> 1 AND NOT ("PID_{0}".rInit AND "PID_{0}".rMode = 1)),\n'
               '         HeldVal := SEL(G := "PL_{0}".Ilk, IN0 := "PL_{0}".U0, IN1 := 0.0), Pv := "PL_{0}".Y, PvBad := "PL_{0}".BadOn,\n'
               '         Sp := "PID_{0}".Sp, Out := "PID_{0}".Out, PvLo := "PID_{0}".PvLo, PvHi := "PID_{0}".PvHi, OutLo := "PID_{0}".OutLo,\n'
               '         OutHi := "PID_{0}".OutHi, Dir := "PID_{0}".Dir, BadAct := "PID_{0}".BadAct, OpMode := "PID_{0}".OpMode,\n'
               '         Kp := "PID_{0}".Kp, Ti := "PID_{0}".Ti, Td := "PID_{0}".Td, OpOut := "PID_{0}".OpOut, Bus := "Tunes".Bus);\n'
-              '   "PID_{0}"(Pv := "PL_{0}".Y, PvBad := "PL_{0}".BadOn, TrkOn := "T_{0}".TrkOn, TrkVal := "T_{0}".TrkVal, Dir := {3});\n').format(i, l["tag"], l["text"], "TRUE" if l["dir"] == "direct" else "FALSE") + seq(i)
+              '   "PID_{0}"(Pv := "PL_{0}".Y, PvBad := "PL_{0}".BadOn, PvAlt := FALSE, TrkOn := "T_{0}".TrkOn, TrkVal := "T_{0}".TrkVal, Dir := {3});\n').format(i, l["tag"], l["text"], "TRUE" if l["dir"] == "direct" else "FALSE", *place(l)) + seq(i)
     o += ('// Every loop once per 0.1 s of CPU time. On a real plant: call it in a cyclic interrupt instead.\nFUNCTION_BLOCK "FB_TuneUnit"\n' + OPT + '\nVERSION : 1.0\n'
           '   VAR\n      mem : LReal;\n      acc : LReal := 0.1;\n      T : LReal;                 // s since the CPU start\n      Ticks : DInt;\n   END_VAR\n   VAR_TEMP\n      dtS : Real;\n      dtL : LReal;\n      xAcc : LReal;              // copy of this call: a client can write between two statements\n   END_VAR\nBEGIN\n'
           '   #dtL := RUNTIME(#mem);\n   IF NOT (#dtL >= 0.0 AND #dtL <= 10.0) THEN #dtL := 0.0; END_IF;\n   #xAcc := #acc;\n   IF NOT (#xAcc >= 0.0 AND #xAcc <= 10.0) THEN #xAcc := 0.0; END_IF;      // no number, or far below 0: no call would come any more\n'

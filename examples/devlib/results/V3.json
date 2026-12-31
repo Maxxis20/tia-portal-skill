@@ -1,11 +1,11 @@
 {
     "test":  "V3",
     "stimulus":  "both limit switches made; then a reached end position lost (code 4)",
-    "started":  "2026-12-27T04:52:22",
+    "started":  "2026-12-30T21:53:44",
     "samples":  [
                     {
-                        "t":  5.06,
-                        "label":  "V3a both limits: FaultCode 3 (3) 1.023 s after both made (1 s, + 1 cycle)",
+                        "t":  4.05,
+                        "label":  "V3a both limits: FaultCode 3 (3) 1.013 s after both made (1 s, + 1 cycle)",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
                         "TstValve.Closed":  false,
@@ -16,10 +16,10 @@
                         "TstValveRig.Pos":  0,
                         "TstValveRig.ZSO":  true,
                         "TstValveRig.ZSC":  true,
-                        "TstValveRig.dFltHook":  1.023
+                        "TstValveRig.dFltHook":  1.013
                     },
                     {
-                        "t":  6.19,
+                        "t":  4.75,
                         "label":  "V3b reset with both still made: stays",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
@@ -31,10 +31,10 @@
                         "TstValveRig.Pos":  0,
                         "TstValveRig.ZSO":  true,
                         "TstValveRig.ZSC":  true,
-                        "TstValveRig.dFltHook":  1.023
+                        "TstValveRig.dFltHook":  1.013
                     },
                     {
-                        "t":  9.18,
+                        "t":  7.56,
                         "label":  "V3c cause gone (closed limit back), reset: cleared",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
@@ -46,11 +46,11 @@
                         "TstValveRig.Pos":  0,
                         "TstValveRig.ZSO":  false,
                         "TstValveRig.ZSC":  true,
-                        "TstValveRig.dFltHook":  1.023
+                        "TstValveRig.dFltHook":  1.013
                     },
                     {
-                        "t":  23.13,
-                        "label":  "V3d open limit lost uncommanded: FaultCode 4 (4) 2.039 s after it was lost (2 s, + 1 cycle)",
+                        "t":  21.24,
+                        "label":  "V3d open limit lost uncommanded: FaultCode 4 (4) 2.024 s after it was lost (2 s, + 1 cycle)",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
                         "TstValve.Closed":  false,
@@ -58,31 +58,31 @@
                         "TstValve.FaultCode":  4,
                         "TstValve.FirstOut":  0,
                         "TstValve.Mode":  2,
-                        "TstValveRig.Pos":  72.195,
+                        "TstValveRig.Pos":  79.618,
                         "TstValveRig.ZSO":  false,
                         "TstValveRig.ZSC":  false,
-                        "TstValveRig.dFltHook":  2.039
+                        "TstValveRig.dFltHook":  2.024
                     }
                 ],
     "checks":  [
                    {
-                       "t":  5.76,
-                       "check":  "V3a both limits: FaultCode 3 (3) 1.023 s after both made (1 s, + 1 cycle)",
+                       "t":  4.61,
+                       "check":  "V3a both limits: FaultCode 3 (3) 1.013 s after both made (1 s, + 1 cycle)",
                        "pass":  true
                    },
                    {
-                       "t":  6.83,
+                       "t":  5.28,
                        "check":  "V3b reset with both still made: stays",
                        "pass":  true
                    },
                    {
-                       "t":  9.84,
+                       "t":  8.11,
                        "check":  "V3c cause gone (closed limit back), reset: cleared",
                        "pass":  true
                    },
                    {
-                       "t":  23.61,
-                       "check":  "V3d open limit lost uncommanded: FaultCode 4 (4) 2.039 s after it was lost (2 s, + 1 cycle)",
+                       "t":  21.79,
+                       "check":  "V3d open limit lost uncommanded: FaultCode 4 (4) 2.024 s after it was lost (2 s, + 1 cycle)",
                        "pass":  true
                    }
                ],

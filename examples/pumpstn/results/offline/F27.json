@@ -1,0 +1,95 @@
+{
+ "test": "F27",
+ "doc": "a capacity baseline written with a number that is one, but far from the pump: measured again, no alarm that stays and no warning that is dead",
+ "where": "offline (sclsim.py), not a CPU",
+ "pass": true,
+ "checks": [
+  {
+   "check": "9000 l/s written: capacity alarm or warning",
+   "expected": "none",
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "... a baseline of its own again, l/s",
+   "expected": "25 .. 45",
+   "got": 34.95378875732422,
+   "ok": true
+  },
+  {
+   "check": "... capacity warning with a rag",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "0.2 l/s written: capacity alarm or warning",
+   "expected": "none",
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "... a baseline of its own again, l/s",
+   "expected": "25 .. 45",
+   "got": 34.95378875732422,
+   "ok": true
+  },
+  {
+   "check": "... capacity warning with a rag",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "110 l/s written: capacity alarm or warning",
+   "expected": "none",
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "... a baseline of its own again, l/s",
+   "expected": "25 .. 45",
+   "got": 34.95378875732422,
+   "ok": true
+  },
+  {
+   "check": "... capacity warning with a rag",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "9 l/s written: capacity alarm or warning",
+   "expected": "none",
+   "got": [
+    false,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "... a baseline of its own again, l/s",
+   "expected": "25 .. 45",
+   "got": 34.95378875732422,
+   "ok": true
+  },
+  {
+   "check": "... capacity warning with a rag",
+   "expected": true,
+   "got": true,
+   "ok": true
+  }
+ ],
+ "notes": [],
+ "warnings": [],
+ "wall_s": 9.8
+}

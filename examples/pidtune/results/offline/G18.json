@@ -1,0 +1,60 @@
+{
+ "test": "G18",
+ "what": "group and number of a loop written once by a client, for good: the lock of the group stays",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "T_T2.Par.Grp := 99, start beside a running test: refused, runs",
+   "expected": [
+    16,
+    false
+   ],
+   "got": [
+    16,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "T_T2.Par.Id := 9, start beside a running test: refused, runs",
+   "expected": [
+    16,
+    false
+   ],
+   "got": [
+    16,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "T_T2.Par.Grp := -32768, start beside a running test: refused, runs",
+   "expected": [
+    16,
+    false
+   ],
+   "got": [
+    16,
+    false
+   ],
+   "ok": true
+  },
+  {
+   "check": "T_T2.Par.Id := 1, start beside a running test: refused, runs",
+   "expected": [
+    16,
+    false
+   ],
+   "got": [
+    16,
+    false
+   ],
+   "ok": true
+  }
+ ],
+ "notes": {},
+ "warnings": [],
+ "data": {},
+ "wall_s": 9.1
+}

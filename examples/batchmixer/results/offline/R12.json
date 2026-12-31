@@ -16,5 +16,5 @@
   "held until the set value is there again": "DoseA.RateC feed DoseA.RateC hold DoseA.RateC settling DoseA.TolPct feed DoseA.TolPct hold DoseA.TolPct settling DoseA.SpdC feed DoseA.SpdC hold DoseA.SpdC settling DoseA.CloseC feed DoseA.CloseC hold DoseA.CloseC settling"
  },
  "warnings": [],
- "wall_s": 43.2
+ "wall_s": 85.3
 }

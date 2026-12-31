@@ -1,11 +1,11 @@
-// Device library 1.2, VALVE: on / off, single solenoid with spring return, two limit switches; Man / Auto.
+// Device library 1.3, VALVE: on / off, single solenoid with spring return, two limit switches; Man / Auto.
 // Out energised = away from FailPos. Interlocks and Fault drive it to FailPos; they do not latch the command
 // in Auto (Auto follows AutoCmd again), in Man the command falls to FailPos and waits for the operator.
 // Numbers that are none (NaN, infinity, beyond 1E12): a set value goes back to its last good number, ParLim for 60 s;
 // the timers start again from 0.
 FUNCTION_BLOCK "LibValve"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.2
+VERSION : 1.3
 VAR_INPUT
   AutoCmd : Bool := FALSE;     // 1 = open request
   ZSO : Bool;                  // open limit switch

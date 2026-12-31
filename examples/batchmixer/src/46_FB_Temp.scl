@@ -52,6 +52,7 @@ VAR RETAIN
   AgLostSec : Real;            // s agitation missing while heating is wanted
   BandSec : Real;              // s without a break within +-1 K in the soak (the integral is dropped at 10 s, once)
   TvOffSec : Real;             // s without a break in which TT01 stood more than 1 K from TvSlow
+  TvGood : Int;                // calls in a row in which TT01 can be right, 3 = three or more
   TvSlow : Real := -100.0;     // the vessel temperature, following TT01 by at most 0.2 K/s: a ramp starts from it (-100: none yet)
   OtAlm : Bool;
   DropDone : Bool;             // the ramp load was taken out of the integral part in this soak
@@ -117,6 +118,7 @@ VAR_TEMP
       xBandSec : Real;
   xTvSlow : Real;
   xTvOffSec : Real;
+  xTvGood : Int;
       xOtAlm : Bool;
       xDropDone : Bool;
       xStOld : Int;
@@ -146,6 +148,7 @@ BEGIN
   #xBandSec := #BandSec;
   #xTvSlow := #TvSlow;
   #xTvOffSec := #TvOffSec;
+  #xTvGood := #TvGood;
   #xOtAlm := #OtAlm;
   #xDropDone := #DropDone;
   #xStOld := #stOld;
@@ -332,8 +335,10 @@ BEGIN
 
   // ---- controller ----
   #ctlOn := (#phs = 1 OR #phs = 4 OR ((#phs = 2 OR #phs = 3) AND #cause <> 7)) AND NOT "G".OtTrip AND NOT "TT01".Bad;
-  // taking over on a wrong sample would start the integral part wrong by Kp x its error: wait for one that can be right (15 s at most)
-  IF "TIC01".Mode <> 3 AND ABS(#pv - #xTvSlow) > 1.0 THEN
+  // taking over on a wrong sample would start the integral part wrong by Kp x its error: wait for one that can be right (15 s at most).
+  // And for THREE of them in a row: LibPid begins with the middle one of its last three values, and in the first right call two are still wrong
+  IF "TT01".Bad OR ABS(#pv - #xTvSlow) > 1.0 THEN #xTvGood := 0; ELSE #xTvGood := LIMIT(MN := 0, IN := #xTvGood, MX := 2) + 1; END_IF;
+  IF "TIC01".Mode <> 3 AND #xTvGood < 3 THEN
     #ctlOn := FALSE;
   END_IF;
   IF #ctlOn THEN
@@ -501,6 +506,7 @@ BEGIN
   #BandSec := #xBandSec;
   #TvSlow := #xTvSlow;
   #TvOffSec := #xTvOffSec;
+  #TvGood := #xTvGood;
   #OtAlm := #xOtAlm;
   #DropDone := #xDropDone;
   #stOld := #xStOld;

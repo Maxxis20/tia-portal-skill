@@ -19,7 +19,7 @@
   {
    "check": "complete, final kg",
    "expected": "298.5 to 301.5",
-   "got": 300.69,
+   "got": 300.72,
    "ok": true
   },
   {
@@ -67,5 +67,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 3.4
+ "wall_s": 6.2
 }

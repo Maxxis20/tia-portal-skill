@@ -68,7 +68,7 @@ VERSION : 1.0
       TrMid : Real;              // output in the middle of the lower picture
       Lim : "TunePar";           // the loop data in use: cleaned Par, also for the binding
       ParBad : Bool;             // a number of Par is none
-      NoPid : Bool;              // the PID rule is not offered for this result: the dead time is long against the lag
+      NoPid : Bool;              // the PID rule is not offered for this result: the dead time is long against the lag, or the PV is noisy
       Skew : Real;               // %, how unequal the halves of the last cycle are: 0 = alike, + = the high half is longer
    END_VAR
    VAR_IN_OUT
@@ -94,6 +94,12 @@ VERSION : 1.0
       OldTd : Real;
       TRes : DTL;                // time of the last result, of the last Apply
       TApp : DTL;
+      kKu : Real;                // Ku, Tu, OldKp, OldTi, OldTd once more: a number written into one of them is seen, a plausible one too
+      kTu : Real;
+      kOKp : Real := -1.0E9;
+      kOTi : Real;
+      kOTd : Real;
+      ResNoise : Real;           // the noise of the test the result comes from
    END_VAR
    VAR
       act : Bool;                // a test is on (from the accepted start to its end)
@@ -218,6 +224,7 @@ VERSION : 1.0
       xOldKp : Real;
       xOldTi : Real;
       xOldTd : Real;
+      xResNoise : Real;
       xAct : Bool;
       xReq : Bool;
       xCan : Bool;
@@ -327,6 +334,7 @@ BEGIN
    #xOldKp := #OldKp;
    #xOldTi := #OldTi;
    #xOldTd := #OldTd;
+   #xResNoise := #ResNoise;
    #xAct := #act;
    #xReq := #req;
    #xCan := #can;
@@ -452,7 +460,9 @@ BEGIN
    IF "LibFix"(D := 0.0, V := #xAmp) THEN #bad := TRUE; END_IF;
    IF "LibFix"(D := 0.0, V := #xHz) THEN #bad := TRUE; END_IF;
    IF "LibFix"(D := 0.0, V := #xDz) THEN #bad := TRUE; END_IF;
+   IF NOT (#xKu = #kKu AND #xTu = #kTu) OR (#xValid AND NOT (#xKu > 0.0 AND #xTu > 0.0)) THEN #bad := TRUE; END_IF;    // written from outside
    #fx := "LibFix"(D := 0.0, V := #xDeadF);                              // not known: no PID rule
+   #fx := "LibFix"(D := 100.0, V := #xResNoise);                         // the same
    IF "LibFix"(D := 0.0, V := #xResSpan) THEN #bad := TRUE; END_IF;
    IF #bad THEN #xValid := FALSE; #xFresh := FALSE; END_IF;
    #bad := "LibFix"(D := 0.0, V := #xOldKp);
@@ -460,6 +470,7 @@ BEGIN
    IF "LibFix"(D := 0.0, V := #xOldTd) THEN #bad := TRUE; END_IF;
    IF "LibFix"(D := 0.0, V := #xAppSpan) THEN #bad := TRUE; END_IF;
    IF ABS(#xOldKp) > 1.0E6 OR ABS(#xOldTi) > 1.0E6 OR ABS(#xOldTd) > 1.0E6 THEN #bad := TRUE; END_IF;
+   IF NOT (#xOldKp = #kOKp AND #xOldTi = #kOTi AND #xOldTd = #kOTd) THEN #bad := TRUE; END_IF;
    IF #bad THEN #xCanUndo := FALSE; END_IF;
 
    // ---- loop data inside sane limits; one that is no number: the last good one stays (ParBad) ----
@@ -510,7 +521,8 @@ BEGIN
    IF #ru = 0 THEN #ru := #xPar.Rule0; END_IF;
    // Td / 10 as the filter of the D part lets 11 x Kp through at high frequency. A loop passes -180 degrees again and again;
    // where the dead time is long against the lag, the second and third pass then lie above gain 1: it swings up
-   #xNoPid := #xValid AND NOT (#xDeadF > 0.0 AND #xDeadF <= 1.0);
+   // And 11 x Kp, 5 x Ku for this rule, turns the noise of the PV into a swing of the valve: above 5 % peak to peak no PID rule either
+   #xNoPid := #xValid AND (NOT (#xDeadF > 0.0 AND #xDeadF <= 1.0) OR NOT (#xResNoise >= 0.0 AND 10.0 * #xKu * #xResNoise <= 5.0));
    IF #ru < 1 OR #ru > 3 OR (#ru = 3 AND (NOT #xX.HasTd OR #xNoPid)) THEN #ru := 1; END_IF;    // no D part: the calm PI
    IF #ru <> #k THEN #Rule := #ru; END_IF;
    #xClamp := FALSE;
@@ -524,9 +536,10 @@ BEGIN
          ELSE                    // calm PI, Tyreus and Luyben
             #xPKp := #xKu / 3.2; #xPTi := 2.2 * #xTu;
       END_CASE;
-      #xClamp := #xPKp < #xLim.KpMin OR #xPKp > #xLim.KpMax OR #xPTi < #xLim.TiMin OR #xPTi > #xLim.TiMax;
+      #xClamp := #xPKp < #xLim.KpMin OR #xPKp > #xLim.KpMax OR #xPTi < #xLim.TiMin OR #xPTi > #xLim.TiMax OR #xPTd > #xLim.TiMax;
       #xPKp := "NumLim"(V := #xPKp, D := #xLim.KpMin, Mn := #xLim.KpMin, Mx := #xLim.KpMax);
       #xPTi := "NumLim"(V := #xPTi, D := #xLim.TiMax, Mn := #xLim.TiMin, Mx := #xLim.TiMax);
+      #xPTd := "NumLim"(V := #xPTd, D := 0.0, Mn := 0.0, Mx := #xLim.TiMax);
       #xDKp := (#xPKp - #xX.Kp) / MAX(IN1 := #xX.Kp, IN2 := 0.001) * 100.0;
       #xDTi := (#xPTi - #xX.Ti) / MAX(IN1 := #xX.Ti, IN2 := 0.1) * 100.0;
    END_IF;
@@ -743,7 +756,7 @@ BEGIN
                      #nAb := 22;
                   ELSE
                      #xKu := 4.0 * #xDzT / (3.14159265 * SQRT(#am * #am - #xHzT * #xHzT));
-                     #xTu := #pm; #xAmp := #am; #xHz := #xHzT; #xDz := #xDzT;
+                     #xTu := #pm; #xAmp := #am; #xHz := #xHzT; #xDz := #xDzT; #xResNoise := #xNoise;
                      #xDeadF := MAX(IN1 := #xAF[0], IN2 := MAX(IN1 := #xAF[1], IN2 := #xAF[2]));
                      #xResSpan := #xX.Span; #xResDir := #xX.Dir;
                      #xValid := TRUE; #xFresh := TRUE; #xRes := TRUE;
@@ -897,6 +910,9 @@ BEGIN
    #OldKp := #xOldKp;
    #OldTi := #xOldTi;
    #OldTd := #xOldTd;
+   #kKu := #xKu; #kTu := #xTu; #kOTi := #xOldTi; #kOTd := #xOldTd;
+   IF #xCanUndo THEN #kOKp := #xOldKp; ELSE #kOKp := -1.0E9; END_IF;      // no way back: a CanUndo written from outside finds nothing that fits
+   #ResNoise := #xResNoise;
    #act := #xAct;
    #req := #xReq;
    #can := #xCan;

@@ -7,7 +7,7 @@
   {
    "check": "overflow",
    "expected": "within 3 h",
-   "got": 342.0,
+   "got": 341.0,
    "ok": true
   },
   {
@@ -23,5 +23,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 0.5
+ "wall_s": 1.7
 }

@@ -1,11 +1,11 @@
 test R8c1 hidden-dip-one-pump
 stimulus: the same dip with one pump alone: its own fault, the next one runs
-started: 2026-12-28T02:08:14
-model time: 2196071.548 .. 2196121.127 s (span 49.6 s = 0.01 h, model day 25)
+started: 2026-12-31T03:30:17
+model time: 2368862.287 .. 2368913.705 s (span 51.4 s = 0.01 h, model day 27)
 warp: 10, 1 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 25.6 s (model), clock 2196067.5 s (tod 36067.5 s), S1 level 1.1463 m, inflow 20 l/s, S1 pumps 0/0/0, S2 0.6439 m, S3 0.9098 m, pumps not ready: , 
-PASS P1 runs alone after 17.5 s
-PASS P1 drive fault True (True), P2 runs after 0 s
+     home: idle after 0 s, rested after 174.1 s (model), clock 2368858.2 s (tod 36059.2 s), S1 level 1.1439 m, inflow 20 l/s, S1 pumps 0/0/0, S2 0.6807 m, S3 0.7788 m, pumps not ready: , S1 float backup ended by a forced low float
+PASS P1 runs alone after 21.3 s
+PASS P1 drive fault True (True), P2 runs after 0.1 s
 
 verdict: PASS (2 of 2 checks passed)

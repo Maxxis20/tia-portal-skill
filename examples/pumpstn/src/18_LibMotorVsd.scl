@@ -1,4 +1,4 @@
-// Device library 1.2, stage 5: VSD motor (variable speed drive), one direction.
+// Device library 1.3, stage 5: VSD motor (variable speed drive), one direction.
 // Same contract as LibMotor (every LibMotor pin, same name, same meaning, same logic: modes, interlocks with
 // first-out, faults 1..4, start limit with a ring of 32, retentive counters, restart, Sim, Status, OpAck, ParLim),
 // so one can be swapped for the other; plus the speed: request AutoSpd (Auto) or OpSpd (Man, Local), clamped
@@ -12,7 +12,7 @@
 // Not a safety function: SafIlk1..4 are the image of a hardwired or safety-controller trip (STO).
 FUNCTION_BLOCK "LibMotorVsd"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.2
+VERSION : 1.3
 VAR_INPUT
   AutoCmd : Bool := FALSE;     // program's run request
   RunFb : Bool;                // run feedback (contactor auxiliary contact)

@@ -78,13 +78,13 @@ function BmF39 { BmHome; BmBegin 39 'accept-refused' 'R17: ACCEPT with cleaning 
   BmHome | Out-Null; BmSetB 'Ilk.rLiq' $true; BmSetI 'Plant.XV_CS_Stuck' 3; SimSleep 5; BmSetB 'Ilk.OpNoLiq' $true; SimSleep 1; BmCheck "supply valve not closed: the button says why $(BmI 'Ilk.NoLiqWhy') (2)" ((BmI 'Ilk.NoLiqWhy') -eq 2)
   BmSetI 'Plant.XV_CS_Stuck' 0; SimSleep 5; BmCheck "closed again: reason $(BmI 'Ilk.NoLiqWhy') (0), liquid flag stays $(BmB 'G.CipLiq')" ((BmI 'Ilk.NoLiqWhy') -eq 0 -and (BmB 'G.CipLiq'))
   BmSetB 'Ilk.OpNoLiq' $true; SimSleep 1; BmSave; BmHome }
-# D1, D2 of faults.py: the integral of the ramp is dropped once, 10 s after the vessel is in the band; one wrong sample does not do it
+# D1, D2 of faults.py: the integral of the ramp is dropped once, 10 s after the vessel is in the band; one or two wrong samples do not do it
 function Bm4Soak([double]$kg, [double]$sp, [double]$rate){ BmSetF 'Plant.Vessel' $kg; BmXTemp ($sp - 12); BmXAgit 50; BmXTempStart $sp $rate 60; SimWait { BmB 'Seq_Temp_DB.Soak.X' } 2400 0 }
-function BmF41 { BmHome; BmBegin 41 'soak-one-sample' 'D2: 1000 kg, ramp 2 K/min to 60 degC; at the start of the soak TT01 reads 60 degC for one tick while the vessel lags: the integral stays; D1: it is dropped once when the vessel is in the band'
+function BmF41 { BmHome; BmBegin 41 'soak-one-sample' 'D2: 1000 kg, ramp 2 K/min to 60 degC; at the start of the soak TT01 reads 60 degC for two ticks in a row (LibAnalog keeps a single one out) while the vessel lags: the integral stays; D1: it is dropped once when the vessel is in the band'
   $a = Bm4Soak 1000 60 2; $i0 = BmL 'TIC01.iAcc'; $pv = BmF 'TT01.Pv'; $t0 = BmXClk
-  BmSetF 'Plant.TtBad' (4 + 16 * 60 / 150); BmSetF 'Plant.TtSecs' 0.0001; $seen = $false; $low = 1e9
+  BmSetF 'Plant.TtBad' (4 + 16 * 60 / 150); BmSetF 'Plant.TtSecs' 0.15; $seen = $false; $low = 1e9
   while((BmXClk) - $t0 -lt 8){ if(BmB 'G.TempTrk'){ $seen = $true }; $low = [Math]::Min($low, (BmL 'TIC01.iAcc')) }
-  BmCheck "soak after $a s, vessel $pv degC (more than 1 K below 60), integral $i0 %; one wrong sample (hook run out: $((BmF 'Plant.TtSecs') -le 0)): in the next 8 s tracking seen $seen, integral at least $low %" ($a -ge 0 -and $pv -lt 59 -and $i0 -gt 5 -and -not $seen -and $low -gt $i0 - 5 -and (BmF 'Plant.TtSecs') -le 0)
+  BmCheck "soak after $a s, vessel $pv degC (more than 1 K below 60), integral $i0 %; two wrong samples in a row (hook run out: $((BmF 'Plant.TtSecs') -le 0)): in the next 8 s tracking seen $seen, integral at least $low %" ($a -ge 0 -and $pv -lt 59 -and $i0 -gt 5 -and -not $seen -and $low -gt $i0 - 5 -and (BmF 'Plant.TtSecs') -le 0)
   $b = SimWait { [Math]::Abs((BmL 'TIC01.iAcc')) -lt 5 } 1500 0; $top = 0.0; $t0 = BmXClk
   while((BmXClk) - $t0 -lt 1500){ $top = [Math]::Max($top, (BmF 'Plant.VesselT')); SimSleep 5 }
   BmCheck "vessel in the band: integral dropped $b s later; highest vessel temperature in 25 min $top degC (60 to 61.2)" ($b -ge 0 -and $top -ge 59.5 -and $top -le 61.2)
@@ -149,6 +149,29 @@ function BmF46 { BmHome; BmBegin 46 'tank-full' 'H20: a full product tank shuts 
     BmCheck "P$n emptied: state $s before RESTART (3), COMPLETE $c s after it, vessel $(BmF 'Plant.Vessel') kg (below 6)" ($s -eq 3 -and $c -ge 0 -and (BmF 'Plant.Vessel') -lt 6)
     BmHome }
   BmSave }
+
+# H21 of faults.py: the other tank full, its route valve half open
+function BmF47 { BmHome; BmBegin 47 'other-route-open' 'H21: TRANSFER to P1 with P2 full and its route valve stuck half open: held with cause 15, not standing in Pumping without a word'
+  BmSetF 'Plant.P1' 0; BmSetF 'Plant.Vessel' 600; SimSleep 10; BmSetF 'G.Ph[6].P[1]' 1; BmCmd 6 Start; $a = SimWait { BmB 'Plant.P_TR_Run' } 60 0; SimSleep 20
+  BmSetF 'Plant.XV_P2_StuckPos' 50; BmSetI 'Plant.XV_P2_Stuck' 3; BmSetF 'Plant.P2' 2960; $h = BmWaitState 6 3 120; SimSleep 15
+  BmCheck "pump ran after $a s; HELD $h s after the tank was full (8 to 22), cause $(BmI 'G.Ph[6].HoldCause') (15), alarms $(BmI 'G.Ph[6].Alarms'), pump runs $(BmB 'Plant.P_TR_Run')" ($a -ge 0 -and $h -ge 8 -and $h -le 22 -and (BmI 'G.Ph[6].HoldCause') -eq 15 -and (BmI 'G.Ph[6].Alarms') -gt 0 -and -not (BmB 'Plant.P_TR_Run'))
+  BmSetI 'Plant.XV_P2_Stuck' 0; SimSleep 20; BmSetB 'XV_P2.OpReset' $true; SimSleep 5; BmCmd 6 Ack; SimSleep 1; BmCmd 6 Restart; $c = BmWaitState 6 5 900
+  BmCheck "valve right again, RESTART: COMPLETE after $c s, vessel $(BmF 'Plant.Vessel') kg (below 6)" ($c -ge 0 -and (BmF 'Plant.Vessel') -lt 6)
+  BmSetF 'Plant.P2' 0; BmSave; BmHome }
+
+# H22 of faults.py: who may end a dose whose valve stays open
+function BmF48 { BmHome; BmBegin 48 'procedure-ack' 'H22: XV_A1 stuck open, ABORT: five ACKs on the procedure do not end the dose, one on the dose does'
+  [void](BmDoseStart 1 300); [void](BmWaitStep 1 4 100 300); BmSetF 'Plant.XV_A1_StuckPos' 100; BmSetI 'Plant.XV_A1_Stuck' 3; SimSleep 1; BmCmd 1 Abort; $a = SimWait { BmB 'G.Ph[1].NotShut' } 40 0; SimSleep 20
+  1..5 | % { BmCmd 8 Ack; SimSleep 3 }; $s = BmState 1; BmCmd 1 Ack; $e = BmWaitState 1 9 10
+  BmCheck "alarm after $a s; after five ACKs on the procedure the dose is in $s (8 ABORTING); after its own ACK ABORTED in $e s" ($a -ge 0 -and $s -eq 8 -and $e -ge 0)
+  BmSetI 'Plant.XV_A1_Stuck' 0; SimSleep 20; BmSave; BmHome }
+
+# H23 of faults.py: a content below zero
+function BmF49 { BmHome; BmBegin 49 'tank-below-zero' 'H23: content of a product tank below zero: counts as full, a TRANSFER into it waits, a running one is held'
+  foreach($x in -1e30, -50){ BmSetF 'Plant.Vessel' 600; BmSetF 'Plant.P1' $x; SimSleep 10; BmSetF 'G.Ph[6].P[1]' 1; BmCmd 6 Start; SimSleep 40; $r = BmB 'Plant.P_TR_Run'; $f = BmB 'G.P1Full'
+    BmHome | Out-Null; BmSetF 'Plant.P1' 0; BmSetF 'Plant.Vessel' 600; SimSleep 10; BmSetF 'G.Ph[6].P[1]' 1; BmCmd 6 Start; $a = SimWait { BmB 'Plant.P_TR_Run' } 60 0; BmSetF 'Plant.P1' $x; $h = BmWaitState 6 3 60; $q = BmB 'Plant.P_TR_Run'; $w = BmI 'G.Ph[6].HoldCause'; BmSetF 'Plant.P1' 0; BmHome | Out-Null
+    BmCheck "P1 := ${x}: full $f, pump runs after START $r (False); in Pumping (after $a s): HELD after $h s, cause $w (15), pump runs $q" ($f -and -not $r -and $a -ge 0 -and $h -ge 0 -and $w -eq 15 -and -not $q) }
+  BmSave; BmHome }
 
 # W3 of faults.py, only with the build made for it (bench: the span of TT01 is 0 to 40 degC while the steam is open)
 function BmF42 { BmHome; BmBegin 42 'trip-own-scale' 'W3: TT01 scaled 0 to 40 degC while heating: the over-temperature trip works out the temperature itself'

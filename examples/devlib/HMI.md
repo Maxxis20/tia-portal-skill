@@ -2,6 +2,8 @@
 
 Status 2026-12-10 (evening): **built and run on the machine** with the final library build (simulated CPU, WinCC
 Unified PC runtime in the browser): 551 items per overview screen (with the stage 5 views), 0 findings, panel compile 0 errors.
+Built again on 2026-12-30 with library 1.3: 552 items per screen, 0 findings, compile 0 errors. New on the page, both seen: the view of a measurement
+lists `LIC01 PvAlt = LT01.Sim`, and the tracking of LIC01 reads `not XV01.Out`, as the program has it.
 
 ## Seen on the page (shots in `shots/`, all of this build; the nine overview shots retaken after the pump
 symbols were turned to point along the flow, the two alarm page shots are the earlier ones)

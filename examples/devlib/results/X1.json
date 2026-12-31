@@ -1,11 +1,11 @@
 {
     "test":  "X1",
     "stimulus":  "VSD Auto start at AutoSpd 50 (RampUp 10 %/s), then 80, then 20 with RampDn 30 %/s",
-    "started":  "2026-12-27T05:22:59",
+    "started":  "2026-12-30T21:57:45",
     "samples":  [
                     {
-                        "t":  10.01,
-                        "label":  "X1a start: SpdRef 0 -\u003e 50 in 5.076 s (5.0 +-0.1, + 1 cycle), running, Spd 50 (drive feedback, 50)",
+                        "t":  9.23,
+                        "label":  "X1a start: SpdRef 0 -\u003e 50 in 5.002 s (5.0 +-0.1, + 1 cycle), running, Spd 50 (drive feedback, 50)",
                         "TstVsd.Out":  true,
                         "TstVsd.Running":  true,
                         "TstVsd.Fault":  false,
@@ -18,14 +18,14 @@
                         "TstVsd.Starts":  1,
                         "TstVsd.Status":  1,
                         "TstVsdRig.SpdFb":  50,
-                        "TstVsdRig.dRamp":  5.076,
+                        "TstVsdRig.dRamp":  5.002,
                         "TstVsdRig.RefMax":  50,
                         "TstVsdRig.dFltHook":  -1,
-                        "TstVsdRig.Clock":  5947.114
+                        "TstVsdRig.Clock":  12179.094
                     },
                     {
-                        "t":  14.39,
-                        "label":  "X1b AutoSpd 80: 50 -\u003e 80 in 3.042 s (3.0 +-0.1, + 1 cycle)",
+                        "t":  13.9,
+                        "label":  "X1b AutoSpd 80: 50 -\u003e 80 in 3.039 s (3.0 +-0.1, + 1 cycle)",
                         "TstVsd.Out":  true,
                         "TstVsd.Running":  true,
                         "TstVsd.Fault":  false,
@@ -38,14 +38,14 @@
                         "TstVsd.Starts":  1,
                         "TstVsd.Status":  1,
                         "TstVsdRig.SpdFb":  80,
-                        "TstVsdRig.dRamp":  3.042,
+                        "TstVsdRig.dRamp":  3.039,
                         "TstVsdRig.RefMax":  80,
                         "TstVsdRig.dFltHook":  -1,
-                        "TstVsdRig.Clock":  5951.59
+                        "TstVsdRig.Clock":  12183.882
                     },
                     {
-                        "t":  20.34,
-                        "label":  "X1c RampDn 30 %/s, AutoSpd 20: 80 -\u003e 20 in 2.029 s (2.0 +-0.1, + 1 cycle), Spd 20",
+                        "t":  20.49,
+                        "label":  "X1c RampDn 30 %/s, AutoSpd 20: 80 -\u003e 20 in 2.026 s (2.0 +-0.1, + 1 cycle), Spd 20",
                         "TstVsd.Out":  true,
                         "TstVsd.Running":  true,
                         "TstVsd.Fault":  false,
@@ -58,13 +58,13 @@
                         "TstVsd.Starts":  1,
                         "TstVsd.Status":  1,
                         "TstVsdRig.SpdFb":  20,
-                        "TstVsdRig.dRamp":  2.029,
+                        "TstVsdRig.dRamp":  2.026,
                         "TstVsdRig.RefMax":  80,
                         "TstVsdRig.dFltHook":  -1,
-                        "TstVsdRig.Clock":  5957.681
+                        "TstVsdRig.Clock":  12190.711
                     },
                     {
-                        "t":  22.22,
+                        "t":  22.63,
                         "label":  "X1d AutoCmd 0: Out off and SpdRef 0 at once (0)",
                         "TstVsd.Out":  false,
                         "TstVsd.Running":  false,
@@ -78,30 +78,30 @@
                         "TstVsd.Starts":  1,
                         "TstVsd.Status":  0,
                         "TstVsdRig.SpdFb":  0,
-                        "TstVsdRig.dRamp":  2.029,
+                        "TstVsdRig.dRamp":  2.026,
                         "TstVsdRig.RefMax":  80,
                         "TstVsdRig.dFltHook":  -1,
-                        "TstVsdRig.Clock":  5959.725
+                        "TstVsdRig.Clock":  12192.741
                     }
                 ],
     "checks":  [
                    {
-                       "t":  10.7,
-                       "check":  "X1a start: SpdRef 0 -\u003e 50 in 5.076 s (5.0 +-0.1, + 1 cycle), running, Spd 50 (drive feedback, 50)",
+                       "t":  10.03,
+                       "check":  "X1a start: SpdRef 0 -\u003e 50 in 5.002 s (5.0 +-0.1, + 1 cycle), running, Spd 50 (drive feedback, 50)",
                        "pass":  true
                    },
                    {
-                       "t":  15.13,
-                       "check":  "X1b AutoSpd 80: 50 -\u003e 80 in 3.042 s (3.0 +-0.1, + 1 cycle)",
+                       "t":  14.7,
+                       "check":  "X1b AutoSpd 80: 50 -\u003e 80 in 3.039 s (3.0 +-0.1, + 1 cycle)",
                        "pass":  true
                    },
                    {
-                       "t":  21.14,
-                       "check":  "X1c RampDn 30 %/s, AutoSpd 20: 80 -\u003e 20 in 2.029 s (2.0 +-0.1, + 1 cycle), Spd 20",
+                       "t":  21.36,
+                       "check":  "X1c RampDn 30 %/s, AutoSpd 20: 80 -\u003e 20 in 2.026 s (2.0 +-0.1, + 1 cycle), Spd 20",
                        "pass":  true
                    },
                    {
-                       "t":  23.14,
+                       "t":  23.34,
                        "check":  "X1d AutoCmd 0: Out off and SpdRef 0 at once (0)",
                        "pass":  true
                    }

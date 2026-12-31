@@ -1,4 +1,4 @@
-// Device library 1.2, MOTOR: direct-on-line, one direction (PROMPT.md, section 1).
+// Device library 1.3, MOTOR: direct-on-line, one direction (PROMPT.md, section 1).
 // Pin names are a contract: later versions add pins, never rename one.
 // Interlock, permissive and ...Ok inputs: 1 = healthy (a broken wire stops). Op... inputs are operator commands:
 // pulses, written TRUE by the HMI or a test and cleared here after one execution.
@@ -8,7 +8,7 @@
 // Not a safety function: SafIlk1..4 are the image of a hardwired or safety-controller trip.
 FUNCTION_BLOCK "LibMotor"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.2
+VERSION : 1.3
 VAR_INPUT
   AutoCmd : Bool := FALSE;     // program's run request
   RunFb : Bool;                // run feedback (contactor auxiliary contact)

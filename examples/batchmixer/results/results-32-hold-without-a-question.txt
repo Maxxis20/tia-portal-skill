@@ -1,13 +1,13 @@
 test 32 hold-without-a-question
 stimulus: H2: a step of 0.3 kg, and HOLD in coarse and in fine feed of A, B, C: no question, the dose ends right
-started: 2026-12-28T04:00:04 (plant clock 49468 s, ended 50074.5 s)
+started: 2026-12-30T22:50:34 (plant clock 49929 s, ended 50517.9 s)
 
-PASS +0.3 kg (held after 49.3 s of feed and 3 s, net 164.565 kg): state 5 (5)
-PASS dose 1, 60 kg, HOLD after about 5 s (step 4): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 60.077 kg
-PASS dose 1, 60 kg, HOLD after about 14 s (step 4): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 60.085 kg
-PASS dose 2, 40 kg, HOLD after about 5 s (step 4): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 39.973 kg
-PASS dose 2, 40 kg, HOLD after about 12 s (step 4): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 40.007 kg
-PASS dose 3, 3 kg, HOLD after about 5 s (step 4): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 2.979 kg
-PASS dose 3, 3 kg, HOLD after about 15 s (step 5): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 3.014 kg
+PASS +0.3 kg (held after 48.6 s of feed and 3.3 s, net 161.853 kg): state 5 (5)
+PASS dose 1, 60 kg, HOLD after about 5 s (step 4): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 60.052 kg
+PASS dose 1, 60 kg, HOLD after about 14 s (step 4): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 60.059 kg
+PASS dose 2, 40 kg, HOLD after about 5 s (step 4): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 40.073 kg
+PASS dose 2, 40 kg, HOLD after about 12 s (step 4): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 40.106 kg
+PASS dose 3, 3 kg, HOLD after about 5 s (step 4): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 3.073 kg
+PASS dose 3, 3 kg, HOLD after about 15 s (step 5): refusal 0 (0), question 0 (0), state 5 (5), in the vessel 3.041 kg
 
 verdict: PASS (7 of 7 checks passed)

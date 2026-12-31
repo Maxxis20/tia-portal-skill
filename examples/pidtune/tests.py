@@ -1607,9 +1607,9 @@ def D2():
 
 
 def D3():
-    """the PID rule stays where it is good: dead time up to the lag, also with noise; applied, it settles"""
+    """the PID rule stays where it is good: dead time up to the lag, also with a little noise; applied, it settles"""
     bs = []
-    for dead, tau, noises in ((5.0, 20.0, (0.0, 0.3)), (20.0, 20.0, (0.0, 0.6)), (15.0, 20.0, (0.0, 0.6))):     # more noise: no result
+    for dead, tau, noises in ((5.0, 20.0, (0.0, 0.05)), (20.0, 20.0, (0.0, 0.15)), (15.0, 20.0, (0.0, 0.1))):     # more noise: D6
         for noise in noises:
             b = longdead(dead, noise, tau)
             b.check("PID offered, rule", [b.g("NoPid"), b.g("Rule")], [False, 3])
@@ -1665,7 +1665,75 @@ def D5():
     return b
 
 
-TESTS = "C1 C2 T1 T2 T3 T4 T5 T5b T6 T7 T8 T9 T10 T11 T12 T13 T13a T14 G1 G2 G3 G4 G5 G6 G7 G8 G9 G10 G11 G12 G13 G14 G15 G17 X1 X2 X3 X4 X5 Y1 Y2 Y3 Y4 Y5 Y6 Y7 Y8 Y9 Y10 Y11 Y12 Z1 Z2 Z3 Z4 Z5 L1 L1b L1c L2 L2b L2c L3 L4 D1 D2 D3 D4 D5".split()
+TESTS = "C1 C2 T1 T2 T3 T4 T5 T5b T6 T7 T8 T9 T10 T11 T12 T13 T13a T14 G1 G2 G3 G4 G5 G6 G7 G8 G9 G10 G11 G12 G13 G14 G15 G17 G18 G19 X1 X2 X3 X4 X5 Y1 Y2 Y3 Y4 Y5 Y6 Y7 Y8 Y9 Y10 Y11 Y12 Z1 Z2 Z3 Z4 Z5 L1 L1b L1c L2 L2b L2c L3 L4 D1 D2 D3 D4 D5 D6".split()
+
+
+def D6():
+    """a noisy PV, dead time up to the lag: the PID rule would shake the valve by more than 5 %, so it is not offered; the calm PI applied moves it little"""
+    bs = []
+    for dead, tau, noise in ((5.0, 20.0, 0.2), (5.0, 20.0, 0.3), (15.0, 20.0, 0.3), (20.0, 20.0, 0.6)):
+        b = longdead(dead, noise, tau)
+        b.check("PID not offered, rule", [b.g("NoPid"), b.g("Rule")], [True, 1])
+        b.p("Rule", 3)
+        b.p("OpApply", True)
+        b.run(600)
+        b.clear()
+        b.run(200)
+        u = [x[2] for x in b.tr]
+        b.check("asked for, then applied: swing of the valve with a steady loop, %", max(u) - min(u), 0, 2.5)
+        bs.append(b)
+    return join(bs)
+
+
+def G18():
+    """group and number of a loop written once by a client, for good: the lock of the group stays"""
+    for n, v in (("Grp", 99), ("Id", 9), ("Grp", -32768), ("Id", 1)):
+        b = Bench("T1", 1500) if n + str(v) == "Grp99" else b
+        b.fresh("T1", 1500)
+        b.s["T_T2.Par." + n] = v
+        b.run(1)
+        b.relay()
+        b.use("T2")
+        b.p("OpStart", True)
+        b.run(3)
+        b.check("T_T2.Par.%s := %d, start beside a running test: refused, runs" % (n, v), [b.g("Refused"), b.g("Running")], [16, False])
+    return b
+
+
+def G19():
+    """a kept number changed by a client between a test and Apply, or between Apply and Undo: a plausible one too, no way into the controller"""
+    b = Bench()
+    b.test()
+    b.run(0.3)
+    good = [b.g("Ku"), b.g("Tu")]
+    for n, v in (("Tu", 1e9), ("Tu", -50.0), ("Tu", good[1] * 2), ("Ku", good[0] * 3), ("Ku", -1.0), ("Ku", 1e5)):
+        b.fresh()
+        b.test()
+        b.run(0.3)
+        was = b.tune()
+        b.p(n, v)
+        b.p("OpApply", True)
+        b.run(1)
+        b.check("%s := %g, Apply: tuning in use" % (n, v), b.tune(), was)
+    for n, v in (("OldKp", 50.0), ("OldKp", -3.0), ("OldTi", 0.01), ("OldTd", 1e5)):
+        b.fresh()
+        b.test()
+        b.p("OpApply", True)
+        b.run(1)
+        was = b.tune()
+        b.p(n, v)
+        b.p("OpUndo", True)
+        b.run(1)
+        b.check("%s := %g, Undo: tuning in use" % (n, v), b.tune(), was)
+    b.fresh()                                                        # flags without numbers behind them
+    was = b.tune()
+    for f, o in (("Fresh", "OpApply"), ("CanUndo", "OpUndo")):
+        b.p("Valid", True)
+        b.p(f, True)
+        b.p(o, True)
+        b.run(1)
+        b.check("%s written without a test, %s: tuning in use" % (f, o), b.tune(), was)
+    return b
 
 
 def one(n):

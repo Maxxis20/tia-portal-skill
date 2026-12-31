@@ -7,11 +7,11 @@
   {
    "check": "a pump runs",
    "expected": "within 3000 s",
-   "got": 80.0,
+   "got": 81.0,
    "ok": true
   },
   {
-   "check": "BOOL inputs that keep a write, of 204",
+   "check": "BOOL inputs that keep a write, of 207",
    "expected": "none",
    "got": [],
    "ok": true
@@ -72,5 +72,5 @@
   "parameters a client can change for good: BadDly, DevDly, DevLim, DlyHHLL, DlyHL, MaintHrs, SafeOut, SimVal, SpExt, StartWin, SubstMode, SubstVal"
  ],
  "warnings": [],
- "wall_s": 2.2
+ "wall_s": 6.8
 }

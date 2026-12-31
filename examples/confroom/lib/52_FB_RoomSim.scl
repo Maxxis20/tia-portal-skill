@@ -28,6 +28,7 @@ VAR_INPUT
   T_Air : Real := -100.0;      // the room's measured temperature when it comes from elsewhere (a live sensor): RH is
                                // then given at that temperature; below -50 = the model's own temperature
   T_Fix : Real := -100.0;      // the same for T (> -50 on)
+  T_Back : Real := -100.0;     // above -50: the FIRST reading after T_Broken ends is this value, once
   // ---- model constants ----
   Tau_T : Real := 300.0;       // s
   Tau_Air : Real := 300.0;
@@ -54,6 +55,7 @@ VAR
   q_acc : LReal;
   started : Bool;
   simT : LReal;                // s, for the sensor noise
+  broke : Bool;
 END_VAR
 VAR_TEMP
   ua : Real;
@@ -132,10 +134,16 @@ BEGIN
   #noiseH := 0.2 * SIN(#ph / 311.0 + 2.0 + #Area);
   IF #T_Broken THEN
     #T := -40.0;
+    #broke := TRUE;
+  ELSIF #broke AND #T_Back > -50.0 THEN
+    #T := #T_Back;
+    #T_Back := -100.0;
+    #broke := FALSE;
   ELSIF #T_Fix > -50.0 THEN
     #T := #T_Fix;
   ELSE
     #T := LREAL_TO_REAL(#t_acc) + #noiseT;
+    #broke := FALSE;
   END_IF;
   IF #CO2_Fix >= 0.0 THEN
     #CO2 := #CO2_Fix;

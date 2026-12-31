@@ -460,7 +460,7 @@ BEGIN
    #xP1_RUN := #xDHW_ENABLE;
    #xP1_FAULT := #xSIM_P1_TRIP;                  // alarm only: hot water flows through the exchanger without P1
    #xEn1 := #xP1_RUN AND NOT #xTE1_FAULT;
-   "T_T1"(TS := #tsT, SNo := "Q_T1".S_NO, Pv := #xPV1, Bad := #fbSen1.Held, Sp := #xDHW_SP, IsOn := #xEn1, U := #xTV1,
+   "T_T1"(Id := 4, Grp := 4, TS := #tsT, SNo := "Q_T1".S_NO, Pv := #xPV1, Bad := #fbSen1.Held, Sp := #xDHW_SP, IsOn := #xEn1, U := #xTV1,
          PBand := #DHW_PID_P, Ti := #DHW_PID_I, Bus := "Tunes".Bus);
    #fbPI1(PV := "T_T1".PvPi, SP := #xDHW_SP, ENABLE := #xEn1, PBAND := #xDHW_PID_P, TI := #xDHW_PID_I, DZ := 0.5, TS := #TS);
    #xTV1 := #fbPI1.Y;
@@ -498,7 +498,7 @@ BEGIN
 
    // no flow without P2: TV2 closes on a pump fault
    #xEn2 := #xP2_RUN AND NOT #xTE2A_FAULT AND NOT #xP2_FAULT;
-   "T_T2"(TS := #tsT, SNo := "Q_T2".S_NO, Pv := #xPV2, Bad := #fbSen2.Held, Sp := #xHEAT_SP, IsOn := #xEn2, U := #xTV2,
+   "T_T2"(Id := 5, Grp := 4, TS := #tsT, SNo := "Q_T2".S_NO, Pv := #xPV2, Bad := #fbSen2.Held, Sp := #xHEAT_SP, IsOn := #xEn2, U := #xTV2,
          PBand := #HEAT_PID_P, Ti := #HEAT_PID_I, Bus := "Tunes".Bus);
    #fbPI2(PV := "T_T2".PvPi, SP := #xHEAT_SP, ENABLE := #xEn2, PBAND := #xHEAT_PID_P, TI := #xHEAT_PID_I, DZ := 0.5, TS := #TS);
    #xTV2 := #fbPI2.Y;

@@ -1,11 +1,11 @@
 {
     "test":  "V1",
     "stimulus":  "Auto open, ZSO stuck at 0",
-    "started":  "2026-12-27T04:52:12",
+    "started":  "2026-12-30T21:53:37",
     "samples":  [
                     {
-                        "t":  18.45,
-                        "label":  "V1a FaultCode 1 after 15.005 s (15 +-1), Out to fail position (de-energised)",
+                        "t":  18.13,
+                        "label":  "V1a FaultCode 1 after 15.093 s (15 +-1), Out to fail position (de-energised)",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
                         "TstValve.Closed":  false,
@@ -13,13 +13,13 @@
                         "TstValve.FaultCode":  1,
                         "TstValve.FirstOut":  0,
                         "TstValve.Mode":  2,
-                        "TstValveRig.Pos":  89.831,
+                        "TstValveRig.Pos":  82.209,
                         "TstValveRig.ZSO":  false,
                         "TstValveRig.ZSC":  false
                     },
                     {
-                        "t":  26.76,
-                        "label":  "V1b closed 7.8 s later",
+                        "t":  24.83,
+                        "label":  "V1b closed 6 s later",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
                         "TstValve.Closed":  true,
@@ -32,7 +32,7 @@
                         "TstValveRig.ZSC":  true
                     },
                     {
-                        "t":  27.66,
+                        "t":  25.55,
                         "label":  "V1c reset at the fail position: cleared",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
@@ -48,17 +48,17 @@
                 ],
     "checks":  [
                    {
-                       "t":  18.89,
-                       "check":  "V1a FaultCode 1 after 15.005 s (15 +-1), Out to fail position (de-energised)",
+                       "t":  18.72,
+                       "check":  "V1a FaultCode 1 after 15.093 s (15 +-1), Out to fail position (de-energised)",
                        "pass":  true
                    },
                    {
-                       "t":  27.4,
-                       "check":  "V1b closed 7.8 s later",
+                       "t":  25.34,
+                       "check":  "V1b closed 6 s later",
                        "pass":  true
                    },
                    {
-                       "t":  28.13,
+                       "t":  26.05,
                        "check":  "V1c reset at the fail position: cleared",
                        "pass":  true
                    }

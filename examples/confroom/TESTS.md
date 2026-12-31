@@ -25,7 +25,7 @@ So every test sets its own stage and leaves the CPU as it found it.
 ```
 CrZero
 CrT1Unocc CrT2Occ CrT3CO2 CrT4aSeq CrT4bSeq CrT4cSeq CrT5Standby
-CrT6aCO2Alm CrT6bSensAlm CrT6cTempAlm CrT6dVavAlm CrT6eSpikeCool CrT6fFaultBack CrT6gSpikeIn
+CrT6aCO2Alm CrT6bSensAlm CrT6cTempAlm CrT6dVavAlm CrT6eSpikeCool CrT6fFaultBack CrT6gSpikeIn CrT6hBack
 CrT7Ilk CrT8aNightForced CrT8bNightPir CrT9Freeze CrT10Rate CrT11Rogue CrT13Ovr CrT14OvrTime
 CrT15aCond CrT15bCond CrT15cCondNoReq CrT16Offset CrT17Assist CrT18RH CrT19Holiday
 CrT20aCrowd CrT20bCrowd CrT20bCrowd CrT20bCrowd
@@ -62,6 +62,7 @@ found in the first two redeploy attempts (see "How the tests got here").
 | CrT6fFaultBack | **New.** Room above its heating set value (extra heat), both valves shut for 30 s; T status bad: fault, heating at its fault position 30 %; status good with T still above SP_H: heating 0 within 5 s, never rising on the way, still shut 20 s later. | release rule on the way back from the fault position |
 | CrT6eSpikeCool | **New.** Cooling stage (extra heat, CV > 20 %, settled at SP_C): a -40 degC spike for 3 s gives no fault, CV moves at most 2 %, and the condensation guard is never on during the spike and 70 s after (no Alm_Cond). | spike while cooling: no condensation guard |
 | CrT6gSpikeIn | Cooling stage, then heating stage: the measured temperature 10 K off for 2 s, INSIDE the sensor range. The other valve stays shut, the valve at work is within 5 % of its place in the 60 s after. | a wrong value that looks right |
+| CrT6hBack | **New.** 20 s without the temperature sensor, in a cooling and in a heating stage; the FIRST reading after it is 10 K wrong. Beside the same loss without the wrong reading, the lowest and the highest position of the valve in the 150 s after differ by at most 4 % (the two ranges are compared, not the positions at the same moment). | start of a controller from one wrong value |
 | CrT7Ilk | Manual cooling against heat demand: cooling 50, heating shut, Ilk_Act on. Both valves manual: heating wins. Manual to auto: no step. A hot room with heating forced open: cooling shut and Ilk_Act on, and still on 3 min later (T7e3: the mark comes from the need and the manual valve, not from the blocked loop's command, which tracks down to 0). A safe position wins over manual. An outside write to the HV output is overwritten in the next cycle. Both_Open never latches. | interlock on the final command, manual against the interlock, no wind-up |
 | CrT8aNightForced | At night with the AHU in Auto, a room forced occupied gives Request, then the AHU's run step, then Hold for 5 min (bounded), then Released and airflow. When the override goes, RunOn lasts 900 s (bounded) with the AHU running throughout, then Idle and the AHU stops. | air for a room occupied after hours, run-on, Seq_Floor |
 | CrT8bNightPir | The same with people (PIR): the off-delay is shortened to 60 s and the run-on to 120 s. Both are measured and their sum is shown. | after hours by PIR: off-delay plus run-on |
@@ -115,6 +116,8 @@ Every delay has a lower and an upper bound, so a zero delay fails. Two ways, as 
   supervision (T25a3), reset freeze and period (T9b, T9c, T10), the live sensor's fault (F5c1). T6d2 by poll: 299.5 ... 330 s.
 
 ## Results (simulated CPU 1511-1 PN, scale 20)
+
+**2026-12-31, build 77266263 (by `scripts/srcid.py`), all tests in one run: 248 of 248** (`results/2026-12-31-cpu.log`). The two runs of 2026-12-30 on the build before: README "Results".
 
 2026-12-27, build `61ad7c0f`, all tests in one run: 238 of 242; failed: T9c, T15b1, T18a, F4c. After the run T9c, T15a/b, T18 and F4a were changed (the tests,
 not the program); they and T1, whose printed values were lost, passed in a second run of 29 checks on the same build. Later builds ran only the tests of the parts changed in them: `010d0ca4` 47 of 47, `89bcfc24` 80 of 81 (T11c), `ad9ca070` 83 of 83, and ef3eee80 (by `scripts/srcid.py`) 83 of 83, the same part (README "Results"). What was wrong in each: README

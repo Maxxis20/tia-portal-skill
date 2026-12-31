@@ -1,18 +1,14 @@
 test F22g chart-numbers-out-of-range
 stimulus: the numbers TIA keeps in the data block of the GRAPH chart S1_Sup, written through the simulator: only MAX_SACT and OFFSETS stop the CPU
-started: 2026-12-28T02:17:29
-model time: 2628071.33 .. 4191418.942 s (span 1563347.6 s = 434.26 h, model day 30)
+started: 2026-12-31T03:38:55
+model time: 2800864.285 .. 4363804.257 s (span 1562940 s = 434.15 h, model day 32)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 1 s, rested after 0 s (model), clock 2628066.2 s (tod 36067.2 s), S1 level 1.046 m, inflow 20 l/s, S1 pumps 0/0/0, S2 1.0062 m, S3 0.9686 m, pumps not ready: , 
-     the CPU serves 21322 single tags; 4764 in the 13 data blocks of this test, 1882 of them numbers: 1163 of the program (F22), 719 of TIA's in 5 GRAPH charts (F22g takes those of S1_Sup)
-     left out in these blocks: 2876 Bool, 6 String
-     not in the simulator's list (1159 tags): 723, 9 of them the program's: 9 Word; e.g. S1.LT.AckIn S1.LT.Status S1.LT.AckCtl S1.LIC.AckIn S1.LIC.Status S1.LIC.AckCtl S1P1.Drv.AckIn S1P1.Drv.Status
+     home: idle after 1 s, rested after 0 s (model), clock 2800860.2 s (tod 36061.2 s), S1 level 1.0353 m, inflow 20 l/s, S1 pumps 0/0/0, S2 1.0103 m, S3 0.9657 m, pumps not ready: , 
+     the CPU serves 21358 single tags; 4776 in the 13 data blocks of this test, 1891 of them numbers: 1172 of the program (F22), 719 of TIA's in 5 GRAPH charts (F22g takes those of S1_Sup)
+     left out in these blocks: 2879 Bool, 6 String
+     not in the simulator's list (1168 tags): 723, 9 of them the program's: 9 Word; e.g. S1.LT.AckIn S1.LT.Status S1.LT.AckCtl S1.LIC.AckIn S1.LIC.Status S1.LIC.AckCtl S1P1.Drv.AckIn S1P1.Drv.Status
      only in the simulator's list: 0: 
-     S1.leadOld written 2 times until it stayed
-     S1.leadOld written 2 times until it stayed
-     S1.leadOld written 2 times until it stayed
-     S1.leadOld written 2 times until it stayed
      CPU STOPPED after S1_Sup.RT_DATA.MAX_SACT = 0
      CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.SINI_OFFSET = 32767
      CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.LSTT_OFFSET = 32767
@@ -31,7 +27,7 @@ warp: 10 model s per CPU s, x sim-speed 20
      CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.SMX_OFFSET = 32767
      CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.S0X_OFFSET = 32767
      CPU STOPPED after S1_Sup.RT_DATA.OFFSETS.S1X_OFFSET = 32767
-PASS 499 of 499 writes: the CPU stopped 18 times, 0 of them outside RT_DATA.MAX_SACT and RT_DATA.OFFSETS (0), ticks go on (495876 -> 495904)
+PASS 499 of 499 writes: the CPU stopped 18 times, 0 of them outside RT_DATA.MAX_SACT and RT_DATA.OFFSETS (0), ticks go on (509730 -> 509758)
 PASS every tag of the list can be written (no: 0)
 
 verdict: PASS (2 of 2 checks passed)

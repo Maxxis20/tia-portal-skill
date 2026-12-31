@@ -4,9 +4,9 @@
 measured value swings. It only proposes: the controller keeps its tuning until somebody presses Apply, and Undo puts the old
 values back.
 
-> **State.** Built in TIA Portal (0 errors) and tested on the simulated CPU (S7-PLCSIM Advanced) in the night of 2026-12-27 to 28: 23 of 23 tests, 107 checks, in one run, see
-> "Results on the simulated CPU". 69 of 69 tests pass offline: the sources translated to C and run on a PC by the skill's
-> `scripts/sclsim.py`. The page was opened in the panel runtime on 2026-12-28 with the simulated CPU at real time: one whole test of loop A was started, watched and applied from it; the two pictures below are from there. Undo, Abort and the other loops were not tried on the page. Not done: a real CPU.
+> **State.** Built in TIA Portal (0 errors) and tested on the simulated CPU (S7-PLCSIM Advanced) on 2026-12-30: all 26 tests passed in one run with the program only (no page loaded), see
+> "Results on the simulated CPU". 72 of 72 tests pass offline: the sources translated to C and run on a PC by the skill's
+> `scripts/sclsim.py`. The page was opened in the panel runtime on 2026-12-28 with the simulated CPU at real time: one whole test of loop A was started, watched and applied from it; the two pictures below are from there. On 2026-12-30, before the last change of the library, the page was built new and opened (the page scripts made from the present sources are the same files; the page was not built or opened again with the present program): a result of loop A with 20 s dead time shows "no PID: dead time or noise" and no button for the PID rule, and Apply on the page set `Kp` and `Ti`. Undo, Abort and the other loops were not tried on the page. Not done: a real CPU.
 
 One block, `FB_Tune`, measures a loop with a relay test (Astrom and Hagglund, 1984) and works out `Kp`, `Ti` and `Td`. Five
 loops use it here: three plant models with `LibPid` of the library [devlib](../devlib/README.md), and the two loops of the
@@ -67,8 +67,9 @@ the other: a load came in, or the valve works on one side only); a swing whose h
 too fast for the calls of the tuner. The output then goes back to its value before the test, in the same call. The
 controller's own action on a bad PV, an interlock and a manual output are stronger.
 
-**Noise makes the proposal calmer, or ends the test.** With about 0.3 % noise `Ku` comes out 13 to 28 % lower and `Tu` longer; from about +-0.5 % the test ends with reason 10, whose message speaks of the hysteresis and does not name noise. On a noisy PV with dead time the PID rule is still offered and shakes the valve: 13 to 15 % peak to peak, against 1.1 to
-1.3 % without `Td`. Take a PI rule there (a reader's offline model, not run on the CPU).
+**Noise makes the proposal calmer, or ends the test.** With about 0.3 % noise `Ku` comes out 13 to 28 % lower and `Tu` longer; from about +-0.5 % the test ends with reason 10, whose message speaks of the hysteresis and does not name noise. **The PID rule is not offered when noise would swing the valve by more than 5 %** (10 x `Ku` x noise): the tuner falls back to the calm PI and says so. In the version before it was offered and shook the valve by 9 to 19 % (D6, offline); the PI moves it by less than 2.5 %.
+
+
 
 **Kept over a CPU start**: the applied tuning, the old values for Undo, a result that waits, times and the log. A test that was
 running is over; nothing is applied by itself.
@@ -166,7 +167,9 @@ tuning stayed, T11 fails there without printing it). `test.ps1` therefore runs a
 
 ## Results on the simulated CPU
 
-`test.ps1`, CPU 1511-1 PN, 10 times real time, all tests in ONE run on one build (sources cbadf79a by `scripts/srcid.py`): **23 of 23 tests, 107 checks, all pass**, and the check of the inputs (`results/2026-12-27-cpu.log`; the check: `scripts/pins.ps1`, list from `scripts/pins_list.py`). The log's line "time scale 20" is from before the first test; every test sets 10. The picture of the result above is of a test by hand and has no log. Commit ids in the heads of
+`test.ps1`, CPU 1511-1 PN, 10 times real time, all 26 tests in ONE run on one build (sources 75106174 by `scripts/srcid.py`), 2026-12-30: **116 of 116 checks pass**, the check of the inputs among them (`results/2026-12-30_3-cpu.log`; that check: `scripts/pins.ps1`, list from `scripts/pins_list.py`).
+In the run before, on an earlier state of the library, D1c failed (2 of its 3 checks), most likely by a lost write of the test: it writes `Kp` 0.3 straight into the controller ("Limits"), `Kp` was not read back, the loop swung and the tuner refused to start on it.
+`test.ps1` now writes until the value stays; D1c passed since then each time, in this run too. The logs of that earlier run and of the runs between are not shipped. The log's line "time scale 20" is from before the first test; every test sets 10. The picture of the result above is of a test by hand and has no log. Commit ids in the heads of
 the older logs are of the author's working repository and cannot be looked up here.
 
 **Two things seen once each, cause not known.** (1) At 20 times real time the simulated CPU did not go to STOP within 30 s of the stop command in T12c, and the run ended there (`results/2026-12-27-cpu-4.log`). In the last run it stopped at the first command. If it happens: stop the CPU by hand and run `PtT12c` again.
@@ -198,6 +201,9 @@ that is a suspicion, not shown.** Do not change the time factor while a test run
 | D1b | dead time 30 s, lag 5 s: PID rule offered False; applied, a set value step settles | 3 |
 | D1c | dead time 50 s, lag 5 s: PID rule offered False; applied, a set value step settles | 3 |
 | D3 | dead time 20 s, lag 20 s: PID rule offered True; applied, a set value step settles | 3 |
+| D6 | noise of 0.3 % on the PV, lag 20 s, dead time 5 s: PID rule not offered, the calm PI moves the valve little | 3 |
+| G18 | group and number of a loop written by a client: the group lock stays | 2 |
+| G19 | `Tu`, `Ku` or `OldKp` changed between the test and Apply or Undo: the controller's tuning is not touched by it | 3 |
 
 Runs before it found these, and their logs are kept (`results/2026-12-27-cpu-1.log` to `-4.log`):
 
@@ -211,7 +217,7 @@ Runs before it found these, and their logs are kept (`results/2026-12-27-cpu-1.l
 
 ## Tests (offline)
 
-T1 to T14 test the functions, G1 to G17 faults known from builds of the same task on other platforms (G16, two pages at the
+T1 to T14 test the functions, G1 to G19 faults known from builds of the same task on other platforms (G16, two pages at the
 same time, is checked with two copies of the page scripts in `make_hmi.py`), X, Y and Z more of the same kind, most of them found by a second agent that read the
 finished blocks twice; C1 the curve; L1 to L4 a client that writes in the middle of a cycle (no test on, relay on, buttons and typed
 values) and ten hours at a cycle of 1 ms (all five failed on the sources before; L1 was cut into three parts afterwards). L2c: what the relay rests on is set once,
@@ -233,14 +239,15 @@ output of before the test is now kept three times, hysteresis and relay height t
 
 ## Limits
 
-- **Values that a client can write are not all checked, let no client write there except through the page** (a reader's offline model, not run on the CPU): `T_T2.Par.Grp` written once lifts the group lock for good, TC2 then tunes while TC1 is in its relay test; `Par.D0` and `Par.Guard` = 50 give a relay of 0 to 100 %. The kept `Tu`, `Ku` and `Old*` go into Apply and
-  Undo unchecked: `Tu` 1e9 gives Td 1.6e8 s, `Tu` -50 gives Ti 5 s and Td -7.9 s, `OldKp` 50 passes `KpMax` 20; each makes the loop swing from 0 to 100 %.
+- **Do not move the call into a slow task** (by reading): the gate of the example lets up to 10 s between two calls through, but `LibPid` takes more than 1 s as 0 s and is then a P controller only, without a message ([devlib](../devlib/README.md), "Known fault"). The tuner itself refuses above 1.0 s ("Called too seldom").
+- **Let no client write into the tuner except through the page.** `Par.D0` and `Par.Guard` = 50 still give a relay of 0 to 100 % (offline). Closed in this version: `T_T2.Par.Grp` and `Id` no longer lift the group lock (literals in every call; G18), and `Tu`, `Ku` and `Old*` changed
+  between the test and Apply or Undo do not reach the controller (second copies; G19). Before, `Tu` -50 gave `Ti` 5 s and `OldKp` 50 passed `KpMax` 20 (offline); each made the loop swing from 0 to 100 %.
 - Two quick changes of the tuning from OUTSIDE the page, less than 2 s apart: the second can move the valve (the controller is
   made to follow its own output once per 2 s at most, so that a program writing `Kp` all the time does not stop the control).
 - The proportional band controller has no tracking input: a new band moves its output by the change of its P part.
 - **`Kp`, `Ti` and `Td` written straight into the controller's data block, past the page, are lost now and then.** They are in-out parameters of
   `FB_TunePid` (`PBand` and `Ti` of `FB_TunePb`): the CPU copies them in when the tuner is called and back when it ends, so a write that lands in between is overwritten.
-  Measured on the simulated CPU (on the development build; the published source has the same in-out parameters, by reading): 6 of 1223 writes at random moments, 0 of 1522 on numbers of the same controller that the tuner does not
+  Measured on the simulated CPU (on the development build; this version has the same in-out parameters, by reading): 6 of 1223 writes at random moments, 0 of 1522 on numbers of the same controller that the tuner does not
   share. The value then stands at the old one, with no message. After every write wait two cycles, read it back and write it again if it did not stay (read at once it still shows the new value); or type it on the page, whose fields are made for this.
 - A value typed in the very moment the CPU copies the fields: 400 writes spread over the cycle, none lost (L3), offline only.
 - The PID rule is refused by one sign in the swing, tried on models with one to four lags. `Td` typed by hand is not checked: on a loop

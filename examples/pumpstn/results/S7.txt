@@ -1,13 +1,13 @@
 test S7 capacity-warning
 stimulus: Pump02 capacity statistics cleared (CapN 0, a new baseline), inflow 12 l/s: 10 single-pump measurements make the baseline; then rag r = 0.4 on Pump02 (not sticky)
-started: 2026-12-28T01:47:39
-model time: 1072866.428 .. 1111093.909 s (span 38227.5 s = 10.62 h, model day 12)
+started: 2026-12-31T03:09:49
+model time: 1245665.169 .. 1284469.758 s (span 38804.6 s = 10.78 h, model day 14)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 56.4 s, rested after 173.5 s (model), clock 1072861.1 s (tod 36062.1 s), S1 level 0.7277 m, inflow 12 l/s, S1 pumps 0/0/0, S2 0.7957 m, S3 1.2595 m, pumps not ready: , 
-     Pump02 measurements (b = before the rag, r = with it; number: l/s): b1:34.9 b2:34.9 b3:35.0 b4:35.0 b5:35.0 b6:35.0 b7:35.0 b8:35.0 b9:35.0 b10:35.0 r11:28.3 r12:28.2 r13:28.2 r14:28.2 r15:28.2 r16:28.2 r17:28.2 r18:28.2
-PASS baseline from the first 10 measurements: CapBase 34.9752 l/s (nominal 34.74 l/s: one pump alone at 100 %)
-PASS capacity warning at Pump02 start 8 after the rag (within 10), after 8 measurements with the rag, CapPct 84.5821 % (warning 15 % below: True, alarm 25 % below: False)
+     home: idle after 0 s, rested after 0 s (model), clock 1245661.1 s (tod 36062.1 s), S1 level 0.7243 m, inflow 12 l/s, S1 pumps 0/0/0, S2 0.9696 m, S3 0.949 m, pumps not ready: , 
+     Pump02 measurements (b = before the rag, r = with it; number: l/s): b1:35.0 b2:35.0 b3:34.9 b4:35.0 b5:35.0 b6:35.0 b7:35.0 b8:35.0 b9:35.0 b10:35.0 r11:28.2 r12:28.2 r13:28.2 r14:28.2 r15:28.2 r16:28.2 r17:28.2 r18:28.2
+PASS baseline from the first 10 measurements: CapBase 34.989 l/s (nominal 34.74 l/s: one pump alone at 100 %)
+PASS capacity warning at Pump02 start 8 after the rag (within 10), after 8 measurements with the rag, CapPct 84.5444 % (warning 15 % below: True, alarm 25 % below: False)
 PASS no anti-ragging: cycles 0 (0), samples outside Normal 0 (0)
 
 verdict: PASS (3 of 3 checks passed)

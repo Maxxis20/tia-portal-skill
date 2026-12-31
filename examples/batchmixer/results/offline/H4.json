@@ -7,13 +7,13 @@
   {
    "check": "hold at 150 kg: kg by hand",
    "expected": "29 to 34",
-   "got": 31.709,
+   "got": 31.717,
    "ok": true
   },
   {
    "check": "hold at 150 kg: by hand minus taken from the tank meanwhile, kg",
    "expected": "-0.9 to 0.9",
-   "got": -0.13351,
+   "got": -0.12794,
    "ok": true
   },
   {
@@ -37,25 +37,25 @@
   {
    "check": "hold at 150 kg: A in the vessel, kg",
    "expected": "298.4 to 301.6",
-   "got": 300.77,
+   "got": 300.78,
    "ok": true
   },
   {
    "check": "hold at 150 kg: taken from the tank, kg",
    "expected": "298 to 302",
-   "got": 300.71,
+   "got": 300.74,
    "ok": true
   },
   {
    "check": "while it still falls: kg by hand",
    "expected": "29 to 34",
-   "got": 31.17,
+   "got": 31.516,
    "ok": true
   },
   {
    "check": "while it still falls: by hand minus taken from the tank meanwhile, kg",
    "expected": "-0.9 to 0.9",
-   "got": -0.75018,
+   "got": -0.40509,
    "ok": true
   },
   {
@@ -79,25 +79,25 @@
   {
    "check": "while it still falls: A in the vessel, kg",
    "expected": "298.4 to 301.6",
-   "got": 300.72,
+   "got": 300.77,
    "ok": true
   },
   {
    "check": "while it still falls: taken from the tank, kg",
    "expected": "298 to 302",
-   "got": 300.67,
+   "got": 300.74,
    "ok": true
   },
   {
    "check": "hold 1 s after START: kg by hand",
    "expected": "29 to 34",
-   "got": 31.649,
+   "got": 31.662,
    "ok": true
   },
   {
    "check": "hold 1 s after START: by hand minus taken from the tank meanwhile, kg",
    "expected": "-0.9 to 0.9",
-   "got": -0.1421,
+   "got": -0.12855,
    "ok": true
   },
   {
@@ -121,13 +121,13 @@
   {
    "check": "hold 1 s after START: A in the vessel, kg",
    "expected": "298.4 to 301.6",
-   "got": 300.74,
+   "got": 300.8,
    "ok": true
   },
   {
    "check": "hold 1 s after START: taken from the tank, kg",
    "expected": "298 to 302",
-   "got": 300.69,
+   "got": 300.74,
    "ok": true
   },
   {
@@ -145,5 +145,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 4.3
+ "wall_s": 4.5
 }

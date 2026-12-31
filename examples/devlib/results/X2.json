@@ -1,11 +1,11 @@
 {
     "test":  "X2",
     "stimulus":  "VSD Auto at 50 %; drive trips (DrvOk 0); reset while tripped; healed, reset",
-    "started":  "2026-12-27T05:23:03",
+    "started":  "2026-12-30T21:57:48",
     "samples":  [
                     {
-                        "t":  13.69,
-                        "label":  "X2a drive trip: FaultCode 5 (5) 0.101 s later (at once: 1 cycle), Out off, SpdRef 0 (0), Status bits 1 and 6",
+                        "t":  12.5,
+                        "label":  "X2a drive trip: FaultCode 5 (5) 0.1 s later (at once: 1 cycle), Out off, SpdRef 0 (0), Status bits 1 and 6",
                         "TstVsd.Out":  false,
                         "TstVsd.Running":  false,
                         "TstVsd.Fault":  true,
@@ -18,13 +18,13 @@
                         "TstVsd.Starts":  2,
                         "TstVsd.Status":  66,
                         "TstVsdRig.SpdFb":  0,
-                        "TstVsdRig.dRamp":  5.099,
+                        "TstVsdRig.dRamp":  5.069,
                         "TstVsdRig.RefMax":  50,
-                        "TstVsdRig.dFltHook":  0.101,
-                        "TstVsdRig.Clock":  6029.177
+                        "TstVsdRig.dFltHook":  0.1,
+                        "TstVsdRig.Clock":  12236.169
                     },
                     {
-                        "t":  16.92,
+                        "t":  14.59,
                         "label":  "X2b reset with DrvOk still 0: fault stays, off",
                         "TstVsd.Out":  false,
                         "TstVsd.Running":  false,
@@ -38,13 +38,13 @@
                         "TstVsd.Starts":  2,
                         "TstVsd.Status":  2,
                         "TstVsdRig.SpdFb":  0,
-                        "TstVsdRig.dRamp":  5.099,
+                        "TstVsdRig.dRamp":  5.069,
                         "TstVsdRig.RefMax":  50,
-                        "TstVsdRig.dFltHook":  0.101,
-                        "TstVsdRig.Clock":  6032.448
+                        "TstVsdRig.dFltHook":  0.1,
+                        "TstVsdRig.Clock":  12238.299
                     },
                     {
-                        "t":  24.51,
+                        "t":  21.49,
                         "label":  "X2c drive healthy, reset in Auto: cleared, runs again, SpdRef 0 -\u003e 50 in 5.082 s (5.0)",
                         "TstVsd.Out":  true,
                         "TstVsd.Running":  true,
@@ -60,23 +60,23 @@
                         "TstVsdRig.SpdFb":  50,
                         "TstVsdRig.dRamp":  5.082,
                         "TstVsdRig.RefMax":  50,
-                        "TstVsdRig.dFltHook":  0.101,
-                        "TstVsdRig.Clock":  6040.266
+                        "TstVsdRig.dFltHook":  0.1,
+                        "TstVsdRig.Clock":  12245.412
                     }
                 ],
     "checks":  [
                    {
-                       "t":  14.67,
-                       "check":  "X2a drive trip: FaultCode 5 (5) 0.101 s later (at once: 1 cycle), Out off, SpdRef 0 (0), Status bits 1 and 6",
+                       "t":  13.14,
+                       "check":  "X2a drive trip: FaultCode 5 (5) 0.1 s later (at once: 1 cycle), Out off, SpdRef 0 (0), Status bits 1 and 6",
                        "pass":  true
                    },
                    {
-                       "t":  17.9,
+                       "t":  15.24,
                        "check":  "X2b reset with DrvOk still 0: fault stays, off",
                        "pass":  true
                    },
                    {
-                       "t":  25.54,
+                       "t":  22.14,
                        "check":  "X2c drive healthy, reset in Auto: cleared, runs again, SpdRef 0 -\u003e 50 in 5.082 s (5.0)",
                        "pass":  true
                    }

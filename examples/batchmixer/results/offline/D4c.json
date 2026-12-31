@@ -1,0 +1,78 @@
+{
+ "test": "D4c",
+ "what": "the same: at a new, lower set value, too low, and with a small batch",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "cool, 800 kg, -10 K for 0.1 s: vessel off the twin, K",
+   "expected": "0 to 0.5",
+   "got": 0.003479,
+   "ok": true
+  },
+  {
+   "check": "cool, 800 kg, -10 K for 2 s: vessel off the twin, K",
+   "expected": "0 to 0.5",
+   "got": 0.02536,
+   "ok": true
+  },
+  {
+   "check": "cool, 800 kg, -10 K for 10 s: vessel off the twin, K",
+   "expected": "0 to 2.5",
+   "got": 0.15975,
+   "ok": true
+  },
+  {
+   "check": "cool, 300 kg, +10 K for 0.1 s: vessel off the twin, K",
+   "expected": "0 to 0.5",
+   "got": 0.0039139,
+   "ok": true
+  },
+  {
+   "check": "cool, 300 kg, +10 K for 2 s: vessel off the twin, K",
+   "expected": "0 to 0.5",
+   "got": 0.0016174,
+   "ok": true
+  },
+  {
+   "check": "cool, 300 kg, +10 K for 10 s: vessel off the twin, K",
+   "expected": "0 to 2.5",
+   "got": 0.24531,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "cool, 800 kg, -10 K for 0.1 s: vessel off the twin K, hottest degC (twin 74.9), set value off K": [
+   0.003479,
+   74.853,
+   0.0025024
+  ],
+  "cool, 800 kg, -10 K for 2 s: vessel off the twin K, hottest degC (twin 74.9), set value off K": [
+   0.02536,
+   74.852,
+   0.015839
+  ],
+  "cool, 800 kg, -10 K for 10 s: vessel off the twin K, hottest degC (twin 74.9), set value off K": [
+   0.15975,
+   74.917,
+   0.082504
+  ],
+  "cool, 300 kg, +10 K for 0.1 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
+   0.0039139,
+   74.751,
+   0.0025024
+  ],
+  "cool, 300 kg, +10 K for 2 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
+   0.0016174,
+   74.751,
+   0.00084686
+  ],
+  "cool, 300 kg, +10 K for 10 s: vessel off the twin K, hottest degC (twin 74.8), set value off K": [
+   0.24531,
+   74.744,
+   0.00084686
+  ]
+ },
+ "warnings": [],
+ "wall_s": 41.1
+}

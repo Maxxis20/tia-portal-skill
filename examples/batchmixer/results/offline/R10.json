@@ -229,7 +229,7 @@
   {
    "check": "XV_A2: vessel, kg",
    "expected": "298.4 to 301.6",
-   "got": 300.72,
+   "got": 300.73,
    "ok": true
   },
   {
@@ -247,5 +247,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 10.4
+ "wall_s": 19.2
 }

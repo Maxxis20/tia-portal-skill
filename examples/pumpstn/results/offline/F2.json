@@ -21,16 +21,16 @@
    "ok": true
   },
   {
-   "check": "transmitter frozen at 0.97 m, inflow 12 l/s, one converter pump: found",
+   "check": "transmitter frozen at 0.98 m, inflow 12 l/s, one converter pump: found",
    "expected": "code 2 or 3 within 90 min",
    "got": [
     2,
-    515.0
+    520.0
    ],
    "ok": true
   }
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 0.9
+ "wall_s": 2.4
 }

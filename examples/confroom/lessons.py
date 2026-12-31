@@ -18,6 +18,9 @@
         range, for one call and held 2, 10 and 60 s: 1 % apart at most afterwards
     R2  heating to cooling and back, a sensor fault, a valve by hand, a restart: the wait for the other valve breaks none of it
 
+    R3  one wrong temperature in the last call before the sensor is lost, in the first one after it, or in the call in which the valve
+        goes from hand to automatic: 1 % apart at most from 5 s after, beside the same room without it
+
     python3 lessons.py [folder of the sources] [S1 ..]
 
 OFFLINE (the skill's scripts/sclsim.py), not a CPU."""
@@ -33,6 +36,11 @@ from sclsim import Sim, SclTrap                                              # n
 SRC = pathlib.Path(next((a for a in sys.argv[1:] if os.path.isdir(a)), HERE / ("src" if (HERE / "src").is_dir() else "lib")))
 DAY = 86400
 OUT = ("InUse", "Auto_InUse", "Holiday", "Hol_Yday", "WDay", "Month", "Day", "Hour", "Minute", "NextSwitch")
+
+
+def base():
+    """AHU01's basic blocks: the rooms use its small functions"""
+    return next(d / "10_base.scl" for d in (SRC, HERE / "ahu01" / "src", HERE.parent / "ahu01" / "src") if (d / "10_base.scl").exists())
 
 
 def rig(block, mid=False, dt=0.1):
@@ -183,7 +191,8 @@ def I1():
         t = (d / f).read_text(encoding="utf-8-sig")
         i = t.index('FUNCTION_BLOCK "%s"' % name)
         d = pathlib.Path(tempfile.mkdtemp())
-        (d / "rig.scl").write_text(t[i:t.index("END_FUNCTION_BLOCK", i) + 18] + '\nDATA_BLOCK "D"\n{ S7_Optimized_Access := \'TRUE\' }\n"%s"\nBEGIN\nEND_DATA_BLOCK\n'
+        fun = "".join(re.findall(r'FUNCTION "FC_(?:Mid|GoodRow)".*?END_FUNCTION\n', base().read_text(encoding="utf-8-sig"), re.S))
+        (d / "rig.scl").write_text(fun + t[i:t.index("END_FUNCTION_BLOCK", i) + 18] + '\nDATA_BLOCK "D"\n{ S7_Optimized_Access := \'TRUE\' }\n"%s"\nBEGIN\nEND_DATA_BLOCK\n'
                                    'ORGANIZATION_BLOCK "Main"\n{ S7_Optimized_Access := \'TRUE\' }\nBEGIN\n   "D"();\nEND_ORGANIZATION_BLOCK\n' % name)
         for rev in (False, True):
             for e0 in (90.0 / kp, 10.0 / kp, -10.0 / kp, -90.0 / kp):
@@ -257,7 +266,7 @@ def room(heat, load):
     """a room settled in one stage, beside it a plain PI (the same law, never tracked) on a second copy of the room model"""
     d = pathlib.Path(tempfile.mkdtemp())
     (d / "rig.scl").write_text(ROOM)
-    s = Sim([str(SRC / f) for f in ("48_room_lib.scl", "50_FB_Room.scl", "52_FB_RoomSim.scl")] + [str(d / "rig.scl")], 0.1)
+    s = Sim([str(base())] + [str(SRC / f) for f in ("48_room_lib.scl", "50_FB_Room.scl", "52_FB_RoomSim.scl")] + [str(d / "rig.scl")], 0.1)
     s["R.Mode_Ovr"], s["R.Ovr_Time"], s["X.Heat"] = 1, 0.0, heat
     if heat:
         s["X.OT"] = {15: 18.0, 50: 7.6}[load]
@@ -323,7 +332,9 @@ def R2():
     s["X.Add"] = 0.0
     s.run(1)
     ok("after the fault: heating shut within 1 s", s["R.HV"] <= 0.5)
-    s.run(900)
+    s.run(89)
+    ok("... cooling opens again without the wait for the other valve", s["R.CV"] > 0.5)
+    s.run(811)
     ok("... and cooling at work", s["R.CV"] > 20)
     s = room(True, 50)                                                       # cooling valve by hand, then automatic again
     s["R.CV_Man"] = 40.0
@@ -347,6 +358,38 @@ def R2():
     s["R.Mode_Ovr"], s["X.OT"], s["S1.started"], s["S1.t_acc"] = 1, 7.6, True, 18.0
     s.run(30)
     ok("after a restart: heating opens without a wait", s["R.HV"] > 0.5)
+    return n, bad
+
+
+def R3():
+    """one wrong temperature at the moment in which the loop begins or its value is held: beside the same room without it, signed"""
+    n, bad = 0, []
+    for heat in (True, False):
+        g, v = (1.0, "R.HV") if heat else (-1.0, "R.CV")
+        for what, out, man, at in (("last value before 2 s without the sensor", 20, False, -1), ("last value before 20 s without it", 200, False, -1), ("first good value after 20 s without it", 200, False, 0),
+                                   ("last one before and first one after", 200, False, None), ("valve by hand to automatic, that call", 0, True, 0)):
+            for x in (10.0, -10.0):
+                U = []
+                for wrong in (0.0, x):
+                    s = room(heat, 50)
+                    if man:
+                        s[v + "_Man"] = 50.0
+                        s.cycle(20)
+                    for k in range(-1, out + 1):                                 # -1: last call before, 0 .. out - 1 without the sensor, out: first call after
+                        w = (k == -1 and at in (-1, None)) or (k == out and at in (0, None))
+                        s["X.Add"] = 100.0 if 0 <= k < out else g * wrong if w else 0.0
+                        if man and k == out:
+                            s[v + "_Man"] = -1.0
+                        s.cycle(1)
+                    s["X.Add"], u = 0.0, []
+                    for _ in range(300):
+                        s.run(1)
+                        u.append(s[v])
+                    U.append(u)
+                d = [b - a for a, b in zip(*U)][5:]
+                n += 1
+                if not (min(d) >= -1.0 and max(d) <= 1.0):
+                    bad.append("%s, %s, %+g K: valve %+.1f .. %+.1f %% beside the right one, from 5 s after" % ("heating" if heat else "cooling", what, g * x, min(d), max(d)))
     return n, bad
 
 
@@ -411,7 +454,7 @@ def one(t):
 
 
 if __name__ == "__main__":
-    every = ("S1", "S2", "P1", "P2", "I1", "R1", "R2", "H1")
+    every = ("S1", "S2", "P1", "P2", "I1", "R1", "R2", "R3", "H1")
     pick = [a for a in sys.argv[1:] if a in every] or every
     fail = 0
     with ProcessPoolExecutor(min(4, len(pick))) as ex:

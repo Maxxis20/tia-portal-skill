@@ -55,7 +55,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.21697,
+   "got": 0.21654,
    "ok": true
   },
   {
@@ -109,7 +109,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.2361,
+   "got": 0.23713,
    "ok": true
   },
   {
@@ -163,7 +163,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.25601,
+   "got": 0.25589,
    "ok": true
   },
   {
@@ -217,7 +217,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.21371,
+   "got": 0.21302,
    "ok": true
   },
   {
@@ -271,7 +271,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.23822,
+   "got": 0.238,
    "ok": true
   },
   {
@@ -325,7 +325,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.24476,
+   "got": 0.24575,
    "ok": true
   },
   {
@@ -379,7 +379,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.20458,
+   "got": 0.20345,
    "ok": true
   },
   {
@@ -433,7 +433,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.22729,
+   "got": 0.22683,
    "ok": true
   },
   {
@@ -487,7 +487,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.24357,
+   "got": 0.24455,
    "ok": true
   },
   {
@@ -541,7 +541,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.19537,
+   "got": 0.1937,
    "ok": true
   },
   {
@@ -595,7 +595,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.2177,
+   "got": 0.21767,
    "ok": true
   },
   {
@@ -649,7 +649,7 @@
   {
    "check": "set value step: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.23937,
+   "got": 0.23629,
    "ok": true
   }
  ],
@@ -717,5 +717,5 @@
  },
  "warnings": [],
  "data": {},
- "wall_s": 3.7
+ "wall_s": 12.4
 }

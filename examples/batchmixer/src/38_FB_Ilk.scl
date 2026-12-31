@@ -183,9 +183,9 @@ BEGIN
    IF "G".Reject THEN #xRRej := TRUE; END_IF;
    IF "G".Weight < 5.0 AND NOT "G".WeightBad THEN #xRRej := FALSE; END_IF;
    "G".Reject := #xRRej;
-   // ---- product tank full: at 2950 of 3000 kg, or when the content is no number; free again below 2900 kg ----
-   IF NOT ("Plant".P1 < 2950.0) THEN "G".P1Full := TRUE; ELSIF "Plant".P1 < 2900.0 THEN "G".P1Full := FALSE; END_IF;
-   IF NOT ("Plant".P2 < 2950.0) THEN "G".P2Full := TRUE; ELSIF "Plant".P2 < 2900.0 THEN "G".P2Full := FALSE; END_IF;
+   // ---- product tank full: at 2950 of 3000 kg, or when the content is no number or below zero (no content is); free again below 2900 kg ----
+   IF NOT ("Plant".P1 >= -1.0 AND "Plant".P1 < 2950.0) THEN "G".P1Full := TRUE; ELSIF "Plant".P1 < 2900.0 THEN "G".P1Full := FALSE; END_IF;
+   IF NOT ("Plant".P2 >= -1.0 AND "Plant".P2 < 2950.0) THEN "G".P2Full := TRUE; ELSIF "Plant".P2 < 2900.0 THEN "G".P2Full := FALSE; END_IF;
    "G".RouteFull := ("G".P1Full AND NOT "XV_P1".Closed) OR ("G".P2Full AND NOT "XV_P2".Closed);
    // the way to a product tank: only in a TRANSFER while a batch is on or its rest is not released
    #s := "G".Ph[6].State;

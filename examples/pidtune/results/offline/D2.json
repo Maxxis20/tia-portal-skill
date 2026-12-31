@@ -13,7 +13,7 @@
   {
    "check": "dead 30 s, Td Tu / 6.3: peak to peak in the last fifth, %",
    "expected": "5 to 100",
-   "got": 36.91,
+   "got": 36.904,
    "ok": true
   },
   {
@@ -25,7 +25,7 @@
   {
    "check": "dead 30 s, Td 0: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.047077,
+   "got": 0.045952,
    "ok": true
   },
   {
@@ -37,7 +37,7 @@
   {
    "check": "dead 50 s, Td Tu / 6.3: peak to peak in the last fifth, %",
    "expected": "5 to 100",
-   "got": 53.421,
+   "got": 53.424,
    "ok": true
   },
   {
@@ -49,29 +49,29 @@
   {
    "check": "dead 50 s, Td 0: peak to peak in the last fifth, %",
    "expected": "0 to 0.5",
-   "got": 0.041161,
+   "got": 0.04018,
    "ok": true
   }
  ],
  "notes": {
   "dead 30, Td True: peak to peak, second and last fifth": [
-   36.088,
-   36.91
+   36.106,
+   36.904
   ],
   "dead 30, Td False: peak to peak, second and last fifth": [
-   0.79646,
-   0.047077
+   0.77758,
+   0.045952
   ],
   "dead 50, Td True: peak to peak, second and last fifth": [
-   56.422,
-   53.421
+   56.381,
+   53.424
   ],
   "dead 50, Td False: peak to peak, second and last fifth": [
-   0.80973,
-   0.041161
+   0.79113,
+   0.04018
   ]
  },
  "warnings": [],
  "data": {},
- "wall_s": 1.5
+ "wall_s": 5.1
 }

@@ -1,10 +1,10 @@
 {
     "test":  "Y6",
     "stimulus":  "position valve over CPU STOP -\u003e RUN: deviation fault, Man, DevTime kept",
-    "started":  "2026-12-27T05:25:02",
+    "started":  "2026-12-30T21:59:39",
     "samples":  [
                     {
-                        "t":  40.7,
+                        "t":  44.05,
                         "label":  "Y6a after the restart: Fault True code 1 (kept), OpMode 1 (1), DevTime 5 (5), PosRef 0 (FailPos 0)",
                         "TstVpos.AutoPos":  0,
                         "TstVpos.OpPos":  0,
@@ -27,7 +27,7 @@
                         "TstVpos.OpMode":  1
                     },
                     {
-                        "t":  47.36,
+                        "t":  51.33,
                         "label":  "Y6b reset at FailPos: cleared, Man OpPos 30 -\u003e Pos 30",
                         "TstVpos.AutoPos":  0,
                         "TstVpos.OpPos":  30,
@@ -41,7 +41,7 @@
                         "TstVpos.Track":  true,
                         "TstVpos.Status":  9,
                         "TstVposRig.PosFb":  30,
-                        "TstVposRig.dReach":  1.421,
+                        "TstVposRig.dReach":  1.416,
                         "TstVposRig.dFltDev":  -1,
                         "TstVposRig.dRefIlk":  -1,
                         "TstVposRig.dThr":  -1,
@@ -52,12 +52,12 @@
                 ],
     "checks":  [
                    {
-                       "t":  41.6,
+                       "t":  44.97,
                        "check":  "Y6a after the restart: Fault True code 1 (kept), OpMode 1 (1), DevTime 5 (5), PosRef 0 (FailPos 0)",
                        "pass":  true
                    },
                    {
-                       "t":  48.15,
+                       "t":  52.22,
                        "check":  "Y6b reset at FailPos: cleared, Man OpPos 30 -\u003e Pos 30",
                        "pass":  true
                    }

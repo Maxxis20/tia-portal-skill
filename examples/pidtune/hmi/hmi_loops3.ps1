@@ -634,7 +634,7 @@ function POP(k){
   qv('p_mku', 'Text', valid ? fx(R(K + 'Ku'), 2) : '--'); qv('p_mtu', 'Text', valid ? fx(R(K + 'Tu'), 1) + ' s' : '--'); qv('p_ma', 'Text', valid ? fx(R(K + 'Amp'), 2) + ' %' : '--');
   qv('p_md', 'Text', valid ? fx(R(K + 'Dz'), 1) + ' %' : '--'); qv('p_mh', 'Text', valid ? fx(R(K + 'Hz'), 2) + ' %' : '--');
   var ru = Number(R(K + 'Rule')); for(j = 1; j <= 3; j++){ col('p_r' + j, 'BackColor', ru == j ? 'accent' : 'btn'); col('p_r' + j, 'ForeColor', ru == j ? 'on' : 'ink'); } var np = pid && valid && !!R(K + 'NoPid'); qv('p_r3', 'Visible', pid && !np);
-  qv('p_rx', 'Text', (np ? "no PID here: long dead time" : RULES[ru] || '') + (valid && R(K + 'Clamp') ? '; cut to its limits' : ''));
+  qv('p_rx', 'Text', (np ? "no PID: dead time or noise" : RULES[ru] || '') + (valid && R(K + 'Clamp') ? '; cut to its limits' : ''));
   var p = [R(K + 'PKp'), R(K + 'PTi'), R(K + 'PTd')], o = [R(K + 'OldKp'), R(K + 'OldTi'), R(K + 'OldTd')], ch = [R(K + 'DKp'), R(K + 'DTi')], un = !!R(K + 'CanUndo');
   for(j = 0; j < 3; j++){ var d = j ? 1 : 2, no = j == 2 && !pid; qv('p_t' + j + '0', 'Text', no ? '-' : fx(t[j], d)); qv('p_t' + j + '1', 'Text', valid && !no ? fx(p[j], d) : '');
     qv('p_t' + j + '2', 'Text', valid && j < 2 ? (!(t[j] > 0) ? '--' : (Number(ch[j]) > 0 ? '+' : '') + fx(ch[j], 0) + ' %') : ''); qv('p_t' + j + '3', 'Text', un && !no ? fx(o[j], d) : ''); }

@@ -182,32 +182,32 @@ BEGIN
    #Ticks := #Ticks + 1;
    // TIC A: Model A, like a heating circuit. On a real plant the first line reads the measured value and writes the valve
    "PL_A"(U := "PID_A".Out, TS := #dtS);
-   "T_A"(TS := #dtS, SNo := "Q_A".S_NO, Held := "PL_A".Ilk OR ("PL_A".Warm AND "PID_A".OpMode <> 1 AND NOT ("PID_A".rInit AND "PID_A".rMode = 1)),
+   "T_A"(Id := 1, Grp := 1, TS := #dtS, SNo := "Q_A".S_NO, Held := "PL_A".Ilk OR ("PL_A".Warm AND "PID_A".OpMode <> 1 AND NOT ("PID_A".rInit AND "PID_A".rMode = 1)),
          HeldVal := SEL(G := "PL_A".Ilk, IN0 := "PL_A".U0, IN1 := 0.0), Pv := "PL_A".Y, PvBad := "PL_A".BadOn,
          Sp := "PID_A".Sp, Out := "PID_A".Out, PvLo := "PID_A".PvLo, PvHi := "PID_A".PvHi, OutLo := "PID_A".OutLo,
          OutHi := "PID_A".OutHi, Dir := "PID_A".Dir, BadAct := "PID_A".BadAct, OpMode := "PID_A".OpMode,
          Kp := "PID_A".Kp, Ti := "PID_A".Ti, Td := "PID_A".Td, OpOut := "PID_A".OpOut, Bus := "Tunes".Bus);
-   "PID_A"(Pv := "PL_A".Y, PvBad := "PL_A".BadOn, TrkOn := "T_A".TrkOn, TrkVal := "T_A".TrkVal, Dir := FALSE);
+   "PID_A"(Pv := "PL_A".Y, PvBad := "PL_A".BadOn, PvAlt := FALSE, TrkOn := "T_A".TrkOn, TrkVal := "T_A".TrkVal, Dir := FALSE);
    "Q_A"(Start := "T_A".Core.tStart, CheckOk := "T_A".Core.tCheckOk, Refused := "T_A".Core.tRefused,
          Settled := "T_A".Core.tSettled, Done := "T_A".Core.tDone, Abort := "T_A".Core.tAbort, Close := "T_A".Core.tClose);
    // TIC B: Model B, fast, high gain. On a real plant the first line reads the measured value and writes the valve
    "PL_B"(U := "PID_B".Out, TS := #dtS);
-   "T_B"(TS := #dtS, SNo := "Q_B".S_NO, Held := "PL_B".Ilk OR ("PL_B".Warm AND "PID_B".OpMode <> 1 AND NOT ("PID_B".rInit AND "PID_B".rMode = 1)),
+   "T_B"(Id := 2, Grp := 2, TS := #dtS, SNo := "Q_B".S_NO, Held := "PL_B".Ilk OR ("PL_B".Warm AND "PID_B".OpMode <> 1 AND NOT ("PID_B".rInit AND "PID_B".rMode = 1)),
          HeldVal := SEL(G := "PL_B".Ilk, IN0 := "PL_B".U0, IN1 := 0.0), Pv := "PL_B".Y, PvBad := "PL_B".BadOn,
          Sp := "PID_B".Sp, Out := "PID_B".Out, PvLo := "PID_B".PvLo, PvHi := "PID_B".PvHi, OutLo := "PID_B".OutLo,
          OutHi := "PID_B".OutHi, Dir := "PID_B".Dir, BadAct := "PID_B".BadAct, OpMode := "PID_B".OpMode,
          Kp := "PID_B".Kp, Ti := "PID_B".Ti, Td := "PID_B".Td, OpOut := "PID_B".OpOut, Bus := "Tunes".Bus);
-   "PID_B"(Pv := "PL_B".Y, PvBad := "PL_B".BadOn, TrkOn := "T_B".TrkOn, TrkVal := "T_B".TrkVal, Dir := FALSE);
+   "PID_B"(Pv := "PL_B".Y, PvBad := "PL_B".BadOn, PvAlt := FALSE, TrkOn := "T_B".TrkOn, TrkVal := "T_B".TrkVal, Dir := FALSE);
    "Q_B"(Start := "T_B".Core.tStart, CheckOk := "T_B".Core.tCheckOk, Refused := "T_B".Core.tRefused,
          Settled := "T_B".Core.tSettled, Done := "T_B".Core.tDone, Abort := "T_B".Core.tAbort, Close := "T_B".Core.tClose);
    // TIC C: Model A as cooling: more output, lower PV. On a real plant the first line reads the measured value and writes the valve
    "PL_C"(U := "PID_C".Out, TS := #dtS);
-   "T_C"(TS := #dtS, SNo := "Q_C".S_NO, Held := "PL_C".Ilk OR ("PL_C".Warm AND "PID_C".OpMode <> 1 AND NOT ("PID_C".rInit AND "PID_C".rMode = 1)),
+   "T_C"(Id := 3, Grp := 3, TS := #dtS, SNo := "Q_C".S_NO, Held := "PL_C".Ilk OR ("PL_C".Warm AND "PID_C".OpMode <> 1 AND NOT ("PID_C".rInit AND "PID_C".rMode = 1)),
          HeldVal := SEL(G := "PL_C".Ilk, IN0 := "PL_C".U0, IN1 := 0.0), Pv := "PL_C".Y, PvBad := "PL_C".BadOn,
          Sp := "PID_C".Sp, Out := "PID_C".Out, PvLo := "PID_C".PvLo, PvHi := "PID_C".PvHi, OutLo := "PID_C".OutLo,
          OutHi := "PID_C".OutHi, Dir := "PID_C".Dir, BadAct := "PID_C".BadAct, OpMode := "PID_C".OpMode,
          Kp := "PID_C".Kp, Ti := "PID_C".Ti, Td := "PID_C".Td, OpOut := "PID_C".OpOut, Bus := "Tunes".Bus);
-   "PID_C"(Pv := "PL_C".Y, PvBad := "PL_C".BadOn, TrkOn := "T_C".TrkOn, TrkVal := "T_C".TrkVal, Dir := TRUE);
+   "PID_C"(Pv := "PL_C".Y, PvBad := "PL_C".BadOn, PvAlt := FALSE, TrkOn := "T_C".TrkOn, TrkVal := "T_C".TrkVal, Dir := TRUE);
    "Q_C"(Start := "T_C".Core.tStart, CheckOk := "T_C".Core.tCheckOk, Refused := "T_C".Core.tRefused,
          Settled := "T_C".Core.tSettled, Done := "T_C".Core.tDone, Abort := "T_C".Core.tAbort, Close := "T_C".Core.tClose);
    "DH"();

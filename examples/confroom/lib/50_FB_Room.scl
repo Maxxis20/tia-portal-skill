@@ -165,9 +165,13 @@ VAR
   tVAV : LReal;
   tRogue : LReal;
   tGood : Real;                // last good temperature
+  tGood1 : Real;                 // the two good ones before it: the middle one of three is held, the last one before a sensor fails is often wild
+  tGood2 : Real;
   tOk : Bool;                  // a good temperature has been read since the start (no made-up start value)
   rhBadT : LReal;
   rhGood : Real;               // last good RH
+  rhGood1 : Real;                 // the two good ones before it: the middle one of three is held, the last one before a sensor fails is often wild
+  rhGood2 : Real;
   rhOk : Bool;
   hShutT : LReal := 1.0E6;     // s since the heating loop last had its valve open (1E6 at a start: no wait)
   cShutT : LReal := 1.0E6;     // the same for cooling
@@ -254,17 +258,21 @@ BEGIN
   #CO2_Bad := #CO2_BadIn OR NOT (#CO2 = #CO2) OR #CO2 < 0.0 OR #CO2 > 5000.0;
   #Sens_Bad := #T_Bad OR #CO2_Bad OR #RH_Bad;
   IF #T_Bad THEN
+    IF #tOk THEN #tGood := "FC_Mid"(A := #tGood, B := #tGood1, C := #tGood2);  #tGood1 := #tGood;  #tGood2 := #tGood; END_IF;
     #tBadT := #tBadT + #TS;
   ELSE
     #tBadT := 0.0;
+    IF #tOk THEN #tGood2 := #tGood1;  #tGood1 := #tGood; ELSE #tGood2 := #T;  #tGood1 := #T; END_IF;
     #tGood := #T;
     #tOk := TRUE;
   END_IF;
   #T_Fault := #tBadT >= #T_FaultDelay;
   IF #RH_Bad THEN
+    IF #rhOk THEN #rhGood := "FC_Mid"(A := #rhGood, B := #rhGood1, C := #rhGood2);  #rhGood1 := #rhGood;  #rhGood2 := #rhGood; END_IF;
     #rhBadT := #rhBadT + #TS;
   ELSE
     #rhBadT := 0.0;
+    IF #rhOk THEN #rhGood2 := #rhGood1;  #rhGood1 := #rhGood; ELSE #rhGood2 := #RH;  #rhGood1 := #RH; END_IF;
     #rhGood := #RH;
     #rhOk := TRUE;
   END_IF;
@@ -324,12 +332,12 @@ BEGIN
   #Man := #hvMan OR #cvMan;
   #heatOn := #tOk AND NOT #T_Fault AND NOT #hvMan AND #cvLast <= 0.5
              AND (#cShutT >= #Chg_Delay OR #hvLast > 0.5);
-  #piH(PV := #T_Used, SP := #SP_H, KP := #KP, TI := #TI, REV := FALSE, ACT := #heatOn, TRK := #hvLast,
+  #piH(PV := #T_Used, GOOD := NOT #T_Bad, SP := #SP_H, KP := #KP, TI := #TI, REV := FALSE, ACT := #heatOn, TRK := #hvLast,
        LO := 0.0, HI := 100.0, TS := #TS);
   #HV_Auto := #piH.OUTV;
   #coolOn := #tOk AND NOT #T_Fault AND NOT #cvMan AND NOT #Cond_On AND #hvLast <= 0.5 AND #HV_Auto <= 0.5
              AND (#hShutT >= #Chg_Delay OR #cvLast > 0.5);
-  #piC(PV := #T_Used, SP := #SP_C, KP := #KP, TI := #TI, REV := TRUE, ACT := #coolOn, TRK := #cvLast,
+  #piC(PV := #T_Used, GOOD := NOT #T_Bad, SP := #SP_C, KP := #KP, TI := #TI, REV := TRUE, ACT := #coolOn, TRK := #cvLast,
        LO := 0.0, HI := 100.0, TS := #TS);
   #CV_Auto := #piC.OUTV;
 
@@ -380,18 +388,18 @@ BEGIN
   END_IF;
   #hvLast := #HV;
   #cvLast := #CV;
-  // no wait after a manual valve or a sensor fault: the loop was not in control
+  // no wait after a manual valve or a sensor fault: the loop was not in control, nor is it while it waits for its three good values
   IF #T_Fault OR #hvMan THEN
     #hShutT := 1.0E6;
   ELSIF #HV > 0.5 THEN
-    #hShutT := 0.0;
+    IF NOT #piH.WAITS THEN #hShutT := 0.0; END_IF;
   ELSIF #hShutT < 1.0E6 THEN
     #hShutT := #hShutT + #TS;
   END_IF;
   IF #T_Fault OR #cvMan THEN
     #cShutT := 1.0E6;
   ELSIF #CV > 0.5 THEN
-    #cShutT := 0.0;
+    IF NOT #piC.WAITS THEN #cShutT := 0.0; END_IF;
   ELSIF #cShutT < 1.0E6 THEN
     #cShutT := #cShutT + #TS;
   END_IF;

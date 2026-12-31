@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests A5 to A14 of the device library, each block ALONE (A12: the demo plant):
+"""Tests A5 to A16 of the device library, each block ALONE (A12: the demo plant):
 
     A5  a client's write (NaN, infinity) lands between any two statements of a block: into every Real pin, memory value
         and output, before every statement of the call; also a button press and an entered value: none may be lost
@@ -10,6 +10,8 @@
     A11 the same inside the program (src/21_rig_law.scl): a jump of the measurement 0.3 s before the integral is set, at each place where it is set
     A13 one write of no number, infinity, 1E13, 1E11, 0 into each copy of the integral and into the output, beside a twin without it (src/22_rig_vote.scl)
     A14 the open switch of XV01 wrong for one call and 1.5 s in the demo plant: LIC01 beside a twin without it
+    A15 one wrong value at the start of the PID, before and after a bad signal, after a CPU start and after a pause in the calls, LibPid alone and
+        behind LibAnalog, beside the plain law and a twin that sees no wrong value (src/23_rig_start.scl); what counts as a pause
     A12 every BOOL input of the devices of the demo plant written once from outside: none may keep it
     A8  the start history and Sim, a gain below 0, set values that cannot work, the start of the integral
 
@@ -22,19 +24,53 @@ from concurrent.futures import ProcessPoolExecutor
 HERE = pathlib.Path(__file__).resolve().parent
 for _d in (HERE.parents[1] / "scripts", HERE.parents[1] / "skill" / "scripts"):      # the skill's scripts folder
     sys.path.insert(0, str(_d))
+import sclsim                                                                # noqa: E402
 from sclsim import Sim, SclTrap                                              # noqa: E402
+
+_program, _known = sclsim.Program, {}
+
+
+def program(files, patch=None, midwrite=False):
+    """each text is translated once in a process: most groups start the same block many times"""
+    if patch:
+        return _program(files, patch, midwrite)
+    k = tuple(pathlib.Path(f).read_text() for f in files), midwrite
+    if k not in _known:
+        _known[k] = _program(files, patch, midwrite)
+    return _known[k]
+
+
+sclsim.Program = program
 
 SRC = pathlib.Path(next((a for a in sys.argv[1:] if os.path.isdir(a)), HERE / "src"))
 NAN, INF = math.nan, math.inf
 
 
+POOL = {}
+
+
 def rig(block, base=None, dt=0.1, midwrite=False):
+    """a rig nobody holds any more is used again, all its memory back at the start: macOS looks at each newly loaded library for 0.1 s and more"""
+    pool = POOL.setdefault((block, dt, midwrite), [])
+    s = next((x for x in pool if sys.getrefcount(x) <= 3), None)                # the pool, x, the argument of getrefcount
+    if s is None:
+        s = new_rig(block, dt, midwrite)
+        pool.append(s)
+    else:
+        s.lib.sim_poke(-1, None, bytes(8), 0)
+        s.lib.sim_now()[0] = s.lib.sim_wall()[0] = 0.0
+        s.lib.sim_clear()
+        s.lib.sim_init()
+    for k, v in (base or {}).items():
+        s["D." + k] = v
+    return s
+
+
+def new_rig(block, dt, midwrite):
     d = pathlib.Path(tempfile.mkdtemp())
     (d / "rig.scl").write_text('DATA_BLOCK "D"\n{ S7_Optimized_Access := \'TRUE\' }\n"%s"\nBEGIN\nEND_DATA_BLOCK\n'
                                'ORGANIZATION_BLOCK "Main"\n{ S7_Optimized_Access := \'TRUE\' }\nBEGIN\n   "D"();\nEND_ORGANIZATION_BLOCK\n' % block)
     s = Sim([str(next(SRC.glob("*_LibFix.scl"))), str(next(SRC.glob("*_%s.scl" % block))), str(d / "rig.scl")], dt, midwrite=midwrite)
-    for k, v in (base or {}).items():
-        s["D." + k] = v
     return s
 
 
@@ -202,9 +238,9 @@ def slow_sums():
     c.near("LibAnalog FiltT 900 s, step 1 %, after 900 s", s["D.Pv"], 50 + 1 - math.exp(-1), 0.005)
     s = rig("LibPid", {"OpMode": 2, "Pv": 50.0, "Kp": 1.0, "Ti": 3600.0, "SpRate": 0.0, "Dir": False}, 0.001)
     s["D.OpOut"] = 0.0
-    s["D.TrkOn"], s["D.TrkVal"] = True, 50.0
+    s["D.TrkOn"], s["D.TrkVal"], s["D.Pv"] = True, 50.0, 49.9                   # e = 0.1 %
     s.cycle(5)
-    s["D.TrkOn"], s["D.Pv"] = False, 49.9                                       # e = 0.1 %
+    s["D.TrkOn"] = False
     s.run(3600)
     c.near("LibPid Ti 3600 s, e 0.1 %, I after 3600 s", s["D.Integ"], 50.0, 0.01)
     s = rig("LibPid", {"OpMode": 2, "Pv": 50.0, "SpRate": 0.05}, 0.001)
@@ -547,7 +583,7 @@ def open_inputs():
     s.cycle(20)
     s["T01.SetLevel"], s["Demo.PlantRun"] = 50.0, True
     s.run(300)
-    free = r"\.(Op[A-Z]\w*|AckIn|Sim|Supp)$|^(Tst\w+|Unit|Law\w+|Vote\w+)\."      # the operator's, the faceplate's; the test bench
+    free = r"\.(Op[A-Z]\w*|AckIn|Sim|Supp)$|^(Tst\w+|Unit|Law\w+|Vote\w+|Start\w+|Ev\w+)\."      # the operator's, the faceplate's; the test bench
     n, bad = s.stay(skip=free)
     c.want("demo plant: BOOL inputs that keep one write from outside, of %d" % n, n > 60 and not bad, bad[:20])
     s["P01.LocRem"] = False
@@ -583,11 +619,96 @@ def wrong_switch():
     return c
 
 
+# ---- A15 ---------------------------------------------------------------------------------------------------------------
+# kind of 23_rig_start.scl: (what, % of output off the twin that is right: plain law, LibPid, behind LibAnalog without filter, with FiltT 2 s), for a wrong value too high.
+# 9.4: the filter goes on from the value it held while the process moved 5; published 1.2 has the same 9.4 to 9.9 (checked offline against 1.2). LibPid alone does not wait after a fault: -20 as in 1.2.
+START = [("Man to Auto, nothing wrong", 0, 0, 0, 0), ("Man to Auto, wrong in the call that starts", -20, 0, 0, 0), ("Man to Auto, wrong one call before", 0, 0, 0, 0),
+         ("Man to Auto, wrong in both (limit of LibPid alone)", -20, -20, 0, 0), ("end of tracking, wrong in the call that starts", -20, 0, 0, 0), ("bad 2 s, value moved", 0, 0, 0, 9.4),
+         ("bad 2 s, value moved, first good one wrong", -20, -20, 0, 9.4), ("last value before bad wrong", 20, 0, 0, 0), ("first call of a CPU start wrong", -20, 0, 0, 0),
+         ("not called 5 s in Man, value moved", 0, 0, 0, 9.4), ("the same, first value after it wrong", -20, 0, 0, 9.4), ("not called 5 s in Auto, value moved", 0, 0, 0, 0),
+         ("bad 2 s, set value + 1 in the second good call (price)", 0, 0, 2, 2), ("value moves 0.5 per s through the start (price)", 0, 0.1, 0.2, 1.5), ("wrong before and after bad", 0, -20, 0, 0),
+         ("Sim switched off in the call that starts", 0, 0, 0, 0)]
+
+
+def start_rig():
+    c = Check()
+    d = pathlib.Path(tempfile.mkdtemp())
+    (d / "m.scl").write_text('ORGANIZATION_BLOCK "Main"\n{ S7_Optimized_Access := \'TRUE\' }\nBEGIN\n   "StartRig"();\nEND_ORGANIZATION_BLOCK\n')
+    s = Sim([str(next(SRC.glob("*_%s.scl" % b))) for b in ("LibFix", "LibAnalog", "LibPid")] + [str(HERE / "src" / "23_rig_start.scl"), str(d / "m.scl")], 0.1)
+    s["StartRig.Run"] = True
+    s.run(1100)
+    got = [s["StartRig." + k] for k in ("Done", "Case", "Wrongs", "Bads", "Pauses")]
+    c.want("64 cases ran; calls with a wrong value, with a bad signal, left out", got == [True, 63, 44, 400, 680], got)
+    for k, (what, pl, p1, a0, a2) in enumerate(START):
+        for sg, n in ((1, "+"), (-1, "-")):
+            i = 4 * k + (sg < 0)
+            for o, j, w in (("OffP", i, pl), ("Off1", i, p1), ("Off2", i, a0), ("Off2", i + 2, a2)):
+                c.near("%s, %s10, %s[%d]" % (what, n, o, j), s["StartRig.%s[%d]" % (o, j)], sg * w, 0.2)
+    return c
+
+
+def pauses():
+    """LibPause: calls of very different length still let the controller begin; a pause shorter and longer than 1 s is one"""
+    c = Check()
+    for name, dts in (("1 ms and 250 ms in turn", (0.001, 0.25)), ("1 ms and 900 ms in turn", (0.001, 0.9)), ("ten of 5 ms, one of 150 ms", (0.005,) * 10 + (0.15,)), ("0.9 s", (0.9,)), ("1.5 s", (1.5,)), ("1 ms", (0.001,))):
+        s = rig("LibPid", {"OpMode": 2, "Pv": 60.0, "Kp": 1.0, "Ti": 100.0, "SpRate": 0.0})
+        t = n = 0
+        while s["D.modeOld"] != 2 and n < 400:
+            t, n = t + dts[n % len(dts)], n + 1
+            s.lib.sim_cycle(dts[n % len(dts)], 1)
+        c.want("%s: begins after at most 12 calls" % name, n <= 12, n)
+    for gap, want in ((0.3, 0.0), (0.6, 5.0), (0.9, 5.0), (1.5, 5.0), (60.0, 5.0)):                # 0.3 s: too short to tell from a long call
+        s = rig("LibPid", {"OpMode": 1, "OpOut": 40.0, "Pv": 50.0, "Kp": 1.0, "Ti": 1.0e6, "SpRate": 0.0})
+        s.cycle(30)
+        s["D.Pv"], s["D.OpMode"] = 55.0, 2
+        s.lib.sim_cycle(gap, 1)
+        s.cycle(5)
+        c.near("not called for %g s, value moved by 5: Out" % gap, s["D.Out"], 45.0 - want, 0.01)
+    for gap in (1.5, 60.0):                                                                       # the derivative part does not see the pause as one step
+        s = rig("LibPid", {"OpMode": 1, "OpOut": 40.0, "Dir": False, "Pv": 50.0, "Kp": 1.0, "Ti": 1.0e6, "Td": 60.0, "SpRate": 0.0})
+        s.cycle(30)
+        s["D.OpMode"] = 2
+        s.cycle(30)
+        out = s["D.Out"]
+        s["D.Pv"] = 45.0
+        s.lib.sim_cycle(gap, 1)
+        off = [abs(s["D.Out"] - out - 5.0)]
+        for k in range(20):
+            s.cycle(1)
+            off.append(abs(s["D.Out"] - out - 5.0))
+        c.near("in Auto with Td 60 s, not called for %g s, value moved by 5: off the P part" % gap, max(off), 0.0, 0.01)
+    return c
+
+
+def every():
+    """A16: rig 25_rig_every.scl, the output in every call beside version 1.2; the limits of test P14 on the CPU, fixed before its first run"""
+    c = Check()
+    d = pathlib.Path(tempfile.mkdtemp())
+    (d / "m.scl").write_text('ORGANIZATION_BLOCK "Main"\n{ S7_Optimized_Access := \'TRUE\' }\nBEGIN\n   "EveryRig"();\nEND_ORGANIZATION_BLOCK\n')
+    s = Sim([str(next(SRC.glob("*_%s.scl" % b))) for b in ("LibFix", "LibAnalog", "LibPid")] + [str(HERE / "src" / f) for f in ("24_rig_lib12.scl", "25_rig_every.scl")] + [str(d / "m.scl")], 0.1)
+    s["EveryRig.Run"] = True
+    s.run(3000)
+    got = [s["EveryRig." + k] for k in ("Done", "Case", "Wrongs", "Bads", "Seen")]
+    c.want("88 cases ran; wrong readings, bad calls, calls compared", got == [True, 87, 56, 1344, 5808], got)
+    for i in range(88):
+        k, j = i // 8, i // 2 % 4
+        n, sn, o, so = (s["EveryRig.%s[%d]" % (a, i)] for a in ("MaxN", "SumN", "MaxO", "SumO"))
+        if k == 6:
+            c.want("case %d, true step at Man to Auto: at most Kp x step" % i, n <= 10.5, n)
+            continue
+        c.want("case %d (kind %d): not worse than 1.2" % (i, k), n <= o + 0.5 and sn <= 1.05 * so + 5.0, (n, sn, o, so))
+        c.want("case %d (kind %d): largest in any call" % (i, k), n <= (0.5 if k <= 7 else 10.5), n)
+        if k in (1, 3, 5, 7, 8, 9, 10) and j % 2 == 0:
+            c.want("case %d: the rig sees the wrong reading in 1.2" % i, o >= 15.0, o)
+    return c
+
+
 GROUPS = {**{"A5 write in the middle of the call, " + b: (midwrite, b) for b in STATES}, "A5 presses and entered values": (presses,), "A6 delays at 1 ms": (slow_time,),
           "A6 sums at 1 ms": (slow_sums,), "A7 1E11 into memory": (far_out,), "A8 start history and Sim": (starts,), "A8 gain below 0, start of the integral": (gain,),
           "A8 set values that cannot work": (parlim,), "A9 just outside the range": (just_out,), "A10 beside the plain law": (plain_law,), "A11 beside the plain law, inside the program": (law_rig,),
           "A13 one write into a copy of the integral, inside the program": (vote,),
           "A14 one wrong sample of a feedback": (wrong_switch,),
+          "A15 the start of the PID, inside the program": (start_rig,), "A15 a block that is not called": (pauses,), "A16 the output in every call, beside version 1.2": (every,),
           "A12 inputs the plant does not use": (open_inputs,)}
 
 
@@ -602,7 +723,7 @@ def one(n):
 if __name__ == "__main__":
     pick = [n for n in GROUPS if not [a for a in sys.argv[1:] if a[0] == "A"] or any(n.startswith(a) for a in sys.argv[1:])]
     fail = 0
-    with ProcessPoolExecutor(6) as ex:
+    with ProcessPoolExecutor(8) as ex:
         for n, (k, bad) in zip(pick, ex.map(one, pick)):
             print("%s %s: %d checks, %d wrong" % ("PASS" if not bad else "FAIL", n, k, len(bad)))
             for b in bad[:6]:

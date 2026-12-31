@@ -196,6 +196,7 @@ $i = Bt 'va_ack_op' 772 304 140 32 'Acknowledge' 'let k = Screen.Items(''dv_sel'
 $i = Tx 'va_uh' 772 190 488 22 'Wired to this measurement (interlocks and loops)' '#22313F' 13 $true 'Left'
 $i = Tx 'va_u0' 784 216 476 22 '' '#22313F' 11 $false 'Left'
 $i = Tx 'va_u1' 784 240 476 22 '' '#22313F' 11 $false 'Left'
+$i = Tx 'va_u2' 784 264 476 22 '' '#22313F' 11 $false 'Left'
 $i = Tx 'va_lh' 772 190 488 22 'Limits in the unit of the value' '#22313F' 13 $true 'Left'
 $i = Tx 'va_lLimHH' 772 219 316 22 '' '#22313F' 12 $false 'Left'
 $i = Bt 'va_lLimHH_dn' 1094 214 74 30 '-1' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''LimHH''); t.Write(Math.max(Tags(p + ''EuLo'').Read(), Math.min(Tags(p + ''EuHi'').Read(), Math.round((t.Read() - 1) * 1000) / 1000)));' 12

@@ -23,6 +23,52 @@ BEGIN
   END_IF;
 END_FUNCTION
 
+// The middle one of three values: one wild value among them does not count.
+FUNCTION "FC_Mid" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  A : Real;
+  B : Real;
+  C : Real;
+END_VAR
+BEGIN
+  #FC_Mid := MAX(IN1 := MIN(IN1 := #A, IN2 := #B), IN2 := MIN(IN1 := MAX(IN1 := #A, IN2 := #B), IN2 := #C));
+END_FUNCTION
+
+// Good values in a row, this call counted, 3 = three or more. A controller begins only with three: what it remembers of its measurement
+// must be good and new. SECS = the time since the block's last call (RUNTIME): above 1 s, or above three times the longest of the
+// last calls + 0.2 s, the block was not called for a while and the count starts again.
+FUNCTION "FC_GoodRow" : Int
+{ S7_Optimized_Access := 'TRUE' }
+VAR_INPUT
+  GOOD : Bool;
+  N : Int;             // the count of the last call
+  SECS : LReal;
+END_VAR
+VAR_IN_OUT
+  LONGEST : LReal;     // memory: the longest of the last calls, halved with each call
+END_VAR
+VAR_TEMP
+  pause : Bool;
+END_VAR
+BEGIN
+  IF NOT (#LONGEST >= 0.0 AND #LONGEST <= 1.0) THEN #LONGEST := 0.0; END_IF;
+  #pause := NOT (#SECS >= 0.0 AND #SECS <= 1.0);
+  IF #pause THEN
+    #LONGEST := 0.5 * #LONGEST;
+  ELSE
+    #pause := #SECS > 3.0 * #LONGEST + 0.2;
+    #LONGEST := MAX(IN1 := #SECS, IN2 := 0.5 * #LONGEST);
+  END_IF;
+  IF NOT #GOOD THEN
+    #FC_GoodRow := 0;
+  ELSIF #pause THEN
+    #FC_GoodRow := 1;
+  ELSE
+    #FC_GoodRow := LIMIT(MN := 0, IN := #N, MX := 2) + 1;
+  END_IF;
+END_FUNCTION
+
 // A temperature sensor: a value out of range is a fault only when it lasts; until then the last good value counts.
 FUNCTION_BLOCK "FB_Sensor"
 { S7_Optimized_Access := 'TRUE' }
@@ -36,15 +82,20 @@ END_VAR
 VAR_OUTPUT
   Y : Real;            // for the unit: X, out of range the last good value
   BAD : Bool;
+  MEAS : Bool;         // measured in this call: Y is X, not a value that is held
 END_VAR
 VAR
-  good : Real;
+  good : Real;         // the last three good values: the middle one is held, the last one before a sensor fails is often wild
+  good1 : Real;
+  good2 : Real;
   got : Bool;          // there was a good value since the start
   acc : LReal;
 END_VAR
 VAR_TEMP
   v : Real;
   k : Real;
+  k1 : Real;
+  k2 : Real;
   t : LReal;
   has : Bool;
   outR : Bool;
@@ -52,23 +103,36 @@ END_VAR
 BEGIN
   #v := #X;
   #k := #good;
+  #k1 := #good1;
+  #k2 := #good2;
   #t := #acc;
   #has := #got AND #k >= #LO AND #k <= #HI;              // a memory somebody wrote is no good value
   IF NOT (#t >= 0.0 AND #t <= 1.0E7) THEN #t := 0.0; END_IF;
   #outR := NOT (#v >= #LO AND #v <= #HI);                // also a value that is no number
+  IF NOT #has THEN #k := #v; END_IF;
+  IF NOT (#k1 >= #LO AND #k1 <= #HI) OR NOT #has THEN #k1 := #k; END_IF;
+  IF NOT (#k2 >= #LO AND #k2 <= #HI) OR NOT #has THEN #k2 := #k; END_IF;
   IF #outR THEN
     IF #t < 1.0E7 THEN #t := #t + #TS; END_IF;
+    #k := "FC_Mid"(A := #k, B := #k1, C := #k2);         // and it stays: all three are this value then
+    #k1 := #k;
+    #k2 := #k;
   ELSE
     #t := 0.0;
+    #k2 := #k1;
+    #k1 := #k;
     #k := #v;
     #has := TRUE;
   END_IF;
   IF NOT #has THEN #k := #LO; END_IF;
   #good := #k;
+  #good1 := #k1;
+  #good2 := #k2;
   #got := #has;
   #acc := #t;
   #Y := #k;
   #BAD := #outR AND NOT (#has AND #t < #SECS);
+  #MEAS := NOT #outR;
 END_FUNCTION_BLOCK
 
 FUNCTION_BLOCK "FB_Lag"
@@ -135,6 +199,7 @@ FUNCTION_BLOCK "FB_PI"
 { S7_Optimized_Access := 'TRUE' }
 VAR_INPUT
   PV : Real;
+  GOOD : Bool := TRUE; // PV is measured in this call: FALSE while a value is held in front of the block
   SP : Real;
   KP : Real;           // gain, % per unit of error
   TI : Real;           // integral time, s; 0 = P only
@@ -152,18 +217,47 @@ END_VAR
 VAR
   integ : LReal;
   integ2 : LReal;      // the same number again
+  actOld : Bool;       // was in control in the last call
+  pv1 : Real;          // PV of the two calls before
+  pv2 : Real;
+  nGood : Int;         // good values in a row
+  mem : LReal;
+  longest : LReal;
+  free : Bool;         // tracked, but not from good values: the integral is worked out from the output when the block begins
+  sure : Bool;         // had three good values in a row at least once
 END_VAR
 VAR_TEMP
   dev : LReal;
   p : LReal;
   i : LReal;
   outp : LReal;
+  x : Real;
+  run : Bool;
+  secs : LReal;
+  begins : Bool;
+  n : Int;
+  wait : Bool;
 END_VAR
 BEGIN
+  // ONE WRONG VALUE DOES NOT COUNT AT A START. The block begins only when it has three good values of three calls in a row; until then the
+  // output stays, and the integral with it. Then it begins like a plain PI that has followed TRK: P of the MIDDLE ONE of the three goes onto
+  // the output at once, on top of the integral of the tracking (worked out from the middle one as well).
+  #x := #PV;
+  #secs := RUNTIME(#mem);
+  #n := "FC_GoodRow"(GOOD := #GOOD AND ABS(#x) <= 1.0E9, N := #nGood, SECS := #secs, LONGEST := #longest);
+  #nGood := #n;
+  #begins := #ACT AND NOT #actOld;
+  #run := #ACT AND (#actOld OR #n >= 3);
+  #wait := #ACT AND NOT #run;
+  IF #n >= 3 AND (#begins OR NOT #ACT) THEN #x := "FC_Mid"(A := #PV, B := #pv1, C := #pv2); END_IF;
+  #pv2 := #pv1;
+  #pv1 := #PV;
+  IF #n >= 3 THEN #sure := TRUE; END_IF;
+  IF NOT #ACT THEN #free := NOT (#n >= 3 OR (#n = 0 AND #sure)); END_IF;    // n = 0 and sure: a value held after good ones
   IF #REV THEN
-    #dev := #PV - #SP;
+    #dev := #x - #SP;
   ELSE
-    #dev := #SP - #PV;
+    #dev := #SP - #x;
   END_IF;
   IF ABS(#dev) < #DZ THEN
     #dev := 0.0;
@@ -179,13 +273,19 @@ BEGIN
     IF #outp > #HI THEN #outp := #HI; END_IF;
     IF NOT (#outp >= #LO) THEN #outp := #LO; END_IF;
     #i := #outp - #p;
+    IF #wait THEN #free := TRUE; END_IF;
   END_IF;
-  IF NOT #ACT THEN
-    #outp := #TRK;
+  IF #wait THEN
+    #outp := #OUTV;
+    IF #outp > #HI THEN #outp := #HI; END_IF;
+    IF NOT (#outp >= #LO) THEN #outp := #LO; END_IF;
+  ELSIF NOT #ACT OR (#begins AND #free) THEN
+    IF #ACT THEN #outp := #OUTV; ELSE #outp := #TRK; END_IF;     // OUTV: TRK of the last call
     IF #outp > #HI THEN #outp := #HI; END_IF;
     IF NOT (#outp >= #LO) THEN #outp := #LO; END_IF;
     #i := #outp - #p;
-  ELSE
+  END_IF;
+  IF #run THEN
     #outp := #p + #i;
     IF #TI > 0.0 AND NOT ((#outp >= #HI AND #dev > 0.0) OR (#outp <= #LO AND #dev < 0.0)) THEN
       #i := #i + #p * #TS / #TI;
@@ -193,6 +293,7 @@ BEGIN
     END_IF;
     #outp := LIMIT(MN := #LO, IN := #outp, MX := #HI);
   END_IF;
+  #actOld := #run;
   #integ := #i;
   #integ2 := #i;
   #OUTV := LREAL_TO_REAL(#outp);

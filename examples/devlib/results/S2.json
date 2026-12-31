@@ -1,11 +1,11 @@
 {
     "test":  "S2",
     "stimulus":  "VALVE Sim: Auto open and close",
-    "started":  "2026-12-27T04:52:38",
+    "started":  "2026-12-30T21:53:53",
     "samples":  [
                     {
-                        "t":  7.97,
-                        "label":  "S2a simulated ZSO after 5.6 s (5), Out held 0, rig stem not moved",
+                        "t":  6.88,
+                        "label":  "S2a simulated ZSO after 5.1 s (5), Out held 0, rig stem not moved",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  true,
                         "TstValve.Closed":  false,
@@ -18,8 +18,8 @@
                         "TstValveRig.ZSC":  true
                     },
                     {
-                        "t":  13.84,
-                        "label":  "S2b simulated ZSC after 5.1 s, no fault",
+                        "t":  13.09,
+                        "label":  "S2b simulated ZSC after 5.6 s, no fault",
                         "TstValve.Out":  false,
                         "TstValve.Opened":  false,
                         "TstValve.Closed":  true,
@@ -34,13 +34,13 @@
                 ],
     "checks":  [
                    {
-                       "t":  8.56,
-                       "check":  "S2a simulated ZSO after 5.6 s (5), Out held 0, rig stem not moved",
+                       "t":  7.38,
+                       "check":  "S2a simulated ZSO after 5.1 s (5), Out held 0, rig stem not moved",
                        "pass":  true
                    },
                    {
-                       "t":  14.35,
-                       "check":  "S2b simulated ZSC after 5.1 s, no fault",
+                       "t":  13.68,
+                       "check":  "S2b simulated ZSC after 5.6 s, no fault",
                        "pass":  true
                    }
                ],

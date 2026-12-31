@@ -1,12 +1,12 @@
 test 33 question-In15
 stimulus: H3: batch of 800 kg held in the dose of A, 15 kg really added, answer In
-started: 2026-12-28T04:00:39 (plant clock 50161 s, ended 50361 s)
+started: 2026-12-30T22:51:07 (plant clock 50592.9 s, ended 50792.4 s)
 
 PASS batch 3 and dose 3 stay HELD (3), refused 318 (318), question 4 (4)
-PASS difference of the two weights shown 15.04 kg (15)
+PASS difference of the two weights shown 15.11 kg (15)
 PASS operator actions 0 -> 1
-PASS A in the vessel 520.008 kg, reported 520.011 kg (517 to 523)
-PASS report: choice 1 (1), decisions 1 (1), added 15.063 off 0
-PASS taken from tank A 504.948 kg (505 +-3)
+PASS A in the vessel 520.068 kg, reported 520.013 kg (517 to 523)
+PASS report: choice 1 (1), decisions 1 (1), added 15.083 off 0
+PASS taken from tank A 504.93 kg (505 +-3)
 
 verdict: PASS (6 of 6 checks passed)

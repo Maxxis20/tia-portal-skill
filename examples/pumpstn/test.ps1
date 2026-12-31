@@ -24,8 +24,9 @@ function PsWrB([string]$k, $v){ $sim.WriteBool($k, [bool]$v) }
 function PsWrI([string]$k, [int]$v){ $sim.WriteInt16($k, [int16]$v) }
 function PsWrF([string]$k, [double]$v){ $sim.WriteFloat($k, [single]$v) }
 # state that a block copies at the start of its call and writes back at the end: a write that lands in the call is lost (seen 2026-12-27: S7, P3)
+# Outside a test (PsHome) there is nothing to note into: the note itself failed there and was taken for a lost write (S2, S5)
 function PsWrSure([string]$k, [double]$v, [bool]$int = $true){
-  for($n = 1; $n -le 8; $n++){ if($int){ PsWrI $k $v } else { PsWrF $k $v }; SimSleep 0.5; if([Math]::Abs($(if($int){ PsRdI $k } else { PsRdF $k }) - $v) -lt 0.001){ if($n -gt 1){ PsNote "$k written $n times until it stayed" }; return } }
+  for($n = 1; $n -le 8; $n++){ if($int){ PsWrI $k $v } else { PsWrF $k $v }; SimSleep 0.5; if([Math]::Abs($(if($int){ PsRdI $k } else { PsRdF $k }) - $v) -lt 0.001){ if($n -gt 1 -and $null -ne $global:PsCur){ PsNote "$k written $n times until it stayed" }; return } }
   throw "$k did not take $v" }
 function PsWrL([string]$k, [double]$v){ $sim.WriteDouble($k, [double]$v) }
 function PsClk { PsRdL 'G.Clock' }                                     # model clock, s
@@ -120,6 +121,7 @@ function PsCheck([string]$t, [bool]$ok){
   [void]$global:PsCur.lines.Add($l)
   $l }
 function PsSave {
+  if($global:PsHomeFail){ PsCheck $global:PsHomeFail $false; $global:PsHomeFail = $null }
   $c = $global:PsCur
   $c1 = PsClk
   $v = $(if($c.fail -eq 0 -and $c.pass -gt 0){ 'PASS' } else { "FAIL ($($c.fail) of $($c.pass + $c.fail))" })
@@ -168,6 +170,9 @@ function PsHome([double]$lvl = 0.8, [double]$warp = 10, [double]$tod = 36000, [d
     try { PsWrF "$w.stormT" (-1) } catch { [void]$notes.Add("$w.stormT not writable: a running storm profile goes on") }
     foreach($p in 1..3){ PsWrF "$w.Rag[$p]" 0; PsWrB "$w.RagSticky[$p]" $false; PsWrB "$w.Therm[$p]" $false; PsWrB "$w.Seal[$p]" $false; PsWrB "$w.DrvFail[$p]" $false }
     PsWrI "$w.LtMode" 0; PsWrF "$w.LtFreezeAt" 1.0; PsWrB "$w.HfForce" $false
+    # plant faults of test_faults.ps1: left standing they spoil the next test (2026-12-30: the main 3.5 times as stiff, S2 with 4 stops)
+    PsWrF "$w.LowFloatAt" 0.30; PsWrF "$w.MainK" 0; PsWrB "$w.DipHid" $false; PsWrB "$w.FlowZero" $false; PsWrI "$w.NanAt" 0; PsWrB "$w.LfBroken" $false
+    foreach($p in 1..3){ PsWrB "$w.Weld[$p]" $false }
     PsWrB "$w.MainsOff" $false; PsWrB "$w.GenOff" $false; PsWrB "$w.NoiseOn" $true
     PsWrB "Net.Cut[$n]" $false
     if($n -eq 1){ PsWrF "$w.ForceLvl" 0.5 } else { PsWrF "$w.ForceLvl" (-1); PsWrF "$w.SetLvl" 0.9 }
@@ -184,7 +189,8 @@ function PsHome([double]$lvl = 0.8, [double]$warp = 10, [double]$tod = 36000, [d
   $rest = PsWaitM { -not (PsRdB 'S1P1.Resting') -and -not (PsRdB 'S1P2.Resting') -and -not (PsRdB 'S1P3.Resting') } 400
   if($tod -ge 0){ [void](PsClockTo $tod) }
   foreach($n in 1..3){ PsResetUnits $n; PsWrB "S$n.PdReq" $false }
-  try { PsWrSure 'S1.leadOld' 3 } catch { [void]$notes.Add('S1.leadOld not writable: the next duty pump is not set to Pump01') }
+  # a home step that did not happen is a FAIL: the test after it would start from another state than it says
+  try { PsWrSure 'S1.leadOld' 3 } catch { $global:PsHomeFail = "home: S1.leadOld did not take 3, the next duty pump is not Pump01 ($($_.Exception.Message))"; [void]$notes.Add($global:PsHomeFail) }
   SimSleep 0.3
   PsWrF 'S1W.InQ' $inq
   PsWrF 'S1W.ForceLvl' (-1); PsWrF 'S1W.SetLvl' $lvl
@@ -400,12 +406,12 @@ function PsS2 {
   $got = @($A | ForEach-Object { $_.Pump })
   PsCheck "rotation: duty pumps of 12 station starts $($got -join '-') (expected $($exp -join '-'); loop: $r, $($x.stops) stops)" ($got.Count -eq 12 -and (($got -join '-') -eq ($exp -join '-')))
   $okB = $B.Count -ge 3
-  foreach($b in $B){
-    if($null -eq $b.Snap){ $okB = $false; PsNote "hours mode: start of P$($b.Pump) without a snapshot before it"; continue }
+  foreach($st in $B){
+    if($null -eq $st.Snap){ $okB = $false; PsNote "hours mode: start of P$($st.Pump) without a snapshot before it"; continue }
     $best = 0; $bh = 1.0e9
-    for($i = 0; $i -lt 3; $i++){ if($b.Snap.Ok[$i] -and $b.Snap.H[$i] -lt $bh){ $best = $i + 1; $bh = $b.Snap.H[$i] } }
-    if($best -ne $b.Pump){ $okB = $false }
-    PsNote "hours mode: started P$($b.Pump); before it run hours $(($b.Snap.H | ForEach-Object { PsR3 $_ }) -join ' / ') h, start ready $($b.Snap.Ok -join ' / ') -> fewest hours among the ready: P$best" }
+    for($i = 0; $i -lt 3; $i++){ if($st.Snap.Ok[$i] -and $st.Snap.H[$i] -lt $bh){ $best = $i + 1; $bh = $st.Snap.H[$i] } }
+    if($best -ne $st.Pump){ $okB = $false }
+    PsNote "hours mode: started P$($st.Pump); before it run hours $(($st.Snap.H | ForEach-Object { PsR3 $_ }) -join ' / ') h, start ready $($st.Snap.Ok -join ' / ') -> fewest hours among the ready: P$best" }
   PsCheck "run-hours mode: each of $($B.Count) starts (3) chose the ready pump with the fewest run hours" $okB
   $p2 = (PsRdD 'S1P2.Starts') - $x.p2s
   $gc = @($C | ForEach-Object { $_.Pump })
@@ -801,9 +807,11 @@ function PsN1 {
   $h = PsHome -lvl 0.8 -warp 10 -inq 20
   [void](PsBegin 'N1' 'link-loss' "Station 1's link to the overview cut for 30 min (inflow 20 l/s): local control at the same levels, overview stale and alarm within 180 s, values back within 60 s")
   PsNote $h
-  $msg0 = PsRdD 'Net.Msgs[1]'
-  $c0 = PsClk
+  # cut first, then the clock and the counter: a message between the reading and the cut counted as one that came through it (2026-12-30)
   PsWrB 'Net.Cut[1]' $true
+  SimSleep 0.2
+  $c0 = PsClk
+  $msg0 = PsRdD 'Net.Msgs[1]'
   PsTrkNew
   $global:PsX = @{ c0 = $c0; msg0 = $msg0; phase = 'cut'; stale = -1.0; alm = -1.0; almA = -1.0; prev = $c0; msgsCut = -1L; c1 = 0.0; m1 = 0L; back = -1.0; backTxt = '' }
   $r = PsLoop {

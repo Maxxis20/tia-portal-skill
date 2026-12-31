@@ -1,4 +1,4 @@
-// Device library 1.2, stage 5: totaliser of a flow in units/s (e.g. l/s -> l).
+// Device library 1.3, stage 5: totaliser of a flow in units/s (e.g. l/s -> l).
 // Integrates the flow in effect over the block's own sample time (RUNTIME, LReal sums) while Run = 1:
 //   flow in effect = Flow (SimFlow while Sim); 0 below Cutoff (negative flow never counts); none while FlowBad (held).
 // Total: grand total, never reset; TotalDay: day / batch total, reset by OpReset; both retentive, like the motor's
@@ -13,7 +13,7 @@
 // Flow counts as bad; a spoiled total comes back from its copy (at most one cycle lost).
 FUNCTION_BLOCK "LibTotal"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.2
+VERSION : 1.3
 VAR_INPUT
   Flow : Real;                 // units/s
   FlowBad : Bool := FALSE;     // flow measurement bad: no integration (hold)

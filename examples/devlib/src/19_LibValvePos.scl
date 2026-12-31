@@ -1,4 +1,4 @@
-// Device library 1.2, stage 5: control valve with position feedback (positioner, spring return to FailPos).
+// Device library 1.3, stage 5: control valve with position feedback (positioner, spring return to FailPos).
 // The position request comes from AutoPos (Auto, e.g. a PID Out) or OpPos (Man); PosRef is the reference in
 // effect, Out the analog output to the positioner (= PosRef; held at FailPos while Sim, like LibValve's Out 0).
 // Priority: interlock Ilk1..4 (1 = healthy) or Fault: PosRef = FailPos at once (no rate limit); Man; Auto.
@@ -19,7 +19,7 @@
 // comes back from its copy, else from the feedback.
 FUNCTION_BLOCK "LibValvePos"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.2
+VERSION : 1.3
 VAR_INPUT
   AutoPos : Real := 0.0;       // %, program's position request (Auto)
   PosFb : Real;                // %, position feedback

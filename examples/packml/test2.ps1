@@ -211,12 +211,16 @@ function Pk7 {
   $r1 = PkXD 'Plant.RejM[3]'
   $holds = @(PkXLog $mk | ? { $_.Code -eq 1 -and $_.Src -eq 3 -and $_.B -eq 10 }).Count
   PkCheck "4 in a row: $($r1 - $r0) rejected (>= 4) after $used s; LABELLER state $(PkXSt 3) (6), Holding $holds times (0), reason $(PkXD 'G.Mx[3].Reason')" ($used -ge 0 -and ($r1 - $r0) -ge 4 -and (PkXSt 3) -eq 6 -and $holds -eq 0)
-  PkXSetI 'LABELLER.TstRejRow' 5
-  $h = SimWait { (PkXSt 3) -in 10, 11 } 60 0
+  # changed after a miss (2026-12-30: 5 written, no Hold, no reason). The program copies TstRejRow to the model and back in every cycle; a write between the
+  # two copies is lost (offline: lessons.py L10). Written again only when the number is 0 and fewer than 5 bottles were rejected; the line prints how often
+  $r2 = PkXD 'Plant.RejM[3]'; $w5 = 0
+  do { $w5++; PkXSetI 'LABELLER.TstRejRow' 5
+    $h = SimWait { (PkXSt 3) -in 10, 11 } 60 0 } while($h -lt 0 -and $w5 -lt 3 -and (PkXI 'LABELLER.TstRejRow') -eq 0 -and (PkXD 'Plant.RejM[3]') - $r2 -lt 5)
   [void](SimWait { (PkXSt 3) -eq 11 } 30 0)
   $rs = PkXD 'G.Mx[3].Reason'; $sr = PkXD 'LABELLER.PT.Admin.StopReason.ID'
   $alm = @(0..7 | ? { (PkXD "LABELLER.PT.Admin.Alarm[$_].ID") -eq 13 }).Count
   PkCheck "5 in a row: LABELLER Held after $h s (state $(PkXSt 3), 11), reason $rs, StopReason.ID $sr (13), alarm slots with ID 13: $alm (>= 1)" ((PkXSt 3) -eq 11 -and $rs -eq 13 -and $sr -eq 13 -and $alm -ge 1)
+  PkNote "rejected since the 5 were written: $((PkXD 'Plant.RejM[3]') - $r2); written $w5 time(s)"
   PkSave }
 
 # ================================================================= 8: jam

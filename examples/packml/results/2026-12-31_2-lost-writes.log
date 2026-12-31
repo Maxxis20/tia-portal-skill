@@ -1,0 +1,34 @@
+How often a client's write into TstRejRow is lost (README, "Known fault"): packml on PLCSIM Advanced, CPU 1511-1 PN, 2026-12-31 02:45, the load of results/2026-12-31-cpu.log, line stopped
+The number was written at random moments (mode any) or straight after the reads test 7 makes (mode test) and read back; TstRejEvery is an input that the program does not write back. The script of this measurement is not shipped.
+race loaded
+home: not stopped: , modes 1 1 1 1, product 3 rate 150, C0 0, balance 0, shift clock 08:00
+home+: states 2 2 2 2, product 1, line step 1, balance 0, ticks with the balance off 0
+mode test, scale 20, real time per tick 5 ms: TstRejRow lost 0 of 341 (0 %), 0 of them read back right at once; TstRejEvery lost 0 of 340
+mode any, scale 20, real time per tick 5 ms: TstRejRow lost 2 of 709 (0.3 %), 0 of them read back right at once; TstRejEvery lost 0 of 709
+     moments of the lost ones after the tick seen, ms: 2.72 to 3.15, median 3.15
+mode any, scale 1, real time per tick 99.95 ms: TstRejRow lost 0 of 118 (0 %), 0 of them read back right at once; TstRejEvery lost 0 of 118
+time scale 20
+--- line running, 02:50
+race loaded
+race with the line running loaded
+TEST 7 consecutive-rejects : line running; 4 vision rejects in a row at the LABELLER: nothing happens; then 5 in a row: LABELLER Held, reason 13, alarm
+PASS 5 in a row: LABELLER Held after 1.9 s (state 11, 11), reason 13, StopReason.ID 13 (13), alarm slots with ID 13: 1 (>= 1)
+     rejected since the 5 were written: 5; written 1 time(s)
+TEST 7 consecutive-rejects : line running; 4 vision rejects in a row at the LABELLER: nothing happens; then 5 in a row: LABELLER Held, reason 13, alarm
+PASS 5 in a row: LABELLER Held after 1 s (state 11, 11), reason 13, StopReason.ID 13 (13), alarm slots with ID 13: 1 (>= 1)
+     rejected since the 5 were written: 5; written 1 time(s)
+TEST 7 consecutive-rejects : line running; 4 vision rejects in a row at the LABELLER: nothing happens; then 5 in a row: LABELLER Held, reason 13, alarm
+PASS 5 in a row: LABELLER Held after 1.9 s (state 11, 11), reason 13, StopReason.ID 13 (13), alarm slots with ID 13: 1 (>= 1)
+     rejected since the 5 were written: 5; written 1 time(s)
+TEST 7 consecutive-rejects : line running; 4 vision rejects in a row at the LABELLER: nothing happens; then 5 in a row: LABELLER Held, reason 13, alarm
+PASS 5 in a row: LABELLER Held after 1 s (state 11, 11), reason 13, StopReason.ID 13 (13), alarm slots with ID 13: 1 (>= 1)
+     rejected since the 5 were written: 5; written 1 time(s)
+TEST 7 consecutive-rejects : line running; 4 vision rejects in a row at the LABELLER: nothing happens; then 5 in a row: LABELLER Held, reason 13, alarm
+PASS 5 in a row: LABELLER Held after 1 s (state 11, 11), reason 13, StopReason.ID 13 (13), alarm slots with ID 13: 1 (>= 1)
+     rejected since the 5 were written: 5; written 1 time(s)
+TEST 7 consecutive-rejects : line running; 4 vision rejects in a row at the LABELLER: nothing happens; then 5 in a row: LABELLER Held, reason 13, alarm
+PASS 5 in a row: LABELLER Held after 1.8 s (state 11, 11), reason 13, StopReason.ID 13 (13), alarm slots with ID 13: 1 (>= 1)
+     rejected since the 5 were written: 5; written 1 time(s)
+line running, mode any, scale 20: TstRejRow lost 23 of 1082 (2.1 %), 0 of them read back right at once; 0 left out (looked too late), line brought up again 1 times
+     moments of the lost ones after the tick seen, ms: 2.04 2.32 2.47 2.48 2.53 2.58 2.7 2.75 2.8 2.86 2.87 2.94 2.95 2.95 2.99 2.99 3.06 3.08 3.1 3.21 3.22 3.24 3.38
+line running, mode test, scale 20: TstRejRow lost 5 of 140 (3.6 %), 0 of them read back right at once; 0 left out (looked too late), line brought up again 1 times

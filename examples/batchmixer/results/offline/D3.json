@@ -49,24 +49,24 @@
  ],
  "notes": {
   "missing for 0.1 s: integral before, lowest in 8 s, %; controller output off the twin, %; vessel off the twin in 15 min, K": [
-   40.153,
-   40.168,
+   40.154,
+   40.169,
    0.0,
    0.0
   ],
   "missing for 0.5 s: integral before, lowest in 8 s, %; controller output off the twin, %; vessel off the twin in 15 min, K": [
-   40.153,
-   40.168,
+   40.154,
+   40.169,
    0.0,
    0.0
   ],
   "missing for 5 s: integral before, lowest in 8 s, %; controller output off the twin, %; vessel off the twin in 15 min, K": [
-   40.153,
-   40.168,
-   99.566,
-   1.9451
+   40.154,
+   40.169,
+   99.565,
+   1.9446
   ]
  },
  "warnings": [],
- "wall_s": 4.8
+ "wall_s": 20.2
 }

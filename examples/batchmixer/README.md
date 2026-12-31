@@ -5,12 +5,12 @@ shared state model, a recipe procedure that runs them with parameters, cleaning 
 and GRAPH for an S7-1500 (CPU 1511-1 PN) simulated by PLCSIM Advanced, the plant model on the same CPU, a WinCC
 Unified page (MTP1000, 1280 x 800). Everything runs on a simulated CPU: no real I/O, no real panel.
 
-> **State of this version.** Compiled in TIA Portal and run on the simulated CPU on 2026-12-28: all tests in ONE run on one build (sources 11a09c9c by `scripts/srcid.py`), 222 checks, all pass, `results/2026-12-27-cpu.log` (named after the day before). Commit ids in the heads of logs are of the author's working repository and cannot be looked up here; the fingerprint in the second line can be compared. What only the offline tests (`faults.py`) show is marked "offline". The pictures are of the version before.
+> **State of this version.** Compiled in TIA Portal and run on the simulated CPU on 2026-12-30: all tests in ONE run on one build (sources 6866f932 by `scripts/srcid.py`), 227 of 227 checks, the check of the inputs among them, `results/2026-12-30_2-cpu.log`. **This run loaded the program only, with no page; the pages were opened earlier that day, before the last change of the library ("Operator pages").** Commit ids in the heads of logs are of the author's working repository and cannot be looked up here; the fingerprint in the second line can be compared. What only the offline tests (`faults.py`) show is marked "offline". The pictures are of the version before.
 
 The plant: a 1000 l vessel on load cells; liquids A and B (coarse + fine dosing valve each, pumped ring main), a minor
 ingredient C (dosing pump at 100 / 20 %); an agitator; a jacket with steam shut-off, heating control valve and cooling
 water valve; bottom outlet, transfer pump, routes to product tanks P1 / P2; CIP supply and return with conductivity
-and temperature. The devices are the library of `../devlib` (version 1.2, copied unchanged into `src/08..19`).
+and temperature. The devices are the library of `../devlib` (version 1.3, copied unchanged into `src/08..19`).
 
 **Every input of a library block that this example does not use is assigned in every call.** An input that a call leaves out keeps for good what a client writes into it. One write did this before (offline): `TT01.Sim` = TRUE while
 heating kept the steam open, 135.6 degC after 200 minutes; `P_C.LocRem` = FALSE fed 145 kg of C instead of 20, HOLD and ABORT did not stop the
@@ -20,7 +20,8 @@ Tests W1 and W2 of `faults.py` fail on the sources before; W3 needs the new wiri
 **One wrong temperature sample no longer costs the controller its integral part.** At the start of the soak `FB_Temp` drops
 the integral that the ramp built up, once, when the temperature is within 1 K of the set value. One sample of 0.1 s was enough: read by mistake while the
 vessel still lagged, it put the output more than 1 % off for 27 to 29 minutes (40 to 75 % at worst; the vessel at most 0.7 K off). Now the temperature must stay
-in the band for 10 s (test D2, beside a twin without the wrong sample; on the CPU `BmF41`: one wrong sample leaves the integral at 40 %, it is dropped 123 s later, when the vessel is there). The controller's tracking input goes through `"G".TempTrk`, bound in the
+in the band for 10 s (test D2, beside a twin without the wrong sample. D2 sends one wrong sample and two in a row: since version 1.3 `LibAnalog` passes on the middle one of the last three values, so a single one
+no longer reaches `FB_Temp` and would test nothing there; two do, and the 10 s have to hold them off; on the CPU `BmF41`: two wrong samples in a row leave the integral at 40 %, it is dropped 122 s later, when the vessel is there). The controller's tracking input goes through `"G".TempTrk`, bound in the
 call; `make_src.py` stops if a block writes an input that the call sets to a constant, because the constant would win (test D1).
 
 **The over-temperature trip must not rest on the one transmitter its controller uses.** It did: `TT01` simulated meant no trip. It now works out
@@ -48,15 +49,14 @@ Whether an OPC UA client may by default was not measured.
 **The data of the GRAPH charts is read-only for clients** (`ExternalWritable` off, set by `scripts/graph.py`). TIA's default leaves it writable, and one write can keep a sequence from stopping. That a page's write is
 refused was measured on the charts of `pump-sequence`, `ahu01` and `confroom`, not here; the attribute is the same.
 
-**The bumpless start of the controller rests on one sample of the measured value:** wrong in exactly that call, the output is wrong for many minutes. Size and
-conditions: the README of `examples/devlib`, "The bumpless start of `LibPid`". At the start of a ramp the phase waits until a wrong value is gone (above); when the agitator comes back
-above 20 % and the controller is let go, nothing waits (by reading, not tested here).
+**The start of the controller takes the middle one of three values** (the README of `examples/devlib`, "The start of `LibPid`"). TEMP lets the controller go at a moment of its own choice, so it waits for three good calls itself (`TvGood` in `FB_Temp`). When the agitator comes back
+above 20 % the controller is let go by the library's rule (by reading, not tested here).
 
 **A full product tank stops the flow, by hand too.** In the version before, the room in P1 or P2 was looked at only while TRANSFER waited for its route: by hand 600 kg into a tank at 2800 of 3000 kg ended at 3398 kg with the pump running on, and a running TRANSFER while 400 kg came from elsewhere ended COMPLETE at
 3298 kg, no alarm (offline, on those sources). Now a tank counts as full at 2950 kg, or when its content is no number, and as free again below 2900 kg: its route valve shuts, the transfer pump stops, an alarm comes, and a running TRANSFER is held (cause 15). Nothing starts again by itself: TRANSFER goes on with ACK and RESTART, by hand
 the operator opens and starts anew. Test H20, offline: 2950 kg in all these cases; on the simulated CPU (`BmF46`): 2950 kg, pump off and route shut by hand, TRANSFER held with cause 15 and complete after the tank was emptied and RESTART, both tanks. **The tank content is a number of the plant model here, not a measurement.** A real tank needs a level measurement for this, and an overfill switch that is wired to the pump, not through this program.
-The version before was shown to overfill offline only; if you run it, take this one. A tank content below 0 counts as room.
-**Known fault in this version: a TRANSFER can stand still without a message.** To P1 while P2 is full and the valve `XV_P2` is stuck half open, it stays RUNNING in step 4, for the 1800 s looked at, with no hold cause and no alarm (a reader's offline model, not run on the CPU). What to do: HOLD or STOP by hand, and look at both route valves.
+The version before was shown to overfill offline only; if you run it, take this one. A tank content below -1 kg is no content: the tank counts as full, no TRANSFER into it, no batch for it (H23, `BmF49`).
+**A TRANSFER no longer stands still without a message.** With P2 full and `XV_P2` stuck half open, a TRANSFER to P1 stayed RUNNING in step 4 with no alarm, for the 1800 s looked at (offline). Now it is held after 10 s with cause 15 (H21, `BmF47`); put the valve right, then ACK and RESTART.
 A broken level of raw tank C (`LT_C`) refuses the START of a dose of C but does not stop one that runs: the vessel's scale doses it, and it ends at its target.
 
 **Known weak point: this program cannot stop the feed when a dosing valve is stuck open.** In the plant as described nothing stands behind the dosing valves: the coarse and the fine valve of a liquid are side by side, there is no shut-off valve, and the program has no hand on the ring main pump. All it can do is
@@ -71,7 +71,7 @@ take the command away from a valve that does not follow. Measured offline: the c
 - **What the state says, and why.** ABORTED and STOPPED mean "it is over, the weight is final". While a valve is not proven closed that is not true, so the phase stays in ABORTING / STOPPING, with no time limit. The program does not end it by itself, not even when the scale stands
   still: a scale at the end of its range stands still while liquid runs, and so does one that sees only a trickle. (The version before ended after 10 s and said ABORTED with the feed running.)
 - **What the operator gets**: 10 s after the command went away an alarm of its own, "valve or pump NOT closed, liquid may be flowing: shut the supply by hand", on the alarm list and in the phase's window. It comes in every state, also in HELD and after the end, and goes only when the valve is proven closed.
-- **The way out is a person**: shut the supply by hand, look, then ACK of the dose phase or of the procedure. The phase goes to ABORTED / STOPPED, the alarm stays, and the weight is marked "not final" when the scale was bad or still moving. The program cannot check what the person says. An ACK that the batch procedure gives does not count.
+- **The way out is a person**: shut the supply by hand, look, then ACK of the dose phase. An ACK of the procedure does not end it (H22, `BmF48`). The phase goes to ABORTED / STOPPED, the alarm stays, and the weight is marked "not final" when the scale was bad or still moving. The program cannot check what the person says. An ACK that the batch procedure gives does not count.
 - **What the unit may do after that ACK**: the ACK ends the state and nothing else. As long as the valve is not proven closed no dose, no TRANSFER, no CIP and no batch starts, and a reset of the valve's fault does not help, because the fault stays while its cause stays. AGITATE and TEMP do start. That is a decision: they bring no liquid,
   and whether to stir or heat a vessel that may be filling over its rim is the operator's call; the program does not take it away and does not warn about it.
 - **Emptying the vessel by hand: no, not in that state.** The outlet valve `XV_OUT` is interlocked with "Dosing active" in manual operation too, a dosing valve that is not proven closed counts as that, and the transfer pump does not run without an open outlet. The only way is to close the supply first
@@ -94,13 +94,15 @@ take the command away from a valve that does not follow. Measured offline: the c
 | `src/34`, `39`, `80_*.scl`; `src/51`, `55_*.scl` | GENERATED by `make_src.py`; by `make_cip.py`, `make_rcp.py` |
 | `devices.json`, `materials.json`, `recipes.json`, `cip.json` | the plant as data |
 | `make_hmi.py`, `hmi/*.ps1` | the page, generated and checked (texts fit, no overlap, scripts run against a mock) |
-| `test.ps1`, `test2.ps1`, `test3.ps1`, `test4.ps1`, `results/` | tests 1..8; 9..12, 21, 22; 13..20, 23; fault tests `BmF31` .. `BmF46`; their result files |
-| `faults.py`, `results/offline/` | offline tests without TIA: faults of other builds (B1..B4), the weight over a hold and what stands around it (H1..H20), what a second reader broke (R1..R17), writes in the middle of a cycle (L1..L4) |
+| `test.ps1`, `test2.ps1`, `test3.ps1`, `test4.ps1`, `results/` | tests 1..8; 9..12, 21, 22; 13..20, 23; fault tests `BmF31` .. `BmF49`; their result files |
+| `faults.py`, `results/offline/` | offline tests without TIA: faults of other builds (B1..B4), the weight over a hold and what stands around it (H1..H23), what a second reader broke (R1..R17), writes in the middle of a cycle (L1..L4) |
 | `fill_results.py`, `PROMPT.md`, `SKILL_NOTES.md`, `shots/` | test table writer; the task as a prompt; skill notes; pictures |
 
 One 100 ms tick (`FB_Unit`, a `RUNTIME` gate) drives everything; phase timers count ticks of the CPU clock.
 Cross-block data goes only through `"G"`. A GRAPH sequence only keeps the step: every transition is a Bool computed
 in SCL, and devices are driven by SCL outputs gated by the phase state. What survives a power loss is `VAR RETAIN`.
+**Do not move the call into a slow task** (by reading): the gate gives one tick of 0.1 s per call at most, so called less often than every 0.1 s all times of the program run slow (in a task of 0.5 s five times), and
+above 1 s between two calls it stands still without a message. The library blocks have the same 1 s limit ([devlib](../devlib/README.md), "Known fault").
 
 ## Build and run
 
@@ -261,7 +263,7 @@ Apart from that, every block works on a copy of its data, checked at the start o
 ## Offline tests
 
 `python3 faults.py all` (Python 3 and a C compiler, no TIA) runs the sources of `src/` with the skill's
-`scripts/sclsim.py`. It is a first look, not a CPU. 79 tests, a few minutes on eight cores.
+`scripts/sclsim.py`. It is a first look, not a CPU. 85 tests, a few minutes on eight cores.
 
 L1..L4 write into the program in the middle of a cycle, as an HMI or OPC UA client can: numbers that are none and +-1E11 into
 every Real of phases, sequence and interlocks, whole numbers into everything an index is made of, and the buttons. On the
@@ -299,7 +301,7 @@ and the page.
 
 ## Operator pages
 
-**Not looked at for this version:** the two alarms "Product tank P1 / P2 full" and the text "product tank full" of cause 15 are in the page scripts, but the scripts of this version have not been run in TIA Portal and the pages not opened in the runtime. After loading, fill a tank of the model to 2950 kg and see that both appear.
+**Looked at on 2026-12-30 (the pages built new in TIA Portal and opened in the panel runtime, simulated CPU), with the program before the last change of the library (how `LibAnalog` and `LibPid` begin again after a fault or a pause). The page scripts made from the present sources are the same files, but the pages were not built or opened again with the present program:** the alarm page with "DOSE_A: valve or pump NOT closed" and "Product tank P1 / P2 full"; the window of DOSE_A with the valve stuck open and its ACK button (the dose goes to ABORTED); the window of TRANSFER, held with "product tank full"; the window of TT01 with its three uses by TIC01. The other pages were built without a finding, not opened again. **Know this:** after that ACK the window of the dose shows the last sure weight as "actual" (116.8 kg with 1590 kg in the vessel, the valve still open) and does not say there that it is not final.
 
 - **Process**: tanks with level fill and stock; the vessel with weight, net of the active dose, temperature, set value,
   agitator speed; jacket red heating, blue cooling; pipes highlighted and flow marks only where there is flow; the
@@ -352,29 +354,29 @@ outside read costs about 0.8 s of CPU time. Written by `fill_results.py` from `r
 <!-- tests:begin -->
 | n | What | Verdict | Checks | Telling numbers (from the result file) | Run |
 |---|---|---|---|---|---|
-| 1 | Dose 300 kg A: in +-1.5 kg, COMPLETE within 150 s, no alarm | PASS | 5 / 5 | final 300.693 kg within 300 +-1.5 (error 0.693 kg, tolerance 1.5)<br>COMPLETE within 150 s: 107.699 s from START (measured in the program) | 2026-12-28 03:18 |
-| 2 | Three doses of 300 kg A from in-flight 0: error falls, learned 0.4..1.0 kg | PASS | 5 / 5 | dose 2: COMPLETE (state 5), final 300.405 kg, error 0.405 kg, in-flight used 0.3 -> learned ...<br>learned in-flight 0.581 kg within 0.4 .. 1.0 (steps of at most 0.3 kg: 0.3 -> 0.502 -> 0.581) | 2026-12-28 03:18 |
-| 3 | HOLD in coarse feed, 60 s, RESTART: valves shut, final in tolerance, hold recorded | PASS | 6 / 6 | weight at HOLD 52.495, 3 s later 61.527 (material in flight <= 10 kg: 9.03), 60 s later 63.599 ...<br>hold recorded: Holds 1 (1), HoldSec 65 s (60 s HELD + HOLDING + reads: 60 .. 75) | 2026-12-28 03:19 |
-| 4 | ABORT in coarse feed: safe within 1 s, START refused until ACK + RESET | PASS | 4 / 4 | ABORTED (8.6 s); outputs off 0.2 s after ABORT (<= 1 s, stopwatch in the program); now: XV_A1 ...<br>START in ABORTED refused: state 9 (9), Refused 101 (101), RefCnt 0 -> 1 | 2026-12-28 03:19 |
-| 5 | Coarse valve A stuck closed / partly blocked / stuck at 30 % | PASS | 3 / 3 | b) blocked x 0.3: HELD (220.6 s), cause 1 (1 time-out) after 219.004 s of feed (formula 219 s ...<br>c) stuck at 30 % without limits: hold (1.8 s), cause 4 (4 device fault), XV_A1 Fault True code ... | 2026-12-28 03:19 |
-| 6 | Tank A emptied mid-dose; START with too little stock refused | PASS | 2 / 2 | HELD (14 s), cause 2 (2 no flow), decision 3 (3) offered, DecisionPh 1 (1)<br>stock 177.578 kg (needs 50 + 315): START refused, state 0 (0), Refused 102 (102 = START, stock ... | 2026-12-28 03:19 |
-| 7 | Load-cell jump +50 kg in fine feed: weighing fault, never COMPLETE | PASS | 1 / 1 | fine feed reached (87.5 s); jump: hold (1.1 s), cause 3 (3 weighing fault), 20 s later state 3 ... | 2026-12-28 03:19 |
-| 8 | DOSE_B 250 kg within 180 s, DOSE_C 5 kg within 60 s | PASS | 2 / 2 | B: COMPLETE (state 5) in 129.399 s (<= 180), final 250.57 kg, error 0.57 within +-1.25, holds 0<br>C: COMPLETE (state 5) in 44.7 s (<= 60), final 4.962 kg, error -0.038 within +-0.1, pulses 0 ... | 2026-12-28 03:20 |
-| 9 | TEMP 25 -> 75 degC at 1 K/min, soak 10 min, disturbance pauses the soak | PASS | 11 / 11 | disturbance 150 kW: out of the +-1 K band after 43.1 s; soak timer 164.201 -> 164.201 s over ...<br>disturbance off: back in the band after 221.4 s; soak timer 170.201 -> 201.103 s over 30.9 s ... | 2026-12-28 03:26 |
-| 10 | HOLD in the soak at minute 4, 2 min, RESTART: soak ends 6 min later | PASS | 7 / 7 | 2 min HELD: soak timer frozen 240.105 -> 240.105 s, actual 74.804 (controller keeps 75)<br>soak ended 359.2 s after RESTART (360 s +-10 s, poll grain about 1 s); remaining at RESTART ... | 2026-12-28 03:30 |
-| 11 | AGITATE limits 150 / 130 kg; agitator trip during TEMP | PASS | 9 / 9 | START at 100 kg refused: state 0, Refused 105 (105 = START, below 150 kg), RefCnt 0 -> 1<br>START at 200 kg: state 1, speed 58.483, Done True | 2026-12-28 03:31 |
-| 12 | Heating stuck open: alarm SP + 5 K, trip 95 degC, cooling after | PASS | 10 / 10 | over-temperature alarm after 282.4 s at 75.273 degC, set value in use 70.264 degC (frozen by ...<br>trip after 975.9 s more at 95.009 degC (95 degC, 94.5..96.5) | 2026-12-28 03:31 |
-| 13 | Full batch BASE-SYRUP 800 kg | PASS | 10 / 10 | step 1 DOSE_A: 520.084 kg for 520 kg, deviation 0.084 kg within +-2.6 kg<br>step 3 DOSE_B: 260.176 kg for 260 kg, deviation 0.176 kg within +-1.3 kg | 2026-12-28 03:32 |
-| 14 | Full batch LIGHT-BLEND 600 kg | PASS | 8 / 8 | step 1 DOSE_A: 540.087 kg for 540 kg, deviation 0.087 kg within +-2.7 kg<br>duration 791 s <= 1.3 x sum of step times 836 s = 1087 s (rough rates, a loose bound) | 2026-12-28 03:40 |
-| 15 | Full batch COOKED-MIX 700 kg | PASS | 10 / 10 | step 1 DOSE_B: 350.083 kg for 350 kg, deviation 0.083 kg within +-1.75 kg<br>step 3 TEMP: 84.982 degC at the end for 85 degC (within 2 K), step 5103.328 s >= soak 1200 s | 2026-12-28 03:41 |
-| 16 | BASE-SYRUP at 500 kg: scaled targets, in tolerance | PASS | 8 / 8 | control recipe (taken: recipe 1 size 500 kg, CrOk True): A 325 (325), B 162.5 (162.5), C 12.5 ...<br>dosing steps done (proc RUNNING, step 6/8 TEMP stage 2 (phase RUNNING, target 75, actual 20) ... | 2026-12-28 03:48 |
-| 17 | Power loss mid-dose and mid-soak: HELD, data kept, RESTART completes | PASS | 17 / 17 | tare kept 0.033 (0.033), dosed mass kept 162.728 kg (150.777 kg, + what flowed until the stop ...<br>soak timer kept: 144.7 s (144.6 s before), remaining shown 455.3 s (455.4 before; both within ... | 2026-12-28 03:48 |
-| 18 | Report sums: doses = totals = raw tank drop; vessel = sum of doses | PASS | 6 / 6 | A: step doses 359.96 = consumption 359.965 = totals added 359.97 = raw tank drop 360.1 kg (1 ...<br>B: step doses 37.94 = consumption 37.943 = totals added 37.94 = raw tank drop 38.01 kg (1 % ... | 2026-12-28 03:56 |
-| 19 | Outlet open (auto and manual) during dosing refused and logged | PASS | 6 / 6 | DOSE_A running in coarse feed (net 23.019 kg after 13.1 s)<br>auto: TRANSFER START refused (state IDLE, refused 104, count 1 -> 2), outlet still closed (Out ... | 2026-12-28 03:57 |
-| 20 | Heating and cooling never together (tests 9..15 and a manual try) | PASS | 5 / 5 | heating open by hand (4.3 s, TCV_H 49.979 %), cooling commanded 50 %: TCV_C stays closed (0 % ...<br>cooling open by hand (3.4 s, TCV_C 49.96 %), heating commanded: TCV_H stays closed (0 %) or ... | 2026-12-28 03:57 |
-| 21 | CIP sets clean; START refused when not clean and after expiry | PASS | 10 / 10 | clean flag expired 4.6 s after CleanHrs 0.002 h (7.2 s)<br>pre-rinse and caustic done after 27.3 min (5 + 15 min + heating of the return: 20..35 min) ... | 2026-12-28 03:57 |
-| 22 | CIP refused with 20 kg; TRANSFER refused during and after a broken off CIP | PASS | 4 / 4 | CIP START at 20 kg refused: state 0, Refused 107 (107 = START, vessel not empty)<br>TRANSFER refused in the CIP: state 0 (0), Refused 115 (115 = START, cleaning liquid), Route 7 ... | 2026-12-28 03:59 |
-| 23 | ABORT mid-batch: safe, record closed "aborted" with the reason | PASS | 7 / 7 | DOSE_B running in coarse feed after 170.9 s (proc RUNNING, step 3/8 DOSE_B stage 2 (phase ...<br>all outputs safe 0.9 s of plant time after the ABORT command (within about 1 s; an outside ... | 2026-12-28 03:59 |
+| 1 | Dose 300 kg A: in +-1.5 kg, COMPLETE within 150 s, no alarm | PASS | 5 / 5 | final 300.72 kg within 300 +-1.5 (error 0.72 kg, tolerance 1.5)<br>COMPLETE within 150 s: 106.299 s from START (measured in the program) | 2026-12-30 22:09 |
+| 2 | Three doses of 300 kg A from in-flight 0: error falls, learned 0.4..1.0 kg | PASS | 5 / 5 | dose 2: COMPLETE (state 5), final 300.414 kg, error 0.414 kg, in-flight used 0.3 -> learned ...<br>learned in-flight 0.6 kg within 0.4 .. 1.0 (steps of at most 0.3 kg: 0.3 -> 0.507 -> 0.6) | 2026-12-30 22:09 |
+| 3 | HOLD in coarse feed, 60 s, RESTART: valves shut, final in tolerance, hold recorded | PASS | 6 / 6 | weight at HOLD 51.756, 3 s later 60.897 (material in flight <= 10 kg: 9.14), 60 s later 63.134 ...<br>hold recorded: Holds 1 (1), HoldSec 65.1 s (60 s HELD + HOLDING + reads: 60 .. 75) | 2026-12-30 22:09 |
+| 4 | ABORT in coarse feed: safe within 1 s, START refused until ACK + RESET | PASS | 4 / 4 | ABORTED (8.4 s); outputs off 0.2 s after ABORT (<= 1 s, stopwatch in the program); now: XV_A1 ...<br>START in ABORTED refused: state 9 (9), Refused 101 (101), RefCnt 0 -> 1 | 2026-12-30 22:10 |
+| 5 | Coarse valve A stuck closed / partly blocked / stuck at 30 % | PASS | 3 / 3 | b) blocked x 0.3: HELD (220.8 s), cause 1 (1 time-out) after 219.004 s of feed (formula 219 s ...<br>c) stuck at 30 % without limits: hold (0.9 s), cause 4 (4 device fault), XV_A1 Fault True code ... | 2026-12-30 22:10 |
+| 6 | Tank A emptied mid-dose; START with too little stock refused | PASS | 2 / 2 | HELD (13.1 s), cause 2 (2 no flow), decision 3 (3) offered, DecisionPh 1 (1)<br>stock 172.625 kg (needs 50 + 315): START refused, state 0 (0), Refused 102 (102 = START, stock ... | 2026-12-30 22:10 |
+| 7 | Load-cell jump +50 kg in fine feed: weighing fault, never COMPLETE | PASS | 1 / 1 | fine feed reached (88 s); jump: hold (1.1 s), cause 3 (3 weighing fault), 20 s later state 3 ... | 2026-12-30 22:10 |
+| 8 | DOSE_B 250 kg within 180 s, DOSE_C 5 kg within 60 s | PASS | 2 / 2 | B: COMPLETE (state 5) in 129.299 s (<= 180), final 250.622 kg, error 0.622 within +-1.25 ...<br>C: COMPLETE (state 5) in 45.2 s (<= 60), final 4.989 kg, error -0.011 within +-0.1, pulses 0 ... | 2026-12-30 22:10 |
+| 9 | TEMP 25 -> 75 degC at 1 K/min, soak 10 min, disturbance pauses the soak | PASS | 11 / 11 | disturbance 150 kW: out of the +-1 K band after 43.1 s; soak timer 164.801 -> 164.801 s over ...<br>disturbance off: back in the band after 222.6 s; soak timer 170.501 -> 201.203 s over 30.7 s ... | 2026-12-30 22:17 |
+| 10 | HOLD in the soak at minute 4, 2 min, RESTART: soak ends 6 min later | PASS | 7 / 7 | 2 min HELD: soak timer frozen 240.705 -> 240.705 s, actual 74.804 (controller keeps 75)<br>soak ended 359.2 s after RESTART (360 s +-10 s, poll grain about 1 s); remaining at RESTART ... | 2026-12-30 22:21 |
+| 11 | AGITATE limits 150 / 130 kg; agitator trip during TEMP | PASS | 9 / 9 | START at 100 kg refused: state 0, Refused 105 (105 = START, below 150 kg), RefCnt 0 -> 1<br>START at 200 kg: state 1, speed 58.471, Done True | 2026-12-30 22:21 |
+| 12 | Heating stuck open: alarm SP + 5 K, trip 95 degC, cooling after | PASS | 10 / 10 | over-temperature alarm after 283.4 s at 75.287 degC, set value in use 70.269 degC (frozen by ...<br>trip after 976.3 s more at 95.001 degC (95 degC, 94.5..96.5) | 2026-12-30 22:22 |
+| 13 | Full batch BASE-SYRUP 800 kg | PASS | 10 / 10 | step 1 DOSE_A: 520.126 kg for 520 kg, deviation 0.126 kg within +-2.6 kg<br>step 3 DOSE_B: 260.296 kg for 260 kg, deviation 0.296 kg within +-1.3 kg | 2026-12-30 22:23 |
+| 14 | Full batch LIGHT-BLEND 600 kg | PASS | 8 / 8 | step 1 DOSE_A: 540.034 kg for 540 kg, deviation 0.034 kg within +-2.7 kg<br>duration 792 s <= 1.3 x sum of step times 836 s = 1087 s (rough rates, a loose bound) | 2026-12-30 22:31 |
+| 15 | Full batch COOKED-MIX 700 kg | PASS | 10 / 10 | step 1 DOSE_B: 350.045 kg for 350 kg, deviation 0.045 kg within +-1.75 kg<br>step 3 TEMP: 84.982 degC at the end for 85 degC (within 2 K), step 5103.328 s >= soak 1200 s | 2026-12-30 22:31 |
+| 16 | BASE-SYRUP at 500 kg: scaled targets, in tolerance | PASS | 8 / 8 | control recipe (taken: recipe 1 size 500 kg, CrOk True): A 325 (325), B 162.5 (162.5), C 12.5 ...<br>dosing steps done (proc RUNNING, step 5/8 AGITATE stage 0 (phase RUNNING, target 80, actual ... | 2026-12-30 22:38 |
+| 17 | Power loss mid-dose and mid-soak: HELD, data kept, RESTART completes | PASS | 17 / 17 | tare kept 0.032 (0.032), dosed mass kept 165.11 kg (153.254 kg, + what flowed until the stop ...<br>soak timer kept: 144 s (144 s before), remaining shown 456 s (456.1 before; both within 15 s) | 2026-12-30 22:38 |
+| 18 | Report sums: doses = totals = raw tank drop; vessel = sum of doses | PASS | 6 / 6 | A: step doses 360.07 = consumption 360.066 = totals added 360.07 = raw tank drop 360.11 kg (1 ...<br>B: step doses 38.11 = consumption 38.106 = totals added 38.11 = raw tank drop 38.12 kg (1 % ... | 2026-12-30 22:46 |
+| 19 | Outlet open (auto and manual) during dosing refused and logged | PASS | 6 / 6 | DOSE_A running in coarse feed (net 21.821 kg after 12.8 s)<br>auto: TRANSFER START refused (state IDLE, refused 104, count 1 -> 2), outlet still closed (Out ... | 2026-12-30 22:47 |
+| 20 | Heating and cooling never together (tests 9..15 and a manual try) | PASS | 5 / 5 | heating open by hand (3.4 s, TCV_H 49.96 %), cooling commanded 50 %: TCV_C stays closed (0 % ...<br>cooling open by hand (4 s, TCV_C 49.973 %), heating commanded: TCV_H stays closed (0 %) or the ... | 2026-12-30 22:47 |
+| 21 | CIP sets clean; START refused when not clean and after expiry | PASS | 10 / 10 | pre-rinse and caustic done after 27.4 min (5 + 15 min + heating of the return: 20..35 min) ...<br>clean set: Clean True, CleanAt 48831.5 s at clock 48832.5 s (within 5 s), logged 14: 1 | 2026-12-30 22:47 |
+| 22 | CIP refused with 20 kg; TRANSFER refused during and after a broken off CIP | PASS | 4 / 4 | CIP START at 20 kg refused: state 0, Refused 107 (107 = START, vessel not empty)<br>CIP aborted, route free after 1.2 s: TRANSFER still refused, state 0 (0), Refused 115 (115) ... | 2026-12-30 22:49 |
+| 23 | ABORT mid-batch: safe, record closed "aborted" with the reason | PASS | 7 / 7 | DOSE_B running in coarse feed after 184.8 s (proc RUNNING, step 3/8 DOSE_B stage 2 (phase ...<br>all outputs safe 0.7 s of plant time after the ABORT command (within about 1 s; an outside ... | 2026-12-30 22:49 |
 <!-- tests:end -->
 
 What the tests of the first version found in the program, all repaired before the run above:

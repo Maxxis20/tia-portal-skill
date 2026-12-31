@@ -7,7 +7,7 @@
   {
    "check": "BOOL inputs written",
    "expected": "9 to 99",
-   "got": 9,
+   "got": 12,
    "ok": true
   },
   {
@@ -20,5 +20,5 @@
  "notes": {},
  "warnings": [],
  "data": {},
- "wall_s": 0.3
+ "wall_s": 1.3
 }

@@ -489,6 +489,8 @@ BEGIN
    // ---- set values: only numbers (KeepNum), signals: only numbers ----
    #badV := FALSE;
    #xQNom := "KeepNum"(Rst := #first, V := #QNom, K := #keepV[1], Bad := #badV);
+   // a baseline far from the nominal capacity is a written one (or QNom is wrong): measured again, never an alarm for good or none at all
+   IF #xCapBase > 0.0 AND #xQNom > 0.1 AND (#xCapBase < 0.3 * #xQNom OR #xCapBase > 3.0 * #xQNom) THEN #xCapBase := 0.0; #xCapN := 0; END_IF;
    #xINom := "KeepNum"(Rst := #first, V := #INom, K := #keepV[2], Bad := #badV);
    #xStartWin := "KeepNum"(Rst := #first, V := #StartWin, K := #keepV[3], Bad := #badV);
    #xMinRun := "KeepNum"(Rst := #first, V := #MinRun, K := #keepV[4], Bad := #badV);
@@ -744,7 +746,7 @@ BEGIN
          #xCapOk := FALSE;
          FOR #i := 10 TO 2 BY -1 DO #xCapHist[#i] := #xCapHist[#i - 1]; END_FOR;
          #xCapHist[1] := #xCapLast;
-         #xCapN := MAX(IN1 := #xCapN, IN2 := 0) + 1;       // it is an index, and a client can write it
+         #xCapN := MIN(IN1 := MAX(IN1 := #xCapN, IN2 := 0), IN2 := 30000) + 1;   // it is an index: held at both ends, 32767 + 1 would be -32768
          IF #xCapN <= 10 THEN
             #xCapFirst[#xCapN] := #xCapLast;
          END_IF;

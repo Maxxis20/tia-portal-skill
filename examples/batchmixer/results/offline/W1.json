@@ -5,7 +5,7 @@
  "pass": true,
  "checks": [
   {
-   "check": "dosing: BOOL inputs that keep a write, of 232",
+   "check": "dosing: BOOL inputs that keep a write, of 233",
    "expected": [],
    "got": [],
    "ok": true
@@ -17,7 +17,7 @@
    "ok": true
   },
   {
-   "check": "cleaning: BOOL inputs that keep a write, of 232",
+   "check": "cleaning: BOOL inputs that keep a write, of 233",
    "expected": [],
    "got": [],
    "ok": true
@@ -66,5 +66,5 @@
   ]
  },
  "warnings": [],
- "wall_s": 0.7
+ "wall_s": 2.8
 }

@@ -954,6 +954,89 @@ def H20():
     return b
 
 
+def H21():
+    """the OTHER tank is full and its route valve stands half open: a running TRANSFER is held with cause 15 instead of standing in Pumping without a word; RESTART after the valve is right. A valve only on its way costs nothing"""
+    b = Bench()
+    for own, oth, n in (("P1", "P2", 1), ("P2", "P1", 2)):
+        b.fresh()
+        b.w("Plant.Vessel", 600.0)
+        b.run(10)
+        b.start(XFER, n)
+        b.until(lambda: b.g("Plant.P_TR_Run"), 60)
+        b.run(20)
+        b.w("Plant.XV_%s_StuckPos" % oth, 50.0)
+        b.w("Plant.XV_%s_Stuck" % oth, 3)
+        b.w("Plant." + oth, 2960.0)
+        t = b.until(lambda: b.ph(XFER) in (HOLDING, HELD), 1800)
+        b.check("to %s, %s full and its valve half open: held after, s" % (own, oth), t, 8, 20)
+        b.run(20)
+        b.check("... state, cause, alarms, pump runs", [b.ph(XFER), b.ph(XFER, "HoldCause"), b.ph(XFER, "Alarms") > 0, b.g("Plant.P_TR_Run")], [HELD, 15, True, False])
+        b.w("Plant.XV_%s_Stuck" % oth, 0)
+        b.run(20)
+        b.w("XV_%s.OpReset" % oth, True)
+        b.run(5)
+        b.cmd(XFER, "Ack")
+        b.run(0.3)
+        b.cmd(XFER, "Restart")
+        b.until(lambda: b.ph(XFER) == COMPLETE, 900)
+        b.check("... valve right again, RESTART: COMPLETE, rest in the vessel below 6 kg", [b.ph(XFER), b.g("Plant.Vessel") < 6.0], [COMPLETE, True])
+        b.fresh()
+        b.w("Plant.Vessel", 600.0)
+        b.run(10)
+        b.start(XFER, n)
+        b.until(lambda: b.g("Plant.P_TR_Run"), 60)
+        b.run(20)
+        b.w("Plant." + oth, 2960.0)                             # full, its valve closed all the time
+        b.until(lambda: b.ph(XFER) in (COMPLETE, HELD), 900)
+        b.check("to %s, %s full, its valve closed: COMPLETE, alarms" % (own, oth), [b.ph(XFER), b.ph(XFER, "Alarms")], [COMPLETE, 0])
+    return b
+
+
+def H22():
+    """a dosing valve stuck open in ABORTING or STOPPING: an ACK of a person on the procedure does not end it, an ACK on the dose does"""
+    b = Bench()
+    for cmd, want in (("Abort", ABORTING), ("Stop", STOPPING)):
+        b.fresh()
+        b.start(A, 300.0, 0.0)
+        b.run(60)
+        b.w("Plant.XV_A1_StuckPos", 100.0)
+        b.w("Plant.XV_A1_Stuck", 3)
+        b.run(2)
+        b.cmd(A, cmd)
+        b.run(60)
+        for _ in range(5):
+            b.cmd(PROC, "Ack")
+            b.run(2)
+        b.check(cmd + ", ACK on the procedure: dose", b.ph(A), want)
+        b.cmd(A, "Ack")
+        b.run(1)
+        b.check(cmd + ", ACK on the dose: dose", b.ph(A), want + 1)
+    return b
+
+
+def H23():
+    """a tank content below zero is no content: no TRANSFER into it, a running one is held, no batch for it"""
+    b = Bench()
+    for tank, n in (("P1", 1), ("P2", 2)):
+        for x in (-1e30, -50.0):
+            b.fresh()
+            b.w("Plant.Vessel", 600.0)
+            b.w("Plant." + tank, x)
+            b.run(10)
+            b.start(XFER, n)
+            b.run(60)
+            b.check("%s := %g before START: pump runs, tank counts as full" % (tank, x), [b.g("Plant.P_TR_Run"), b.g("G.%sFull" % tank)], [False, True])
+            b.fresh()
+            b.w("Plant.Vessel", 600.0)
+            b.run(10)
+            b.start(XFER, n)
+            b.until(lambda: b.g("Plant.P_TR_Run"), 60)
+            b.w("Plant." + tank, x)
+            b.run(30)
+            b.check("%s := %g in Pumping: state, cause, pump runs" % (tank, x), [b.ph(XFER), b.ph(XFER, "HoldCause"), b.g("Plant.P_TR_Run")], [HELD, 15, False])
+    return b
+
+
 def cip_off(b, kg):
     """a CIP broken off with kg of cleaning liquid in the vessel, everything reset"""
     b.start(CIP, 0)
@@ -2165,16 +2248,17 @@ def D1():
 
 
 def D2():
-    """one wrong sample of the vessel temperature, inside +-1 K of the set value, at the start of the soak while the vessel still lags: beside a twin without it"""
+    """one wrong sample, and two in a row, of the vessel temperature, inside +-1 K of the set value, at the start of the soak while the vessel still lags: beside a twin without it"""
     b = Bench()
-    for kg, sp, rate in ((600.0, 60.0, 2.0), (600.0, 75.0, 3.0), (1000.0, 60.0, 2.0), (1000.0, 75.0, 1.0)):
+    for kg, sp, rate, wrong in [x + (w,) for x in ((600.0, 60.0, 2.0), (600.0, 75.0, 3.0), (1000.0, 60.0, 2.0), (1000.0, 75.0, 1.0)) for w in (1, 2)]:
         q = [soak(kg, sp, rate), soak(kg, sp, rate)]
         pv = q[0].g("TT01.Pv")
         q[1].w("Inj.Add", (sp - pv) * 16.0 / 150.0)
-        q[0].run(0.1)
-        q[1].run(0.1)
-        n = "%d kg, %d degC, %d K/min: " % (kg, sp, rate)
-        b.check(n + "the vessel lags, the wrong sample is in the band", [sp - pv > 1.0, abs(q[1].g("TT01.Pv") - sp) < 0.5], [True, True])
+        q[0].run(0.1 * wrong)
+        q[1].run(0.1 * wrong)
+        n = "%d kg, %d degC, %d K/min, %d wrong: " % (kg, sp, rate, wrong)
+        # LibAnalog 1.3 keeps ONE wrong sample out; two in a row come out and must meet the phase
+        b.check(n + "the vessel lags; the wrong sample is in the band behind TT01", [sp - pv > 1.0, abs(q[1].g("TT01.Pv") - sp) < 0.5], [True, wrong == 2])
         q[1].w("Inj.Add", 0.0)
         off = 0
         for _ in range(1800):
@@ -2249,10 +2333,10 @@ def ramp_start(kind, kg, add, secs, late):
     return y
 
 
-def D4():
+def D4(part=0):
     """a wrong temperature, inside the sensor range, for one tick, 2 s and 10 s in the pass in which TEMP takes the start of its ramp: at START, at a new set value, at RESTART; beside a twin without it"""
     b = Bench()
-    for kind, kg, adds in (("start", 800.0, (10.0, -10.0)), ("cool", 800.0, (10.0, 3.0, -10.0)), ("cool", 300.0, (10.0,)), ("restart", 300.0, (None, 10.0, -10.0))):
+    for kind, kg, adds in ((("start", 800.0, (10.0, -10.0)),), (("cool", 800.0, (10.0, 3.0)),), (("cool", 800.0, (-10.0,)), ("cool", 300.0, (10.0,))), (("restart", 300.0, (None, 10.0, -10.0)),))[part]:
         base = ramp_start(kind, kg, 0.0, 0.1, 0)
         for add in adds:
             for secs, lates in ((0.1, (0, 1, 2, 3)), (2.0, (0,)), (10.0, (0,))):
@@ -2265,6 +2349,21 @@ def D4():
                 b.notes[n + "vessel off the twin K, hottest degC (twin %.1f), set value off K" % max(q[0] for q in base)] = list(worst)
                 b.check(n + "vessel off the twin, K", worst[0], 0, 0.5 if secs < 5 else 2.5)
     return b
+
+
+def D4b():
+    """the same: at a new, lower set value, too high"""
+    return D4(1)
+
+
+def D4c():
+    """the same: at a new, lower set value, too low, and with a small batch"""
+    return D4(2)
+
+
+def D4d():
+    """the same: at RESTART"""
+    return D4(3)
 
 
 def L7():
@@ -2285,7 +2384,7 @@ def L7():
     return b
 
 
-TESTS = ("B1 B2 B3 B4 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10 H11 H12 H13 H14 H15 H15b H15c H16 H17 H18 H18b H18c H19 H20 R1 R2 R3 R4 R5 R6 R7 R8 R9 R9b R9c R9d R9e R9f R9g R9h R9i R10 R11 R12 R12b R12c R12d R13 R13b R13c R14 R14b R14c R14d R15 R16 R17" + " L1 L1b L1c L2 L3 L3b L4 L5 L6 L6b W1 W2 W3 D1 D2 D3 D4 L7").split()
+TESTS = ("B1 B2 B3 B4 H1 H2 H3 H4 H5 H6 H7 H8 H9 H10 H11 H12 H13 H14 H15 H15b H15c H16 H17 H18 H18b H18c H19 H20 H21 H22 H23 R1 R2 R3 R4 R5 R6 R7 R8 R9 R9b R9c R9d R9e R9f R9g R9h R9i R10 R11 R12 R12b R12c R12d R13 R13b R13c R14 R14b R14c R14d R15 R16 R17" + " L1 L1b L1c L2 L3 L3b L4 L5 L6 L6b W1 W2 W3 D1 D2 D3 D4 D4b D4c D4d L7").split()
 
 
 def one(n):

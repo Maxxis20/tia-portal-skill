@@ -1,13 +1,13 @@
 test F22b duty-pump-number
 stimulus: the number of the duty pump and of the telemetry written out of range: the pumps come all the same
-started: 2026-12-28T02:19:47
-model time: 4269673.067 .. 4272082.428 s (span 2409.4 s = 0.67 h, model day 49)
+started: 2026-12-31T03:41:09
+model time: 4442460.806 .. 4444868.452 s (span 2407.6 s = 0.67 h, model day 51)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 0 s (model), clock 4269666.4 s (tod 36066.4 s), S1 level 0.8324 m, inflow 13.9809 l/s, S1 pumps 0/0/0, S2 1.0008 m, S3 0.6105 m, pumps not ready: , 
-PASS duty pump written with -1: three pumps run after 80.2 s
-PASS duty pump written with 32767: three pumps run after 10.4 s
-PASS telemetry number written with 0: station 2 still sends, age 3.1 s (< 180)
-PASS telemetry number written with 5: station 2 still sends, age 53.9 s (< 180)
+     home: idle after 0 s, rested after 115.6 s (model), clock 4442457.8 s (tod 36057.8 s), S1 level 0.8302 m, inflow 13.9837 l/s, S1 pumps 0/0/0, S2 0.6758 m, S3 0.7427 m, pumps not ready: , 
+PASS duty pump written with -1: three pumps run after 78.6 s
+PASS duty pump written with 32767: three pumps run after 12.2 s
+PASS telemetry number written with 0: station 2 still sends, age 11.2 s (< 180)
+PASS telemetry number written with 5: station 2 still sends, age 23.7 s (< 180)
 
 verdict: PASS (4 of 4 checks passed)

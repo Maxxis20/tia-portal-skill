@@ -1,0 +1,436 @@
+confroom on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2026-12-30, sources: fingerprint below, CR105 on a Modbus stand-in
+fingerprint of the sources (scripts/srcid.py): d2845c8a
+A FAILED run on the sources BEFORE the present ones, kept as a record: 226 of 248. 20 FAIL lines from the set-up (time zone of the CPU not set, a wrong rooms.json beside the test), 2 from the tests T6f and T21a (README, "Results").
+time scale 20
+rooms.json C:\confroom\rooms.json : CR101 CR102 CR103 CR104 CR105 CR106 CR107 CR108
+rooms: CR101 CR102 CR103 CR104 CR105 CR106 CR107 CR108
+confroom tests loaded, 524 values saved and restored per test
+=== CrT26Restart -Watch
+TEST T26 the first minute after the load (watch only: no stage, nothing written)
+PASS T26a first 60 s after the load, recorded in the CPU: every room's valves start shut (a start value, no memory: 0), no rise above 2 % in one cycle (no proportional step), a fault position only while that room's T status is bad: CR101 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.31 %, cycles in fault 0 (with a good status 0) | CR102 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.31 %, cycles in fault 0 (with a good status 0) | CR103 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.31 %, cycles in fault 0 (with a good status 0) | CR104 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.31 %, cycles in fault 0 (with a good status 0) | CR105 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.00 %, cycles in fault 0 (with a good status 0) | CR106 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.31 %, cycles in fault 0 (with a good status 0) | CR107 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.31 %, cycles in fault 0 (with a good status 0) | CR108 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.31 %, cycles in fault 0 (with a good status 0)
+ALLDONE
+=== CrZero
+counters cleared
+=== CrT1Unocc
+TEST T1 unoccupied: the room settles on its set values
+PASS T1a schedule closed, nobody in, mode unoccupied, set values 16 / 28, airflow 0: CR103 mode 3 T 15.01 SP 16.0/28.0 HV 55.7 CV 0.0 CO2 417 RH 51.1 VAV 0.0 flow 0.0 damper 0 alarms 0
+PASS T1b held at 16 degC (within 0.5 K for 300 s) after 152.1 s, by the heating valve: CR103 mode 3 T 15.76 SP 16.0/28.0 HV 54.8 CV 0.0 CO2 422 RH 48.4 VAV 0.0 flow 0.0 damper 0 alarms 0
+PASS T1c no alarm (outdoor 0 degC, room at its set value): CR103 mode 3 T 15.76 SP 16.0/28.0 HV 54.8 CV 0.0 CO2 421 RH 48.4 VAV 0.0 flow 0.0 damper 0 alarms 0
+PASS T1 restore: 524 values written back and read back
+=== CrT2Occ
+TEST T2 occupancy: mode occupied, set values switch, airflow to the occupied minimum
+PASS T2a two people in: occupied after 0 s, set values 21 / 24, minimum 38 l/s: CR103 mode 1 T 15.75 SP 21.0/24.0 HV 100.0 CV 0.0 CO2 430 RH 49.0 VAV 38.0 flow 1.7 damper 35 alarms 0
+PASS T2b airflow at the occupied minimum (within 10 %) after 45.6 s: CR103 mode 1 T 17.77 SP 21.0/24.0 HV 100.0 CV 0.0 CO2 518 RH 44.1 VAV 38.0 flow 36.7 damper 33 alarms 0
+PASS T2c temperature to 21 degC (0.5 K for 120 s) after 409.4 s, cooling shut: CR103 mode 1 T 20.96 SP 21.0/24.0 HV 33.3 CV 0.0 CO2 654 RH 38.3 VAV 38.0 flow 38.0 damper 33 alarms 0
+PASS T2 restore: 524 values written back and read back
+=== CrT3CO2
+TEST T3 people raise CO2: airflow rises, CO2 held between set value and limit
+PASS T3a eight people: airflow set value above the occupied minimum + 10 l/s after 91.8 s: CR103 mode 1 T 21.73 SP 21.0/24.0 HV 23.0 CV 0.0 CO2 836 RH 38.7 VAV 48.6 flow 41.8 damper 42 alarms 0
+PASS T3b CO2 held at 937.676 ppm (800..1000 for 300 s) after 39.9 s more; CO2 demand 77.917 l/s = ramp 77.9, flow follows: CR103 mode 1 T 21.32 SP 21.0/24.0 HV 14.0 CV 0.0 CO2 938 RH 41.2 VAV 77.9 flow 78.2 damper 69 alarms 0
+PASS T3 restore: 524 values written back and read back
+=== CrT4aSeq
+TEST T4 heating - dead band - cooling - dead band - heating, never both valves open (part a)
+PASS T4a1 latched flag Both_Open reset at the start (Both_Reset cleared by the room): CR103 mode 1F T 19.31 SP 21.0/24.0 HV 57.3 CV 0.0 CO2 792 RH 44.5 VAV 38.0 flow 31.0 damper 33 alarms 0
+PASS T4a2 heating, HV above 20 % for 30 s, CV shut, after 0.1 s: CR103 mode 1F T 18.87 SP 21.0/24.0 HV 70.1 CV 0.0 CO2 757 RH 45.1 VAV 38.0 flow 36.6 damper 33 alarms 0
+PASS T4a3 dead band (extra heat 1227 W), both valves shut for 60 s with T between the set values, after 132.3 s: CR103 mode 1F T 22.74 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 597 RH 33.7 VAV 38.0 flow 38.0 damper 33 alarms 0
+next: CrT4bSeq
+=== CrT4bSeq
+TEST T4 part b
+PASS T4b1 cooling (extra heat 2744 W), CV above 20 % for 30 s, HV shut, after 54.6 s: CR103 mode 1F T 26.55 SP 21.0/24.0 HV 0.0 CV 47.6 CO2 541 RH 26.1 VAV 38.0 flow 38.0 damper 34 alarms 0
+PASS T4b2 dead band again (extra heat 1248 W), both shut for 60 s, after 114.8 s: CR103 mode 1F T 23.20 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 488 RH 31.6 VAV 38.0 flow 38.0 damper 34 alarms 0
+next: CrT4cSeq
+=== CrT4cSeq
+TEST T4 part c
+PASS T4c1 heating again, HV above 20 % for 30 s after 50.2 s: CR103 mode 1F T 19.80 SP 21.0/24.0 HV 42.9 CV 0.0 CO2 463 RH 38.5 VAV 38.0 flow 38.0 damper 35 alarms 0
+PASS T4c2 Both_Open (latched in the room, both above 0.5 % in one cycle) still false after the whole cycle: CR103 mode 1F T 19.78 SP 21.0/24.0 HV 43.3 CV 0.0 CO2 463 RH 38.5 VAV 38.0 flow 38.0 damper 35 alarms 0
+PASS T4 restore: 524 values written back and read back
+=== CrT5Standby
+TEST T5 PIR off: standby after the off-delay (shortened to 120 s)
+PASS T5a room left: standby 120.4 s later (off-delay 120 s), not before; rig dPIR 119.92 s from the condition's own edge (delay 120, one cycle 0.16 s): CR103 mode 2 T 18.37 SP 19.0/26.0 HV 53.0 CV 0.0 CO2 446 RH 41.8 VAV 12.0 flow 36.1 damper 10 alarms 0
+PASS T5b set values 19 / 26, airflow to the standby minimum after 49.9 s: CR103 mode 2 T 18.86 SP 19.0/26.0 HV 44.4 CV 0.0 CO2 439 RH 40.4 VAV 12.0 flow 12.7 damper 10 alarms 0
+PASS T5 restore: 524 values written back and read back
+=== CrT6aCO2Alm
+TEST T6a CO2-high alarm: delay 600 s with lower and upper bound, 50 ppm hysteresis
+PASS T6a1 CO2 above 1200 ppm after 212.2 s, alarm 600.1 s later (delay 600), CO2 never under 1150 meanwhile (lowest 1200.729); rig dCO2Alm 599.98 s from the condition's own edge (delay 600, one cycle 0.29 s): CR103 mode 1 T 24.35 SP 21.0/24.0 HV 0.0 CV 26.7 CO2 1,441 RH 40.3 VAV 96.0 flow 96.0 damper 83 alarms 1
+PASS T6a2 CO2 back under 1200, alarm held (inside the 50 ppm hysteresis): CR103 mode 1 T 21.05 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 1,188 RH 45.2 VAV 96.0 flow 96.0 damper 83 alarms 1
+PASS T6a3 alarm clears at CO2 1148.776 ppm (under 1150): CR103 mode 1 T 20.61 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 1,148 RH 45.9 VAV 96.0 flow 96.0 damper 83 alarms 0
+PASS T6a restore: 524 values written back and read back
+=== CrT6bSensAlm
+TEST T6b temperature sensor: 3 s spike, fault after 5 s, safe positions, alarm after 30 s, bumpless return
+PASS T6b1 spike of -40 degC for 3 s: no safe positions (debounce 5 s): CR103 mode 1F T 20.90 SP 21.0/24.0 HV 75.6 CV 0.0 CO2 437 RH 35.6 VAV 38.0 flow 38.0 damper 38 alarms 0
+PASS T6b2 spike: no valve moves by more than 2 % (HV 75.8 -> 75.6..75.8 over 13 s, CV 0.0 -> max 0.0): T the loops use 20.9
+PASS T6b3 fault held: safe positions 5.3 s after the fault (5 s), rig dTFault 4.99 s from the condition's own edge (delay 5, one cycle 0.18 s); heating at its fault position 30 %, cooling shut, condensation guard on (safe side), no condensation alarm (the sensor alarm covers it): CR103 mode 1F T -40.00 SP 21.0/24.0 HV 30.0 CV 0.0 CO2 438 RH 35.6 VAV 38.0 flow 38.0 damper 38 alarms 0
+PASS T6b4 sensor alarm 30.1 s after the fault started (30 s), not before; rig dSensAlm 29.97 s from the condition's own edge (delay 30, one cycle 0.18 s); still no condensation alarm: CR103 mode 1F T -40.00 SP 21.0/24.0 HV 30.0 CV 0.0 CO2 438 RH 35.7 VAV 38.0 flow 38.0 damper 38 alarms 1
+PASS T6b5 safe positions win over manual (HV_Man 80, CV_Man 50 written): CR103 mode 1F T -40.00 SP 21.0/24.0 HV 30.0 CV 0.0 CO2 437 RH 35.7 VAV 38.0 flow 38.0 damper 38 alarms 1
+PASS T6b6 sensor back (T 20.76, SP_H 21.0, demand True): never steps open, bumpless while there is demand (HV at the return 30.0, largest change 0.29 %, largest rise 0.29 %, now 32.4): CR103 mode 1F T 20.65 SP 21.0/24.0 HV 32.5 CV 0.0 CO2 436 RH 36.0 VAV 38.0 flow 38.0 damper 38 alarms 0
+PASS T6b restore: 524 values written back and read back
+=== CrT6cTempAlm
+TEST T6c temperature alarm: held 600 s after a mode change, then delay 300 s (both shortened)
+PASS T6c1 unoccupied, heating valve held shut by hand: room down to 18.5 degC after 0.1 s, no alarm (unoccupied set value 16): CR103 mode 3 T 14.22 SP 16.0/28.0 HV 0.0 CV 0.0 CO2 423 RH 53.7 VAV 0.0 flow 0.0 damper 0 alarms 0
+PASS T6c2 forced occupied (heating set value 21, T stays under 19 - highest 14.22): alarm 901.1 s after the mode change (600 + 300), not before; rig dTempAlm 299.94 s from the condition's own edge (delay 300, one cycle 0.13 s) (deviation after the hold), rig dTempMode 899.99 s from the condition's own edge (delay 900, one cycle 0.13 s) (mode change): CR103 mode 1F T 11.46 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 421 RH 64.3 VAV 63.2 flow 62.2 damper 58 alarms 1
+PASS T6c restore: 524 values written back and read back
+=== CrT6dVavAlm
+TEST T6d airflow alarm: delay 300 s, held while the AHU is stopped and after its start
+PASS T6d1 floor released for 305 s (waited 0 s), airflow at its set value, no alarm: CR103 mode 1F T 17.28 SP 21.0/24.0 HV 78.5 CV 0.0 CO2 421 RH 43.8 VAV 38.0 flow 38.0 damper 34 alarms 0 | AHU step 6 run True seq-alarm False demand True aom 1 req True ext True TE2 19.20 PE1 71/70 | floor seq Released rooms released True after-hours False run-on left 0
+PASS T6d2 VAV box fails: airflow alarm 306.5 s later (the flow needs a few s to leave its band); rig dVAV 299.93 s from the condition's own edge (delay 300, one cycle 0.14 s): CR103 mode 1F T 19.70 SP 21.0/24.0 HV 71.9 CV 0.0 CO2 423 RH 37.7 VAV 38.0 flow 0.0 damper 100 alarms 1
+PASS T6d3 AHU stopped: alarm gone after 0 s and not back for 120 s at rest: CR103 mode 1F T 20.35 SP 21.0/24.0 HV 69.3 CV 0.0 CO2 423 RH 36.6 VAV 38.0 flow 0.0 damper 100 alarms 0 | AHU step 0 run False seq-alarm False demand False aom 0 req True ext True TE2 18.90 PE1 2/80 | floor seq Request rooms released False after-hours False run-on left 0
+AHU restart trace (step alarm): 1 False PE1 1.5 nsf 0.0 spd 0.0 K 0.67 sf False st 0 flt False ilk True mode 2 ac False av 20.0, 2 False PE1 1.5 nsf 0.0 spd 0.0 K 0.67 sf False st 0 flt False ilk False mode 2 ac False av 20.0, 3 False PE1 1.5 nsf 3.1 spd 20.6 K 0.67 sf True st 3 flt False ilk False mode 2 ac True av 20.9, 3 False PE1 1.8 nsf 8.5 spd 21.9 K 0.67 sf True st 1 flt False ilk False mode 2 ac True av 22.3, 3 False PE1 2.7 nsf 14.6 spd 23.1 K 0.67 sf True st 1 flt False ilk False mode 2 ac True av 23.4, 3 False PE1 5.1 nsf 19.8 spd 23.9 K 1.08 sf True st 1 flt False ilk False mode 2 ac True av 24.0, 4 False PE1 11.0 nsf 23.8 spd 23.8 K 1.50 sf True st 1 flt False ilk False mode 2 ac True av 23.7, 5 False PE1 64.1 nsf 34.2 spd 34.2 K 1.50 sf True st 1 flt False ilk False mode 2 ac True av 34.2, 6 False PE1 65.2 nsf 34.4 spd 34.4 K 1.50 sf True st 1 flt False ilk False mode 2 ac True av 34.4
+PASS T6d4 AHU in its run step again: alarm 605.8 s later (floor hold 300 + room hold VAV_AhuHold 0 + delay 300 = 600); rig dVAV 299.95 s from the condition's own edge (delay 300, one cycle 0.31 s) (from the release): CR103 mode 1F T 20.88 SP 21.0/24.0 HV 71.2 CV 0.0 CO2 423 RH 35.2 VAV 38.0 flow 0.0 damper 100 alarms 1 | AHU step 6 run True seq-alarm False demand True aom 1 req True ext True TE2 22.61 PE1 85/86 | floor seq Released rooms released True after-hours False run-on left 0
+PASS T6d5 box repaired: alarm gone after 27.5 s: CR103 mode 1F T 20.92 SP 21.0/24.0 HV 70.6 CV 0.0 CO2 420 RH 35.0 VAV 38.0 flow 28.7 damper 31 alarms 0
+PASS T6d restore: 524 values written back and read back
+=== CrT6eSpikeCool
+TEST T6e temperature spike of 3 s in a cooling stage: no fault, cooling valve holds, condensation guard stays off
+PASS T6e1 cooling stage (extra heat 2620 W): CV above 20 %, HV shut, T within 0.2 K of the cooling set value for 60 s, guard off, after 1192.7 s: CR103 mode 1F T 24.17 SP 21.0/24.0 HV 0.0 CV 63.0 CO2 422 RH 28.7 VAV 38.0 flow 38.0 damper 39 alarms 0
+PASS T6e2 spike of -40 degC for 3 s while cooling: no safe positions (debounce 5 s), CV 63.0 -> 63.0..63.2 over 13 s (at most 2 %): T the loops use 24.173 | CR103 mode 1F T 24.17 SP 21.0/24.0 HV 0.0 CV 63.2 CO2 421 RH 28.8 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6e3 condensation guard never on during the spike and 70 s after (readings with Cond_On: 0), no condensation alarm: CR103 mode 1F T 24.19 SP 21.0/24.0 HV 0.0 CV 64.3 CO2 417 RH 29.0 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6e restore: 524 values written back and read back
+=== CrT6fFaultBack
+TEST T6f fault clears with the room above its heating set value: heating 0 within 5 s
+FAIL T6f1 room above its heating set value (extra heat 1121 W), heating and cooling shut for 30 s, after -1 s: CR103 mode 1F T 21.19 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 417 RH 34.9 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6f2 temperature status bad (value good): fault after 5.5 s, heating at its fault position 30 %: CR103 mode 1F T 21.20 SP 21.0/24.0 HV 30.0 CV 0.0 CO2 418 RH 34.8 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6f3 status good with T 21.20 above SP_H 21.0: heating 0 after 0.1 s (within 5 s), never above its fault position on the way (largest rise 0.00 %), shut 20 s later (HV 0.0): CR103 mode 1F T 21.22 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 420 RH 34.7 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6f restore: 524 values written back and read back
+=== CrT6gSpikeIn
+TEST T6g a wrong temperature inside the sensor range for 2 s, in a cooling and in a heating stage
+PASS T6g1 cooling stage after 1222.3 s: CR103 mode 1F T 24.07 SP 21.0/24.0 HV 0.0 CV 63.7 CO2 422 RH 29.1 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6g2 -10 K for 2 s, inside the range: CV 63.7 -> 63.8..65.2 in the 60 s after (at most 5 %), HV at most 0.0 (0.5): CR103 mode 1F T 24.12 SP 21.0/24.0 HV 0.0 CV 65.2 CO2 417 RH 29.1 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6g3 heating stage after 1335.2 s: CR103 mode 1F T 20.94 SP 21.0/24.0 HV 75.4 CV 0.0 CO2 422 RH 35.1 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6g4 10 K for 2 s, inside the range: HV 75.4 -> 75.4..76.8 in the 60 s after (at most 5 %), CV at most 0.0 (0.5): CR103 mode 1F T 20.89 SP 21.0/24.0 HV 76.8 CV 0.0 CO2 420 RH 35.5 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6g restore: 524 values written back and read back
+=== CrT6hBack
+TEST T6h the first reading after 20 s without the temperature sensor is 10 K wrong, in a cooling and in a heating stage: beside the same loss without it
+PASS T6h CV, first reading back 10 K wrong (hook used True, fault after 4.9 s, gone after 0 s): valve 0.0..59.4 % in the 150 s after, without the wrong reading 0.0..59.9 (4 % apart at most): CR103 mode 1F T 27.50 SP 21.0/24.0 HV 0.0 CV 58.5 CO2 418 RH 23.5 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6h CV, first reading back -10 K wrong (hook used True, fault after 5.5 s, gone after 0 s): valve 0.0..58.3 % in the 150 s after, without the wrong reading 0.0..59.9 (4 % apart at most): CR103 mode 1F T 27.50 SP 21.0/24.0 HV 0.0 CV 58.7 CO2 418 RH 23.5 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6h HV, first reading back 10 K wrong (hook used True, fault after 5.5 s, gone after 0 s): valve 30.7..70.2 % in the 150 s after, without the wrong reading 30.5..68.8 (4 % apart at most): CR103 mode 1F T 19.33 SP 21.0/24.0 HV 70.4 CV 0.0 CO2 420 RH 38.6 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6h HV, first reading back -10 K wrong (hook used True, fault after 6.1 s, gone after 0 s): valve 30.8..70.3 % in the 150 s after, without the wrong reading 30.5..68.8 (4 % apart at most): CR103 mode 1F T 19.33 SP 21.0/24.0 HV 70.5 CV 0.0 CO2 420 RH 38.6 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T6h restore: 524 values written back and read back
+=== CrT7Ilk
+TEST T7 manual valve values against the interlock, safe position over manual, manual to auto without a step
+PASS T7a cold room, both valves automatic, heating 100 % after 0 s: CR103 mode 1F T 18.14 SP 21.0/24.0 HV 100.0 CV 0.0 CO2 423 RH 41.9 VAV 38.0 flow 28.9 damper 35 alarms 0
+PASS T7b cooling forced to 50 % by hand while the room wants heat: cooling 50, heating held shut, the interlock shows (Ilk_Act): Ilk_Act True, HV_Auto 0 | CR103 mode 1F T 18.15 SP 21.0/24.0 HV 0.0 CV 50.0 CO2 423 RH 41.9 VAV 38.0 flow 30.7 damper 35 alarms 0
+PASS T7c both valves by hand: heating wins (60 %), cooling held shut, interlock shows: CR103 mode 1F T 18.14 SP 21.0/24.0 HV 60.0 CV 0.0 CO2 422 RH 41.9 VAV 38.0 flow 31.9 damper 35 alarms 0
+PASS T7d heating back from manual 60 % to automatic: first 60.0 %, largest change between readings 0.25 % (no step): CR103 mode 1F T 18.13 SP 21.0/24.0 HV 62.3 CV 0.0 CO2 421 RH 42.0 VAV 38.0 flow 34.9 damper 35 alarms 0
+PASS T7e hot room (T above cooling set value + 0.5 after 66 s), heating forced 60 %: cooling held shut, interlock shows: Ilk_Act True, CV_Auto 0 | CR103 mode 1F T 25.48 SP 21.0/24.0 HV 60.0 CV 0.0 CO2 418 RH 26.9 VAV 38.0 flow 37.9 damper 35 alarms 0
+PASS T7e3 the same situation 3 min later: room still hot, cooling still shut, interlock still shows: Ilk_Act True, CV_Auto 0 | CR103 mode 1F T 36.73 SP 21.0/24.0 HV 60.0 CV 0.0 CO2 418 RH 14.0 VAV 38.0 flow 38.0 damper 36 alarms 0
+PASS T7e2 hot room, heating manual 60 % back to automatic: no heating demand, shut at once (HV 0): CR103 mode 1F T 36.82 SP 21.0/24.0 HV 0.0 CV 2.7 CO2 419 RH 13.9 VAV 38.0 flow 38.0 damper 36 alarms 0
+PASS T7f sensor fault with heating forced to 80 %: the safe position 30 % wins after 5.3 s: CR103 mode 1F T -40.00 SP 21.0/24.0 HV 30.0 CV 0.0 CO2 419 RH 13.8 VAV 38.0 flow 38.0 damper 36 alarms 0
+PASS T7g a write of 95 % straight to the output HV (was 0.678) from outside is overwritten by the next cycle (HV now 0.943, CV 0): CR103 mode 1F T 36.82 SP 21.0/24.0 HV 1.0 CV 0.0 CO2 420 RH 14.0 VAV 38.0 flow 38.0 damper 36 alarms 0
+PASS T7h Both_Open never latched in this test: CR103 mode 1F T 36.79 SP 21.0/24.0 HV 1.1 CV 0.0 CO2 420 RH 14.0 VAV 38.0 flow 38.0 damper 36 alarms 0
+PASS T7 restore: 524 values written back and read back
+=== CrT8aNightForced
+TEST T8a night: a room forced occupied starts AHU01; Request - Hold 5 min - Released; run-on 900 s after it is released
+PASS T8a1 schedule closed, AHU01 in Auto, nobody in: floor Idle, unit stopped after 42.6 s, run-on set to 900 s (15 min): AHU step 0 run False seq-alarm False demand False aom 2 req False ext False TE2 19.46 PE1 2/80 | floor seq Idle rooms released False after-hours False run-on left 0
+PASS T8a2 forced occupied: Request and AHU run request after 0.1 s, AHU01 in its run step 109 s later, after-hours shown: AHU step 6 run True seq-alarm False demand True aom 2 req True ext True TE2 20.83 PE1 65/80 | floor seq Hold rooms released False after-hours True run-on left 0
+PASS T8a3 Hold, then Released 305.8 s after the run step (5 min): AHU step 6 run True seq-alarm False demand True aom 2 req True ext True TE2 25.12 PE1 78/68 | floor seq Released rooms released True after-hours True run-on left 0
+PASS T8a4 the room gets its occupied airflow (0.1 s): CR103 mode 1F T 23.96 SP 21.0/24.0 HV 54.7 CV 0.0 CO2 423 RH 29.5 VAV 38.0 flow 38.0 damper 34 alarms 0
+PASS T8a5 override off: RunOn after 0 s, run request ends 918.7 s later (900), the unit ran all the time: AHU step 7 run False seq-alarm False demand False aom 2 req False ext False TE2 19.27 PE1 77/80 | floor seq Idle rooms released False after-hours False run-on left 0
+PASS T8a6 floor Idle, AHU01 stopped in order 42.6 s later: AHU step 0 run False seq-alarm False demand False aom 2 req False ext False TE2 19.28 PE1 2/80 | floor seq Idle rooms released False after-hours False run-on left 0
+PASS T8a restore: 524 values written back and read back
+=== CrT8bNightPir
+TEST T8b night: people (PIR) start AHU01; off-delay 60 s + run-on 120 s (both shortened)
+PASS T8b1 two people at night: mode occupied, AHU run request after 0.1 s, run step 108.6 s later: AHU step 6 run True seq-alarm False demand True aom 2 req True ext True TE2 21.91 PE1 65/80 | floor seq Hold rooms released False after-hours True run-on left 0
+PASS T8b2 room left: unoccupied 60.7 s later (60), run request ends 123.1 s after that (120): total = off-delay + run-on: AHU step 7 run False seq-alarm False demand False aom 2 req False ext False TE2 24.78 PE1 73/80 | floor seq Idle rooms released False after-hours False run-on left 0
+PASS T8b restore: 524 values written back and read back
+=== CrT9Freeze
+TEST T9 pressure reset frozen while AHU01 is stopped and 5 min after it runs
+PASS T9a AHU01 stopped: reset frozen, no decision in 300 s (period 120), set value unchanged: reset P_SP 68.0 Pa, step -2.0, dir -1, steps 167, frozen True, damper max 100.0 % (room 1), rooms counted 8
+PASS T9b AHU01 in its run step: frozen for 303.6 s more (300), no decision meanwhile: reset P_SP 68.0 Pa, step -2.0, dir -1, steps 167, frozen False, damper max 10.2 % (room 1), rooms counted 8
+PASS T9c first decision 119.7 s after the freeze ends (period 120), no step above 4 Pa: reset P_SP 66.0 Pa, step -2.0, dir -1, steps 168, frozen False, damper max 10.9 % (room 1), rooms counted 8
+PASS T9 restore: 524 values written back and read back
+=== CrT10Rate
+TEST T10 pressure reset: trims down on an empty floor, up with full rooms, never more than 4 Pa per step
+PASS T10a empty floor from 100 Pa, Trim set to 10: three trims of 4 Pa (limited), one every 120 s: steps -4 / -4 / -4 Pa, intervals 119.6 / 119.5 s | reset P_SP 88.0 Pa, step -4.0, dir -1, steps 171, frozen False, damper max 9.4 % (room 1), rooms counted 8
+PASS T10b Trim back to 2: the next trim is 2 Pa: steps -2 Pa, intervals  s | reset P_SP 86.0 Pa, step -2.0, dir -1, steps 172, frozen False, damper max 9.6 % (room 3), rooms counted 8
+PASS T10c three full rooms (seats taken, humid: maximum airflow), set value from 50 Pa, Respond set to 10: dampers above 90 % after 248.7 s, two raises of 4 Pa (limited), AHU follows: steps 4 / 4 Pa, intervals 119.5 s | reset P_SP 58.0 Pa, step 4.0, dir 1, steps 176, frozen False, damper max 99.9 % (room 1), rooms counted 8 | AHU step 6 run True seq-alarm False demand True aom 1 req True ext True TE2 19.08 PE1 53/58 | floor seq Released rooms released True after-hours False run-on left 0
+PASS T10 restore: 524 values written back and read back
+=== CrT11Rogue
+TEST T11 rogue zone left out of the reset: VAV box failed (Rogue_Time 120 s), and a room in sensor fault
+PASS T11a start: CR103 occupied, the other rooms standby, CR103 (room 3 of the list) has the most open damper (room 3): CR103 mode 1F T 20.97 SP 21.0/24.0 HV 75.1 CV 0.0 CO2 421 RH 35.2 VAV 38.0 flow 38.0 damper 35 alarms 0 | reset P_SP 66.0 Pa, step -2.0, dir -1, steps 179, frozen False, damper max 35.0 % (room 3), rooms counted 8
+PASS T11b box failed: airflow alarm after 306.8 s, its damper reads above 95 % (Rogue_Damper): damper 100 % | CR103 mode 1F T 21.11 SP 21.0/24.0 HV 69.2 CV 0.0 CO2 417 RH 34.9 VAV 38.0 flow 0.0 damper 100 alarms 1
+PASS T11c rogue zone 118.9 s after the alarm (120 s), rig dRogue 119.97 s from the condition's own edge (delay 120, one cycle 0.16 s), named on the floor, left out of the most open damper: reset P_SP 78.0 Pa, step 4.0, dir 1, steps 182, frozen False, damper max 10.3 % (room 4), rooms counted 7
+PASS T11d box repaired: no longer rogue after 27.5 s, counted again: reset P_SP 76.0 Pa, step -2.0, dir -1, steps 183, frozen False, damper max 32.7 % (room 3), rooms counted 8
+PASS T11e temperature sensor of CR103 bad: rogue at once, named, its damper left out: reset P_SP 76.0 Pa, step -2.0, dir -1, steps 183, frozen False, damper max 10.3 % (room 4), rooms counted 7 | counted at the start 8 (rogue then: ) | CR103 damper 32.708
+PASS T11f sensor good: counted again: reset P_SP 76.0 Pa, step -2.0, dir -1, steps 183, frozen False, damper max 32.7 % (room 3), rooms counted 8
+PASS T11 restore: 524 values written back and read back
+=== CrT13Ovr
+TEST T13 mode override 1 / 2 / 3, and values outside the enumeration
+PASS T13a override 1: CR103 mode 1F T 19.65 SP 21.0/24.0 HV 89.2 CV 0.0 CO2 423 RH 37.8 VAV 38.0 flow 14.3 damper 35 alarms 0
+PASS T13a override 2: CR103 mode 2F T 19.62 SP 19.0/26.0 HV 49.7 CV 0.0 CO2 423 RH 37.9 VAV 12.0 flow 14.4 damper 11 alarms 0
+PASS T13a override 3: CR103 mode 3F T 19.58 SP 16.0/28.0 HV 0.0 CV 0.0 CO2 423 RH 38.0 VAV 0.0 flow 12.5 damper 0 alarms 0
+PASS T13b override value 7 written: treated as auto (reads 0), mode = automatic mode 2: CR103 mode 2 T 19.52 SP 19.0/26.0 HV 51.7 CV 0.0 CO2 423 RH 38.1 VAV 12.0 flow 11.7 damper 11 alarms 0
+PASS T13b override value -1 written: treated as auto (reads 0), mode = automatic mode 2: CR103 mode 2 T 19.44 SP 19.0/26.0 HV 53.2 CV 0.0 CO2 422 RH 38.3 VAV 12.0 flow 10.8 damper 11 alarms 0
+PASS T13b override value 4 written: treated as auto (reads 0), mode = automatic mode 2: CR103 mode 2 T 19.37 SP 19.0/26.0 HV 54.5 CV 0.0 CO2 422 RH 38.5 VAV 12.0 flow 9.9 damper 11 alarms 0
+PASS T13 restore: 524 values written back and read back
+=== CrT14OvrTime
+TEST T14 an override ends by itself (Ovr_Time 120 s), Ovr_Time 0 = never
+PASS T14a forced occupied with 120 s: forced, 118.783 s left shown: CR103 mode 1F T 15.68 SP 21.0/24.0 HV 100.0 CV 0.0 CO2 418 RH 48.8 VAV 38.0 flow 2.8 damper 35 alarms 0
+PASS T14b override ended by itself after 120.1 s (120), rig dOvr 119.98 s from the condition's own edge (delay 120, one cycle 0.12 s), back to unoccupied: CR103 mode 3 T 17.62 SP 16.0/28.0 HV 17.9 CV 0.0 CO2 419 RH 43.3 VAV 0.0 flow 36.9 damper 0 alarms 0
+PASS T14c Ovr_Time 0: still forced standby after 300 s, no time left shown: CR103 mode 2F T 18.81 SP 19.0/26.0 HV 56.7 CV 0.0 CO2 423 RH 40.3 VAV 12.0 flow 12.0 damper 10 alarms 0
+PASS T14 restore: 524 values written back and read back
+=== CrT15aCond
+TEST T15 condensation guard (part a): dew point, on after 60 s, hysteresis 0.5 K
+PASS T15a1 cooling (extra heat 2558 W) after 192.4 s; dew point 5.05 degC = Magnus(30.622 degC, 19.938 %RH) 5.05: CR103 mode 1F T 30.63 SP 21.0/24.0 HV 0.0 CV 45.5 CO2 422 RH 19.9 VAV 38.0 flow 38.0 damper 36 alarms 0
+PASS T15a2 chilled water 6.6 degC (dew point + 1.5 K): guard on after 60.4 s (60), rig dCondOn 59.92 s from the condition's own edge (delay 60, one cycle 0.14 s), cooling valve shut; cooling wanted (Cool_Want, T above SP_C) so the alarm is on: CR103 mode 1F T 30.61 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 420 RH 20.0 VAV 38.0 flow 38.0 damper 36 alarms 1
+PASS T15a3 chilled water at dew point + 2.3 K (inside the 0.5 K hysteresis): guard stays on 90 s: CR103 mode 1F T 30.90 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 421 RH 19.4 VAV 38.0 flow 38.0 damper 36 alarms 1
+next: CrT15bCond
+=== CrT15bCond
+TEST T15 part b: 10 min on with the room too warm, off at the loop pace, safe side, manual
+PASS T15b1 guard on for 10 min, room above its cooling set value: cooling valve stayed shut (highest 0.0 %), the loop tracks 0 (CV_Auto 0.0): CR103 mode 1F T 35.76 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 417 RH 14.6 VAV 38.0 flow 38.0 damper 40 alarms 1
+PASS T15b2 chilled water at dew point + 3.5 K: guard off after 60.6 s (60), cooling opens from 1.0 % at the loop pace, largest step 1.09 % (max 10), 46.5 % after 60 s; rig dCondOff 59.93 s from the condition's own edge (delay 60, one cycle 0.16 s): CR103 mode 1F T 35.79 SP 21.0/24.0 HV 0.0 CV 46.7 CO2 422 RH 14.9 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T15b3 temperature bad: guard on 5.3 s later (with the debounced fault, rig dTFault 4.99 s from the condition's own edge (delay 5, one cycle 0.16 s)), cooling shut, no condensation alarm on top of the sensor fault: CR103 mode 1F T -40.00 SP 21.0/24.0 HV 30.0 CV 0.0 CO2 421 RH 15.0 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T15b4 cooling forced to 50 % by hand (heating 0 by hand): the guard (real risk) still shuts it, Cond_Act shows the held request, condensation alarm on (a wanted cooling held back): CR103 mode 1F T 30.22 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 417 RH 20.5 VAV 38.0 flow 38.0 damper 40 alarms 1
+PASS T15 restore: 524 values written back and read back
+=== CrT15cCondNoReq
+TEST T15c condensation risk without a cooling request: guard on as an indication, no alarm; manual cooling: alarm
+PASS T15c1 heating side (T below SP_C - 1, cooling shut), guard off, after 12.8 s; dew point 4.838 degC: CR103 mode 1F T 22.36 SP 21.0/24.0 HV 100.0 CV 0.0 CO2 418 RH 32.0 VAV 38.0 flow 35.2 damper 36 alarms 0
+PASS T15c2 chilled water at dew point + 1 K: guard on after 60.3 s (rig dCondOn 59.98 s from the condition's own edge (delay 60, one cycle 0.16 s)), no cooling wanted: NO condensation alarm for 60 s (readings with the alarm or a wanted cooling: 0): CR103 mode 1F T 22.30 SP 21.0/24.0 HV 100.0 CV 0.0 CO2 423 RH 32.4 VAV 38.0 flow 38.0 damper 36 alarms 0
+PASS T15c3 cooling forced to 50 % by hand: held shut by the guard, Cond_Act and the condensation alarm on: CR103 mode 1F T 22.31 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 423 RH 32.4 VAV 38.0 flow 38.0 damper 36 alarms 1
+PASS T15c4 manual cooling off again (room on the heating side): alarm gone, guard still on as an indication: CR103 mode 1F T 22.31 SP 21.0/24.0 HV 0.0 CV 0.0 CO2 422 RH 32.4 VAV 38.0 flow 38.0 damper 36 alarms 0
+PASS T15c restore: 524 values written back and read back
+=== CrT16Offset
+TEST T16 operator offset +-3 K, not in unoccupied
+PASS T16a offset +2: set values 23 / 26: CR103 mode 1F T 19.30 SP 23.0/26.0 HV 99.2 CV 0.0 CO2 421 RH 39.0 VAV 38.0 flow 14.0 damper 36 alarms 0
+PASS T16b the room follows to 23 degC after 700.5 s: CR103 mode 1F T 22.62 SP 23.0/26.0 HV 90.5 CV 0.0 CO2 421 RH 31.6 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T16c offset 5 written: limited to 3, set values 24 / 27: CR103 mode 1F T 22.63 SP 24.0/27.0 HV 100.0 CV 0.0 CO2 421 RH 31.6 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T16d offset -5 written: limited to -3, set values 18 / 21: CR103 mode 1F T 22.63 SP 18.0/21.0 HV 0.0 CV 0.0 CO2 421 RH 31.6 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T16e unoccupied: offset not used, set values 16 / 28: CR103 mode 3F T 22.63 SP 16.0/28.0 HV 0.0 CV 0.0 CO2 421 RH 31.6 VAV 0.0 flow 35.4 damper 0 alarms 0
+PASS T16 restore: 524 values written back and read back
+=== CrT17Assist
+TEST T17 cooling assist: airflow rises with the cooling valve above 80 %
+PASS T17a cooling 90 % by hand (heating 0 by hand): cooling demand 67.0 l/s = minimum + half the span 67.0, airflow set value follows: CR103 mode 1F T 20.49 SP 21.0/24.0 HV 0.0 CV 90.0 CO2 421 RH 36.4 VAV 67.0 flow 20.9 damper 64 alarms 0
+PASS T17b cooling 70 % (below 80): no cooling demand above the minimum: CR103 mode 1F T 20.38 SP 21.0/24.0 HV 0.0 CV 70.0 CO2 421 RH 36.6 VAV 38.0 flow 23.9 damper 36 alarms 0
+PASS T17c automatic, extra heat 3500 W: cooling 100.0 %, cooling demand 96.0 l/s (ramp 96.0) drives the airflow, after 53.3 s: CR103 mode 1F T 25.77 SP 21.0/24.0 HV 0.0 CV 100.0 CO2 419 RH 26.2 VAV 96.0 flow 79.4 damper 92 alarms 0
+PASS T17 restore: 524 values written back and read back
+=== CrT18RH
+TEST T18 RH demand: airflow rises from RH 60 %RH to 70 %RH
+PASS T18a dry room (RH 35.938): RH demand = minimum: CR103 mode 1F T 20.63 SP 21.0/24.0 HV 77.1 CV 0.0 CO2 422 RH 35.9 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T18b RH 62.002 %RH after 640.8 s: RH demand 49.6 l/s (ramp 49.6), airflow set value at least that: CR103 mode 1F T 20.94 SP 21.0/24.0 HV 76.8 CV 0.0 CO2 418 RH 62.0 VAV 49.6 flow 47.8 damper 53 alarms 0
+PASS T18c airflow follows (0.1 s): CR103 mode 1F T 20.93 SP 21.0/24.0 HV 77.2 CV 0.0 CO2 418 RH 62.2 VAV 50.5 flow 48.9 damper 54 alarms 0
+PASS T18 restore: 524 values written back and read back
+=== CrT19Holiday
+TEST T19 holiday calendar: an entry for today closes the building, removed it opens again
+PASS T19a start: today in use all day by the week table, no holiday entry for today, room standby: sched 12-30 wday 3 18:30 in use True (table True) holiday False
+PASS T19b holiday entry 12/30 - 12/30, holiday, not in use, room unoccupied, floor not in use: sched 12-30 wday 3 18:30 in use False (table False) holiday True
+PASS T19c range 12/1 - 12/31: holiday: sched 12-30 wday 3 18:30 in use False (table False) holiday True
+PASS T19d range over the year end 12/30 - 1/1, holiday: sched 12-30 wday 3 18:30 in use False (table False) holiday True
+PASS T19e range in another month (1/1 - 1/28): no holiday, in use: sched 12-30 wday 3 18:30 in use True (table True) holiday False
+PASS T19f holiday list empty (M1 = 0 in all 10 entries): no holiday, in use, room standby: sched 12-30 wday 3 18:30 in use True (table True) holiday False
+PASS T19g range over a month end that ends today (11/20 - 12/30): holiday, not in use: sched 12-30 wday 3 18:30 in use False (table False) holiday True
+PASS T19h range over a month end ahead of today (1/25 - 2/5): no holiday, in use: sched 12-30 wday 3 18:30 in use True (table True) holiday False
+PASS T19i entry removed: no holiday, in use again, room standby: sched 12-30 wday 3 18:30 in use True (table True) holiday False
+PASS T19 restore: 524 values written back and read back
+=== CrT20aCrowd
+TEST T20 crowded room: 24 people in 8 seats for 2 h: maximum airflow, CO2 alarm, no sensor fault (part a)
+PASS T20a1 CO2 above its limit and maximum airflow after 47.9 s: CR103 mode 1 T 23.48 SP 21.0/24.0 HV 12.2 CV 0.0 CO2 1,003 RH 40.9 VAV 96.0 flow 65.7 damper 84 alarms 0
+PASS T20a2 crowded for 2,001 s: readings below maximum airflow 0, CO2 bad 0, sensor alarm 0, CO2 left out of the floor 0 (of 1566 readings): CR103 mode 1 T 24.06 SP 21.0/24.0 HV 0.0 CV 47.7 CO2 1,695 RH 43.9 VAV 96.0 flow 96.0 damper 89 alarms 1
+next: CrT20bCrowd (twice)
+=== CrT20bCrowd
+TEST T20 part b: on to 2 h (at most 2400 CPU s per call)
+crowded for 4,449 s so far, next: CrT20bCrowd again
+=== CrT20bCrowd
+TEST T20 part b: on to 2 h (at most 2400 CPU s per call)
+crowded for 6,879 s so far, next: CrT20bCrowd again
+=== CrT20bCrowd
+TEST T20 part b: on to 2 h (at most 2400 CPU s per call)
+PASS T20b crowded for 7,201 s in all (7200): below maximum airflow 0, CO2 bad 0, flat warning False (a warning only), sensor alarm 0, left out of the floor 0, CO2 alarm on True and never lost (0): CR103 mode 1 T 24.03 SP 21.0/24.0 HV 0.0 CV 47.5 CO2 1,695 RH 43.9 VAV 96.0 flow 96.0 damper 89 alarms 1
+PASS T20 restore: 524 values written back and read back
+=== CrT21aFlat
+TEST T21a CO2 frozen while OCCUPIED: flat-line WARNING after Flat_Time (shortened from 28800 to 600 s), no fault, airflow and valves unchanged
+FAIL T21a1 forced occupied, T within 0.2 K of the heating set value for 60 s after -1 s, no flat warning yet: CR103 mode 1F T 20.87 SP 21.0/24.0 HV 76.0 CV 0.0 CO2 436 RH 35.7 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T21a2 CO2 frozen at 441 ppm while occupied: CO2_Flat and Warn_Flat after 601 s (Flat_Time 600), not before; NOT CO2_Bad, no sensor alarm, not rogue (readings with CO2_Bad 0, sensor alarm 0 of 461): CR103 mode 1F T 20.99 SP 21.0/24.0 HV 75.9 CV 0.0 CO2 441 RH 35.3 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T21a3 warning only: airflow 38.0 -> 38.0 l/s (readings off by more than 0.5: 0), CO2 demand 38.0 = Q_Occ 38.0 (no fallback), HV 76.0 -> 75.9 % (range 75.1..77.8: the heating loop at work) and equal to its own loop output HV_Auto in every reading (off by more than 0.5: 0), CV 0.0 -> 0.0 %, no safe positions; still in the floor CO2 (8 -> 8, readings with fewer: 0): CR103 mode 1F T 20.99 SP 21.0/24.0 HV 75.9 CV 0.0 CO2 441 RH 35.3 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T21a4 the value moves half a band (0.5 ppm): still flat (True); one band (1 ppm, Flat_BandC): warning cleared after 0 s: CR103 mode 1F T 20.98 SP 21.0/24.0 HV 76.0 CV 0.0 CO2 442 RH 35.3 VAV 38.0 flow 38.0 damper 40 alarms 0
+PASS T21a restore: 524 values written back and read back
+=== CrT21bFlat
+TEST T21b T, RH and CO2 steady for 2 h in STANDBY: no fault, no warning (part 1; Flat_Time shortened to 600 s: a check that judged standby would warn within 10 min)
+PASS T21b1 standby, values held by the model at 19.5 degC / 41.1 %RH / 418 ppm (T_Fix, RH_Fix, CO2_Fix): CR103 mode 2 T 19.50 SP 19.0/26.0 HV 65.0 CV 0.0 CO2 418 RH 41.1 VAV 12.0 flow 11.7 damper 11 alarms 0
+steady for 2,402 s so far, next: CrT21bFlatOn
+=== CrT21bFlatOn
+TEST T21b part 2: on to 2 h (at most about 2400 CPU s per call)
+steady for 4,832 s so far, next: CrT21bFlatOn again
+=== CrT21bFlatOn
+TEST T21b part 2: on to 2 h (at most about 2400 CPU s per call)
+PASS T21b2 steady for 7,201 s in standby (7200): readings with a sensor fault 0, T or RH fault 0, flat warning 0, sensor alarm 0, not standby 0 (of 5595): CR103 mode 2 T 19.50 SP 19.0/26.0 HV 0.0 CV 0.0 CO2 418 RH 41.1 VAV 12.0 flow 12.0 damper 13 alarms 0
+PASS T21b restore: 524 values written back and read back
+=== CrT21cStatus
+TEST T21c status bad for 10 s: a fault after T_FaultDelay (5 s), cleared with the status; RH and CO2 status too
+PASS T21c1 temperature status bad (value 16.526 degC, in range): T_Bad after 0.1 s, safe positions 5.3 s after the status (T_FaultDelay 5), HV at its fault position, CV shut; rig dTFault 4.99 s from the condition's own edge (delay 5, one cycle 0.11 s): CR103 mode 2 T 16.70 SP 19.0/26.0 HV 30.0 CV 0.0 CO2 418 RH 45.5 VAV 12.0 flow 11.7 damper 11 alarms 0
+PASS T21c2 status good again after 10.5 s: fault cleared after 0.1 s; no sensor alarm (10 s < Sens_AlmDelay 30): CR103 mode 2 T 16.82 SP 19.0/26.0 HV 29.9 CV 0.0 CO2 417 RH 45.2 VAV 12.0 flow 11.8 damper 11 alarms 0
+PASS T21c3 guard off (59.3 s after the temperature fault), then RH status bad: RH_Fault after 5.6 s (T_FaultDelay 5), condensation guard on with it (safe side), RH demand at the fallback, no valve safe positions (T good); rig dRHFault 4.98 s from the condition's own edge (delay 5, one cycle 0.11 s); no condensation alarm: CR103 mode 2 T 17.21 SP 19.0/26.0 HV 30.3 CV 0.0 CO2 421 RH 44.5 VAV 12.0 flow 12.0 damper 10 alarms 0
+PASS T21c3b no dew point while RH is faulted: DewPoint_Valid False, DewPoint 0 (the page shows 'dew point: no value'): CR103 mode 2 T 17.20 SP 19.0/26.0 HV 30.4 CV 0.0 CO2 421 RH 44.5 VAV 12.0 flow 12.0 damper 10 alarms 0
+PASS T21c4 RH status good: RH_Fault cleared after 0 s, guard off 60.6 s later (Cond_Delay 60, dew point 5.049 degC from the last good T / RH): CR103 mode 2 T 16.76 SP 19.0/26.0 HV 48.3 CV 0.0 CO2 421 RH 46.0 VAV 12.0 flow 12.0 damper 10 alarms 0
+PASS T21c5 CO2 status bad: CO2_Bad at once, CO2 demand at the fallback (Q_Min of standby), left out of the floor CO2 (8 -> 7): CR103 mode 2 T 16.74 SP 19.0/26.0 HV 49.2 CV 0.0 CO2 421 RH 46.0 VAV 12.0 flow 12.0 damper 10 alarms 0
+PASS T21c6 CO2 status good: CO2_Bad cleared, counted again (8): CR103 mode 2 T 16.72 SP 19.0/26.0 HV 50.1 CV 0.0 CO2 420 RH 46.1 VAV 12.0 flow 12.0 damper 10 alarms 0
+PASS T21c restore: 524 values written back and read back
+=== CrT27Link
+TEST T27 linked inputs with a bad status: damper, airflow, duct pressure, AHU run state
+PASS T27a damper status bad: Damper_Bad and Link_Bad at once, rogue (left out of the reset: counted 8 -> 7), not the most open damper: reset P_SP 66.0 Pa, step 0.0, dir -1, steps 351, frozen False, damper max 10.9 % (room 1), rooms counted 7
+PASS T27b sensor alarm 29.2 s later (Sens_AlmDelay 30), rig dSensAlm 29.98 s from the condition's own edge (delay 30, one cycle 0.34 s): CR103 mode 1F T 20.75 SP 21.0/24.0 HV 54.0 CV 0.0 CO2 417 RH 35.7 VAV 38.0 flow 38.0 damper 35 alarms 1
+PASS T27c damper status good: counted again, alarm gone: reset P_SP 66.0 Pa, step 0.0, dir -1, steps 351, frozen False, damper max 35.0 % (room 3), rooms counted 8
+PASS T27d airflow status bad: Flow_Bad, rogue, left out of the floor's total airflow (100.0 = the other rooms' 100.0, without this room's 38.0): CR103 mode 1F T 20.74 SP 21.0/24.0 HV 54.3 CV 0.0 CO2 417 RH 35.7 VAV 38.0 flow 38.0 damper 35 alarms 0
+PASS T27e duct pressure status bad, VAV box failed: no airflow alarm for 400 s (no pressure to judge by), P_Duct_Bad, sensor alarm: CR103 mode 1F T 20.72 SP 21.0/24.0 HV 70.0 CV 0.0 CO2 422 RH 35.7 VAV 38.0 flow 0.0 damper 100 alarms 1
+PASS T27f duct pressure status good: airflow alarm 300 s later, rig dVAV 299.97 s from the condition's own edge (delay 300, one cycle 0.34 s): CR103 mode 1F T 20.95 SP 21.0/24.0 HV 68.8 CV 0.0 CO2 418 RH 35.3 VAV 38.0 flow 0.0 damper 100 alarms 1
+PASS T27g AHU run state bad: treated as stopped, airflow alarm gone after 0.1 s, AHU_Bad: CR103 mode 1F T 20.95 SP 21.0/24.0 HV 68.8 CV 0.0 CO2 418 RH 35.3 VAV 38.0 flow 0.0 damper 100 alarms 0
+PASS T27 restore: 524 values written back and read back
+=== CrT25aAhuOff
+TEST T25 AHU01 off for 16 min in use: floor in Request with its supervision fault after 15 min; AHU back on: Hold, Released, fault cleared (part a)
+PASS T25a1 in use, AHU01 in Manual run: floor Released (305.9 s), no supervision fault: AHU step 6 run True seq-alarm False demand True aom 1 req True ext True TE2 24.95 PE1 72/66 | floor seq Released rooms released True after-hours False run-on left 0
+PASS T25a2 AHU01 switched off (AOM 0): floor back in Request after 0.1 s, the run request kept, rooms not released: AHU step 7 run False seq-alarm False demand False aom 0 req True ext True TE2 24.96 PE1 70/80 | floor seq Request rooms released False after-hours False run-on left 0
+PASS T25a3 supervision fault (ERR_FLT) 918.8 s after Request (15 min = 900 s), not before; the floor stayed in Request (readings elsewhere: 0): AHU step 0 run False seq-alarm False demand False aom 0 req True ext True TE2 22.82 PE1 2/80 | floor seq Request rooms released False after-hours False run-on left 0
+PASS T25a4 AHU01 off for 961 s (16 min): still Request, fault on, rooms not released, AHU not in its run step: AHU step 0 run False seq-alarm False demand False aom 0 req True ext True TE2 22.75 PE1 2/80 | floor seq Request rooms released False after-hours False run-on left 0
+next: CrT25bAhuOff
+=== CrT25bAhuOff
+TEST T25 part b: AHU01 back on
+PASS T25b1 AHU01 on (AOM 1): run step after 108.9 s, the floor leaves Request for Hold 0 s later, supervision fault cleared (0 s) with no operator action: AHU step 6 run True seq-alarm False demand True aom 1 req True ext True TE2 22.73 PE1 65/80 | floor seq Hold rooms released False after-hours False run-on left 0
+PASS T25b2 Released 305.5 s after Hold (5 min), rooms released, no fault: AHU step 6 run True seq-alarm False demand True aom 1 req True ext True TE2 25.34 PE1 78/66 | floor seq Released rooms released True after-hours False run-on left 0
+PASS T25 restore: 524 values written back and read back
+=== CrT22aSetValues
+TEST T22a set values before a redeploy that adds a room (no restore here: CrT22bSetValues restores)
+PASS T22a two set values changed (CR103 H_Occ 21.5, CR107 C_Occ 23.5), CR102 forced standby; 344 values recorded: C:\Users\<user>\AppData\Local\Temp\confroom_setvalues.json
+now: add a ninth room to rooms.json, make_src.py, build, load; then CrT22bSetValues
+=== REDEPLOY to 9 rooms
+src/: 10_base.scl 12_FB_FilterGuard.awl 14_FB_Limits.s7dcl 16_FB_Protect.s7dcl 20_plant.scl 30_Seq_AHU.graph 35_mqtt.scl 38_ahu_mqtt.scl 40_ahu.scl 48_room_lib.scl 49_FB_RoomWatch.scl 50_FB_Room.scl 52_FB_RoomSim.scl 54_FB_Schedule.scl 55_FB_MbCall.awl 56_FB_MbSensor.scl 58_Seq_Floor.graph 60_db_CR101.scl 60_db_CR101_Sim.scl 60_db_CR101_W.scl 60_db_CR102.scl 60_db_CR102_Sim.scl 60_db_CR102_W.scl 60_db_CR103.scl 60_db_CR103_Sim.scl 60_db_CR103_W.scl 60_db_CR104.scl 60_db_CR104_Sim.scl 60_db_CR104_W.scl 60_db_CR105.scl 60_db_CR105_Sim.scl 60_db_CR105_W.scl 60_db_CR106.scl 60_db_CR106_Sim.scl 60_db_CR106_W.scl 60_db_CR107.scl 60_db_CR107_Sim.scl 60_db_CR107_W.scl 60_db_CR108.scl 60_db_CR108_Sim.scl 60_db_CR108_W.scl 60_db_CR109.scl 60_db_CR109_Sim.scl 60_db_CR109_W.scl 60_db_PReset.scl 60_db_RoomSensor.scl 60_db_Sched.scl 60_db_Seq_Floor_DB.scl 62_floor.scl 90_main.scl
+Seq_AHU: 9 steps, 22 transitions -> <tmp>/30_Seq_AHU.xml
+Seq_Floor: 5 steps, 11 transitions -> <tmp>/58_Seq_Floor.xml
+source 60_db_CR109.scl: blocks generated
+source 60_db_CR109_Sim.scl: blocks generated
+source 60_db_CR109_W.scl: blocks generated
+source 62_floor.scl: blocks generated
+unchanged, kept (46): 10_base.scl 12_FB_FilterGuard.awl 14_FB_Limits.s7dcl 16_FB_Protect.s7dcl 20_plant.scl 30_Seq_AHU.xml 35_mqtt.scl 38_ahu_mqtt.scl 40_ahu.scl 48_room_lib.scl 49_FB_RoomWatch.scl 50_FB_Room.scl 52_FB_RoomSim.scl 54_FB_Schedule.scl 55_FB_MbCall.awl 56_FB_MbSensor.scl 58_Seq_Floor.xml 60_db_CR101.scl 60_db_CR101_Sim.scl 60_db_CR101_W.scl 60_db_CR102.scl 60_db_CR102_Sim.scl 60_db_CR102_W.scl 60_db_CR103.scl 60_db_CR103_Sim.scl 60_db_CR103_W.scl 60_db_CR104.scl 60_db_CR104_Sim.scl 60_db_CR104_W.scl 60_db_CR105.scl 60_db_CR105_Sim.scl 60_db_CR105_W.scl 60_db_CR106.scl 60_db_CR106_Sim.scl 60_db_CR106_W.scl 60_db_CR107.scl 60_db_CR107_Sim.scl 60_db_CR107_W.scl 60_db_CR108.scl 60_db_CR108_Sim.scl 60_db_CR108_W.scl 60_db_PReset.scl 60_db_RoomSensor.scl 60_db_Sched.scl 60_db_Seq_Floor_DB.scl 90_main.scl
+compile PLC_1:
+saved
+load over Siemens PLCSIM Virtual Ethernet Adapter (1 s):
+Success: errors 0, warnings 0
+questions answered: before: ConsistentBlocksDownload | Download software to device -> ConsistentDownload
+state Run
+=== CrT22bSetValues
+TEST T22b set values after the redeploy
+FAIL T22b1 a room added (): rooms: CR101 CR102 CR103 CR104 CR105 CR106 CR107 CR108
+PASS T22b2 all 344 recorded set values of the rooms kept, the override still in force: all equal
+PASS T22b3 floor run-on, reset period, week table and holiday entry an operator set are kept (Floor.RunOn 900, PReset.Period 150, Sched.Week[1].OnMin 375, Sched.Hol[9].M1 6, Sched.Hol[9].D1 3, Sched.Hol[9].M2 6, Sched.Hol[9].D2 4): all kept
+PASS T22b restore: the changed values written back and read back: CR103.H_Occ 21, CR107.C_Occ 24, CR102.Mode_Ovr 0, CR102.Ovr_Time 14400
+=== REDEPLOY to 8 rooms
+src/: 10_base.scl 12_FB_FilterGuard.awl 14_FB_Limits.s7dcl 16_FB_Protect.s7dcl 20_plant.scl 30_Seq_AHU.graph 35_mqtt.scl 38_ahu_mqtt.scl 40_ahu.scl 48_room_lib.scl 49_FB_RoomWatch.scl 50_FB_Room.scl 52_FB_RoomSim.scl 54_FB_Schedule.scl 55_FB_MbCall.awl 56_FB_MbSensor.scl 58_Seq_Floor.graph 60_db_CR101.scl 60_db_CR101_Sim.scl 60_db_CR101_W.scl 60_db_CR102.scl 60_db_CR102_Sim.scl 60_db_CR102_W.scl 60_db_CR103.scl 60_db_CR103_Sim.scl 60_db_CR103_W.scl 60_db_CR104.scl 60_db_CR104_Sim.scl 60_db_CR104_W.scl 60_db_CR105.scl 60_db_CR105_Sim.scl 60_db_CR105_W.scl 60_db_CR106.scl 60_db_CR106_Sim.scl 60_db_CR106_W.scl 60_db_CR107.scl 60_db_CR107_Sim.scl 60_db_CR107_W.scl 60_db_CR108.scl 60_db_CR108_Sim.scl 60_db_CR108_W.scl 60_db_PReset.scl 60_db_RoomSensor.scl 60_db_Sched.scl 60_db_Seq_Floor_DB.scl 62_floor.scl 90_main.scl
+deleted CR109
+deleted CR109_Sim
+Seq_AHU: 9 steps, 22 transitions -> <tmp>/30_Seq_AHU.xml
+Seq_Floor: 5 steps, 11 transitions -> <tmp>/58_Seq_Floor.xml
+source 62_floor.scl: blocks generated
+unchanged, kept (46): 10_base.scl 12_FB_FilterGuard.awl 14_FB_Limits.s7dcl 16_FB_Protect.s7dcl 20_plant.scl 30_Seq_AHU.xml 35_mqtt.scl 38_ahu_mqtt.scl 40_ahu.scl 48_room_lib.scl 49_FB_RoomWatch.scl 50_FB_Room.scl 52_FB_RoomSim.scl 54_FB_Schedule.scl 55_FB_MbCall.awl 56_FB_MbSensor.scl 58_Seq_Floor.xml 60_db_CR101.scl 60_db_CR101_Sim.scl 60_db_CR101_W.scl 60_db_CR102.scl 60_db_CR102_Sim.scl 60_db_CR102_W.scl 60_db_CR103.scl 60_db_CR103_Sim.scl 60_db_CR103_W.scl 60_db_CR104.scl 60_db_CR104_Sim.scl 60_db_CR104_W.scl 60_db_CR105.scl 60_db_CR105_Sim.scl 60_db_CR105_W.scl 60_db_CR106.scl 60_db_CR106_Sim.scl 60_db_CR106_W.scl 60_db_CR107.scl 60_db_CR107_Sim.scl 60_db_CR107_W.scl 60_db_CR108.scl 60_db_CR108_Sim.scl 60_db_CR108_W.scl 60_db_PReset.scl 60_db_RoomSensor.scl 60_db_Sched.scl 60_db_Seq_Floor_DB.scl 90_main.scl
+compile PLC_1:
+saved
+load over Siemens PLCSIM Virtual Ethernet Adapter (1 s):
+Success: errors 0, warnings 0
+questions answered: before: ConsistentBlocksDownload | Download software to device -> ConsistentDownload
+state Run
+rooms.json C:\confroom\rooms.json : CR101 CR102 CR103 CR104 CR105 CR106 CR107 CR108
+rooms: CR101 CR102 CR103 CR104 CR105 CR106 CR107 CR108
+=== CrT23Guards
+TEST T23 guards: CO2 limit not above the set value, no good room, all dampers rogue
+PASS T23a CO2 limit 800 with set value 800, CO2 820: the ramp uses 850 (set value + 50): demand 61.2 l/s = 61.2: CR103 mode 1F T 18.03 SP 21.0/24.0 HV 100.0 CV 0.0 CO2 820 RH 42.2 VAV 61.2 flow 15.0 damper 57 alarms 0
+PASS T23a CO2 limit 700 with set value 800, CO2 820: the ramp uses 850 (set value + 50): demand 61.2 l/s = 61.2: CR103 mode 1F T 18.06 SP 21.0/24.0 HV 100.0 CV 0.0 CO2 820 RH 42.2 VAV 61.2 flow 18.6 damper 57 alarms 0
+PASS T23b reset released (302.6 s), start: reset P_SP 66.0 Pa, step 4.0, dir 1, steps 357, frozen False, damper max 32.5 % (room 3), rooms counted 8
+PASS T23c every temperature bad (a room on a live sensor: the sensor switched off): no good room, T_Valid false, count 0, no value 0.0 passed off as good: T avg 0 valid False
+PASS T23d every room rogue (sensor fault): no damper counts, the reset holds for 300 s (no trim): reset P_SP 66.0 Pa, step 4.0, dir 1, steps 357, frozen True, damper max 0.0 % (room 0), rooms counted 0
+PASS T23 restore: 524 values written back and read back
+=== POWERCYCLE
+off
+PowerOn: Error Code: -10, ConnectionError
+state: Off
+pressed 'OK' in [] (by window message)
+state: Run | mode TCPIP | address 192.168.10.1
+network: 192.168.10.1 answers, waited 2 s, 3223 s after the start of this host
+time scale 20
+state Run
+=== CrT24Clock
+TEST T24 clock: local time with daylight saving, weekday over a month end and the year end (test clock)
+FAIL T24a last Sunday of March, 00:30 UTC: 02:30 winter time (+2) (wanted wday 7, 03-28 02h): sched 03-28 wday 7 00:30 in use False (table False) holiday False | CPU UTC 2027-03-28 00:30:02
+FAIL T24b same day 01:30 UTC: 04:30 summer time (+3) (wanted wday 7, 03-28 04h): sched 03-28 wday 7 02:30 in use False (table False) holiday False | CPU UTC 2027-03-28 01:30:03
+FAIL T24c Monday after, 04:30 UTC = 07:30 local (wanted wday 1, 03-29 07h): sched 03-29 wday 1 05:30 in use False (table False) holiday False | CPU UTC 2027-03-29 04:30:02
+FAIL T24c in use at 07:30 summer time (a fixed +2 would say 06:30, closed): sched 03-29 wday 1 05:30 in use False (table False) holiday False
+FAIL T24d Saturday before the last Sunday of October, 12:00 UTC: 15:00 (+3) (wanted wday 6, 10-30 15h): sched 10-30 wday 6 13:00 in use False (table False) holiday False | CPU UTC 2027-10-30 12:00:02
+FAIL T24e last Sunday of October 00:30 UTC: 03:30 summer time (wanted wday 7, 10-31 03h): sched 10-31 wday 7 01:30 in use False (table False) holiday False | CPU UTC 2027-10-31 00:30:02
+FAIL T24f same day 02:30 UTC: 04:30 winter time (+2) (wanted wday 7, 10-31 04h): sched 10-31 wday 7 02:30 in use False (table False) holiday False | CPU UTC 2027-10-31 02:30:02
+FAIL T24g Sunday 31 January 23:59:30 local (wanted wday 7, 01-31 23h): sched 01-31 wday 7 21:59 in use False (table False) holiday False | CPU UTC 2027-01-31 21:59:32
+FAIL T24h 40 s later: Monday the 1st of February, 00:00 (wanted wday 1, 02-01 00h): sched 01-31 wday 7 22:00 in use False (table False) holiday False | CPU UTC 2027-01-31 22:00:12
+FAIL T24i Friday 31 December 23:59:30 local (wanted wday 5, 12-31 23h): sched 12-31 wday 5 21:59 in use False (table False) holiday False | CPU UTC 2027-12-31 21:59:32
+FAIL T24j 40 s later: Saturday 1 January 2028, 00:00 (wanted wday 6, 01-01 00h): sched 12-31 wday 5 22:00 in use False (table False) holiday False | CPU UTC 2027-12-31 22:00:12
+FAIL T24k Tuesday 11 January 23:00 local (wanted wday 2, 01-11 23h): sched 01-11 wday 2 21:00 in use False (table False) holiday False | CPU UTC 2028-01-11 21:00:02
+FAIL T24k Tuesday 23:00 in the Tuesday period 22:00 - 02:00: in use: sched 01-11 wday 2 21:00 in use False (table False) holiday False
+FAIL T24l Wednesday 12 January 01:00 local (wanted wday 3, 01-12 01h): sched 01-11 wday 2 23:00 in use True (table True) holiday False | CPU UTC 2028-01-11 23:00:02
+FAIL T24l Wednesday 01:00, Wednesday's own entry off: in use by Tuesday's period, next switch 02:00 (NextSwitch -1): sched 01-11 wday 2 23:00 in use True (table True) holiday False
+FAIL T24m Wednesday 12 January a holiday: 01:00 still in use (the period started on Tuesday, no holiday): sched 01-11 wday 2 23:00 in use True (table True) holiday False
+FAIL T24n Tuesday 11 January a holiday instead: Wednesday 01:00 not in use (its period never started): sched 01-11 wday 2 23:00 in use False (table False) holiday True
+FAIL T24o Wednesday 12 January 02:30 local (wanted wday 3, 01-12 02h): sched 01-12 wday 3 00:30 in use True (table True) holiday False | CPU UTC 2028-01-12 00:30:02
+FAIL T24o Wednesday 02:30: after the period, not in use: sched 01-12 wday 3 00:30 in use True (table True) holiday False
+PASS T24 restore: CPU clock back to 2026-12-30 10:24:21 (start + the CPU seconds that ran): now 2026-12-30 10:24:21
+PASS T24 restore: 524 values written back and read back
+=== CrT22cRestart
+TEST T22c set values survive a restart of the CPU (STOP -> RUN)
+PASS T22c1 STOP -> RUN (Run): all 344 operator values of the rooms kept (RETAIN), override in force: all equal
+PASS T22c2 the week table, holidays, run-on and reset period an operator set are kept too: all kept
+PASS T22c3 override time retentive: CR104 standby override left 14376.345 s before STOP, 14359.583 s after RUN (continues, not a new 14400): CR104 mode 2F T 18.88 SP 19.0/26.0 HV 20.9 CV 0.0 CO2 421 RH 40.0 VAV 12.0 flow 0.0 damper 100 alarms 0
+PASS T22c restore: 524 values written back and read back
+=== CrT26Restart
+TEST T26 the first minute after a restart: no fault position, no step from an empty memory
+before STOP: CR101 HV 100.0, CR102 HV 100.0, CR103 HV 100.0
+PASS T26a first 60 s after STOP -> RUN at scale 1, recorded in the CPU: every room's valves start shut (a start value, no memory: 0), no rise above 2 % in one cycle (no proportional step), a fault position only while that room's T status is bad: CR101 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.28 %, cycles in fault 0 (with a good status 0) | CR102 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.27 %, cycles in fault 0 (with a good status 0) | CR103 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.28 %, cycles in fault 0 (with a good status 0) | CR104 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.26 %, cycles in fault 0 (with a good status 0) | CR105 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.00 %, cycles in fault 0 (with a good status 0) | CR106 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.26 %, cycles in fault 0 (with a good status 0) | CR107 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.26 %, cycles in fault 0 (with a good status 0) | CR108 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.27 %, cycles in fault 0 (with a good status 0)
+PASS T26 restore: 524 values written back and read back
+=== CrF1Two
+TEST F1 two rooms occupied (CR101, CR107): only they respond, the aggregates follow
+PASS F1a CR101 and CR107 occupied after 0 s, floor counts 2: CR101 mode 1 T 16.17 SP 21.0/24.0 HV 100.0 CV 0.0 CO2 420 RH 47.4 VAV 96.0 flow 32.2 damper 33 alarms 0 | CR107 mode 1 T 17.04 SP 21.0/24.0 HV 100.0 CV 0.0 CO2 424 RH 44.8 VAV 48.0 flow 16.6 damper 33 alarms 0
+PASS F1b CO2 up in the two rooms after 225.4 s; the 6 others standby at their standby airflow with outdoor CO2: CR101 mode 1 T 21.42 SP 21.0/24.0 HV 21.9 CV 0.0 CO2 601 RH 36.7 VAV 96.0 flow 96.0 damper 33 alarms 0 | CR107 mode 1 T 22.69 SP 21.0/24.0 HV 2.3 CV 0.0 CO2 778 RH 35.9 VAV 48.0 flow 48.0 damper 33 alarms 0
+PASS F1c aggregates computed from the 8 rooms (tolerance 0.1): T 19.81/18.01/22.69 of 8, CO2 488.53/418.12/778.10 of 8, RH 38.76/33.33/42.11 of 8, occupied 2, in alarm 0, flow 211.0 l/s
+PASS F1d highest CO2 of the floor 779.444 is one of the occupied rooms (779.444): 
+PASS F1 restore: 524 values written back and read back
+=== CrF2Sched
+TEST F2 building schedule: closed -> floor Idle, all rooms unoccupied, AHU01 stops; in use -> it starts again
+PASS F2a in use, AHU01 in Auto (own window 0-24): floor Released, AHU runs (0 s): AHU step 6 run True seq-alarm False demand True aom 2 req True ext True TE2 25.34 PE1 79/80 | floor seq Released rooms released True after-hours False run-on left 0
+PASS F2b closed: floor Idle after 0.1 s (no run-on at the end of the schedule), all 8 rooms unoccupied with no airflow, no AHU request: not unoccupied:  | AHU step 7 run False seq-alarm False demand False aom 2 req False ext False TE2 25.33 PE1 76/80 | floor seq Idle rooms released False after-hours False run-on left 0
+PASS F2c AHU01 stopped in order 42.2 s later: AHU step 0 run False seq-alarm False demand False aom 2 req False ext False TE2 25.20 PE1 2/80 | floor seq Idle rooms released False after-hours False run-on left 0
+PASS F2d in use again: rooms standby, AHU01 in its run step after 109.5 s: AHU step 6 run True seq-alarm False demand True aom 2 req True ext True TE2 24.78 PE1 66/80 | floor seq Hold rooms released False after-hours False run-on left 0
+PASS F2e Released 305 s later (hold 5 min): AHU step 6 run True seq-alarm False demand True aom 2 req True ext True TE2 25.30 PE1 79/80 | floor seq Released rooms released True after-hours False run-on left 0
+PASS F2 restore: 524 values written back and read back
+=== CrF3Agg
+TEST F3 aggregates asserted: all good, then one room faulted (7 of 8)
+PASS F3a every room's temperature good (CR105 from the live sensor RoomSensor: bad False, age 0.103 s): rooms with a bad temperature: 0
+PASS F3b all good: average, lowest, highest and count of T, CO2, RH = the 8 rooms: T 20.00/18.78/22.16 of 8, CO2 458.91/417.21/597.59 of 8, RH 37.87/33.36/40.48 of 8, occupied 2, in alarm 0, flow 179.8 l/s
+PASS F3c CR103 temperature -40 degC: left out, count 7 of 8: T 20.17/18.78/22.20 of 7, CO2 459.39/417.32/600.27 of 8, RH 37.86/33.37/40.48 of 8, occupied 2, in alarm 0, flow 179.9 l/s
+PASS F3d lowest temperature 18.778 is not the faulted -40: 
+PASS F3e CR103 CO2 6000 ppm (out of range): left out of CO2, temperature counted again: T 20.01/18.78/22.24 of 8, CO2 466.11/417.50/603.83 of 7, RH 37.85/33.39/40.49 of 8, occupied 2, in alarm 0, flow 179.9 l/s
+PASS F3f CO2 count 7 of 8 (7 wanted): 
+PASS F3 restore: 524 values written back and read back
+=== CrF4aSupply
+TEST F4 supply air change seen in at least three rooms (part a: 7 model rooms occupied, settled)
+PASS F4a 7 rooms at 21 degC on their heating after 391 s; every room's supply air = AHU01 TE2 18.769: CR101 HV 78.3->78.3 T 20.83 Tsup 18.77 | CR102 HV 77.6->77.5 T 20.81 Tsup 18.77 | CR103 HV 78.5->78.5 T 20.86 Tsup 18.77 | CR104 HV 78.5->78.5 T 20.87 Tsup 18.78 | CR106 HV 79.0->78.9 T 20.71 Tsup 18.78 | CR107 HV 78.8->78.8 T 20.83 Tsup 18.78 | CR108 HV 79.3->79.3 T 20.85 Tsup 18.78
+next: CrF4bSupply
+=== CrF4bSupply
+TEST F4 part b: AHU01 supply air set value 4 K lower
+PASS F4b1 AHU01 TE2 18.77 -> 15.66 after 207.3 s: AHU step 6 run True seq-alarm False demand True aom 1 req True ext True TE2 15.66 PE1 69/68 | floor seq Released rooms released True after-hours False run-on left 0
+PASS F4b2 heating valves open further by 3 % or more in 7 of 7 rooms (at least 3), temperatures held, after 0 s: CR101 HV 78.3->86.6 T 20.60 Tsup 14.60 | CR102 HV 77.6->88.9 T 20.50 Tsup 14.59 | CR103 HV 78.5->88.5 T 20.51 Tsup 14.59 | CR104 HV 78.5->88.5 T 20.51 Tsup 14.59 | CR106 HV 79.0->89.5 T 20.43 Tsup 14.59 | CR107 HV 78.8->88.3 T 20.51 Tsup 14.59 | CR108 HV 79.3->88.4 T 20.57 Tsup 14.59
+next: CrF4cSupply
+=== CrF4cSupply
+TEST F4 part c: set value back
+PASS F4c TE2 back near 18.769 after 330.6 s, heating valves back within 3 % in three rooms or more after 0 s: AHU step 6 run True seq-alarm False demand True aom 1 req True ext True TE2 19.24 PE1 61/60 | floor seq Released rooms released True after-hours False run-on left 0 | CR101 HV 78.3->77.2 T 21.43 Tsup 19.25 | CR102 HV 77.6->79.8 T 21.38 Tsup 19.25 | CR103 HV 78.5->79.0 T 21.34 Tsup 19.25 | CR104 HV 78.5->79.0 T 21.34 Tsup 19.25 | CR106 HV 79.0->80.1 T 21.32 Tsup 19.26 | CR107 HV 78.8->78.8 T 21.35 Tsup 19.26 | CR108 HV 79.3->78.9 T 21.46 Tsup 19.26
+PASS F4 restore: 524 values written back and read back
+=== CrF5aLive
+TEST F5 CR105 temperature from the live Modbus TCP sensor RoomSensor: it answers; 2 h of a steady live value in standby give no fault, no warning (part a)
+PASS F5a sensor answers: 10 reads in 20 s (every 2 s), errors 0, good, age 1.2 s: 
+PASS F5a2 CR105 takes its temperature from the sensor (21.8 / 21.8 degC), its status good, value in range: CR105 mode 2 T 21.80 SP 19.0/26.0 HV 0.0 CV 0.0 CO2 423 RH 33.1 VAV 6.0 flow 6.0 damper 10 alarms 0
+CR105 in standby on the live value for 2,401 s so far, next: CrF5bLive
+=== CrF5bLive
+TEST F5 part b: on to 2 h (at most about 2400 CPU s per call)
+CR105 in standby on the live value for 4,832 s so far, next: CrF5bLive again
+=== CrF5bLive
+TEST F5 part b: on to 2 h (at most about 2400 CPU s per call)
+PASS F5b CR105 not in sensor fault after 7,200 s (7200) of a steady live value in standby (Mode_Ovr 2, Flat_Time 600): readings with T_Bad 0, T_Fault 0, Warn_Flat 0, status bad 0, not standby 0, T off the sensor value twice in a row 0 (of 5556); sensor 21.80..21.80 degC; now 21.8 / 21.8 degC, status good: CR105 mode 2F T 21.80 SP 19.0/26.0 HV 0.0 CV 0.0 CO2 418 RH 33.2 VAV 6.0 flow 6.0 damper 13 alarms 0
+PASS F5 restore: 524 values written back and read back
+=== CrF5cDead
+TEST F5c CR105 live sensor RoomSensor dead with its last value held: the fault reaches the room
+PASS F5c1 connection lost: sensor Bad 27.6 s after the cut, Age 30.1 s at that moment (Stale 30), value held 21.80 (was 21.80, plausible), room T_Bad True, T_Fault 4.9 s after (T_FaultDelay 5): CR105 mode 2 T 21.80 SP 19.0/26.0 HV 30.0 CV 0.0 CO2 417 RH 71.0 VAV 48.0 flow 15.6 damper 83 alarms 0
+PASS F5c2 port back: sensor good after 262.1 s, room fault cleared 0.1 s after (the cut was seen: Bad after 27.6 s): CR105 mode 2 T 21.80 SP 19.0/26.0 HV 0.0 CV 0.0 CO2 423 RH 33.5 VAV 6.0 flow 12.6 damper 11 alarms 0
+PASS F5c restore: 524 values written back and read back
+=== CrEnd
+END AHU step 6 run True seq-alarm False demand True aom 2 req True ext True TE2 18.97 PE1 77/78 | floor seq Released rooms released True after-hours False run-on left 0 | sched 12-30 wday 3 11:46 in use True (table True) holiday False
+RESULT: 225 of 247 checks passed
+ALLDONE

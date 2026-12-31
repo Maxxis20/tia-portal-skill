@@ -1,15 +1,15 @@
 test S9 pump-down
 stimulus: clock 02:58, level 0.9 m, diurnal inflow (about 3 l/s): the daily pump-down at 03:00
-started: 2026-12-28T01:41:06
-model time: 615533.037 .. 615748.621 s (span 215.6 s = 0.06 h, model day 7)
+started: 2026-12-31T03:03:19
+model time: 788329.611 .. 788548.886 s (span 219.3 s = 0.06 h, model day 9)
 warp: 2, 0.5 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 1 s (model), clock 615532.2 s (tod 10732.2 s), S1 level 0.9013 m, inflow 3.0094 l/s, S1 pumps 0/0/0, S2 0.9456 m, S3 0.6862 m, pumps not ready: , 
-     pump-down steps (step@time of day s; 1 Idle 2 Start 3 Down 4 Stop): 2@10800.4 3@10810.9 4@10947.3 1@10947.6
-PASS pump-down started at 03:00: step Start at 10800.6 s of the day (10800 .. 10830; loop: done)
-PASS ended by the snore level or low current: PdEnd 1 (1 snore, 2 current; 3 time, 4 abort, 5 start failed), level at its end 0.3498 m (0.35 +- 0.03 when by level)
-PASS within 180 s: step Down lasted 136.5..136.6 s
-PASS lowest true level 0.348 m (not below 0.32), pump P1 at 100 % (100 %) from 12 s after its start
+     home: idle after 0 s, rested after 96.5 s (model), clock 788328.8 s (tod 10729 s), S1 level 0.9013 m, inflow 3.0099 l/s, S1 pumps 0/0/0, S2 0.6083 m, S3 0.5951 m, pumps not ready: , 
+     pump-down steps (step@time of day s; 1 Idle 2 Start 3 Down 4 Stop): 2@10800.5 3@10810.7 4@10947.6 1@10947.9
+PASS pump-down started at 03:00: step Start at 10800.7 s of the day (10800 .. 10830; loop: done)
+PASS ended by the snore level or low current: PdEnd 1 (1 snore, 2 current; 3 time, 4 abort, 5 start failed), level at its end 0.3499 m (0.35 +- 0.03 when by level)
+PASS within 180 s: step Down lasted 136.9..137 s
+PASS lowest true level 0.3481 m (not below 0.32), pump P1 at 100 % (100 %) from 12 s after its start
 PASS pump-downs counted 1 (1), dry-run counts 0 (0)
 
 verdict: PASS (5 of 5 checks passed)

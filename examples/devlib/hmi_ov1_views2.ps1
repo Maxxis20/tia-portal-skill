@@ -69,6 +69,7 @@ $i = Tx 'va_u1' 784 240 476 22 '' '#22313F' 11 $false 'Left'
 $i = Tx 'va_u2' 784 264 476 22 '' '#22313F' 11 $false 'Left'
 $i = Tx 'va_u3' 784 288 476 22 '' '#22313F' 11 $false 'Left'
 $i = Tx 'va_u4' 784 312 476 22 '' '#22313F' 11 $false 'Left'
+$i = Tx 'va_u5' 784 336 476 22 '' '#22313F' 11 $false 'Left'
 $i = Tx 'va_lh' 772 190 488 22 'Limits in the unit of the value' '#22313F' 13 $true 'Left'
 $i = Tx 'va_lLimHH' 772 219 316 22 '' '#22313F' 12 $false 'Left'
 $i = Bt 'va_lLimHH_dn' 1094 214 74 30 '-1' 'let k = Screen.Items(''dv_sel'').Left; let p = [''LT01'', ''P01'', ''XV01'', ''LIC01'', ''FCV01'', ''P02'', ''FQ01'', ''P03''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''LimHH''); t.Write(Math.max(Tags(p + ''EuLo'').Read(), Math.min(Tags(p + ''EuHi'').Read(), Math.round((t.Read() - 1) * 1000) / 1000)));' 12

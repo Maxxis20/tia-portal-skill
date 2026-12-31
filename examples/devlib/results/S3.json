@@ -1,10 +1,10 @@
 {
     "test":  "S3",
     "stimulus":  "ANALOG Sim: SimVal 85 with the raw signal at 3 mA",
-    "started":  "2026-12-27T05:19:20",
+    "started":  "2026-12-30T21:54:15",
     "samples":  [
                     {
-                        "t":  22.71,
+                        "t":  7.84,
                         "label":  "S3a Pv = SimVal 85, not Bad, Status bit 5",
                         "TstAnalog.Raw":  3,
                         "TstAnalog.Pv":  85,
@@ -18,11 +18,11 @@
                         "TstAnalog.AlmBad":  false,
                         "TstAnalogRig.dThr":  0,
                         "TstAnalogRig.dBad":  0.403,
-                        "TstAnalogRig.dH":  6.034,
-                        "TstAnalogRig.dHH":  -1
+                        "TstAnalogRig.dH":  6.132,
+                        "TstAnalogRig.dHH":  2.128
                     },
                     {
-                        "t":  23.36,
+                        "t":  8.42,
                         "label":  "S3b limits work on the simulated value: H 5.1 s after Sim on (5 +-0.2, + 1 cycle, scale 1)",
                         "TstAnalog.Raw":  3,
                         "TstAnalog.Pv":  85,
@@ -36,18 +36,18 @@
                         "TstAnalog.AlmBad":  false,
                         "TstAnalogRig.dThr":  0,
                         "TstAnalogRig.dBad":  0.403,
-                        "TstAnalogRig.dH":  6.034,
-                        "TstAnalogRig.dHH":  -1
+                        "TstAnalogRig.dH":  6.132,
+                        "TstAnalogRig.dHH":  2.128
                     }
                 ],
     "checks":  [
                    {
-                       "t":  23.3,
+                       "t":  8.4,
                        "check":  "S3a Pv = SimVal 85, not Bad, Status bit 5",
                        "pass":  true
                    },
                    {
-                       "t":  23.95,
+                       "t":  8.92,
                        "check":  "S3b limits work on the simulated value: H 5.1 s after Sim on (5 +-0.2, + 1 cycle, scale 1)",
                        "pass":  true
                    }

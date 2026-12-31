@@ -1194,6 +1194,36 @@ def F25(s, r):
     r.check("capacity warning with the rag", True, t is not None, t is not None)
 
 
+def F26(s, r):
+    """the number of capacity readings is an index: written with 32760, or grown to it in some years, it stays below 32767 and the program runs on"""
+    s.set({"S1W.InQ": 12.0})
+    s.warp(10)
+    s.run(90000, "{S1P2.CapN} >= 11")
+    s.set({"S1P1.CapN": 32760, "S1P2.CapN": 32760, "S1P3.CapN": 32760})
+    n0 = s.v("S1P2.Starts")
+    s.run(40000)
+    n, k = [s.v("S1P%d.CapN" % i) for i in (1, 2, 3)], s.v("S1P2.Starts") - n0
+    r.check("numbers of readings 11 h later, starts of pump 2 in between", "all 1 .. 32766, 8 or more", [n, k], all(1 <= x <= 32766 for x in n) and k >= 8)
+    r.check("baseline and capacity %", "> 30, 80 .. 120", [s.v("S1P2.CapBase"), s.v("S1P2.CapPct")], s.v("S1P2.CapBase") > 30 and 80 <= s.v("S1P2.CapPct") <= 120)
+
+
+def F27(s, r):
+    """a capacity baseline written with a number that is one, but far from the pump: measured again, no alarm that stays and no warning that is dead"""
+    for x in (9000.0, 0.2, 110.0, 9.0):
+        s = r.s = Offline()
+        s.set({"S1W.InQ": 12.0})
+        s.warp(10)
+        s.run(90000, "{S1P2.CapN} >= 11")
+        s.set({"S1P2.CapBase": x})
+        s.run(60)
+        r.check("%g l/s written: capacity alarm or warning" % x, "none", [s.v("S1P2.Alm[5]"), s.v("S1P2.Alm[6]")], not s.v("S1P2.Alm[5]") and not s.v("S1P2.Alm[6]"))
+        t = s.run(90000, "{S1P2.CapBase} > 25 and {S1P2.CapBase} < 45")
+        r.check("... a baseline of its own again, l/s", "25 .. 45", s.v("S1P2.CapBase"), t is not None)
+        s.set({"S1W.Rag[2]": 0.4})
+        t = s.run(90000, "{S1P2.Alm[6]} or {S1P2.Alm[5]}")
+        r.check("... capacity warning with a rag", True, t is not None, t is not None)
+
+
 def F23(s, r):
     """every BOOL input of the drives, transmitters and level controllers written ONCE from outside: none keeps it (the
     operator's inputs aside); Local on a running pump, Sim, a permissive: the station pumps on and the pump stops at the low float"""
@@ -1380,7 +1410,7 @@ def L5(s, r):
     r.check("%d writes into %d numbers, %d of them indices by name; stops" % (n, len(ints), len(ptr)), [], list(bad.values())[:12], not bad)
 
 
-TESTS = ["F%d" % i for i in range(1, 26)] + "L1 L1b L2 L3 L4 L5 R1 R2 R3 R4 R5 R6 R7 R8 R8b R8c R8d R9 R10 R10b R10c R11 R12 R12b R13 R14 R15".split()
+TESTS = ["F%d" % i for i in range(1, 28)] + "L1 L1b L2 L3 L4 L5 R1 R2 R3 R4 R5 R6 R7 R8 R8b R8c R8d R9 R10 R10b R10c R11 R12 R12b R13 R14 R15".split()
 
 
 F22_DBS = ["G", "Net", "Unit", "S1", "S1_Sup", "S1_Pd", "S1_Spd", "S1_Flt", "S1_FltT", "S1_Tlm", "S1P1", "S1P1_Rag", "S1W"]

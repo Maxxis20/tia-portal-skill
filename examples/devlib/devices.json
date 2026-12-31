@@ -24,7 +24,7 @@
      "par": {"OpMode": 2, "FailPos": false, "TravTime": 15.0},
      "ilk_text": {"Ilk1": "LT01 level low low (pump seal)"}},
     {"tag": "LIC01", "type": "LibPid", "role": "device", "desc": "Tank level control on FCV01",
-     "bind": {"Pv": "LT01.Pv", "PvBad": "LT01.Bad", "TrkOn": "not XV01.Out", "TrkVal": "0.0"},
+     "bind": {"Pv": "LT01.Pv", "PvBad": "LT01.Bad", "PvAlt": "LT01.Sim", "TrkOn": "not XV01.Out", "TrkVal": "0.0"},
      "par": {"OpMode": 2, "OpSp": 50.0, "Kp": 2.0, "Ti": 120.0, "Td": 0.0, "Dir": true,
              "SpLo": 10.0, "SpHi": 90.0, "SpRate": 10.0, "BadAct": 1, "SafeOut": 0.0}},
     {"tag": "FCV01", "type": "LibValvePos", "role": "device", "desc": "Tank outlet control valve, fail closed",
