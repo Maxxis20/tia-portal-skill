@@ -303,6 +303,11 @@ and the page.
 
 **Looked at on 2026-12-30 (the pages built new in TIA Portal and opened in the panel runtime, simulated CPU), with the program before the last change of the library (how `LibAnalog` and `LibPid` begin again after a fault or a pause). The page scripts made from the present sources are the same files, but the pages were not built or opened again with the present program:** the alarm page with "DOSE_A: valve or pump NOT closed" and "Product tank P1 / P2 full"; the window of DOSE_A with the valve stuck open and its ACK button (the dose goes to ABORTED); the window of TRANSFER, held with "product tank full"; the window of TT01 with its three uses by TIC01. The other pages were built without a finding, not opened again. **Know this:** after that ACK the window of the dose shows the last sure weight as "actual" (116.8 kg with 1590 kg in the vessel, the valve still open) and does not say there that it is not final.
 
+**Known fault of the page: seven kinds of buttons in the device windows do nothing and do not say so.** "Simulation on / off" (all devices), "Suppress on / off" (measurements except the weight) and the -/+ buttons of the
+supervision times and limits (`FbTime`, `FbLoss`, `TravTime`, `DevTime`, `DevLim`) write into inputs that the program assigns in every call ("Every input of a library block ..." above): the value is back in the next cycle. The program is as intended,
+the buttons should not be there. Seen on 2026-12-31: a click on "Simulation on / off" of TT01 on the page, and one write from outside of each of the other six on the simulated CPU, read back 0.5 s later. To change one of these values, change it in the source.
+Limits, hysteresis, delays of the alarms and the filter time are not touched by this; `LimHH` of TT01 and `FiltT` of WT01 were written and kept.
+
 - **Process**: tanks with level fill and stock; the vessel with weight, net of the active dose, temperature, set value,
   agitator speed; jacket red heating, blue cooling; pipes highlighted and flow marks only where there is flow; the
   library's valve and pump symbols; P1 / P2 contents, CIP supply, return and skid; a lamp per module. A device opens
