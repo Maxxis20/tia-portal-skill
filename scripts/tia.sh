@@ -21,6 +21,7 @@
 #   tia.sh dialog list | press "<title part>" "<button>" [wait s]   dialogs on the screen, by name
 #   tia.sh status                     both hosts, TIA Portal, last log lines
 #   tia.sh last [tia|sim] [n]         the output of the command that ended last (n = 2: the one before it), or "still running"
+#   tia.sh last tia|sim <number>      the output of THAT command; its number is printed when the answer is lost. 124: not ended yet, 3: no trace of it
 #   tia.sh stop [tia|sim]             stop a host (sim: powers the simulated CPU off; tia: leaves TIA Portal open)
 #
 # One command at a time per host. A host keeps its variables between commands.
@@ -38,8 +39,9 @@ hwait() { # hwait <kind> <seconds>: until ready or failed
   "$S/vm.sh" ps "\$end=(Get-Date).AddSeconds($2); while((Get-Date) -lt \$end -and -not (Test-Path '$H\\host.ready') -and -not (Test-Path '$H\\host.failed')){ Start-Sleep 1 }; if(Test-Path '$H\\host.failed'){ Get-Content '$H\\host.failed'; exit 1 }; if(-not (Test-Path '$H\\host.ready')){ 'not ready yet: ' + (Get-Content '$H\\host.log' -Tail 1); exit 124 }; Get-Content '$H\\host.log' -Tail 1" $(( $2 + 20 ))
 }
 hrun() { # hrun <kind> <script> <seconds>
-  local H="$W\\host-$1" s=$2 secs=$3 id; id=$(date +%H%M%S)$$
-  printf '%s' "$s" | base64 | tr -d '\n' | "$S/vm.sh" pipe $((secs + 30)) "\$c='$H\\cmd'; \$a=\$false; if(Test-Path '$H\\host.pid'){ \$a=[bool](Get-Process -Id (Get-Content '$H\\host.pid') -ErrorAction SilentlyContinue) }; if(-not \$a -or -not (Test-Path '$H\\host.ready')){ 'the $1 host is not running: tia.sh $([ "$1" = tia ] && echo start || echo sim-start)'; exit 3 }; try { [IO.File]::WriteAllText(\"\$c\\$id.tmp\", [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd())), (New-Object Text.UTF8Encoding \$true)); Rename-Item \"\$c\\$id.tmp\" '$id.ps1' -ErrorAction Stop } catch { 'the command could not be given to the host, nothing was run: ' + \$_.Exception.Message; exit 1 }; \$end=(Get-Date).AddSeconds($secs); while(-not (Test-Path \"\$c\\$id.done\") -and (Get-Date) -lt \$end){ Start-Sleep -Milliseconds 200; if(-not (Get-Process -Id (Get-Content '$H\\host.pid') -ErrorAction SilentlyContinue)){ 'THE $1 HOST PROCESS DIED during this command'; exit 5 } }; if(Test-Path \"\$c\\$id.done\"){ Get-Content \"\$c\\$id.out\" -Encoding UTF8 } else { 'TIMEOUT: still running in the host (output will be in ' + \"\$c\\$id.out\" + ')'; exit 124 }"
+  local H="$W\\host-$1" s=$2 secs=$3 rc=0 id; id=$(date +%m%d%H%M%S)-$$-$RANDOM      # the command's own number: tia.sh last <kind> <number>
+  printf '%s' "$s" | base64 | tr -d '\n' | "$S/vm.sh" pipe $((secs + 30)) "\$c='$H\\cmd'; \$a=\$false; if(Test-Path '$H\\host.pid'){ \$a=[bool](Get-Process -Id (Get-Content '$H\\host.pid') -ErrorAction SilentlyContinue) }; if(-not \$a -or -not (Test-Path '$H\\host.ready')){ 'the $1 host is not running: tia.sh $([ "$1" = tia ] && echo start || echo sim-start)'; exit 3 }; try { [IO.File]::WriteAllText(\"\$c\\$id.tmp\", [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd())), (New-Object Text.UTF8Encoding \$true)); Rename-Item \"\$c\\$id.tmp\" '$id.ps1' -ErrorAction Stop } catch { 'the command could not be given to the host, nothing was run: ' + \$_.Exception.Message; exit 1 }; \$end=(Get-Date).AddSeconds($secs); while(-not (Test-Path \"\$c\\$id.done\") -and (Get-Date) -lt \$end){ Start-Sleep -Milliseconds 200; if(-not (Get-Process -Id (Get-Content '$H\\host.pid') -ErrorAction SilentlyContinue)){ 'THE $1 HOST PROCESS DIED during this command'; exit 5 } }; if(Test-Path \"\$c\\$id.done\"){ Get-Content \"\$c\\$id.out\" -Encoding UTF8 } else { 'TIMEOUT: still running in the host (output will be in ' + \"\$c\\$id.out\" + ')'; exit 124 }" || rc=$?
+  case $rc in 121|124|125|126) echo "tia.sh: command number $id, read its own output later: tia.sh last $1 $id" >&2;; esac; return $rc
 }
 quiet() { local o rc=0; o=$("$@") || { rc=$?; printf '%s\n' "$o" >&2; return $rc; }; }   # output only when it fails
 arg() { local s=${1:-}; [ "$s" = - ] && s=$(cat); printf '%s' "$s"; }
@@ -51,7 +53,7 @@ case "${1:-}" in
   sim) hrun sim "$(arg "${2:-}")" "${3:-120}" ;;
   sim-on) n=${2:?name of the simulated CPU}; ip=${3:-}
      # the power-on call may not return while a licence notice waits on the screen: that is answered next
-     hrun sim "SimOn '$n' 8000 '$ip'" 60 | grep -v '^TIMEOUT' || true
+     hrun sim "SimOn '$n' 8000 '$ip'" 60 2>&1 | grep -v '^TIMEOUT\|^tia.sh: command number' || true
      "$S/vm.sh" put "$S/win/dialog.ps1" "$W\\run\\dialog.ps1"
      "$S/vm.sh" ui "& '$W\\run\\dialog.ps1' press 'PLCSIM Advanced' 'OK' 25" 60 || true
      hrun sim "SimUp '$ip' 90 240" 380 ;;
@@ -88,7 +90,12 @@ case "${1:-}" in
      "$S/vm.sh" ui "& '$W\\run\\dialog.ps1' $a" 90 ;;
   status) "$S/vm.sh" ps "foreach(\$k in 'tia','sim'){ \$H='$W\\host-' + \$k; \$a=\$false; if(Test-Path \"\$H\\host.pid\"){ \$a=[bool](Get-Process -Id (Get-Content \"\$H\\host.pid\") -ErrorAction SilentlyContinue) }; \$k + ' host: ' + \$(if(\$a){'running'}else{'not running'}) + \$(if(Test-Path \"\$H\\host.log\"){ ' | ' + (Get-Content \"\$H\\host.log\" -Tail 1) }) }; 'TIA Portal processes: ' + @(Get-Process Siemens.Automation.Portal -ErrorAction SilentlyContinue).Count + ' | simulated CPUs running: ' + @(Get-Process Siemens.Simatic.Simulation.Runtime.Instance* -ErrorAction SilentlyContinue).Count" ;;
   stop) for k in ${2:-tia sim}; do "$S/vm.sh" ps "\$H='$W\\host-$k'; if(Test-Path \"\$H\\host.pid\"){ Set-Content \"\$H\\cmd\\stop.ps1\" ''; Start-Sleep 6; if(Get-Process -Id (Get-Content \"\$H\\host.pid\" -ErrorAction SilentlyContinue) -ErrorAction SilentlyContinue){ Stop-Process -Id (Get-Content \"\$H\\host.pid\") -Force }; Remove-Item \"\$H\\host.pid\",\"\$H\\host.ready\" -ErrorAction SilentlyContinue }; '$k host stopped'"; done ;;
-  last) k=${2:-tia}; nth=${3:-1}; [[ $nth =~ ^[1-9][0-9]?$ ]] || { echo "tia.sh last: 1 = newest, 2 = the one before it ..." >&2; exit 2; }
+  last) k=${2:-tia}; nth=${3:-1}
+     if [[ $nth =~ ^[0-9]{10}-[0-9]+-[0-9]+$ ]]; then rc=0
+       "$S/vm.sh" ps "\$c='$W\\host-$k\\cmd\\$nth'; if(Test-Path \"\$c.done\"){ Get-Content \"\$c.out\" -Encoding UTF8 } elseif(Test-Path \"\$c.run.ps1x\"){ 'still running in the $k host'; exit 124 } elseif(Test-Path \"\$c.ps1\"){ 'waiting in the $k host, not begun'; exit 124 } else { 'no trace of command $nth in the $k host: it did not arrive, or the host was started again, or more than 20 commands ended since'; exit 3 }" || rc=$?
+       exit $rc
+     fi
+     [[ $nth =~ ^[1-9][0-9]?$ ]] || { echo "tia.sh last: 1 = newest, 2 = the one before it ..." >&2; exit 2; }
      "$S/vm.sh" ps "\$c='$W\\host-$k\\cmd'; if(Test-Path \"\$c\\*.run.ps1x\"){ 'still running in the $k host' } else { \$f = Get-ChildItem \"\$c\\*.out\" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -Skip $((nth - 1)) -First 1; if(\$f){ '(output of a command that ended ' + \$f.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss') + ', the machine''s clock is now ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + ')'; Get-Content \$f.FullName -Encoding UTF8 } else { 'the $k host has no such output' } }" ;;
-  *) sed -n 2,27p "$0"; exit 2 ;;
+  *) sed -n 2,28p "$0"; exit 2 ;;
 esac

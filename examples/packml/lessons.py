@@ -323,45 +323,48 @@ def L9(src):
 
 
 def L10(src):
-    """5 written ONCE into LABELLER.TstRejRow at every place of one cycle, line running: the program copies the number to the
-    model and back in every cycle; a write between the two copies is lost, any other one arrives. A lost one looks as in test 7 on the CPU
-    (2026-12-30): no Hold, reason 0"""
+    """5 written ONCE into LABELLER.TstRejRow at every place of one cycle, line running: none is lost, also in a cycle in which the
+    plant uses up one of 3 (there at most the one place between the comparison and the assignment). Until 2026-12-31 the program
+    copied the number to the model and back in every cycle: lost at 1000 of 13 264 places"""
     b = Line(src)
     b.s["Plant.AutoRepair"] = True
     b.check("the line comes up", b.up() is not None, True)
-    s, tag = b.s, "LABELLER.TstRejRow"
-    shot, steps, lost = Shot(s), s.cycle_write(None, 0, -1), []
-    for at in range(steps):
+    s, tag, rej = b.s, "LABELLER.TstRejRow", "Plant.RejM[3]"
+
+    def sweep(spare):
+        shot, steps, lost = Shot(s), s.cycle_write(None, 0, -1), []
+        for at in range(steps):
+            shot.back()
+            r0 = s[rej]
+            s.cycle_write(tag, 5, at)
+            s.cycle(1)
+            if s[tag] + s[rej] - r0 < 5 - spare:
+                lost.append(at)
         shot.back()
-        r0 = s["Plant.RejM[3]"]
-        s.cycle_write(tag, 5, at)
-        s.cycle(1)
-        if s[tag] == 0 and s["Plant.RejM[3]"] == r0:
-            lost.append(at)
+        return shot, steps, lost
+    shot, steps, lost = sweep(0)
+    b.notes = {"statements in the cycle": steps, "places where the write is lost": len(lost), "first and last": [lost[0], lost[-1]] if lost else []}
+    b.check("places where the write is lost", len(lost), 0)
 
     def after(at):                                           # 60 s later: rejected, Holding or Held seen, reason
         shot.back()
-        r0 = s["Plant.RejM[3]"]
-        s.cycle_write(tag if at >= 0 else None, 5 if at >= 0 else 0, at)
+        r0 = s[rej]
+        s.cycle_write(tag, 5, at)
         held = b.until(lambda: b.st()[2] in (10, 11), 60) is not None
-        return [s["Plant.RejM[3]"] - r0, held, s["G.Mx[3].Reason"]]
-
-    b.notes = {"statements in the cycle": steps, "places where the write is lost": len(lost), "first and last": [lost[0], lost[-1]] if lost else [],
-               "share of the statements, %": round(100 * len(lost) / steps, 1)}
-    b.check("there are places where the write is lost", len(lost) > 0, True)
-    if lost:
-        a, z, none = lost[0], lost[-1], after(-1)            # none: 60 s without any write (the line rejects a bottle by itself now and then)
-        b.notes["60 s without a write: rejects, Hold, reason"] = none
-        b.check("60 s without a write: Hold, reason", none[1:], [False, 0])
-        b.check("they are one piece of the cycle, without a gap", len(lost) == z - a + 1, True)
-        b.check("written at the first, middle and last of them, 60 s: rejects, Hold, reason as without a write", [after(x) for x in (a, (a + z) // 2, z)], [none] * 3)
-        b.check("written just before and just after them: rejects, Hold, reason", [after(x) for x in (a - 1, z + 1)], [[5, True, 13]] * 2)
-        shot.back()
-        s.cycle_write(tag, 5, a)
-        s.cycle(2)
-        got = s[tag]
-        s.cycle_write(tag, 5, 0)
-        b.check("read back two cycles later: 0; written again, it arrives", [got, b.until(lambda: b.st()[2] in (10, 11), 60) is not None], [0, True])
+        return [s[rej] - r0, held, s["G.Mx[3].Reason"]]
+    b.check("written at 9 places of the cycle, 60 s: rejects, Hold, reason", [after(steps * k // 9) for k in range(9)], [[5, True, 13]] * 9)
+    shot.back()
+    s[tag] = 3
+    for _ in range(3000):
+        shot = Shot(s)
+        s.cycle(1)
+        if s[tag] != 3:
+            break
+    b.check("a cycle in which one of 3 is used up", s[tag], 2)
+    shot.back()
+    shot, steps, lost = sweep(1)
+    b.notes["in a cycle in which one is used up: statements, places lost"] = [steps, len(lost)]
+    b.check("places where the write is lost in such a cycle: at most 1", len(lost) <= 1, True)
     return b
 
 

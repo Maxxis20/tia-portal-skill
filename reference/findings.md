@@ -735,8 +735,12 @@ block's XML form; MQTT with TLS or a login (`LMQTT_Client`); TIA Portal without 
 - **proven** (runner's own test) Int wraps at 16 bit, Real has 32 bit, comparisons with NaN are false and `<>` is true, an
   index out of limits stops the program, `T_ADD` / `T_SUB` with a DTL (its calendar has 28 days in every month), TON, retained members, GRAPH steps with `.X`, `.T` and N actions.
 - **proven** on the simulated CPU 1511-1 PN, V21 (2026-12-30): `Kp` and `Ti` of a controller, passed as VAR_IN_OUT (Real) to a block of optimized access (a development build of `examples/pidtune`), lost 6
-  of 1223 writes made at random moments of the cycle, though a read right after the write gave the new value; numbers of the same controller that were not passed on lost 0 of 1522. 3304 writes
-  made always just after the end of the program lost none, so a check that waits for a new cycle before it writes does not see it.
+  of 1223 writes made at random moments of the cycle; numbers of the same controller that were not passed on lost 0 of 1522. 3304 writes
+  made always just after the end of the program lost none, so a check that waits for a new cycle before it writes does not see it. (Corrected on 2026-12-31: this line said that a read right after such a write gave the new value. That was wrong. Four of the six were read at once
+  and none showed the new value; the other two were not read at once.)
+- **proven** on the same CPU (2026-12-31, 20 times real time): the published `examples/pidtune` with these in-outs lost 56 of 4450 writes at random moments, the version with inputs and a write by the caller
+  0 of 4225; a number of the same controller that no block writes 0 of 2224 and 0 of 2112. None of the 56 lost writes showed the new value when read at once (`examples/pidtune/results/2026-12-31-lost-writes.log`), so a lost write was already gone at the first read there; read again two cycles later all the same. `scripts/sclsim.py` copies elementary in-outs of function
+  blocks since then, so `cycle_write()` shows such places offline; those of functions it still passes by reference (a CPU was not asked).
 
 ## Sources and test host (2026-12-27)
 

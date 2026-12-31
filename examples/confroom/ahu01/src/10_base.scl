@@ -301,6 +301,9 @@ END_FUNCTION_BLOCK
 
 // Motor module (fans, rotor, pump): Off / Manual / Auto, an interlock that wins over every mode, feedback
 // supervision with a latched fault, run hours and starts, bumpless Auto -> Manual.
+// The manual values are plain inputs, only read here. As VAR_IN_OUT the CPU would copy them back at the end of the block and so
+// overwrite what a client wrote meanwhile. WR_.. says for one call that the block has a new value (NEW_..); the caller writes it, and
+// only while the pin still holds what the block was given, or no number.
 FUNCTION_BLOCK "FB_Motor"
 { S7_Optimized_Access := 'TRUE' }
 VAR_INPUT
@@ -317,8 +320,6 @@ VAR_INPUT
   MAX_SPD : Real := 100.0;
   RESET : Bool;              // clears a latched fault
   TS : Real;
-END_VAR
-VAR_IN_OUT
   MAN_CMD : Bool;            // manual command; takes over the running state at Auto -> Manual
   MAN_SPD : Real;
 END_VAR
@@ -331,6 +332,10 @@ VAR_OUTPUT
   STARTS : DInt;
   SUP : Real;                // supervision timer, s
   ILK_ON : Bool;
+  WR_CMD : Bool;             // the caller writes NEW_CMD, NEW_SPD into the manual values
+  WR_SPD : Bool;
+  NEW_CMD : Bool;
+  NEW_SPD : Real;
 END_VAR
 VAR
   modeOld : Int := -1;
@@ -339,16 +344,29 @@ END_VAR
 VAR_TEMP
   wantRun : Bool;
   wantSpd : Real;
+  manCmd : Bool;             // copies of this call
+  manSpd : Real;
+  given : Real;
+  take : Bool;
 END_VAR
 BEGIN
+  #manCmd := #MAN_CMD;
+  #given := #MAN_SPD;
+  #manSpd := #given;
+  #take := FALSE;
   IF #MODE <> #modeOld THEN
     IF #MODE = 1 AND #modeOld >= 0 THEN
-      #MAN_CMD := #CMD;
-      #MAN_SPD := #SPD;
+      #manCmd := #CMD;
+      #manSpd := #SPD;
+      #take := TRUE;
     END_IF;
     #modeOld := #MODE;
   END_IF;
-  #MAN_SPD := "FC_Within"(INV := #MAN_SPD, MNV := 0.0, MXV := 100.0, DFLT := 0.0);
+  #manSpd := "FC_Within"(INV := #manSpd, MNV := 0.0, MXV := 100.0, DFLT := 0.0);
+  #NEW_CMD := #manCmd;
+  #NEW_SPD := #manSpd;
+  #WR_CMD := #take;
+  #WR_SPD := #take OR #manSpd <> #given;       // also when it was out of 0..100 or no number
   IF #RESET THEN
     #FAULT := FALSE;
     #SUP := 0.0;
@@ -363,7 +381,7 @@ BEGIN
   ELSIF #MODE = 2 THEN
     #wantRun := #AUTO_CMD; #wantSpd := #AUTO_SPD;
   ELSIF #MODE = 1 THEN
-    #wantRun := #MAN_CMD;  #wantSpd := #MAN_SPD;
+    #wantRun := #manCmd;   #wantSpd := #manSpd;
   ELSE
     #wantRun := FALSE;     #wantSpd := 0.0;
   END_IF;
@@ -418,9 +436,7 @@ VAR_INPUT
   TOL : Real := 5.0;
   RESET : Bool;
   TS : Real;
-END_VAR
-VAR_IN_OUT
-  MAN_POS : Real;
+  MAN_POS : Real;            // manual position, only read here (see FB_Motor)
 END_VAR
 VAR_OUTPUT
   POS : Real;                // position command, %
@@ -431,6 +447,8 @@ VAR_OUTPUT
   SUP : Real;
   ILK_ON : Bool;
   DEV : Real;                // command - feedback, %
+  WR_POS : Bool;             // the caller writes NEW_POS into the manual position
+  NEW_POS : Real;
 END_VAR
 VAR
   modeOld : Int := -1;
@@ -438,15 +456,24 @@ VAR
 END_VAR
 VAR_TEMP
   want : Real;
+  manPos : Real;             // copy of this call
+  given : Real;
+  take : Bool;
 END_VAR
 BEGIN
+  #given := #MAN_POS;
+  #manPos := #given;
+  #take := FALSE;
   IF #MODE <> #modeOld THEN
     IF #MODE = 1 AND #modeOld >= 0 THEN
-      #MAN_POS := #POS;
+      #manPos := #POS;
+      #take := TRUE;
     END_IF;
     #modeOld := #MODE;
   END_IF;
-  #MAN_POS := "FC_Within"(INV := #MAN_POS, MNV := 0.0, MXV := 100.0, DFLT := 0.0);
+  #manPos := "FC_Within"(INV := #manPos, MNV := 0.0, MXV := 100.0, DFLT := 0.0);
+  #NEW_POS := #manPos;
+  #WR_POS := #take OR #manPos <> #given;
   IF #RESET THEN
     #FAULT := FALSE;
     #SUP := 0.0;
@@ -456,7 +483,7 @@ BEGIN
   ELSIF #MODE = 2 THEN
     #want := #AUTO_POS;
   ELSIF #MODE = 1 THEN
-    #want := #MAN_POS;
+    #want := #manPos;
   ELSE
     #want := 0.0;
   END_IF;
@@ -503,9 +530,7 @@ VAR_INPUT
   SUP_T : Real := 60.0;      // the end position must be reached within this time, s
   RESET : Bool;
   TS : Real;
-END_VAR
-VAR_IN_OUT
-  MAN_CMD : Bool;
+  MAN_CMD : Bool;            // manual command, only read here (see FB_Motor)
 END_VAR
 VAR_OUTPUT
   CMD : Bool;                // open command
@@ -517,18 +542,29 @@ VAR_OUTPUT
   STARTS : DInt;
   SUP : Real;
   ILK_ON : Bool;
+  WR_CMD : Bool;             // the caller writes NEW_CMD into the manual command
+  NEW_CMD : Bool;
 END_VAR
 VAR
   modeOld : Int := -1;
   cmdOld : Bool;
 END_VAR
+VAR_TEMP
+  manCmd : Bool;             // copy of this call
+  take : Bool;
+END_VAR
 BEGIN
+  #manCmd := #MAN_CMD;
+  #take := FALSE;
   IF #MODE <> #modeOld THEN
     IF #MODE = 1 AND #modeOld >= 0 THEN
-      #MAN_CMD := #CMD;
+      #manCmd := #CMD;
+      #take := TRUE;
     END_IF;
     #modeOld := #MODE;
   END_IF;
+  #NEW_CMD := #manCmd;
+  #WR_CMD := #take;
   IF #RESET THEN
     #FAULT := FALSE;
     #SUP := 0.0;
@@ -538,7 +574,7 @@ BEGIN
   ELSIF #MODE = 2 THEN
     #CMD := #AUTO_CMD;
   ELSIF #MODE = 1 THEN
-    #CMD := #MAN_CMD;
+    #CMD := #manCmd;
   ELSE
     #CMD := FALSE;
   END_IF;

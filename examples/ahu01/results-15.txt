@@ -1,0 +1,28 @@
+Writes of a client into the manual values of AHU01 at random moments: is the value still there? PLCSIM Advanced, CPU 1511-1 PN, 2026-12-31, 20 times real time.
+AHU01 as part of the example confroom. BEFORE = sources published until 2026-12-31 (confroom fingerprint 77266263), AFTER = the sources shipped here (AHU01 19ba7406, in confroom fc559b35).
+FILT_DLY is the control: an input the program does not write back.
+"showed the new value when read at once": of the lost ones (reworded afterwards; the script printed "read back right at once").
+
+BEFORE
+scale 20, 220 s, the CPU's clock ran 19.5 times real time
+  AHU.RO_MSPD: lost 1 of 1343 (0.07 %), 0 of them showed the new value when read at once
+  AHU.TV1_MPOS: lost 0 of 1342 (0 %), 0 of them showed the new value when read at once
+  AHU.SF_MSPD: lost 0 of 1342 (0 %), 0 of them showed the new value when read at once
+  AHU.EF_MCMD: lost 0 of 1342 (0 %), 0 of them showed the new value when read at once
+  AHU.FILT_DLY: lost 0 of 1342 (0 %), 0 of them showed the new value when read at once
+
+AFTER
+scale 20, 220 s, the CPU's clock ran 19.5 times real time
+  AHU.RO_MSPD: lost 0 of 1345 (0 %), 0 of them showed the new value when read at once
+  AHU.TV1_MPOS: lost 0 of 1345 (0 %), 0 of them showed the new value when read at once
+  AHU.SF_MSPD: lost 0 of 1345 (0 %), 0 of them showed the new value when read at once
+  AHU.EF_MCMD: lost 0 of 1345 (0 %), 0 of them showed the new value when read at once
+  AHU.FILT_DLY: lost 0 of 1345 (0 %), 0 of them showed the new value when read at once
+
+AFTER, a second time, behind a whole test of confroom on the same sources
+scale 20, 220 s, the CPU's clock ran 19.6 times real time
+  AHU.RO_MSPD: lost 0 of 1343 (0 %), 0 of them showed the new value when read at once
+  AHU.TV1_MPOS: lost 0 of 1343 (0 %), 0 of them showed the new value when read at once
+  AHU.SF_MSPD: lost 0 of 1343 (0 %), 0 of them showed the new value when read at once
+  AHU.EF_MCMD: lost 0 of 1342 (0 %), 0 of them showed the new value when read at once
+  AHU.FILT_DLY: lost 0 of 1342 (0 %), 0 of them showed the new value when read at once

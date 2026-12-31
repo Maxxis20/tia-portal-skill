@@ -14,10 +14,14 @@
 
     A6  a CPU start at 8.5 to 12 degC outdoors, the outdoor sensor reading 0 or -30 for 1 to 20 steps: pre-heat only below PH_ST
 
+    A7  one client's write into each of the 12 manual pins (speed, position, command), before EVERY statement of one call that works: in Auto and in
+        Manual none is lost. In a call that puts a number out of limits back, one place is left, between the caller's comparison and its write; in
+        the call in which Auto turns to Manual the running state is taken over, on purpose, and most writes before that are lost (printed only)
+
     python3 lessons.py [folder of the sources] [A1 ..]
 
 OFFLINE (scripts/sclsim.py of the skill), not a CPU; SCL stand-ins for the ladder, FBD and STL blocks."""
-import importlib.util, math, os, pathlib, sys, tempfile
+import ctypes, importlib.util, math, os, pathlib, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = pathlib.Path(next((a for a in sys.argv[1:] if os.path.isdir(a)), HERE / "src"))
@@ -190,19 +194,80 @@ def A6():
     return n, bad
 
 
+PINS = [("SF", "MCMD"), ("SF", "MSPD"), ("EF", "MCMD"), ("EF", "MSPD"), ("RO", "MCMD"), ("RO", "MSPD"), ("P1", "MCMD"), ("P1", "MSPD"), ("TV1", "MPOS"), ("TV2", "MPOS"),
+        ("FZ1", "MCMD"), ("FZ2", "MCMD")]
+
+
+def shot(s):
+    """the whole state of the program; the function returned puts it back in microseconds"""
+    lv = [(a, t) for _, a, t, _ in s.leaves()]
+    a = min(x for x, _ in lv)
+    n = max(x + (256 if t == "STRING" else 8) for x, t in lv) - a
+    b, t = ctypes.string_at(a, n), s.now
+
+    def back():
+        ctypes.memmove(a, b, n)
+        s.lib.sim_now()[0] = t
+    return back
+
+
+def pin(k):
+    d, p = PINS[k]
+    s, name, mode, bad, out = unit(mid=True), "AHU.%s_%s" % (d, p), "AHU.%s_MODE" % d, [], []
+
+    def work():                                              # just before a call that works (every 0.5 s; the calls between return at once)
+        while True:
+            back = shot(s)
+            if s.cycle_write(None, 0, -1) > 1000:
+                back()
+                return back
+
+    def count(what, start, most):
+        start()
+        s.cycle(1)                                           # a command that differs from what the call itself leaves in the pin, else a loss cannot be seen
+        v = 77.0 if p != "MCMD" else 1 - s[name]
+        start()
+        n, lost = s.cycle_write(None, 0, -1), 0
+        for at in range(n):
+            start()
+            s.cycle_write(name, v, at)
+            s.cycle(2)
+            lost += abs(s[name] - v) > 1e-3
+        out.append("%s %d of %d" % (what, lost, n))
+        if most is not None and lost > most:
+            bad.append("%s %s: lost at %d of %d places, at most %d allowed" % (name[4:], what, lost, n, most))
+    auto = work()
+    count("Auto", auto, 0)
+    s[mode] = 1
+    s.cycle(20)
+    man = work()
+    count("Manual", man, 0)
+    if p != "MCMD":
+        def off():
+            man()
+            s[name] = 150.0
+        count("150 put back into limits", off, 1)
+
+    def turn():
+        auto()
+        s[mode] = 1
+    count("Auto to Manual (on purpose)", turn, None)
+    return len(out) - 1, bad, ["%-9s places lost: %s" % (name[4:], "; ".join(out))]
+
+
 def one(t):
-    return (t,) + (part(int(t[3:])) if t.startswith("A1.") else globals()[t]())
+    return (t,) + (part(int(t[3:])) if t.startswith("A1.") else pin(int(t[3:])) if t.startswith("A7.") else globals()[t]())
 
 
 if __name__ == "__main__":
-    pick = [a for a in sys.argv[1:] if not os.path.isdir(a)] or ["A1", "A2", "A3", "A4", "A5", "A6"]
-    jobs = [j for t in pick for j in (["A1.%d" % k for k in range(8)] if t == "A1" else [t])]
+    pick = [a for a in sys.argv[1:] if not os.path.isdir(a)] or ["A1", "A2", "A3", "A4", "A5", "A6", "A7"]
+    jobs = [j for t in pick for j in (["A1.%d" % k for k in range(8)] if t == "A1" else ["A7.%d" % k for k in range(len(PINS))] if t == "A7" else [t])]
     sums = {}
     with ProcessPoolExecutor(8) as ex:
-        for t, n, bad in ex.map(one, jobs):
-            o = sums.setdefault(t.split(".")[0], [0, []]); o[0] += n; o[1] += bad
-    for t, (n, bad) in sums.items():
+        for t, n, bad, *more in ex.map(one, jobs):
+            o = sums.setdefault(t.split(".")[0], [0, [], []]); o[0] += n; o[1] += bad; o[2] += more[0] if more else []
+    for t, (n, bad, more) in sums.items():
         print("%s %s: %d checks, wrong: %d" % ("FAIL" if bad else "PASS", t, n, len(bad)))
-        for b in bad[:60]:
+        for b in bad[:60] + more:
             print("   ", b)
-    sys.exit(any(b for n, b in sums.values()))
+    sys.exit(any(b for n, b, _ in sums.values()))

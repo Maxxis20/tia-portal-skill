@@ -1,0 +1,52 @@
+pidtune on PLCSIM Advanced, CPU 1511-1 PN, scale 10, 2026-12-31, the program only (no page loaded); second part, after the simulated CPU stood still in T12. New sources 12cb6cae, published 75106174
+tuner tests loaded
+time scale 10
+ALIVE yes: ticks 3245 -> 3445, sys 2026-12-31T09:10:34, PC 2026-12-31T11:05:47, Run, scale 10
+=== PtT12  11:05:48  new 12cb6cae, run 1 of 4
+TEST T12 output at 95 %: d cut to 5 %; at 99 %: refused
+home A after 516.9 s: PV 50.0216, output 50.0124, step 0
+PASS 95 %: last step 4 (4)
+PASS d, %: 5.001 (4.8 to 5.2)
+PASS 99 %: step 0 (0), refused 14 (14)
+home A after 601.3 s: PV 50.2014, output 50.1154, step 0
+verdict T12: PASS, 4906 CPU s -> C:\pidtune\results\T12.json
+ALIVE yes: ticks 53528 -> 53729, sys 2026-12-31T10:33:26, PC 2026-12-31T11:14:12, Run, scale 10
+=== PtT12  11:14:14  new 12cb6cae, run 2 of 4
+TEST T12 output at 95 %: d cut to 5 %; at 99 %: refused
+home A after 0 s: PV 50.0091, output 50.0052, step 0
+PASS 95 %: last step 4 (4)
+PASS d, %: 5.001 (4.8 to 5.2)
+PASS 99 %: step 0 (0), refused 14 (14)
+home A after 600.8 s: PV 50.2017, output 50.1156, step 0
+verdict T12: PASS, 4390 CPU s -> C:\pidtune\results\T12.json
+ALIVE yes: ticks 98571 -> 98771, sys 2026-12-31T11:47:38, PC 2026-12-31T11:21:45, Run, scale 10
+=== PtT12  11:21:47  new 12cb6cae, run 3 of 4
+TEST T12 output at 95 %: d cut to 5 %; at 99 %: refused
+home A after 0 s: PV 50.0089, output 50.0051, step 0
+PASS 95 %: last step 4 (4)
+PASS d, %: 5.001 (4.8 to 5.2)
+PASS 99 %: step 0 (0), refused 14 (14)
+home A after 601.2 s: PV 50.202, output 50.1157, step 0
+verdict T12: PASS, 4388 CPU s -> C:\pidtune\results\T12.json
+ALIVE yes: ticks 143634 -> 143833, sys 2026-12-31T13:01:52, PC 2026-12-31T11:29:19, Run, scale 10
+=== PtT12  11:29:20  new 12cb6cae, run 4 of 4
+TEST T12 output at 95 %: d cut to 5 %; at 99 %: refused
+home A after 0 s: PV 50.009, output 50.0052, step 0
+PASS 95 %: last step 4 (4)
+PASS d, %: 5.001 (4.8 to 5.2)
+PASS 99 %: step 0 (0), refused 14 (14)
+home A after 601.1 s: PV 50.2016, output 50.1154, step 0
+verdict T12: PASS, 4389 CPU s -> C:\pidtune\results\T12.json
+ALIVE yes: ticks 188633 -> 188834, sys 2026-12-31T14:15:59, PC 2026-12-31T11:36:51, Run, scale 10
+tuner tests loaded
+time scale 10
+ALIVE yes: ticks 952 -> 1152, sys 2026-12-31T09:42:07, PC 2026-12-31T11:40:43, Run, scale 10
+=== PtT12  11:40:45  published 75106174
+TEST T12 output at 95 %: d cut to 5 %; at 99 %: refused
+home A after 0 s: PV 50.0012, output 50.0007, step 0
+FAIL 95 %: last step 0 (4)
+FAIL d, %: 0 (4.8 to 5.2)
+FAIL 99 %: step 0 (0), refused 0 (14)
+home A after -1 s: PV 88.0006, output 90.9889, step 0
+verdict T12: FAIL (3), 4925 CPU s -> C:\pidtune\results\T12.json
+ALIVE NO, program stands still: ticks 7228 -> 7228, sys 2026-12-31T11:05:09, PC 2026-12-31T11:49:09, Run, scale 10

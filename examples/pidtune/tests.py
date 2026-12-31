@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of the PID tuner: T1..T14 of the task, G1..G17 (faults other builds held), X.. (more of the same kind),
-Y.., Z.. (found by a second reader of the finished blocks), L1..L4 (a client's write in the middle of a cycle, times at 1 ms),
+Y.., Z.. (found by a second reader of the finished blocks), L1..L5 (a client's write in the middle of a cycle, times at 1 ms),
 D1..D5 (dead time long against the lag: the PID rule would swing up).
 
     python3 tests.py                     # list
@@ -1534,6 +1534,38 @@ def L4():
     return b
 
 
+def L5():
+    """one client's write past the page into Kp, Ti, Td, band before EVERY statement of a call, loop with an error: none is lost; the output jumps only for a Kp written just before the controller reads it"""
+    bs, b = [], None
+    for name, v, out, sp in (("PID_A.Kp", 6.0, "PID_A.Out", "PID_A.OpSp"), ("PID_A.Ti", 40.0, "PID_A.Out", "PID_A.OpSp"), ("PID_A.Td", 9.0, "PID_A.Out", "PID_A.OpSp"),
+                             ("PID_C.Kp", 6.0, "PID_C.Out", "PID_C.OpSp"), ("DH.DHW_PID_P", 30.0, "DH.TV1", "DH.DHW_SP"), ("DH.DHW_PID_I", 33.0, "DH.TV1", "DH.DHW_SP"),
+                             ("DH.HEAT_PID_P", 25.0, "DH.TV2", "DH.CRV_0"), ("DH.HEAT_PID_I", 33.0, "DH.TV2", "DH.CRV_0")):
+        for sign in (5.0, -5.0):
+            b = b or Bench("A", 0)
+            s = b.s = Sim(SRC, dt=0.1, midwrite=True)
+            s.run(600)
+            s[sp] = s[sp] + sign
+            s.run(3)
+            shot, steps = Shot(s), ticks(b)
+            shot.back()
+            u0, lost, far = s[out], [], []
+            for at in range(steps):
+                shot.back()
+                s.cycle_write(name, v, at)
+                u = [abs(s[out] - u0)]
+                for _ in range(2):
+                    s.cycle(1)
+                    u.append(abs(s[out] - u0))
+                if abs(s[name] - v) > 1e-3:
+                    lost.append(at)
+                else:
+                    far.append(max(u))
+            big = [x for x in far if x > 2 * min(far) + 0.2]
+            b.check("%s, error %+g: places where the write is lost" % (name, sign), len(lost), 0)
+            b.notes["%s, error %+g" % (name, sign)] = {"statements": steps, "lost": len(lost), "output moves more than twice the least at": len(big), "at most, %": max(far)}
+    return b
+
+
 def longdead(dead, noise=0.0, tau=5.0, rule=3):
     """model A made a loop with a long dead time (by writes, as on a CPU), a calm tuning before the test, then the test"""
     b = Bench()
@@ -1665,7 +1697,7 @@ def D5():
     return b
 
 
-TESTS = "C1 C2 T1 T2 T3 T4 T5 T5b T6 T7 T8 T9 T10 T11 T12 T13 T13a T14 G1 G2 G3 G4 G5 G6 G7 G8 G9 G10 G11 G12 G13 G14 G15 G17 G18 G19 X1 X2 X3 X4 X5 Y1 Y2 Y3 Y4 Y5 Y6 Y7 Y8 Y9 Y10 Y11 Y12 Z1 Z2 Z3 Z4 Z5 L1 L1b L1c L2 L2b L2c L3 L4 D1 D2 D3 D4 D5 D6".split()
+TESTS = "C1 C2 T1 T2 T3 T4 T5 T5b T6 T7 T8 T9 T10 T11 T12 T13 T13a T14 G1 G2 G3 G4 G5 G6 G7 G8 G9 G10 G11 G12 G13 G14 G15 G17 G18 G19 X1 X2 X3 X4 X5 Y1 Y2 Y3 Y4 Y5 Y6 Y7 Y8 Y9 Y10 Y11 Y12 Z1 Z2 Z3 Z4 Z5 L1 L1b L1c L2 L2b L2c L3 L4 L5 D1 D2 D3 D4 D5 D6".split()
 
 
 def D6():

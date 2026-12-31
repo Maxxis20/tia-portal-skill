@@ -1,9 +1,18 @@
 // The tuner of one LibPid. Call order in every cycle: measured value, this block, the controller, the sequence:
 //     "T_A"(Pv := <pv>, PvBad := ..., Sp := "PID_A".Sp, Out := "PID_A".Out, ..., Kp := "PID_A".Kp, ...);
-//     "PID_A"(Pv := <pv>, PvBad := ..., TrkOn := "T_A".TrkOn, TrkVal := "T_A".TrkVal);
+//     IF "T_A".WrKp THEN                                  // the same for Ti and Td; see "a client's write" below
+//        IF "PID_A".Kp = "T_A".Kp OR NOT (ABS("PID_A".Kp) <= 1.0E12) THEN "PID_A".Kp := "T_A".NewKp; END_IF;
+//     END_IF;
+//     "PID_A"(Pv := <pv>, PvBad := ..., TrkVal := "T_A".TrkVal, TrkOn := "T_A".TrkOn
+//             OR ("T_A".HoldOk AND (ABS("PID_A".Kp - "T_A".NewKp) > 0.0 OR ABS("PID_A".Ti - "T_A".NewTi) > 0.0)));
 //     "Q_A"(Start := "T_A".Core.tStart, ...);
 // The tracking pins of the controller belong to the tuner: an interlock goes in here (Held, HeldVal) and is stronger
 // than a test. No conversion: Kp of LibPid is % of output per % of span already.
+// A client's write: Kp, Ti and Td are plain inputs. As VAR_IN_OUT the CPU would copy them back at the end of the block and
+// so overwrite what a client wrote meanwhile. The block says that it has a new value, the caller writes it, and only while
+// the pin still holds what the block was given (or no number): a client that was faster wins, the next call takes it over.
+// Until then the controller would already work with it, and its output would jump by the change of its P part: the caller compares
+// once more just before the controller and lets it hold its own output for this one call (HoldOk).
 FUNCTION_BLOCK "FB_TunePid"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 1.0
@@ -30,15 +39,22 @@ VERSION : 1.0
       HKp : Real;                // fields of the pop-up: show the tuning in use, a typed value goes to the controller
       HTi : Real;
       HTd : Real;
+      Kp : Real;                 // tuning of the controller, only read here
+      Ti : Real;
+      Td : Real;
    END_VAR
    VAR_OUTPUT
       TrkOn : Bool;
       TrkVal : Real;
+      WrKp : Bool;               // for one call: the caller writes NewKp into the controller
+      WrTi : Bool;
+      WrTd : Bool;
+      HoldOk : Bool;             // the caller may hold the output for this call when it finds Kp or Ti changed
+      NewKp : Real;
+      NewTi : Real;
+      NewTd : Real;
    END_VAR
    VAR_IN_OUT
-      Kp : Real;
-      Ti : Real;
-      Td : Real;
       Bus : "TuneBus";
    END_VAR
    VAR
@@ -70,6 +86,10 @@ VERSION : 1.0
       typed : Bool;
       chg : Bool;
       late : Bool;
+      wKp : Bool;
+      wTi : Bool;
+      wTd : Bool;
+      hold : Bool;
       fx : Bool;
       span : Real;
       v : Real;
@@ -190,19 +210,20 @@ BEGIN
    #fx := "LibFix"(D := 0.0, V := #xKHv);
    #fx := "LibFix"(D := 0.0, V := #xEdW);
    #edit := FALSE;
+   #wKp := FALSE; #wTi := FALSE; #wTd := FALSE;
    #typed := FALSE;
    #xHKpS := #HKp; #xHTiS := #HTi; #xHTdS := #HTd;
    // typed on the pop-up: each value alone, inside its limits, none while a test runs. Ti 0 = no I, below 0 = the least
    IF #xInit AND NOT #Core.Running THEN
       IF ABS(#xHKpS) <= 1.0E12 AND #xHKpS <> #xKKp THEN
-         #xKp := "NumLim"(V := #xHKpS, D := #xKKp, Mn := #lKpMin, Mx := #lKpMax); #Kp := #xKp; #edit := TRUE; #typed := TRUE;
+         #xKp := "NumLim"(V := #xHKpS, D := #xKKp, Mn := #lKpMin, Mx := #lKpMax); #wKp := TRUE; #edit := TRUE; #typed := TRUE;
       END_IF;
       IF ABS(#xHTiS) <= 1.0E12 AND #xHTiS <> #xKTi THEN
-         IF #xHTiS = 0.0 THEN #xTi := 0.0; #Ti := #xTi; ELSE #xTi := "NumLim"(V := #xHTiS, D := #xKTi, Mn := #lTiMin, Mx := #lTiMax); #Ti := #xTi; END_IF;
+         IF #xHTiS = 0.0 THEN #xTi := 0.0; #wTi := TRUE; ELSE #xTi := "NumLim"(V := #xHTiS, D := #xKTi, Mn := #lTiMin, Mx := #lTiMax); #wTi := TRUE; END_IF;
          #edit := TRUE; #typed := TRUE;
       END_IF;
       IF ABS(#xHTdS) <= 1.0E12 AND #xHTdS <> #xKTd THEN
-         #xTd := "NumLim"(V := #xHTdS, D := #xKTd, Mn := 0.0, Mx := #lTiMax); #Td := #xTd; #edit := TRUE; #typed := TRUE;
+         #xTd := "NumLim"(V := #xHTdS, D := #xKTd, Mn := 0.0, Mx := #lTiMax); #wTd := TRUE; #edit := TRUE; #typed := TRUE;
       END_IF;
    END_IF;
    // a manual output given since the test began, or in this very cycle
@@ -254,7 +275,7 @@ BEGIN
    #cTd := "NumLim"(V := #Core.WTd, D := #xKTd, Mn := -1.0E12, Mx := 1.0E12);
 
    IF #cWr THEN
-      #xKp := #cKp; #Kp := #xKp; #xTi := #cTi; #Ti := #xTi; #xTd := #cTd; #Td := #xTd; #edit := TRUE;
+      #xKp := #cKp; #wKp := TRUE; #xTi := #cTi; #wTi := TRUE; #xTd := #cTd; #wTd := TRUE; #edit := TRUE;
    ELSIF #xInit AND (ABS(#x.Kp - #xKKp) > 0.0 OR ABS(#x.Ti - #xKTi) > 0.0) THEN
       #edit := TRUE;                                  // written past the pop-up
    END_IF;
@@ -262,6 +283,7 @@ BEGIN
    // tracking. Man in the same cycle as the end of a test: the controller takes its manual output from Out when it
    // enters Man, so a manual output that comes one cycle later (late) must pass through here too.
    // New tuning in a loop that controls: one cycle of its own output, the controller then sets its I part anew
+   #hold := FALSE;
    #late := #xOpMode = 1 AND #xDrvOld AND #chg AND NOT #cDrv;
    #xTrkOn := TRUE;
    #xKHv := "NumLim"(V := #xHeldVal, D := #xKHv, Mn := 0.0, Mx := 100.0);
@@ -271,7 +293,9 @@ BEGIN
    ELSIF #edit AND (#cWr OR #typed OR #xEdW <= 0.0) AND #xOpMode >= 2 AND NOT #x.PvBad THEN
       #xTrkVal := #xKU; #xEdW := 2.0;                    // not in every cycle: a program that writes Kp all the time would
                                                       // keep the controller from controlling
-   ELSE #xTrkOn := FALSE;
+   ELSE
+      #xTrkOn := FALSE; #xTrkVal := #xKU;
+      #hold := #xEdW <= 0.0 AND #xOpMode >= 2 AND NOT #x.PvBad;     // the same rule: once per 2 s at most
    END_IF;
    IF #xEdW > 0.0 AND #xTS > 0.0 THEN #xEdW := #xEdW - #xTS; END_IF;
    #xDrvOld := #cDrv;
@@ -295,6 +319,9 @@ BEGIN
    // ---- memory and outputs: written once, at the end, never read again ----
    #TrkOn := #xTrkOn;
    #TrkVal := #xTrkVal;
+   #NewKp := #xKp; #NewTi := #xTi; #NewTd := #xTd;
+   #WrKp := #wKp; #WrTi := #wTi; #WrTd := #wTd;
+   #HoldOk := #hold;
    #init := #xInit;
    #kKp := #xKKp;
    #kTi := #xKTi;
@@ -320,6 +347,7 @@ END_FUNCTION_BLOCK
 // as a selector between controller and valve; while it drives, the controller gets its own set value as PV (PvPi): no
 // error, so its I part stands.
 //     "T_T1"(Pv := TE1, Bad := ..., Sp := SP1, IsOn := xEn1, U := TV1, ..., PBand := P1, Ti := I1);
+//     IF "T_T1".WrBand THEN IF P1 = "T_T1".PBand OR NOT (ABS(P1) <= 1.0E12) THEN P1 := "T_T1".NewBand; END_IF; END_IF;   // the same for Ti
 //     fbPI1(PV := "T_T1".PvPi, SP := SP1, ENABLE := xEn1, PBAND := P1, TI := I1, ...);  TV1 := fbPI1.Y;
 //     IF "T_T1".Core.Drv THEN TV1 := "NumLim"(V := "T_T1".Core.Val, D := TV1, Mn := 0.0, Mx := 100.0); END_IF;
 // Conversion: proportional band = span / Kp. Kp 2.19 % per % and a span of 100 K give 45.7 K. Ti is in s on both sides.
@@ -341,15 +369,19 @@ VERSION : 1.0
       Span : Real := 100.0;      // of the PV, in its unit
       HKp : Real;                // fields of the pop-up
       HTi : Real;
+      PBand : Real;              // tuning of the controller, only read here; written by the caller, as with FB_TunePid
+      Ti : Real;
    END_VAR
    VAR_OUTPUT
       PvPi : Real;
       PropB : Real;              // band of the proposal, in the unit of the PV
       PvNan : Bool;              // the PV is no number: PvPi is the set value, the I part stands, the valve too
+      WrBand : Bool;             // for one call: the caller writes NewBand into the controller
+      WrTi : Bool;
+      NewBand : Real;
+      NewTi : Real;
    END_VAR
    VAR_IN_OUT
-      PBand : Real;
-      Ti : Real;
       Bus : "TuneBus";
    END_VAR
    VAR RETAIN
@@ -373,6 +405,8 @@ VERSION : 1.0
       x : "TuneIn";
       p : "TunePar";
       fx : Bool;
+      wBand : Bool;
+      wTi : Bool;
       // copies of this call (note 1 of 10_LibFix): x + the name
       xId : Int;
       xGrp : Int;
@@ -444,6 +478,7 @@ BEGIN
    #xHTiS := #hTiS;
 
    #xHKpS := #HKp; #xHTiS := #HTi;
+   #wBand := FALSE; #wTi := FALSE;
    IF "LibFix"(D := 0.0, V := #xRBand) THEN #xOwn := FALSE; END_IF;
    IF "LibFix"(D := 60.0, V := #xRTi) THEN #xOwn := FALSE; END_IF;
    #lKpMin := "NumLim"(V := #Core.Lim.KpMin, D := 0.1, Mn := 0.001, Mx := 1000.0);
@@ -457,23 +492,23 @@ BEGIN
    #fx := "LibFix"(D := #xKSp, V := #xKPv);
    #fx := "LibFix"(D := 0.0, V := #xKU);
    IF NOT #xInit THEN
-      IF #xOwn AND #xRBand > 0.0 THEN #xPBand := #xRBand; #PBand := #xPBand; END_IF;   // a band of 0 would keep the valve shut
-      IF #xOwn AND #xRTi >= 0.0 THEN #xTi := #xRTi; #Ti := #xTi; END_IF;         // 0 = no I part
+      IF #xOwn AND #xRBand > 0.0 THEN #xPBand := #xRBand; #wBand := TRUE; END_IF;   // a band of 0 would keep the valve shut
+      IF #xOwn AND #xRTi >= 0.0 THEN #xTi := #xRTi; #wTi := TRUE; END_IF;         // 0 = no I part
    END_IF;
    #xKSpan := "NumLim"(V := #xSpan, D := #xKSpan, Mn := 0.001, Mx := 1.0E12);
    IF NOT (ABS(#xPBand) <= 1.0E12) THEN                 // no number: the last one
-      IF #xRBand > 0.0 THEN #xPBand := #xRBand; #PBand := #xPBand; ELSE #xPBand := #xKSpan; #PBand := #xPBand; END_IF;
+      IF #xRBand > 0.0 THEN #xPBand := #xRBand; #wBand := TRUE; ELSE #xPBand := #xKSpan; #wBand := TRUE; END_IF;
    END_IF;
    IF NOT (ABS(#xTi) <= 1.0E12) THEN
-      IF #xInit THEN #xTi := #xRTi; #Ti := #xTi; ELSE #xTi := #lTiMin; #Ti := #xTi; END_IF;
+      IF #xInit THEN #xTi := #xRTi; #wTi := TRUE; ELSE #xTi := #lTiMin; #wTi := TRUE; END_IF;
    END_IF;
    IF #xInit AND NOT #Core.Running THEN
       IF ABS(#xHKpS) <= 1.0E12 AND #xHKpS <> #xKKp THEN
-         #xPBand := #xKSpan / MAX(IN1 := "NumLim"(V := #xHKpS, D := #xKKp, Mn := #lKpMin, Mx := #lKpMax), IN2 := 0.001); #PBand := #xPBand;
+         #xPBand := #xKSpan / MAX(IN1 := "NumLim"(V := #xHKpS, D := #xKKp, Mn := #lKpMin, Mx := #lKpMax), IN2 := 0.001); #wBand := TRUE;
          #xOwn := TRUE;
       END_IF;
       IF ABS(#xHTiS) <= 1.0E12 AND #xHTiS <> #xKTi THEN      // no 0: this controller clears its I part then, the valve closes
-         #xTi := "NumLim"(V := #xHTiS, D := #xKTi, Mn := #lTiMin, Mx := #lTiMax); #Ti := #xTi;
+         #xTi := "NumLim"(V := #xHTiS, D := #xKTi, Mn := #lTiMin, Mx := #lTiMax); #wTi := TRUE;
          #xOwn := TRUE;
       END_IF;
    END_IF;
@@ -510,8 +545,8 @@ BEGIN
    #cTi := "NumLim"(V := #Core.WTi, D := #xKTi, Mn := -1.0E12, Mx := 1.0E12);
 
    IF #cWr THEN
-      IF #cKp > 0.0 THEN #xPBand := #xKSpan / MAX(IN1 := #cKp, IN2 := 0.001); #PBand := #xPBand; ELSE #xPBand := 0.0; #PBand := #xPBand; END_IF;
-      #xTi := #cTi; #Ti := #xTi;
+      IF #cKp > 0.0 THEN #xPBand := #xKSpan / MAX(IN1 := #cKp, IN2 := 0.001); #wBand := TRUE; ELSE #xPBand := 0.0; #wBand := TRUE; END_IF;
+      #xTi := #cTi; #wTi := TRUE;
       #xOwn := TRUE;
    END_IF;
    IF #xInit AND (#xPBand <> #xRBand OR #xTi <> #xRTi) THEN #xOwn := TRUE; END_IF;    // written past the pop-up
@@ -534,6 +569,8 @@ BEGIN
    #PvPi := #xPvPi;
    #PropB := #xPropB;
    #PvNan := #xPvNan;
+   #NewBand := #xPBand; #NewTi := #xTi;
+   #WrBand := #wBand; #WrTi := #wTi;
    #own := #xOwn;
    #rBand := #xRBand;
    #rTi := #xRTi;

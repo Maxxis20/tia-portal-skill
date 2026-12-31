@@ -1,0 +1,205 @@
+{
+ "test": "L5",
+ "what": "one client's write past the page into Kp, Ti, Td, band before EVERY statement of a call, loop with an error: none is lost; the output jumps only for a Kp written just before the controller reads it",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "PID_A.Kp, error +5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "PID_A.Kp, error -5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "PID_A.Ti, error +5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "PID_A.Ti, error -5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "PID_A.Td, error +5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "PID_A.Td, error -5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "PID_C.Kp, error +5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "PID_C.Kp, error -5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "DH.DHW_PID_P, error +5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "DH.DHW_PID_P, error -5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "DH.DHW_PID_I, error +5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "DH.DHW_PID_I, error -5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "DH.HEAT_PID_P, error +5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "DH.HEAT_PID_P, error -5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "DH.HEAT_PID_I, error +5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "DH.HEAT_PID_I, error -5: places where the write is lost",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "PID_A.Kp, error +5": {
+   "statements": 12186,
+   "lost": 0,
+   "output moves more than twice the least at": 89,
+   "at most, %": 20.023792266845703
+  },
+  "PID_A.Kp, error -5": {
+   "statements": 12186,
+   "lost": 0,
+   "output moves more than twice the least at": 89,
+   "at most, %": 20.026208877563477
+  },
+  "PID_A.Ti, error +5": {
+   "statements": 12186,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 0.024997711181640625
+  },
+  "PID_A.Ti, error -5": {
+   "statements": 12186,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 0.02500152587890625
+  },
+  "PID_A.Td, error +5": {
+   "statements": 12186,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 0.024997711181640625
+  },
+  "PID_A.Td, error -5": {
+   "statements": 12186,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 0.02500152587890625
+  },
+  "PID_C.Kp, error +5": {
+   "statements": 12186,
+   "lost": 0,
+   "output moves more than twice the least at": 89,
+   "at most, %": 20.026208877563477
+  },
+  "PID_C.Kp, error -5": {
+   "statements": 12186,
+   "lost": 0,
+   "output moves more than twice the least at": 89,
+   "at most, %": 20.023792266845703
+  },
+  "DH.DHW_PID_P, error +5": {
+   "statements": 12184,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 9.243648529052734
+  },
+  "DH.DHW_PID_P, error -5": {
+   "statements": 12184,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 7.645238876342773
+  },
+  "DH.DHW_PID_I, error +5": {
+   "statements": 12184,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 0.08545303344726562
+  },
+  "DH.DHW_PID_I, error -5": {
+   "statements": 12184,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 0.11174774169921875
+  },
+  "DH.HEAT_PID_P, error +5": {
+   "statements": 12184,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 7.1865081787109375
+  },
+  "DH.HEAT_PID_P, error -5": {
+   "statements": 12184,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 6.156410455703735
+  },
+  "DH.HEAT_PID_I, error +5": {
+   "statements": 12184,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 0.11161041259765625
+  },
+  "DH.HEAT_PID_I, error -5": {
+   "statements": 12184,
+   "lost": 0,
+   "output moves more than twice the least at": 0,
+   "at most, %": 0.08684444427490234
+  }
+ },
+ "warnings": [],
+ "data": {},
+ "wall_s": 32.1
+}

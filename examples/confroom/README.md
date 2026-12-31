@@ -93,8 +93,15 @@ values); `make_hmi.py` and the screen files for the page. The tests read the roo
 
 ## Results
 
-**2026-12-31, one run over the whole floor on the build of this version: 248 of 248 checks passed** (`results/2026-12-31-cpu.log`, sources 77266263 by `scripts/srcid.py`; to get this id here, run `CONFROOM_ROOMSENSOR_IP=192.168.10.2 python3 make_src.py` first: the sources are not shipped, and the sensor's address is in them).
-Every test of `TESTS.md`, 8 rooms, scale 20, with the redeploy to nine rooms and back, a power cycle and the restarts. The log's own last line says 247 of 247: its counter is cleared after the first check, T26a, which runs right after the load. The live sensor was a stand-in here too.
+**2026-12-31, one run over the whole floor on the build of this version: 248 of 248 checks passed** (`results/2026-12-31_5-cpu.log`, sources fc559b35 by `scripts/srcid.py`; to get this id here, run `CONFROOM_ROOMSENSOR_IP=192.168.10.2 python3 make_src.py` first: the sources are not shipped, and the sensor's address is in them).
+Every test of `TESTS.md`, 8 rooms, scale 20, with the redeploy to nine rooms and back, a power cycle and the restarts. The log's own last line says 247 of 247: its counter is cleared after the first check, T26a, which runs right after the load. So the last line of each whole-floor log since 2026-12-30 counts one check less than this text (227 of 247 is 228 of 248 here). The live sensor was a stand-in here too.
+Before the first test and after both redeploys the program was read back from the CPU: every block equal to the project, every source file equal to the folder (lines `ONCPU` in the log). The two lines `ONCPU NO` were read just before each redeploy, when the project already differed from the CPU: expected. The return to eight rooms deletes the ninth room's data blocks `CR109` and `CR109_Sim`, but not its watch block `CR109_W`: that is why 100 objects are compared after it and 99 before the first test, and why the last line `ONCPU` still names three source files of that room as built in before. No program calls the block.
+
+**The run before it on the same sources failed on its set-up: 228 of 248** (`results/2026-12-31_4-cpu-setup-faults.log`), with two causes, neither in the program. The script that sets the CPU's time zone was left out before the load,
+so the CPU's clock ran on UTC: 19 checks of T24 failed. One source file did not reach the TIA machine at the redeploy, so the ninth room was not built, and the runner went on: T22b1 failed. The runner now stops there;
+program, tests and limits were not changed between the two runs.
+
+**2026-12-31, the version before (sources 77266263): 248 of 248** (`results/2026-12-31-cpu.log`), before the repair of the manual values.
 
 **2026-12-30, two runs on the sources before (d2845c8a).** The first gave 226 of 248 (`results/2026-12-30_1-cpu-setup-faults.log`): 20 failures came from the set-up (the CPU's time zone was not set before the load, and a wrong `rooms.json` lay
 beside the test), 2 from tests (T6f did not wait for the occupied airflow, T21a gave the room too little time to settle); both tests were corrected, the program was not. The second passed 248 of 248; its log is not published.
@@ -303,9 +310,11 @@ zone).
 ## Not tested, and what differs from a real plant
 
 - **Do not move the call into a slow task** (by reading): the floor's gate takes more than 1 s between two calls as 0 s and then stands still without a message; `FB_AHU` counts at most 0.5 s per call, so called less often than that all its times run slow.
-- **A manual value written by a client can perhaps be lost now and then** (by reading; on the simulated CPU none of 822 writes to a manual speed and a valve position was lost, too few to exclude it; no record of that run is published): the manual commands, speeds and valve positions (`..._MCMD`, `..._MSPD`,
-  `..._MPOS`) of AHU01 are in-out parameters of `FB_Motor`, `FB_Valve` and `FB_Damper`, copied in at the call and back at its end; a write that lands in between is overwritten without a message. The same
-  form in the example `pidtune` lost 6 of 1223 writes on the simulated CPU. After every write wait two cycles, read the value back and write it again if it did not stay (read at once it can still show the new value).
+- **Repaired on 2026-12-31: a manual value written by a client could be lost now and then.** The manual commands, speeds and valve positions (`..._MCMD`, `..._MSPD`, `..._MPOS`) of AHU01 were in-out parameters of `FB_Motor`, `FB_Valve` and `FB_Damper`, copied in at the call and back
+  at its end; a write in between was overwritten without a message. Now they are inputs; the block says when it has a new value (change to Manual, a value out of limits), and the caller writes it, only while the pin still holds what the block was given: copy these lines with the call.
+  Measured on the simulated CPU, single writes at random moments, 20 times real time, four pins (`results/2026-12-31_3-lost-writes.log`): before 1 of 5369 lost (`RO_MSPD`), now 0 of 5380 and, measured a second time, 0 of 5371. **One in 5369 is so rare that 0 of 10 751 alone does not show the repair** (without it 0 would come about one time in seven);
+  offline, one write before every statement of a call, it does (`lessons.py` A7 and `results-17.txt` of the example [ahu01](../ahu01/README.md), whose sources are the same): in Auto and in Manual lost at 30 to 46 of about 2520 places before, at 0 of about 2650 now, on each of the 12 pins.
+  **One place is left:** in a call in which the block itself puts a speed or position out of limits back into them, a write between the caller's comparison and its assignment is still lost (1 of about 2650 places, only in such a call; before, 44 to 46). In the cycle in which a device changes from Auto to Manual it still takes over the running state, and a write just before that is overwritten: that is the purpose.
 - A simulated CPU, not a real one; no I/O. The plant models stand in for rooms, valves and VAV boxes. Tests run at
   20 times real time (`sim-speed 20`); a real CPU has no such switch. Scale 50 stopped this CPU (cycle time).
 - The live sensor reaches the simulated CPU through a port proxy on the simulator PC (the simulated CPU sees only

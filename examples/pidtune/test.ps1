@@ -14,9 +14,9 @@ function PtR([string]$k){                              # read a tag of any type 
   if(-not $PtKind[$k]){ throw "tag $k cannot be read" }
   $v = $sim."Read$($PtKind[$k])"($k); if($v -is [single]){ [Math]::Round([double]$v, 4) } else { $v } }
 function PtF([string]$k, [double]$v){ $sim.WriteFloat($k, [single]$v) }
-# Kp, Ti, Td are in-out parameters of the tuner: TIA copies them in at the start of its call and back at the end, a write that lands in between is lost
-# (2026-12-30: 6 of 1223 writes at random moments, 0 of 3304 always just after the call, 0 of 1522 on numbers it does not share; D1c most likely ran with Kp 2 instead of 0.3, not read back). Written until it stays.
-function PtS([string]$k, [double]$v){ for($n = 1; $n -le 8; $n++){ PtF $k $v; SimSleep 0.4; if([Math]::Abs((PtR $k) - $v) -le 1e-5 * [Math]::Max(1, [Math]::Abs($v))){ return } }; throw "$k did not take $v" }
+# Kp, Ti, Td of the controller: written ONCE, and the test stops when the value is not there 0.4 s later. Until 2026-12-31 they were in-out parameters of the
+# tuner and a client's write was lost now and then (56 of 4450 at random moments); this function then wrote until the value stayed.
+function PtS([string]$k, [double]$v){ PtF $k $v; SimSleep 0.4; if([Math]::Abs((PtR $k) - $v) -gt 1e-5 * [Math]::Max(1, [Math]::Abs($v))){ throw "$k did not take $v" } }
 function PtB([string]$k, $v){ $sim.WriteBool($k, [bool]$v) }
 function PtI([string]$k, [int]$v){ $sim.WriteInt16($k, [int16]$v) }
 function PtG([string]$l, [string]$n){ PtR "T_$l.Core.$n" }

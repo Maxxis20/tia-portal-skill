@@ -848,8 +848,10 @@ BEGIN
   // ---- device modules; the interlocks win over Manual ----
   #fbFZ1(MODE := #FZ1_MODE, AUTO_CMD := #FZ1_AC, ILK := #TRIP, FB_OPEN := #FZ1_OPN, FB_CLOSED := #FZ1_CLS,
          SUP_T := 45.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #FZ1_MCMD);
+  IF #fbFZ1.WR_CMD THEN IF #FZ1_MCMD = #fbFZ1.MAN_CMD THEN #FZ1_MCMD := #fbFZ1.NEW_CMD; END_IF; END_IF;
   #fbFZ2(MODE := #FZ2_MODE, AUTO_CMD := #FZ2_AC, ILK := #TRIP, FB_OPEN := #FZ2_OPN, FB_CLOSED := #FZ2_CLS,
          SUP_T := 45.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #FZ2_MCMD);
+  IF #fbFZ2.WR_CMD THEN IF #FZ2_MCMD = #fbFZ2.MAN_CMD THEN #FZ2_MCMD := #fbFZ2.NEW_CMD; END_IF; END_IF;
   // fans: never against a closed damper, never on a trip. A damper told to close stops them at once. The end switch
   // "open" has to be gone for DMP_DLY, whatever "closed" says: one bad sample must not stop both fans, nor the unit until a Reset. A damper that runs shut by itself in 30 s is
   // still 90 % open after 3 s. The switch counts as open when it was seen in two steps
@@ -873,22 +875,32 @@ BEGIN
   #fbEF(MODE := #EF_MODE, AUTO_CMD := #EF_AC, AUTO_SPD := #EF_AV, ILK := #TRIP OR #DMP_SHUT,
         ILK_CMD := FALSE, ILK_SPD := 0.0, FDB := #EF_FDB, DRV_OK := TRUE, SUP_T := 15.0, MIN_SPD := 0.0,
         MAX_SPD := 100.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #EF_MCMD, MAN_SPD := #EF_MSPD);
+  IF #fbEF.WR_CMD THEN IF #EF_MCMD = #fbEF.MAN_CMD THEN #EF_MCMD := #fbEF.NEW_CMD; END_IF; END_IF;
+  IF #fbEF.WR_SPD THEN IF #EF_MSPD = #fbEF.MAN_SPD OR NOT (ABS(#EF_MSPD) <= 1.0E12) THEN #EF_MSPD := #fbEF.NEW_SPD; END_IF; END_IF;
   #fbSF(MODE := #SF_MODE, AUTO_CMD := #SF_AC, AUTO_SPD := #SF_AV, ILK := #TRIP OR #DMP_SHUT,
         ILK_CMD := FALSE, ILK_SPD := 0.0, FDB := #SF_FDB, DRV_OK := TRUE, SUP_T := 15.0, MIN_SPD := 0.0,
         MAX_SPD := 100.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #SF_MCMD, MAN_SPD := #SF_MSPD);
+  IF #fbSF.WR_CMD THEN IF #SF_MCMD = #fbSF.MAN_CMD THEN #SF_MCMD := #fbSF.NEW_CMD; END_IF; END_IF;
+  IF #fbSF.WR_SPD THEN IF #SF_MSPD = #fbSF.MAN_SPD OR NOT (ABS(#SF_MSPD) <= 1.0E12) THEN #SF_MSPD := #fbSF.NEW_SPD; END_IF; END_IF;
   // rotor: only with supply air moving
   #fbRO(MODE := #RO_MODE, AUTO_CMD := #RO_AC, AUTO_SPD := #RO_AV, ILK := #TRIP OR NOT #SF_FDB,
         ILK_CMD := FALSE, ILK_SPD := 0.0, FDB := #NRO > 2.0, DRV_OK := #SC3_OK, SUP_T := 40.0, MIN_SPD := 0.0,
         MAX_SPD := 100.0, RESET := #rstPulse, TS := #TS, MAN_CMD := #RO_MCMD, MAN_SPD := #RO_MSPD);
+  IF #fbRO.WR_CMD THEN IF #RO_MCMD = #fbRO.MAN_CMD THEN #RO_MCMD := #fbRO.NEW_CMD; END_IF; END_IF;
+  IF #fbRO.WR_SPD THEN IF #RO_MSPD = #fbRO.MAN_SPD OR NOT (ABS(#RO_MSPD) <= 1.0E12) THEN #RO_MSPD := #fbRO.NEW_SPD; END_IF; END_IF;
   // pump: the freeze group forces it on
   #fbP1(MODE := #P1_MODE, AUTO_CMD := #P1_AC, AUTO_SPD := 100.0, ILK := #FREEZE_GRP, ILK_CMD := TRUE,
         ILK_SPD := 100.0, FDB := #P1_FDB, DRV_OK := TRUE, SUP_T := 15.0, MIN_SPD := 100.0, MAX_SPD := 100.0,
         RESET := #rstPulse, TS := #TS, MAN_CMD := #P1_MCMD, MAN_SPD := #P1_MSPD);
+  IF #fbP1.WR_CMD THEN IF #P1_MCMD = #fbP1.MAN_CMD THEN #P1_MCMD := #fbP1.NEW_CMD; END_IF; END_IF;
+  IF #fbP1.WR_SPD THEN IF #P1_MSPD = #fbP1.MAN_SPD OR NOT (ABS(#P1_MSPD) <= 1.0E12) THEN #P1_MSPD := #fbP1.NEW_SPD; END_IF; END_IF;
   // heating valve: the freeze group opens it fully; cooling valve: a trip closes it
   #fbTV1(MODE := #TV1_MODE, AUTO_POS := #TV1_AV, ILK := #FREEZE_GRP, ILK_POS := 100.0, FDB_POS := #TV1_FB,
          SUP_T := 150.0, TOL := 5.0, RESET := #rstPulse, TS := #TS, MAN_POS := #TV1_MPOS);
+  IF #fbTV1.WR_POS THEN IF #TV1_MPOS = #fbTV1.MAN_POS OR NOT (ABS(#TV1_MPOS) <= 1.0E12) THEN #TV1_MPOS := #fbTV1.NEW_POS; END_IF; END_IF;
   #fbTV2(MODE := #TV2_MODE, AUTO_POS := #TV2_AV, ILK := #TRIP, ILK_POS := 0.0, FDB_POS := #TV2_FB,
          SUP_T := 150.0, TOL := 5.0, RESET := #rstPulse, TS := #TS, MAN_POS := #TV2_MPOS);
+  IF #fbTV2.WR_POS THEN IF #TV2_MPOS = #fbTV2.MAN_POS OR NOT (ABS(#TV2_MPOS) <= 1.0E12) THEN #TV2_MPOS := #fbTV2.NEW_POS; END_IF; END_IF;
 
   // ---- device states for screen and tests ----
   #SF_CMD := #fbSF.CMD;  #SF_SPD := #fbSF.SPD;  #SF_ST := #fbSF.STATE;  #SF_FLT := #fbSF.FAULT;

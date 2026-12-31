@@ -4,8 +4,8 @@
 measured value swings. It only proposes: the controller keeps its tuning until somebody presses Apply, and Undo puts the old
 values back.
 
-> **State.** Built in TIA Portal (0 errors) and tested on the simulated CPU (S7-PLCSIM Advanced) on 2026-12-30: all 26 tests passed in one run with the program only (no page loaded), see
-> "Results on the simulated CPU". 72 of 72 tests pass offline: the sources translated to C and run on a PC by the skill's
+> **State.** Built in TIA Portal (0 errors) and tested on the simulated CPU (S7-PLCSIM Advanced) on 2026-12-31: all 26 tests passed with the program only (no page loaded), in parts and not in one run, because the simulated CPU stood still twice (once on these sources; a third time the same evening), see
+> "Results on the simulated CPU". 73 of 73 tests pass offline: the sources translated to C and run on a PC by the skill's
 > `scripts/sclsim.py`. The page was built new and opened in the panel runtime on 2026-12-31 with the present program, simulated CPU, real time while it was looked at: a whole test of loop A started, watched, applied and undone from it (`Ku` 6.67, `Tu` 48.0 s; after Apply the CPU had 2.085 / 105.5, after Undo 2 / 120 again), another one aborted from it (tuning untouched, output back within 1 %); a result with 20 s dead time and one with noise of 0.3 % show "no PID: dead time or noise" and no button for the PID rule;
 > the pop-ups of loop B and TC1 and the light page opened. The other two loops were not opened. The two pictures below are of 2026-12-28; the page of 2026-12-31 differs from them in numbers and times only. Not done: a real CPU.
 
@@ -168,14 +168,22 @@ tuning stayed, T11 fails there without printing it). `test.ps1` therefore runs a
 
 ## Results on the simulated CPU
 
-`test.ps1`, CPU 1511-1 PN, 10 times real time, all 26 tests in ONE run on one build (sources 75106174 by `scripts/srcid.py`), 2026-12-30: **116 of 116 checks pass**, the check of the inputs among them (`results/2026-12-30_3-cpu.log`; that check: `scripts/pins.ps1`, list from `scripts/pins_list.py`).
-In the run before, on an earlier state of the library, D1c failed (2 of its 3 checks), most likely by a lost write of the test: it writes `Kp` 0.3 straight into the controller ("Limits"), `Kp` was not read back, the loop swung and the tuner refused to start on it.
-`test.ps1` now writes until the value stays; D1c passed since then each time, in this run too. The logs of that earlier run and of the runs between are not shipped. The log's line "time scale 20" is from before the first test; every test sets 10. The picture of the result above is of a test by hand and has no log. Commit ids in the heads of
-the older logs are of the author's working repository and cannot be looked up here.
+`test.ps1`, CPU 1511-1 PN, 10 times real time, 2026-12-31, the sources shipped here (`12cb6cae` by `scripts/srcid.py`): **all 26 tests pass, 116 of 116 checks**, the check of the inputs among them (`scripts/pins.ps1`, list from `scripts/pins_list.py`). **Not in one run**: the simulated CPU stood still twice in these runs (once on these sources), so there are four logs.
 
-**Two things seen once each, cause not known.** (1) At 20 times real time the simulated CPU did not go to STOP within 30 s of the stop command in T12c, and the run ended there (`results/2026-12-27-cpu-4.log`). In the last run it stopped at the first command. If it happens: stop the CPU by hand and run `PtT12c` again.
-(2) While the pictures were taken, the simulated CPU went to STOP on cycle time (60 020 ms) right after the time factor had been changed from 10 to 2 as a test was started. 14 more changes of the factor, 8 of them just after a start command, did not bring it back, and the program has no loop without a limit. **We suspect the simulator;
-that is a suspicion, not shown.** Do not change the time factor while a test runs; after such a STOP set RUN and start the test again.
+| Log in `results/` | What is in it |
+|---|---|
+| `2026-12-31-cpu-1-stopped-in-T12.log` | 19 tests pass (89 checks). In T12 the CPU stops calling the program: T12, T12b, T12c and D1, D1b, D1c, D3 behind it are not valid, the FAIL lines stay in the log |
+| `2026-12-31-cpu-2.log` | T12 four times on a new load, each time 3 of 3; then once on the sources before (`75106174`): the CPU stands still again |
+| `2026-12-31-cpu-3.log` | T12 on the sources before passes; T12b, T12c, D1, D1b, D1c, D3 on the present ones pass |
+| `2026-12-31-cpu-4-inputs.log` | the check of the inputs: 12 written, none keeps the value |
+
+The sources before passed all 116 checks in one run (`2026-12-30_3-cpu.log`). The test writes `Kp` and `Ti` once now and ends with an error when the value is gone; before, it wrote until the value stayed ("Limits": writes past the page).
+A log line "time scale 20" is from before the first test; `test.ps1` then sets 10. The picture of the result above is of a test by hand and has no log. Commit ids in the heads of the older logs are of the author's working repository and cannot be looked up here.
+
+**The simulated CPU can stop calling the program and still say Run.** Seen three times on 2026-12-31, all at 10 times real time: twice with the present sources, once with those before. The third was in the evening, in a run of T12 alone whose log is not published. All three were in the same place: T12's wait of 1500 s after set value 95, in which the test writes nothing.
+The state stays Run, reads and writes are answered, the clock runs, but the call counter stands. The diagnostic buffer, read the second and the third time, says the same: "Maximum program cycle time exceeded" (limit 150 ms, the cycle 60 001 ms), then "CPU changes to STOP mode", which it never reached. By the values left behind, no tuner, controller or model block ran in that cycle, and the sources have no loop without a limit.
+Five other runs of T12 went through that day. **The cause is not known.** That it was the same wait each time is a pointer, not a proof: the wait is about a tenth of the CPU time run at this speed, and by chance all three would fall into it about once in 300 (reckoned afterwards, from three events). Since the first standstill the author's runner looks at the counter after every test (`Unit.Ticks` must move; lines `ALIVE` in the logs), and a test counts only if it does. `test.ps1` does not do this, and part 1 of the run (the first log, 19 tests) ran without it. Do it by hand: read `Unit.Ticks` twice. If it stands: power the simulated CPU off and on and run that test again.
+Probably the same, not shown: at 20 times real time the CPU did not go to STOP within 30 s of the command in T12c (`results/2026-12-27-cpu-4.log`); and once, right after the time factor was changed from 10 to 2, it went to STOP on a cycle time of 60 020 ms. Do not change the time factor while a test runs.
 
 | Test | What | Checks |
 |---|---|---|
@@ -209,7 +217,7 @@ that is a suspicion, not shown.** Do not change the time factor while a test run
 Runs before it found these, and their logs are kept (`results/2026-12-27-cpu-1.log` to `-4.log`):
 
 - **One fault of the program**: `Dir` (the direction of the controller) was not assigned in the call of the three `LibPid`, so one write from outside stayed for good and would turn a heating controller into a cooling one. The offline tests had not asked for it.
-  Repaired (offline test Z5); in the last run none of the 9 BOOL inputs keeps a write.
+  Repaired (offline test Z5); on 2026-12-30 none of the then 9 BOOL inputs kept a write, on 2026-12-31 none of 12.
 - **T3**, a fault of the test: it asked that the output stays within 2 % of its value from before the test for 30 s after it. The controller is in control again by then and rightly works off what is left of the swing: 3.11 % here, 3.09 % offline. The test now
   checks the hand-over itself: the first output after the test, and no jump between two reads.
 - **T8**, a fault of the test: it ran on a spoiled plant model. T7 turns up the gain of the model, which turns its line round the point where it stands; back at gain 1 the line did not go through its first point any more, and 50 % was out of reach. `PtHome` now
@@ -220,8 +228,8 @@ Runs before it found these, and their logs are kept (`results/2026-12-27-cpu-1.l
 
 T1 to T14 test the functions, G1 to G19 faults known from builds of the same task on other platforms (G16, two pages at the
 same time, is checked with two copies of the page scripts in `make_hmi.py`), X, Y and Z more of the same kind, most of them found by a second agent that read the
-finished blocks twice; C1 the curve; L1 to L4 a client that writes in the middle of a cycle (no test on, relay on, buttons and typed
-values) and ten hours at a cycle of 1 ms (all five failed on the sources before; L1 was cut into three parts afterwards). L2c: what the relay rests on is set once,
+finished blocks twice; C1 the curve; L1 to L5 a client that writes in the middle of a cycle (no test on, relay on, buttons and typed
+values) and ten hours at a cycle of 1 ms (the first five failed on the sources of their time, L5 on those published until 2026-12-31; L1 was cut into three parts afterwards). L2c: what the relay rests on is set once,
 when the loop has settled. A number written into it that looks right gave a wrong `Ku`, or put the valve back to a wrong place. The
 output of before the test is now kept three times, hysteresis and relay height twice, and the test ends with reason 20. Measured values in `results/offline/<test>.json`.
 
@@ -246,10 +254,13 @@ output of before the test is now kept three times, hysteresis and relay height t
 - Two quick changes of the tuning from OUTSIDE the page, less than 2 s apart: the second can move the valve (the controller is
   made to follow its own output once per 2 s at most, so that a program writing `Kp` all the time does not stop the control).
 - The proportional band controller has no tracking input: a new band moves its output by the change of its P part.
-- **`Kp`, `Ti` and `Td` written straight into the controller's data block, past the page, are lost now and then.** They are in-out parameters of
-  `FB_TunePid` (`PBand` and `Ti` of `FB_TunePb`): the CPU copies them in when the tuner is called and back when it ends, so a write that lands in between is overwritten.
-  Measured on the simulated CPU (on the development build; this version has the same in-out parameters, by reading): 6 of 1223 writes at random moments, 0 of 1522 on numbers of the same controller that the tuner does not
-  share. The value then stands at the old one, with no message. After every write wait two cycles, read it back and write it again if it did not stay (read at once it still shows the new value); or type it on the page, whose fields are made for this.
+- **`Kp`, `Ti` and `Td` written straight into the controller's data block, past the page: not lost in 4225 writes** (`Kp` and `Ti`; repaired on 2026-12-31). Before, they were in-out parameters of the tuner: the CPU copies such
+  a number in at the call and back at its end, so a write that landed in between was lost without a message. Measured on the simulated CPU, writes at random moments, 20 times real time:
+  56 of 4450 lost before, 0 of 4225 now, 0 of 2224 and 0 of 2112 on a number the tuner does not share (0 of 4225 still allows 0.07 %; `results/2026-12-31-lost-writes.log`). Offline, one write before every statement of a call: lost at 1466 to 1616 of about 12 058 places before, at none of about 12 186 now (test L5, `results/2026-12-31-offline-writes-every-place.log`). Now they are inputs; the tuner says `WrKp` when it has a new value, and the
+  CALLER writes it, only while the controller still holds what the tuner was given: copy these lines with the call. Keep the `HoldOk` part of the controller's call too: without it a `Kp` written while the
+  tuner runs reaches the controller one call before the tuner sees it, and the output jumped by 20 % (offline). With it such a jump is left at 89 of 12 186 places of a cycle, just before the controller reads
+  its own `Kp` (91 of 12 058 before; the same test and log). When a client and the page write the same number in the same cycle, one of the two wins and the page shows which (by reading).
+  By reading, two things more: `TrkVal` of the tuner now carries the controller's output in every call, also when not tracking (the controller looks at it only with `TrkOn`); and `Td` is not part of the `HoldOk` comparison, so a `Td` written past the page reaches the controller in the same call without a hold.
 - A value typed in the very moment the CPU copies the fields: 400 writes spread over the cycle, none lost (L3), offline only.
 - The PID rule is refused by one sign in the swing, tried on models with one to four lags. `Td` typed by hand is not checked: on a loop
   with a long dead time leave it 0. Near the limit, where PID is still

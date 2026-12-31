@@ -187,7 +187,17 @@ BEGIN
          Sp := "PID_A".Sp, Out := "PID_A".Out, PvLo := "PID_A".PvLo, PvHi := "PID_A".PvHi, OutLo := "PID_A".OutLo,
          OutHi := "PID_A".OutHi, Dir := "PID_A".Dir, BadAct := "PID_A".BadAct, OpMode := "PID_A".OpMode,
          Kp := "PID_A".Kp, Ti := "PID_A".Ti, Td := "PID_A".Td, OpOut := "PID_A".OpOut, Bus := "Tunes".Bus);
-   "PID_A"(Pv := "PL_A".Y, PvBad := "PL_A".BadOn, PvAlt := FALSE, TrkOn := "T_A".TrkOn, TrkVal := "T_A".TrkVal, Dir := FALSE);
+   IF "T_A".WrKp THEN
+      IF "PID_A".Kp = "T_A".Kp OR NOT (ABS("PID_A".Kp) <= 1.0E12) THEN "PID_A".Kp := "T_A".NewKp; END_IF;
+   END_IF;
+   IF "T_A".WrTi THEN
+      IF "PID_A".Ti = "T_A".Ti OR NOT (ABS("PID_A".Ti) <= 1.0E12) THEN "PID_A".Ti := "T_A".NewTi; END_IF;
+   END_IF;
+   IF "T_A".WrTd THEN
+      IF "PID_A".Td = "T_A".Td OR NOT (ABS("PID_A".Td) <= 1.0E12) THEN "PID_A".Td := "T_A".NewTd; END_IF;
+   END_IF;
+   "PID_A"(Pv := "PL_A".Y, PvBad := "PL_A".BadOn, PvAlt := FALSE, TrkVal := "T_A".TrkVal, Dir := FALSE,
+         TrkOn := "T_A".TrkOn OR ("T_A".HoldOk AND (ABS("PID_A".Kp - "T_A".NewKp) > 0.0 OR ABS("PID_A".Ti - "T_A".NewTi) > 0.0)));
    "Q_A"(Start := "T_A".Core.tStart, CheckOk := "T_A".Core.tCheckOk, Refused := "T_A".Core.tRefused,
          Settled := "T_A".Core.tSettled, Done := "T_A".Core.tDone, Abort := "T_A".Core.tAbort, Close := "T_A".Core.tClose);
    // TIC B: Model B, fast, high gain. On a real plant the first line reads the measured value and writes the valve
@@ -197,7 +207,17 @@ BEGIN
          Sp := "PID_B".Sp, Out := "PID_B".Out, PvLo := "PID_B".PvLo, PvHi := "PID_B".PvHi, OutLo := "PID_B".OutLo,
          OutHi := "PID_B".OutHi, Dir := "PID_B".Dir, BadAct := "PID_B".BadAct, OpMode := "PID_B".OpMode,
          Kp := "PID_B".Kp, Ti := "PID_B".Ti, Td := "PID_B".Td, OpOut := "PID_B".OpOut, Bus := "Tunes".Bus);
-   "PID_B"(Pv := "PL_B".Y, PvBad := "PL_B".BadOn, PvAlt := FALSE, TrkOn := "T_B".TrkOn, TrkVal := "T_B".TrkVal, Dir := FALSE);
+   IF "T_B".WrKp THEN
+      IF "PID_B".Kp = "T_B".Kp OR NOT (ABS("PID_B".Kp) <= 1.0E12) THEN "PID_B".Kp := "T_B".NewKp; END_IF;
+   END_IF;
+   IF "T_B".WrTi THEN
+      IF "PID_B".Ti = "T_B".Ti OR NOT (ABS("PID_B".Ti) <= 1.0E12) THEN "PID_B".Ti := "T_B".NewTi; END_IF;
+   END_IF;
+   IF "T_B".WrTd THEN
+      IF "PID_B".Td = "T_B".Td OR NOT (ABS("PID_B".Td) <= 1.0E12) THEN "PID_B".Td := "T_B".NewTd; END_IF;
+   END_IF;
+   "PID_B"(Pv := "PL_B".Y, PvBad := "PL_B".BadOn, PvAlt := FALSE, TrkVal := "T_B".TrkVal, Dir := FALSE,
+         TrkOn := "T_B".TrkOn OR ("T_B".HoldOk AND (ABS("PID_B".Kp - "T_B".NewKp) > 0.0 OR ABS("PID_B".Ti - "T_B".NewTi) > 0.0)));
    "Q_B"(Start := "T_B".Core.tStart, CheckOk := "T_B".Core.tCheckOk, Refused := "T_B".Core.tRefused,
          Settled := "T_B".Core.tSettled, Done := "T_B".Core.tDone, Abort := "T_B".Core.tAbort, Close := "T_B".Core.tClose);
    // TIC C: Model A as cooling: more output, lower PV. On a real plant the first line reads the measured value and writes the valve
@@ -207,7 +227,17 @@ BEGIN
          Sp := "PID_C".Sp, Out := "PID_C".Out, PvLo := "PID_C".PvLo, PvHi := "PID_C".PvHi, OutLo := "PID_C".OutLo,
          OutHi := "PID_C".OutHi, Dir := "PID_C".Dir, BadAct := "PID_C".BadAct, OpMode := "PID_C".OpMode,
          Kp := "PID_C".Kp, Ti := "PID_C".Ti, Td := "PID_C".Td, OpOut := "PID_C".OpOut, Bus := "Tunes".Bus);
-   "PID_C"(Pv := "PL_C".Y, PvBad := "PL_C".BadOn, PvAlt := FALSE, TrkOn := "T_C".TrkOn, TrkVal := "T_C".TrkVal, Dir := TRUE);
+   IF "T_C".WrKp THEN
+      IF "PID_C".Kp = "T_C".Kp OR NOT (ABS("PID_C".Kp) <= 1.0E12) THEN "PID_C".Kp := "T_C".NewKp; END_IF;
+   END_IF;
+   IF "T_C".WrTi THEN
+      IF "PID_C".Ti = "T_C".Ti OR NOT (ABS("PID_C".Ti) <= 1.0E12) THEN "PID_C".Ti := "T_C".NewTi; END_IF;
+   END_IF;
+   IF "T_C".WrTd THEN
+      IF "PID_C".Td = "T_C".Td OR NOT (ABS("PID_C".Td) <= 1.0E12) THEN "PID_C".Td := "T_C".NewTd; END_IF;
+   END_IF;
+   "PID_C"(Pv := "PL_C".Y, PvBad := "PL_C".BadOn, PvAlt := FALSE, TrkVal := "T_C".TrkVal, Dir := TRUE,
+         TrkOn := "T_C".TrkOn OR ("T_C".HoldOk AND (ABS("PID_C".Kp - "T_C".NewKp) > 0.0 OR ABS("PID_C".Ti - "T_C".NewTi) > 0.0)));
    "Q_C"(Start := "T_C".Core.tStart, CheckOk := "T_C".Core.tCheckOk, Refused := "T_C".Core.tRefused,
          Settled := "T_C".Core.tSettled, Done := "T_C".Core.tDone, Abort := "T_C".Core.tAbort, Close := "T_C".Core.tClose);
    "DH"();

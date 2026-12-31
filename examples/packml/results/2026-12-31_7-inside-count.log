@@ -1,0 +1,8 @@
+Why the run-out of test 9 stuck once (2026-12-31_5): two checks on the simulated CPU, sources shipped here (7254c613), 2026-12-31, 20 times real time.
+1: the CAPPER's count of bottles inside set 5 too high after the home routine, then start, 60 s, run-out. 2: CAPPER stopped, one write of 0 into the count at random moments.
+"showed the new value when read at once": of the lost ones (reworded afterwards; the script printed "read back right at once").
+
+CAPPER.Inside after the home routine: 0
+CAPPER.Inside set to 5
+Running after 23 s; run-out to Stopped: -1 s (-1: not within 600 s); line step 7, states 17 6 5 5, buffers 0 / 0 / 0 / 0, Wip 0 / 0 / 7 / 0, Inside 0 / 5 / 7 / 0
+scale 20: one write of 0 into CAPPER.Inside lost 31 of 6357 (0.49 %), 0 of them showed the new value when read at once

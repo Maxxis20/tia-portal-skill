@@ -69,6 +69,11 @@ def seq(i):
             '         Settled := "T_{0}".Core.tSettled, Done := "T_{0}".Core.tDone, Abort := "T_{0}".Core.tAbort, Close := "T_{0}".Core.tClose);\n').format(i)
 
 
+def wr(t, flag, pin, given, new, ind="   "):
+    """the caller writes a new value into a pin, only while the pin holds what the block was given (or no number): a client's write in between stays"""
+    return '%sIF %s.%s THEN\n%s   IF %s = %s.%s OR NOT (ABS(%s) <= 1.0E12) THEN %s := %s.%s; END_IF;\n%sEND_IF;\n' % (ind, t, flag, ind, pin, t, given, pin, pin, t, new, ind)
+
+
 def dh():
     s = (HERE / "dh_src/20_dh.scl").read_text()
     s = s[:s.index('ORGANIZATION_BLOCK "Main"')]
@@ -91,7 +96,8 @@ def dh():
         pv = "#xPV%d" % n                     # what the controller sees: the last good value while the sensor is out of range
         a = "   #fbPI%d(PV := %s, " % (n, pv)
         rep(a, '   "T_%s"(Id := %d, Grp := %d, TS := #tsT, SNo := "Q_%s".S_NO, Pv := %s, Bad := #fbSen%d.Held, Sp := %s, IsOn := %s, U := #xTV%d,\n'
-               '         PBand := %s, Ti := %s, Bus := "Tunes".Bus);\n' % (i, *place(l), i, pv, n, sp, en, n, bnd, ti) + '   #fbPI%d(PV := "T_%s".PvPi, ' % (n, i))
+               '         PBand := %s, Ti := %s, Bus := "Tunes".Bus);\n' % (i, *place(l), i, pv, n, sp, en, n, bnd, ti)
+            + wr('"T_%s"' % i, "WrBand", bnd, "PBand", "NewBand") + wr('"T_%s"' % i, "WrTi", ti, "Ti", "NewTi") + '   #fbPI%d(PV := "T_%s".PvPi, ' % (n, i))
         a = "   #xTV%d := #fbPI%d.Y;\n" % (n, n)
         rep(a, a + '   IF "T_%s".Core.Drv THEN #xTV%d := "NumLim"(V := "T_%s".Core.Val, D := #xTV%d, Mn := 0.0, Mx := 100.0); END_IF;\n' % (i, n, i, n) + seq(i))
     a = 'DATA_BLOCK "DH"\n{ S7_Optimized_Access := \'TRUE\' }\n"FB_DH"\nBEGIN\n'
@@ -124,7 +130,9 @@ def main():
               '         Sp := "PID_{0}".Sp, Out := "PID_{0}".Out, PvLo := "PID_{0}".PvLo, PvHi := "PID_{0}".PvHi, OutLo := "PID_{0}".OutLo,\n'
               '         OutHi := "PID_{0}".OutHi, Dir := "PID_{0}".Dir, BadAct := "PID_{0}".BadAct, OpMode := "PID_{0}".OpMode,\n'
               '         Kp := "PID_{0}".Kp, Ti := "PID_{0}".Ti, Td := "PID_{0}".Td, OpOut := "PID_{0}".OpOut, Bus := "Tunes".Bus);\n'
-              '   "PID_{0}"(Pv := "PL_{0}".Y, PvBad := "PL_{0}".BadOn, PvAlt := FALSE, TrkOn := "T_{0}".TrkOn, TrkVal := "T_{0}".TrkVal, Dir := {3});\n').format(i, l["tag"], l["text"], "TRUE" if l["dir"] == "direct" else "FALSE", *place(l)) + seq(i)
+              + "".join(wr('"T_{0}"', "Wr" + k, '"PID_{0}".' + k, k, "New" + k) for k in ("Kp", "Ti", "Td")) +
+              '   "PID_{0}"(Pv := "PL_{0}".Y, PvBad := "PL_{0}".BadOn, PvAlt := FALSE, TrkVal := "T_{0}".TrkVal, Dir := {3},\n'
+              '         TrkOn := "T_{0}".TrkOn OR ("T_{0}".HoldOk AND (ABS("PID_{0}".Kp - "T_{0}".NewKp) > 0.0 OR ABS("PID_{0}".Ti - "T_{0}".NewTi) > 0.0)));\n').format(i, l["tag"], l["text"], "TRUE" if l["dir"] == "direct" else "FALSE", *place(l)) + seq(i)
     o += ('// Every loop once per 0.1 s of CPU time. On a real plant: call it in a cyclic interrupt instead.\nFUNCTION_BLOCK "FB_TuneUnit"\n' + OPT + '\nVERSION : 1.0\n'
           '   VAR\n      mem : LReal;\n      acc : LReal := 0.1;\n      T : LReal;                 // s since the CPU start\n      Ticks : DInt;\n   END_VAR\n   VAR_TEMP\n      dtS : Real;\n      dtL : LReal;\n      xAcc : LReal;              // copy of this call: a client can write between two statements\n   END_VAR\nBEGIN\n'
           '   #dtL := RUNTIME(#mem);\n   IF NOT (#dtL >= 0.0 AND #dtL <= 10.0) THEN #dtL := 0.0; END_IF;\n   #xAcc := #acc;\n   IF NOT (#xAcc >= 0.0 AND #xAcc <= 10.0) THEN #xAcc := 0.0; END_IF;      // no number, or far below 0: no call would come any more\n'

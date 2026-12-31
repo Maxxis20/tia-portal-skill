@@ -21,9 +21,9 @@ Whether an OPC UA client may by default was not measured.
 **The data of the GRAPH charts is read-only for clients** (`ExternalWritable` off, set by `scripts/graph.py`). TIA's default leaves it writable, and one write can keep a sequence from stopping. That a page's write is
 refused was measured on the charts of `pump-sequence`, `ahu01` and `confroom`, not here; the attribute is the same.
 
-**Known fault: a client's write into `TstRejRow` may be lost without a message** (the test input "reject the next N bottles", one per machine). The program copies the number to the plant model at the start of its cycle and the rest back into the same input a little later; a write that lands between the two copies is overwritten.
-Offline (`scripts/sclsim.py`), 5 written once at each of the 13 264 statements of a cycle: lost at 1000 of them, and the line goes on as without a write (`lessons.py` L10); at each of the other 12 264 places the 5 bottles were rejected and the machine went to Held (a run of its own, not in L10). Seen twice on the simulated CPU: "A client's write that is lost, and test 7".
-**After every write wait two cycles, read the number back and write it again if it is 0** (a number of 1 can be used up by then: look at the count of rejected bottles too). The operator commands are not affected: line stop, emergency stop, run-out, machine hold, new reel, shift close and the resets lost none, each at 400 random places of the cycle (offline, L4; line start was not in that test). **Not repaired in this version.**
+**Repaired on 2026-12-31: a client's write into `TstRejRow` could be lost without a message** (the test input "reject the next N bottles", one per machine). Until then the program copied the number to the plant model at the start of its cycle and the rest back a little later, in every cycle; a write between the two copies was overwritten.
+Now it writes the input only in a cycle in which the plant has used up rejects, and only while the input still holds the number that was read. On the simulated CPU, single writes at random moments, line running: before 45 of 4741 lost (0.9 %), now 0 of 4783; line stopped: before 10 of 1407, now 0 of 1411 (`results/2026-12-31_6-lost-writes-before-after.log`).
+0 of 4783 says at most 0.07 % (95 % confidence), not never: offline one place of the cycle is left, between the comparison and the assignment, and only in a cycle that uses up a reject (`lessons.py` L10). More: "A client's write that was lost, and test 7".
 
 **Known fault: the test input `Plant.TstClear` leaves the machines' own bottle counts standing, and the next run-out never ends.** It empties the plant model (buffers, bottles inside the machines, all counts of the model),
 but each machine block counts the bottles inside it for itself (`Inside`: in minus out), and the clear does not reach that count. A machine completes in a run-out only when its `Inside` is 0, so one that still counts bottles that are gone waits for good, and the machines after it wait with it.
@@ -289,8 +289,10 @@ pulsing outline (one second on, one off).
 
 ## Tests
 
-At `sim-speed 20`. All twelve ran on 2026-12-31 in one go on one loaded program, the sources shipped here with library 1.3 (fingerprint `b5818411`: `python3 scripts/srcid.py <this folder>` works it
-out): **234 of 234 checks**, the check of the library inputs (above) among them, log `results/2026-12-31-cpu.log`. Test 7 needed its second write ("A client's write that is lost"). **This run loaded the program only, with no page; the pages were not built or opened with this program, last on 2026-12-11 with the first version.**
+At `sim-speed 20`. All twelve ran on 2026-12-31 in one go on one loaded program, the sources shipped here with library 1.3 (fingerprint `7254c613`: `python3 scripts/srcid.py <this folder>` works it
+out): **234 of 234 checks**, the check of the library inputs (above) among them, log `results/2026-12-31_4-cpu.log`. **This run loaded the program only, with no page; the pages were not built or opened with this program, last on 2026-12-11 with the first version.**
+**The run before it, on the same sources, gave 229 of 234** (`results/2026-12-31_5-cpu-test-9-stuck-by-the-test.log`): the run-out of test 9 never ended. Most likely a write of the test was lost, not a fault of the machine, see "Test 9, stuck by a write of the test".
+The numbers in the log names are not the order of the runs: `_5` ran before `_4`. The sources before this repair (`b5818411`) gave 234 of 234 too (`results/2026-12-31-cpu.log`).
 The numbers in the table are those of an earlier run, with library 1.2 (2026-12-27, `6c2cee88`, plant clock up to 15 672 s, `results/2026-12-27-cpu.log`). Durations are
 read from the plant clock `"G".Clock`; one read from outside costs about 0.8 s of CPU time, so delay checks are loose
 on purpose: they show that a delay exists and roughly fits.
@@ -344,20 +346,31 @@ on purpose: they show that a delay exists and roughly fits.
 - Page: a WinCC discrete alarm needs one Bool per alarm, so `FB_Machine` keeps `AlmOn[10..16]` and `WarnOn[101..102]`
   next to the PackTags alarm slots.
 
-## A client's write that is lost, and test 7
+## A client's write that was lost, and test 7
 
-The fault itself is stated near the top of this page ("Known fault"). **It is not repaired in this version; only test 7 was changed.** How it was seen and measured:
+The fault and its repair of 2026-12-31 are stated near the top of this page. How it was seen and measured, **all on the sources before the repair**:
 
 - **Seen in test 7 on the simulated CPU, twice.** 2026-12-30 (`results/2026-12-30_3-cpu.log`, 233 of 234 checks): 5 forced rejects written at the LABELLER, no Hold within 60 s, reason 0; neither the input nor the number of rejects was printed. 2026-12-31 (`results/2026-12-31-cpu.log`): the first write had no effect again, the second one gave the Hold.
-- **Shown offline** (`lessons.py` L10): 5 written once at each of the 13 264 statements of a cycle. At 1000 of them, one piece without a gap, the write is lost, and the line goes on as without a write: no Hold, reason 0. Written just before or just after that piece: 5 rejects, Hold, reason 13.
+- **Shown offline** (`lessons.py` L10 as it was then; it now asks for 0 lost): 5 written once at each of the 13 264 statements of a cycle. At 1000 of them, one piece without a gap, the write is lost, and the line goes on as without a write: no Hold, reason 0. Written just before or just after that piece: 5 rejects, Hold, reason 13.
 - **Measured on the simulated CPU** (`results/2026-12-31_2-lost-writes.log`; 2026-12-31, the load of the run above, 20 times real time). Line running: 23 of 1082 writes at random moments lost (2.1 %), all of them written 2.0 to 3.4 ms after the start of a 5 ms cycle was seen; straight after the reads test 7 makes, 5 of 140 (3.6 %). Line stopped: 2 of 709 (0.3 %), and 0 of 709 on `TstRejEvery`, which the program does not write back.
-  In real time, line stopped, 0 of 118; the running line was not measured in real time. The share of the statements (1 in 13) is therefore not the share of the writes. A lost write already read 0 right after it was written. Test 7 made 20 such writes in its last ten runs (2026-12-27, two on 2026-12-30, one of them without a shipped log, 2026-12-31 and the six below) and lost two: at 3.6 % each, two or more losses have a chance of about 16 % (7 % at 2.1 %). So no other cause is needed for the two misses, though none is excluded.
+  In real time, line stopped, 0 of 118; the running line was not measured in real time. The share of the statements (1 in 13) is therefore not the share of the writes. A lost write already read 0 right after it was written. The operator commands were not affected offline: line stop, emergency stop, run-out, machine hold, new reel, shift close and the resets, each at 400 random places of the cycle, none lost (L4; line start was not in that test). Test 7 made 20 such writes in its last ten runs (2026-12-27, two on 2026-12-30, one of them without a shipped log, 2026-12-31 and the six below) and lost two: at 3.6 % each, two or more losses have a chance of about 16 % (7 % at 2.1 %). So no other cause is needed for the two misses, though none is excluded.
 - **Test 7 was changed after the first miss**: it writes the 5 again when the input is 0 and fewer than 5 bottles were rejected, at most three times, and prints the number of rejects and of writes. Run six more times on the same load, it passed each time with the first write (the same log).
+
+## Test 9, stuck by a write of the test
+
+Test 9 starts the line and runs it out. On 2026-12-31 the run-out stood still for good in one run: line step 7, FILLER Complete (17), CAPPER in Execute (6), LABELLER and PACKER Suspended (5), 7 bottles in the LABELLER, all buffers empty.
+The machine did what its count told it. The home routine of the tests (`PkHome`) empties the plant model and then sets each machine's own count of bottles inside (`Inside`) to 0, until then with one write. The block reads its memory at the start of its call and writes it back at the end; a write in between is lost, and the CAPPER then waits for bottles that are gone.
+
+- **The likely cause, checked on the simulated CPU afterwards** (`results/2026-12-31_7-inside-count.log`): with the CAPPER's `Inside` set 5 too high the line stops in the same states with the same 7 bottles, not ended after 600 s. Single writes of 0 into it at random moments, machine stopped, 20 times real time: **31 of 6357 lost (0.5 %)**. In the failed run itself `Inside` was not read.
+- **Whoever runs the tests of an earlier version can meet it**, there `PkHome` writes once. It needs bottles left in FILLER, CAPPER or LABELLER from the test before. Run the test again.
+- **Changed after the miss: the test, not the program.** `PkHome` now writes until the value stays and stops the test when it does not. The run after that passed 234 of 234.
+- `FB_Machine` writes other counters back at its end the same way (`Labels`, `Cases`, `CaseFill`, `FillCnt`, `MissedCnt`, `RejRow`), so a client's write into them can be lost too (by reading).
+- No page and no command of the program writes `Inside`. The same picture comes every time after `Plant.TstClear` alone ("Known fault" near the top).
 
 ## Changed on 2026-12-26
 
 The blocks now read each pin and memory value once, check the copy and work with it, because a client can write in the middle
-of a cycle. `python3 lessons.py` passes 13 of 13 offline; on the sources before, 11 of the first 12 fail (L10 is newer: "A client's write that is lost"): a write into the running hour of
+of a cycle. `python3 lessons.py` passes 13 of 13 offline; on the sources before, 11 of the first 12 fail (L10 is newer: "A client's write that was lost"): a write into the running hour of
 the OEE (`HrIdx`) could stop the program, no number in an acting time left a machine standing in that state, a button pressed
 at the wrong moment was lost, and the seconds per stop reason were 73 s short after a shift of 8 h (now summed in LReal). Two values were set only when a step started: a write into the number
 of the machine being started left the line standing half started, one into the reason of a suspend left a machine suspended for good. The product in use (`"G".Prod`: rate, fill time, case size) is loaded

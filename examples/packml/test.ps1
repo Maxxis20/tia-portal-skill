@@ -161,7 +161,13 @@ function PkHome {
   PkSetD 'G.Prod.Id' 0                       # the unit block loads product 1 when the id is 0
   SimSleep 0.5
   foreach($m in $global:PkM){
-    PkSetD "$m.Inside" 0; PkSetI "$m.RejRow" 0; PkSetF "$m.JamSec" 0
+    # the block copies its memory at the start of a call and back at its end: one write in between is lost, the machine then counts
+    # bottles that are not there and never completes a run-out (test 9, 2026-12-31). So: write until the value stays
+    for($q = 0; $q -lt 20; $q++){
+      PkSetD "$m.Inside" 0; PkSetI "$m.RejRow" 0; PkSetF "$m.JamSec" 0
+      SimSleep 0.5
+      if((PkD "$m.Inside") -eq 0 -and (PkI "$m.RejRow") -eq 0){ break } }
+    if($q -ge 20){ throw "PkHome: $m.Inside or RejRow does not stay 0" }
     PkSetB "$m.ReelReplaced" $true; PkSetB "$m.OpShiftReset" $true }
   # shift clock to 08:00 (06-14 shift, 2 h in, before the break)
   try {

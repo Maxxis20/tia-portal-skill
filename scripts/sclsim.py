@@ -23,7 +23,9 @@ it ran on the (simulated) CPU. What the translator refuses, TIA may accept, and 
 
 As on the CPU: Real is 32 bit, Int 16 bit and wraps, AND / OR evaluate both sides, a comparison with NaN is false
 (<> is true), an array index out of its limits stops the program (here: SclTrap), LIMIT / MIN / MAX give NaN when any
-input is NaN, a sign before a power belongs to the base (-x ** 2 is x * x). Not checked against a CPU: the result of a
+input is NaN, a sign before a power belongs to the base (-x ** 2 is x * x), an elementary VAR_IN_OUT of a function block is
+copied in at the call and back at its end (a client's write to the original in between is lost); of a function it is
+passed by reference here, a CPU was not asked. Not checked against a CPU: the result of a
 conversion out of range (here the most negative number).
 Left out: ladder, FBD and STL sources, PLC tags, PID_Compact, communication blocks, Variant, REF_TO, Array[*]."""
 import ctypes, hashlib, itertools, json, math, os, pathlib, re, struct, subprocess, sys, tempfile
@@ -1131,7 +1133,7 @@ class Gen(Program):
         st = self.types.get(t[1]) if t[0] == "s" else None
         if st is None or st.kind not in ("fb", "timer", "trig"):
             self.err("call of something that is no function block")
-        back = []
+        back, inout = [], []
         for nm, op, x, xt in self.args():
             f = st.f.get(nm)
             if f is None:
@@ -1139,6 +1141,11 @@ class Gen(Program):
             m = c + "." + cfield(nm)
             if op == "=>":
                 back.append((x, xt, m, f["t"]))
+            elif f["sec"] == "VAR_IN_OUT" and f["t"][0] == "e" and f["t"][1] != "STRING":
+                n = len(inout)                                  # an elementary in-out of an FB: copied in at the call, back at its end
+                y = self.ctype(f["t"])
+                inout.append("*oa%d_ = io%d_;" % (n, n))
+                self.o.append("{ %s *oa%d_ = &%s; %s io%d_ = *oa%d_; %s = &io%d_;" % (y, n, x, y, n, n, m, n))
             elif f["sec"] == "VAR_IN_OUT":
                 self.o.append("%s = &%s;" % (m, x))
             else:
@@ -1153,6 +1160,7 @@ class Gen(Program):
             self.o.append("%s.m_q = %s; %s.m_old = %s.m_clk;" % (c, ("%s.m_clk && !%s.m_old" if st.name == "R_TRIG" else "!%s.m_clk && %s.m_old") % (c, c), c, c))
         else:
             self.o.append("%s(&%s);" % (self.pous[st.name.upper()].c, c))
+        self.o += [w + " }" for w in reversed(inout)]
         for x, xt, m, mt in back:
             self.assign(x, xt, m, mt)
 

@@ -130,6 +130,8 @@ VAR
 END_VAR
 VAR_TEMP
   dtS : LReal;
+  rejIn : Array[1..4] of Int;
+  rejOut : Int;
   xAcc : LReal;                // checked copies: a client can write between two statements (note 1 of 08_LibFix)
   clk : LReal;
   lnc : Int;
@@ -219,19 +221,36 @@ BEGIN
   #prodB := #pA;
 
   // ---- plant model (test reject inputs of the machines in, the rest back) ----
-  "Plant".RejForce[1] := "FILLER".TstRejRow;
+  #rejIn[1] := "FILLER".TstRejRow;
+  "Plant".RejForce[1] := #rejIn[1];
   "Plant".RejEvery[1] := "FILLER".TstRejEvery;
-  "Plant".RejForce[2] := "CAPPER".TstRejRow;
+  #rejIn[2] := "CAPPER".TstRejRow;
+  "Plant".RejForce[2] := #rejIn[2];
   "Plant".RejEvery[2] := "CAPPER".TstRejEvery;
-  "Plant".RejForce[3] := "LABELLER".TstRejRow;
+  #rejIn[3] := "LABELLER".TstRejRow;
+  "Plant".RejForce[3] := #rejIn[3];
   "Plant".RejEvery[3] := "LABELLER".TstRejEvery;
-  "Plant".RejForce[4] := "PACKER".TstRejRow;
+  #rejIn[4] := "PACKER".TstRejRow;
+  "Plant".RejForce[4] := #rejIn[4];
   "Plant".RejEvery[4] := "PACKER".TstRejEvery;
   "Plant"();
-  "FILLER".TstRejRow := "Plant".RejForce[1];
-  "CAPPER".TstRejRow := "Plant".RejForce[2];
-  "LABELLER".TstRejRow := "Plant".RejForce[3];
-  "PACKER".TstRejRow := "Plant".RejForce[4];
+  // back only what the plant has used up, and only while the input still holds what was read: a write in between stays
+  #rejOut := "Plant".RejForce[1];
+  IF #rejOut <> #rejIn[1] THEN
+    IF "FILLER".TstRejRow = #rejIn[1] THEN "FILLER".TstRejRow := #rejOut; END_IF;
+  END_IF;
+  #rejOut := "Plant".RejForce[2];
+  IF #rejOut <> #rejIn[2] THEN
+    IF "CAPPER".TstRejRow = #rejIn[2] THEN "CAPPER".TstRejRow := #rejOut; END_IF;
+  END_IF;
+  #rejOut := "Plant".RejForce[3];
+  IF #rejOut <> #rejIn[3] THEN
+    IF "LABELLER".TstRejRow = #rejIn[3] THEN "LABELLER".TstRejRow := #rejOut; END_IF;
+  END_IF;
+  #rejOut := "Plant".RejForce[4];
+  IF #rejOut <> #rejIn[4] THEN
+    IF "PACKER".TstRejRow = #rejIn[4] THEN "PACKER".TstRejRow := #rejOut; END_IF;
+  END_IF;
 
   // ---- 1 FILLER ----
   #lnc := "G".Mx[1].LnCmd;

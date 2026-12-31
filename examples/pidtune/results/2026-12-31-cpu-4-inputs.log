@@ -1,0 +1,12 @@
+pidtune, new sources, the check of the inputs, 2026-12-31
+fingerprint of the sources (scripts/srcid.py): 12cb6cae
+time scale 20
+tuner tests loaded
+=== SimSpeed 10
+time scale 10
+ALIVE yes: Unit.Ticks 906 -> 958, CPU 2026-12-31T13:53:01, Run, scale 10
+=== . 'C:\agentwork\tia\run\pins.ps1'; PinTest 'C:\agentwork\tia\run\pins_pidtune.txt'
+pins loaded
+PASS pins: 12 BOOL inputs written once, 0 keep the value, 0 not found, CPU Run, 9 CPU s
+ALIVE yes: Unit.Ticks 1535 -> 1586, CPU 2026-12-31T13:54:03, Run, scale 10
+ALLDONE

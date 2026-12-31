@@ -162,6 +162,20 @@ class Runner(unittest.TestCase):
         with self.assertRaises(SclError):
             self.sim(fb("VAR\n a : Int;\nEND_VAR", "#a := 1;")).cycle_write("T1.a", 1, 0)
 
+    def test_in_out_is_copied(self):
+        """a client's write to a number passed as VAR_IN_OUT is lost while the block runs, though the block never writes it; one passed as an input stays"""
+        inner = ('FUNCTION_BLOCK "Inner"\n{ S7_Optimized_Access := \'TRUE\' }\nVAR_INPUT\n b : Real;\nEND_VAR\nVAR_IN_OUT\n a : Real;\nEND_VAR\nVAR\n n : Int;\n sum : Real;\nEND_VAR\nBEGIN\n'
+                 '#n := #n + 1;\n#sum := #a + #b;\n#n := #n + 1;\nEND_FUNCTION_BLOCK\n')
+        s = self.sim(inner + fb("VAR\n i : \"Inner\"; a : Real; b : Real; z : Int;\nEND_VAR", "#i(a := #a, b := #b);\n#z := #z + 1;"), midwrite=True)
+        s.cycle(1)
+        steps, lost = s.cycle_write(None, 0, -1), {"a": 0, "b": 0}
+        for at in range(steps):
+            for k in lost:
+                s["T1." + k] = 1.0
+                s.cycle_write("T1." + k, 2.0, at)
+                lost[k] += s["T1." + k] != 2.0
+        self.assertEqual(lost, {"a": 6, "b": 0})                     # 3 statements in the block, the runner counts each ; as one more
+
     def test_graph(self):
         graph = ('GRAPH "Seq" 100\nIN Go : Bool\nIN Stop : Bool\nOUT Motor : Bool\nSTEP Idle\nSTEP Run\n  N #Motor\nSTEP Rest\n'
                  "T Idle -> Run : #Go AND NOT #Stop\nT Run -> Rest : #Stop\nT Rest -> Idle : #Rest.T > T#2s\n")

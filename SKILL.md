@@ -78,8 +78,10 @@ scripts/tia.sh stop                       # both hosts (the simulated CPU powers
     would run it a second time. Wait two minutes, then look; send it again only if it did not happen. If the
     machine still does not answer, tell the user and do not go on.
   - `ALREADY STARTED` (126), `TIMEOUT` (124), `WRONG ANSWER` (125): its output is lost. For `tia.sh run`, `sim`,
-    `build`, `load` ... the host keeps its last 20 outputs: `tia.sh last` prints the newest with the time the command
-    ended, `tia.sh last tia 2` the one before it. An older time than your call: it is the output of another command.
+    `build`, `load` ... the host keeps its last 20 outputs: the lost call prints `command number <n>`, and
+    `tia.sh last tia <n>` (or `last sim <n>`) prints the output of THAT command: exit 124 = not ended yet, ask again;
+    3 = no trace of it. Without the number `tia.sh last` prints the newest with the time the command ended,
+    `tia.sh last tia 2` the one before it. An older time than your call: it is the output of another command.
     A new start of the host (`start`, `sim-start`) clears them. `WRONG ANSWER` with a PowerShell parser
     error after it: the script never ran; fix it.
   - `BUSY` (125): this call started nothing, the previous `ui` script still runs (`gui`, `dialog` and the `hmi-...`
@@ -386,10 +388,14 @@ statements. So a guard that checks a pin in place and lets the block read the pi
 memory once into a `VAR_TEMP`, check the copy, use only the copy, write memory and outputs once at the end, and never read
 an output back. An array index needs it most: outside its limits the CPU stops when there is no OB 121. AND / OR evaluate
 both sides, so check an index in its own IF before the one that uses it. A pulse is cleared only when it was seen TRUE, else
-one that lands during the block is lost. The same holds for a **number passed as VAR_IN_OUT**: it is copied in at the call and
-back at its end, so a client's write to the original in between is overwritten without a message (measured on the simulated CPU, on a development build of `examples/pidtune`:
-6 of 1223 writes at random moments, 0 of 1522 on numbers not passed on). A test, a gateway or a panel that writes such a number waits two cycles, reads it back and
-writes again if it did not stay (read at once it still shows the new value); in your own block, give the client a field of its own instead. A value set only when a step starts (a target, a destination, a recipe copy) stays
+one that lands during the block is lost. The same holds for a **number passed as VAR_IN_OUT** to a function block: it is copied in at the call and
+back at its end, so a client's write to the original in between is overwritten without a message, even when the block never changes it (measured on the simulated CPU, `examples/pidtune`:
+56 of 4450 writes at random moments lost, 0 of 2224 on a number not passed on). So never pass a value a client writes as an in-out: make it an input, let the block give out "new value" and the
+value, and let the caller write it, only while the original still equals the input (none lost in 4225 writes then, `examples/pidtune/results/2026-12-31-lost-writes.log`). **A block you cannot change:** whoever writes
+such a number (a test, a gateway, a panel) waits two cycles, reads it back and writes again if it is gone. **Memory that a block copies to a temp and writes back at its end loses writes the same way**: if a client may write it, write it back only
+when the block changed it, and only while it still holds what was read (`examples/packml/src/80_unit.scl`, `TstRejRow`). Counted case: `FB_Machine` of `examples/packml` writes its counters back without that check (`Inside`, `Labels`, `Cases`, `CaseFill`,
+`FillCnt`, `MissedCnt`, `RejRow`); 31 of 6357 writes into `Inside` were lost, the others are by reading. Beside a controller look at the output too: a write that now arrives may reach
+the controller before the block that smooths it (`42_bind.scl`, `HoldOk`). A value set only when a step starts (a target, a destination, a recipe copy) stays
 wrong until the next start when a client writes it: keep it three times, and let two that agree overrule the third. `Sim(..., midwrite=True)` and `cycle_write()` put a write at any statement:
 sweep them over your own blocks.
 
@@ -440,6 +446,18 @@ state must reset everything the plant keeps (contents of every tank, fault input
 over tests is zeroed after a test whose set-up was wrong, and the tests it covers are run again. A check tied to
 a plant time ("after 60 min: 14 580 bottles") reads late by the poll grain: compare against a value computed from
 the time the program itself reports (run time x rate).
+
+**A run on the simulated CPU is valid only when the program was still being called after it.** Let the program count its calls or its 0.1 s ticks
+(a `DInt`), read the count twice after every test, and stop the whole run when it did not move: the test before it does not count and is run again.
+Seen three times in one day at ten times real time (2026-12-31), with two versions of a program, each time in the same wait of the same test. The diagnostic buffer said "Maximum program
+cycle time exceeded" (a cycle of 60 s) and "CPU changes to STOP mode", but the change was never finished: the instance stayed in Run with the ERROR
+light on, its clock went on, reads and writes still answered, and the program was not called any more, so every later test failed on values that stood
+still. No block of the program ran in that cycle; why it never ended is not known. "Run" and a processor core in full use prove nothing: a healthy CPU
+takes a core on fast time too. Read the diagnostic buffer first (TIA Portal, Online & diagnostics), then power the CPU off and on (`$sim.PowerOff()`, `sim-on`):
+
+```powershell
+$a = $sim.ReadInt32('Unit.Ticks'); Start-Sleep 1; if($sim.ReadInt32('Unit.Ticks') -eq $a){ throw 'the program is not called: the last test does not count' }
+```
 
 **Run tests on fast time.** `tia.sh sim-speed 20` makes the simulated CPU's clock, timers and control loops run
 twenty times as fast as the wall clock (proven at 10, 20 and 50: a loop that settles in 110 s settles in 6 s of

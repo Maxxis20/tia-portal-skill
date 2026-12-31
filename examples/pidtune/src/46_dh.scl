@@ -462,6 +462,12 @@ BEGIN
    #xEn1 := #xP1_RUN AND NOT #xTE1_FAULT;
    "T_T1"(Id := 4, Grp := 4, TS := #tsT, SNo := "Q_T1".S_NO, Pv := #xPV1, Bad := #fbSen1.Held, Sp := #xDHW_SP, IsOn := #xEn1, U := #xTV1,
          PBand := #DHW_PID_P, Ti := #DHW_PID_I, Bus := "Tunes".Bus);
+   IF "T_T1".WrBand THEN
+      IF #DHW_PID_P = "T_T1".PBand OR NOT (ABS(#DHW_PID_P) <= 1.0E12) THEN #DHW_PID_P := "T_T1".NewBand; END_IF;
+   END_IF;
+   IF "T_T1".WrTi THEN
+      IF #DHW_PID_I = "T_T1".Ti OR NOT (ABS(#DHW_PID_I) <= 1.0E12) THEN #DHW_PID_I := "T_T1".NewTi; END_IF;
+   END_IF;
    #fbPI1(PV := "T_T1".PvPi, SP := #xDHW_SP, ENABLE := #xEn1, PBAND := #xDHW_PID_P, TI := #xDHW_PID_I, DZ := 0.5, TS := #TS);
    #xTV1 := #fbPI1.Y;
    IF "T_T1".Core.Drv THEN #xTV1 := "NumLim"(V := "T_T1".Core.Val, D := #xTV1, Mn := 0.0, Mx := 100.0); END_IF;
@@ -500,6 +506,12 @@ BEGIN
    #xEn2 := #xP2_RUN AND NOT #xTE2A_FAULT AND NOT #xP2_FAULT;
    "T_T2"(Id := 5, Grp := 4, TS := #tsT, SNo := "Q_T2".S_NO, Pv := #xPV2, Bad := #fbSen2.Held, Sp := #xHEAT_SP, IsOn := #xEn2, U := #xTV2,
          PBand := #HEAT_PID_P, Ti := #HEAT_PID_I, Bus := "Tunes".Bus);
+   IF "T_T2".WrBand THEN
+      IF #HEAT_PID_P = "T_T2".PBand OR NOT (ABS(#HEAT_PID_P) <= 1.0E12) THEN #HEAT_PID_P := "T_T2".NewBand; END_IF;
+   END_IF;
+   IF "T_T2".WrTi THEN
+      IF #HEAT_PID_I = "T_T2".Ti OR NOT (ABS(#HEAT_PID_I) <= 1.0E12) THEN #HEAT_PID_I := "T_T2".NewTi; END_IF;
+   END_IF;
    #fbPI2(PV := "T_T2".PvPi, SP := #xHEAT_SP, ENABLE := #xEn2, PBAND := #xHEAT_PID_P, TI := #xHEAT_PID_I, DZ := 0.5, TS := #TS);
    #xTV2 := #fbPI2.Y;
    IF "T_T2".Core.Drv THEN #xTV2 := "NumLim"(V := "T_T2".Core.Val, D := #xTV2, Mn := 0.0, Mx := 100.0); END_IF;

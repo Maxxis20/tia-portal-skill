@@ -1,0 +1,15 @@
+One write of a client into TstRejRow at random moments: is it still there three ticks later? PLCSIM Advanced, CPU 1511-1 PN, 2026-12-31, 20 times real time.
+Before = the sources published until 2026-12-31 (fingerprint b5818411), after = the sources shipped here (7254c613). Same bench, same session.
+"showed the new value when read at once": of the lost ones (reworded afterwards; the script printed "read back right at once").
+
+BEFORE
+home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00
+mode any, scale 20, real time per tick 5 ms: TstRejRow lost 10 of 1407 (0.7 %), 0 of them showed the new value when read at once; TstRejEvery lost 0 of 1406
+     moments of the lost ones after the tick seen, ms: 2.05 to 3.67, median 2.87
+line running, mode any, scale 20: TstRejRow lost 45 of 4741 (0.9 %), 0 of them showed the new value when read at once; 1 left out (looked too late), line brought up again 8 times
+     moments of the lost ones after the tick seen, ms: 1.74 1.99 2.03 2.37 2.39 2.4 2.42 2.51 2.51 2.51 2.51 2.52 2.53 2.58 2.62 2.64 2.66 2.8 2.81 2.87 2.87 2.88 2.9 2.95 2.96 3.09 3.09 3.17 3.23 3.26 3.26 3.28 3.33 3.4 3.41 3.42 3.43 3.47 3.53 3.57 3.58 3.59 3.61 3.61 3.77
+
+AFTER
+home: not stopped: , modes 1 1 1 1, product 1 rate 300, C0 0, balance 0, shift clock 08:00
+mode any, scale 20, real time per tick 5 ms: TstRejRow lost 0 of 1411 (0 %), 0 of them showed the new value when read at once; TstRejEvery lost 0 of 1410
+line running, mode any, scale 20: TstRejRow lost 0 of 4783 (0 %), 0 of them showed the new value when read at once; 0 left out (looked too late), line brought up again 8 times

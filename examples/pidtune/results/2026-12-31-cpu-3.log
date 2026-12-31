@@ -1,0 +1,72 @@
+pidtune on PLCSIM Advanced, CPU 1511-1 PN, scale 10, 2026-12-31, the program only (no page loaded); third part, after the second standstill. New sources 12cb6cae, published 75106174
+tuner tests loaded
+time scale 10
+=== PtT12  11:55:00  published
+TEST T12 output at 95 %: d cut to 5 %; at 99 %: refused
+home A after 498.4 s: PV 49.9785, output 49.9877, step 0
+PASS 95 %: last step 4 (4)
+PASS d, %: 5.001 (4.8 to 5.2)
+PASS 99 %: step 0 (0), refused 14 (14)
+home A after 601.2 s: PV 50.2017, output 50.1156, step 0
+verdict T12: PASS, 4886 CPU s -> C:\pidtune\results\T12.json
+ALIVE yes: Unit.Ticks 50932 -> 50983, CPU 2026-12-31T11:18:51, Run, scale 10
+tuner tests loaded
+time scale 10
+=== PtT12b  12:14:44  new
+TEST T12b direct acting loop
+home C after 0 s: PV 49.9995, output 50.0003, step 0
+PASS C last step 4 (4)
+PASS C steps seen, in order: 2 3 4
+PASS Ku: 6.658 (5.5 to 11)
+PASS Tu, s: 48.047 (36 to 56)
+PASS lowest PV, %: 48.021 (45 to 55)
+PASS highest PV, %: 51.979 (45 to 55)
+PASS duration, s: 235.877 (0 to 600)
+verdict T12b: PASS, 642 CPU s -> C:\pidtune\results\T12b.json
+ALIVE yes: Unit.Ticks 7790 -> 7840, CPU 2026-12-31T10:27:27, Run, scale 10
+=== PtT12c  12:15:54  new
+TEST T12c a result and an applied tuning over CPU STOP -> RUN, Undo
+home A after 0 s: PV 50, output 50, step 0
+PASS after a restart: 6.6534 48.0698 2.0792 105.7536 = 6.6534 48.0698 2.0792 105.7536, still to apply True
+PASS applied Kp: 2.079 (2.078 to 2.08)
+PASS after another restart: Kp 2.0792 in use, a way back True
+PASS Undo: 2 / 120 / 0 (2 / 120 / 0)
+verdict T12c: PASS, 790 CPU s -> C:\pidtune\results\T12c.json
+ALIVE yes: Unit.Ticks 813 -> 863, CPU 2026-12-31T10:41:17, Run, scale 10
+=== PtD1  12:17:18  new
+TEST D1 dead time 20 s, lag 5 s: PID rule offered False; applied, a set value step settles
+home A after 0 s: PV 50.0074, output 50.0042, step 0
+PASS last step 4 (4), reason 0
+PASS asked for PID: rule 1 (1), NoPid True (True), Td proposed 0
+PASS peak to peak at the end, %: 0.329 (0 to 0.5)
+home A after 552.2 s: PV 50.2011, output 50.1153, step 0
+verdict D1: PASS, 4007 CPU s -> C:\pidtune\results\D1.json
+ALIVE yes: Unit.Ticks 41771 -> 41822, CPU 2026-12-31T11:48:49, Run, scale 10
+=== PtD1b  12:24:10  new
+TEST D1b dead time 30 s, lag 5 s: PID rule offered False; applied, a set value step settles
+home A after 0 s: PV 50.1393, output 50.0798, step 0
+PASS last step 4 (4), reason 0
+PASS asked for PID: rule 1 (1), NoPid True (True), Td proposed 0
+PASS peak to peak at the end, %: 0.313 (0 to 0.5)
+home A after 552.2 s: PV 50.2014, output 50.1154, step 0
+verdict D1b: PASS, 4605 CPU s -> C:\pidtune\results\D1b.json
+ALIVE yes: Unit.Ticks 88746 -> 88797, CPU 2026-12-31T13:06:16, Run, scale 10
+=== PtD1c  12:32:04  new
+TEST D1c dead time 50 s, lag 5 s: PID rule offered False; applied, a set value step settles
+home A after 0 s: PV 50.1384, output 50.0793, step 0
+PASS last step 4 (4), reason 0
+PASS asked for PID: rule 1 (1), NoPid True (True), Td proposed 0
+PASS peak to peak at the end, %: 0.303 (0 to 0.5)
+home A after 538.3 s: PV 50.2019, output 50.1157, step 0
+verdict D1c: PASS, 5795 CPU s -> C:\pidtune\results\D1c.json
+ALIVE yes: Unit.Ticks 147668 -> 147719, CPU 2026-12-31T14:43:34, Run, scale 10
+=== PtD3  12:41:58  new
+TEST D3 dead time 20 s, lag 20 s: PID rule offered True; applied, a set value step settles
+home A after 0 s: PV 50.1356, output 50.0777, step 0
+PASS last step 4 (4), reason 0
+PASS asked for PID: rule 3 (3), NoPid False (False), Td proposed 10.0505
+PASS peak to peak at the end, %: 0.158 (0 to 0.5)
+home A after 542.9 s: PV 50.2013, output 50.1153, step 0
+verdict D3: PASS, 4065 CPU s -> C:\pidtune\results\D3.json
+ALIVE yes: Unit.Ticks 189159 -> 189211, CPU 2026-12-31T15:52:08, Run, scale 10
+PID3DONE

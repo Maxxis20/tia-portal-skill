@@ -274,7 +274,7 @@ def main():
           'VAR', '  mem : LReal;', '  acc : LReal;',
           '  techUnh : Array[1..%d] of Bool;   // technician reset in the last tick: Unhold now' % NMAX,
           '  prodA : "ProdPar";          // the product in use, second and third copy of "G".Prod', '  prodB : "ProdPar";', 'END_VAR',
-          'VAR_TEMP', '  dtS : LReal;', '  xAcc : LReal;                // checked copies: a client can write between two statements (note 1 of 08_LibFix)', '  clk : LReal;', '  lnc : Int;', '  pk : Int;', '  pG : "ProdPar";', '  pA : "ProdPar";', '  pB : "ProdPar";', 'END_VAR',
+          'VAR_TEMP', '  dtS : LReal;', '  rejIn : Array[1..%d] of Int;' % len(mach), '  rejOut : Int;', '  xAcc : LReal;                // checked copies: a client can write between two statements (note 1 of 08_LibFix)', '  clk : LReal;', '  lnc : Int;', '  pk : Int;', '  pG : "ProdPar";', '  pA : "ProdPar";', '  pB : "ProdPar";', 'END_VAR',
           'BEGIN',
           '  // one tick = 0.1 s of the CPU clock (any time scale of the simulator); the remainder is kept',
           '  #dtS := RUNTIME(#mem);',
@@ -332,12 +332,16 @@ def main():
           '  // ---- plant model (test reject inputs of the machines in, the rest back) ----']
     for m in mach:
         i, mid = num[m['id']], m['id']
-        u += ['  "Plant".RejForce[%d] := "%s".TstRejRow;' % (i, mid),
+        u += ['  #rejIn[%d] := "%s".TstRejRow;' % (i, mid),
+              '  "Plant".RejForce[%d] := #rejIn[%d];' % (i, i),
               '  "Plant".RejEvery[%d] := "%s".TstRejEvery;' % (i, mid)]
-    u.append('  "Plant"();')
+    u += ['  "Plant"();', '  // back only what the plant has used up, and only while the input still holds what was read: a write in between stays']
     for m in mach:
         i, mid = num[m['id']], m['id']
-        u.append('  "%s".TstRejRow := "Plant".RejForce[%d];' % (mid, i))
+        u += ['  #rejOut := "Plant".RejForce[%d];' % i,
+              '  IF #rejOut <> #rejIn[%d] THEN' % i,
+              '    IF "%s".TstRejRow = #rejIn[%d] THEN "%s".TstRejRow := #rejOut; END_IF;' % (mid, i, mid),
+              '  END_IF;']
 
     for m in mach:
         i, mid = num[m['id']], m['id']

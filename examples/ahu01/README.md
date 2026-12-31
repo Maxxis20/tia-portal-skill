@@ -31,7 +31,7 @@ What a held chart did **in the version before**, measured on the simulated CPU o
   in the run, the emergency stop, the stop and the next start. These were not measured again on the new version.
 
 **Proven** on the simulated CPU on 2026-12-31: `test.ps1`, all 37 tests in one run at 20 times real time, 254 of 254 checks
-(`results-14.txt`, sources a4e0c08c by `scripts/srcid.py`; the runs of the versions before: "Changed on 2026-12-26 and 27"). **This run loaded the program only, with no page;
+(`results-16.txt`, sources 19ba7406 by `scripts/srcid.py`, read back from the CPU before the first test; the version before, a4e0c08c, gave the same count: `results-14.txt`; the runs of the versions before: "Changed on 2026-12-26 and 27"). A first try the same day was stopped by the runner after the first test (3 of 3 checks): its look at the call counter asked for a name that AHU01 does not have; the name was put right and the whole run started again. **This run loaded the program only, with no page;
 the pages were not built or opened with this program, last with that of 2026-12-27.** On 2026-11-28 the screens were operated on the runtime page at real time (a device switched
 to Manual from its pop-up and back, a fan the same, stop and start, a trip set and reset). Nothing here ran on a
 real CPU, drive, valve or panel. The plant model is made up: it shows that the logic works, not how a real unit
@@ -218,9 +218,11 @@ With the trips (freeze, fire, emergency stop, heat supply, pump) the chart was h
   the unit already is): the heating valve is loaded with 75 % whatever the temperature, and the coil controller
   winds down from there with its 90 s integral time. The 5 K deviation alarm has a
   300 s delay and did not come in the tests.
-- **A manual value written by a client can perhaps be lost now and then** (by reading; on the simulated CPU none of 822 writes to a manual speed and a valve position was lost, too few to exclude it; no record of that run is published): the manual commands, speeds and valve positions (`..._MCMD`, `..._MSPD`,
-  `..._MPOS`) are in-out parameters of `FB_Motor`, `FB_Valve` and `FB_Damper`, copied in at the call and back at its end; a write that lands in between is overwritten without a message. The same
-  form in the example `pidtune` lost 6 of 1223 writes on the simulated CPU. After every write wait two cycles, read the value back and write it again if it did not stay (read at once it can still show the new value).
+- **Repaired on 2026-12-31: a manual value written by a client could be lost now and then.** The manual commands, speeds and valve positions (`..._MCMD`, `..._MSPD`, `..._MPOS`) were in-out parameters of `FB_Motor`, `FB_Valve` and `FB_Damper`, copied in at the call and back
+  at its end; a write in between was overwritten without a message. Now they are inputs; the block says when it has a new value (change to Manual, a value out of limits), and the caller writes it, only while the pin still holds what the block was given: copy these lines with the call.
+  Measured on the simulated CPU, single writes at random moments, 20 times real time, four pins (`results-15.txt`, AHU01 as part of the example `confroom`): before 1 of 5369 lost (`RO_MSPD`), now 0 of 5380 and, measured a second time, 0 of 5371. **One in 5369 is so rare that 0 of 10 751 alone does not show the repair** (without it 0 would come about one time in seven);
+  offline, one write before every statement of a call, it does (`lessons.py` A7, `results-17.txt`): in Auto and in Manual lost at 30 to 46 of about 2520 places before, at 0 of about 2650 now, on each of the 12 pins.
+  **One place is left:** in a call in which the block itself puts a speed or position out of limits back into them, a write between the caller's comparison and its assignment is still lost (1 of about 2650 places, only in such a call; before, 44 to 46). In the cycle in which a device changes from Auto to Manual it still takes over the running state, and a write just before that is overwritten: that is the purpose.
 - **At 9.0 to 9.5 degC outdoors two wrong readings (0.2 s) at a CPU start still give a needless pre-heat: supply air up to 13.9 K too warm, more than 2 K for 11 minutes** (offline, not in `lessons.py`: 0 degC read at 9.2 and 9.4 degC, for example from inputs that are not yet up after a power return; one reading does nothing). The pre-heat is taken back after 30 s at `PH_ST` + 0.5 K (9.5 degC) or more. In the version before it was taken back only at 11 degC: two readings (0.2 s) or more of 9 degC or less
   between 9 and 11 degC gave a supply air of up to 27.3 degC (offline, 18 of the 40 cases of A6). On the CPU: 18b at 10 and 9.8 degC.
 - **The outdoor sensor wrong for longer at a CPU start still gives needless heat in mild weather** (offline, 12 degC outdoors): out of range for good, it counts as 0 degC after 5 s, by design, and the unit starts after 5.2 s with a pre-heat, supply air up to 27.4 degC; -30 degC read for the first
@@ -293,8 +295,8 @@ hour; the repaired one (window two hours away) passes there and at another time 
 **15d failed: a fault of the test, not of the program.** It wrote "Manual" and "close" for a damper in the same moment. A block that goes to Manual takes over the running command in its first 100 ms step, so that
 nothing jumps, and a command written in that same step is lost. The test now waits 1 s between the two, as the others do, and test 15 passed again: 18 of 18 (`results-8.txt`). A client that writes both at once has the same: write the mode first.
 
-Tested offline only (`lessons.py`, A1 to A6: `python3 lessons.py`; it uses parts of `../confroom/lessons.py`): writes in the middle of a call (H1 of the confroom example, with SCL stand-ins for the ladder and STL blocks) and the bad sample beside the
-plain law; an outside program cannot aim at a place inside a call.
+Tested offline only (`lessons.py`, A1 to A7: `python3 lessons.py`; it uses parts of `../confroom/lessons.py`): writes in the middle of a call (H1 of the confroom example, with SCL stand-ins for the ladder and STL blocks) the bad sample beside the
+plain law, and a client's write before every statement of a call (A7); an outside program cannot aim at a place inside a call.
 
 ## Not tested
 

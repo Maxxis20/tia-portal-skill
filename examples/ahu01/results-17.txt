@@ -1,0 +1,33 @@
+Sources of AHU01 by scripts/srcid.py: AFTER 19ba7406 (shipped here, the same in the example confroom), BEFORE a4e0c08c (published until 2026-12-31). OFFLINE (scripts/sclsim.py), not a CPU. 2026-12-31.
+Lesson A7 of lessons.py: one client's write into a manual pin before EVERY statement of one call that works. Lost = the value is not there two calls later.
+AFTER: python3 lessons.py A7. BEFORE: python3 lessons.py <src folder of the version before> A7 (its 30 single lines "at most n allowed" left out, the numbers are the same).
+
+BEFORE
+FAIL A7: 30 checks, wrong: 30
+    SF_MCMD   places lost: Auto 46 of 2514; Manual 46 of 2530; Auto to Manual (on purpose) 1854 of 2538
+    SF_MSPD   places lost: Auto 46 of 2514; Manual 46 of 2530; 150 put back into limits 46 of 2530; Auto to Manual (on purpose) 1854 of 2538
+    EF_MCMD   places lost: Auto 46 of 2514; Manual 46 of 2530; Auto to Manual (on purpose) 1806 of 2538
+    EF_MSPD   places lost: Auto 46 of 2514; Manual 46 of 2530; 150 put back into limits 46 of 2530; Auto to Manual (on purpose) 1806 of 2538
+    RO_MCMD   places lost: Auto 46 of 2514; Manual 46 of 2524; Auto to Manual (on purpose) 1896 of 2532
+    RO_MSPD   places lost: Auto 46 of 2514; Manual 46 of 2524; 150 put back into limits 46 of 2524; Auto to Manual (on purpose) 1896 of 2532
+    P1_MCMD   places lost: Auto 46 of 2514; Manual 46 of 2524; Auto to Manual (on purpose) 1944 of 2532
+    P1_MSPD   places lost: Auto 46 of 2514; Manual 46 of 2524; 150 put back into limits 46 of 2524; Auto to Manual (on purpose) 1944 of 2532
+    TV1_MPOS  places lost: Auto 40 of 2514; Manual 40 of 2530; 150 put back into limits 44 of 2534; Auto to Manual (on purpose) 1990 of 2536
+    TV2_MPOS  places lost: Auto 38 of 2514; Manual 38 of 2524; 150 put back into limits 44 of 2530; Auto to Manual (on purpose) 2024 of 2530
+    FZ1_MCMD  places lost: Auto 30 of 2514; Manual 30 of 2524; Auto to Manual (on purpose) 1704 of 2530
+    FZ2_MCMD  places lost: Auto 30 of 2514; Manual 30 of 2524; Auto to Manual (on purpose) 1736 of 2530
+
+AFTER
+PASS A7: 30 checks, wrong: 0
+    SF_MCMD   places lost: Auto 0 of 2638; Manual 0 of 2654; Auto to Manual (on purpose) 1916 of 2672
+    SF_MSPD   places lost: Auto 0 of 2638; Manual 0 of 2654; 150 put back into limits 1 of 2658; Auto to Manual (on purpose) 1841 of 2672
+    EF_MCMD   places lost: Auto 0 of 2638; Manual 0 of 2654; Auto to Manual (on purpose) 1848 of 2672
+    EF_MSPD   places lost: Auto 0 of 2638; Manual 0 of 2654; 150 put back into limits 1 of 2658; Auto to Manual (on purpose) 1773 of 2672
+    RO_MCMD   places lost: Auto 0 of 2638; Manual 0 of 2648; Auto to Manual (on purpose) 1978 of 2666
+    RO_MSPD   places lost: Auto 0 of 2638; Manual 0 of 2648; 150 put back into limits 1 of 2652; Auto to Manual (on purpose) 1903 of 2666
+    P1_MCMD   places lost: Auto 0 of 2638; Manual 0 of 2648; Auto to Manual (on purpose) 2046 of 2666
+    P1_MSPD   places lost: Auto 0 of 2638; Manual 0 of 2648; 150 put back into limits 1 of 2652; Auto to Manual (on purpose) 1971 of 2666
+    TV1_MPOS  places lost: Auto 0 of 2638; Manual 0 of 2654; 150 put back into limits 1 of 2662; Auto to Manual (on purpose) 2045 of 2666
+    TV2_MPOS  places lost: Auto 0 of 2638; Manual 0 of 2648; 150 put back into limits 1 of 2658; Auto to Manual (on purpose) 2093 of 2660
+    FZ1_MCMD  places lost: Auto 0 of 2638; Manual 0 of 2648; Auto to Manual (on purpose) 1718 of 2660
+    FZ2_MCMD  places lost: Auto 0 of 2638; Manual 0 of 2648; Auto to Manual (on purpose) 1760 of 2660

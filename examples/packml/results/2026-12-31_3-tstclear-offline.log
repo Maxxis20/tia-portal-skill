@@ -1,0 +1,20 @@
+Bottling line, test input Plant.TstClear and the machines' bottle counts (Inside). Offline model (scripts/sclsim.py), not a CPU, 2026-12-31.
+Sources: src/ as published on 2026-12-31, before the repair of the lost writes into TstRejRow; fingerprint by scripts/srcid.py: b5818411.
+Each run: line up, 60 s, line stop, TstClear, then Inside := 0 in the machines not named; start, 3 minutes, run-out, up to 1500 s to be Stopped.
+Order in the lists: FILLER, CAPPER, LABELLER, PACKER. "plant" is Plant.Wip, the bottles inside the machines in the plant model.
+
+Inside left standing in: FILLER, CAPPER, LABELLER, PACKER
+  stopped with [23, 5, 7, 0] bottles in the machines; after the clear: plant [0, 0, 0, 0], counted Inside [23, 5, 7, 0]
+  run-out: NOT ended after 1500 s; line step 7, states [6, 5, 5, 5], buffers [0, 0, 0, 0], plant [0, 5, 7, 0], counted Inside [23, 10, 14, 0]
+Inside left standing in: none
+  stopped with [23, 5, 7, 0] bottles in the machines; after the clear: plant [0, 0, 0, 0], counted Inside [0, 0, 0, 0]
+  run-out: Stopped after 76.8 s; line step 1, states [2, 2, 2, 2], buffers [0, 0, 0, 0], plant [0, 0, 0, 0], counted Inside [0, 0, 0, 0]
+Inside left standing in: FILLER
+  stopped with [23, 5, 7, 0] bottles in the machines; after the clear: plant [0, 0, 0, 0], counted Inside [23, 0, 0, 0]
+  run-out: NOT ended after 1500 s; line step 7, states [6, 5, 5, 5], buffers [0, 0, 0, 0], plant [0, 5, 7, 0], counted Inside [23, 5, 7, 0]
+Inside left standing in: CAPPER
+  stopped with [23, 5, 7, 0] bottles in the machines; after the clear: plant [0, 0, 0, 0], counted Inside [0, 5, 0, 0]
+  run-out: NOT ended after 1500 s; line step 7, states [17, 6, 5, 5], buffers [0, 0, 0, 0], plant [0, 0, 7, 0], counted Inside [0, 5, 7, 0]
+Inside left standing in: LABELLER
+  stopped with [23, 5, 7, 0] bottles in the machines; after the clear: plant [0, 0, 0, 0], counted Inside [0, 0, 7, 0]
+  run-out: NOT ended after 1500 s; line step 7, states [17, 17, 6, 5], buffers [0, 0, 0, 0], plant [0, 0, 0, 0], counted Inside [0, 0, 7, 0]

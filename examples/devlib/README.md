@@ -15,7 +15,7 @@ The runs of version 1.2 (2026-12-27):
    **16 of 16 checks passed**.
 
 The Result column is written from `results/<test>.json` by `fill_results.py`: from the last run of each test. The HMI pages (stage 4)
-were looked at in full with version 1.0 (2026-12-10; its runs: `results/2026-12-10-*.log`). With the present version 1.3 they were built new (0 errors) and opened on 2026-12-31, simulated CPU, both overview screens: plant run, simulation of LT01 on and off, the wired lines of LT01 and the tracking of LIC01 (on with XV01 shut, off with it open); nothing else was clicked again. Offline, `lib_numbers.py` and `lib_lessons.py` pass as well.
+were looked at in full with version 1.0 (2026-12-10; its runs: `results/2026-12-10-*.log`; made before the test transport checked which call an answer belongs to; all 56 tests in them ran again with that check in `results/2026-12-27-full.log` and `results/2026-12-30_2-cpu.log`). With the present version 1.3 they were built new (0 errors) and opened on 2026-12-31, simulated CPU, both overview screens: plant run, simulation of LT01 on and off, the wired lines of LT01 and the tracking of LIC01 (on with XV01 shut, off with it open); nothing else was clicked again. Offline, `lib_numbers.py` and `lib_lessons.py` pass as well.
 
 ## What it is
 
@@ -327,6 +327,7 @@ other rows are by reading.
 | `LibAnalog` filter `filt` | `Pv` wrong inside the measuring range, comes back with `FiltT` | 1E11 and just outside tested |
 | `LibMotorVsd`, `LibValvePos` reference | wrong inside its range, comes back with the ramp | 1E11 and just outside tested |
 | a running time | the alarm comes at once, or later by its delay at most | tested with 1E11, NaN, -5, -1E9 |
+| `mem`, the time of the last call (every block) | ONE call counts a wrong time, the next is right. Written ahead, back by 1 s or more, or with no number or infinity: that call counts 0 s, and the output of `LibPid` stands still for it. Written back by less: up to 1.0 s once in place of the step (0.1 s calls, back by 0.5 s: 0.6 s counted). The step is never negative | `LibTotal` and `LibPid`, called every 0.1 s: offline model, not run on the CPU; the other blocks by reading (the same lines) |
 | start times, clock | the start limit waits up to one `StartWin` too long; start times set far back: more starts than allowed until the window is full again | by reading |
 | running hours, starts, totals | a finite wrong number stays | by reading |
 | commands and modes in memory (Bool, Int) | as if the operator had pressed the button; interlocks and trips still act | by reading |

@@ -22,6 +22,7 @@ S7 PUT/GET cannot reach the block, switched on or off. Web API: not tested. OPC 
 
 **Proven** on 2026-11-28 on the simulated CPU: first compile 0 errors, `test.ps1` passed 23 of 23 checks
 (`results.txt`), Start, a safety chain trip and Reset operated from the screen and read back from the CPU. Nothing here ran on a real CPU, drive or panel.
+**Limit of this record:** run before the test transport checked which call an answer belongs to (since 2026-12-26 each answer carries a mark of its call); not run again since. A later look through 45 logs of the examples in this repository and four newer ones (the script that counted is not published) found 957 of 1406 answers that name their test, none of them under another command; the other answers carry no name. This record lists no commands and was not part of that look.
 
 | File | Language | What |
 |---|---|---|

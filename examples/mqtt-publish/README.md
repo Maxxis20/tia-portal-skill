@@ -11,6 +11,7 @@ broker. Built with this skill only.
 **Proven** on 2026-11-28 on the simulated CPU against Mosquitto: compile 0 errors, `test.ps1` passed 22 of 22 checks
 (`results.txt`): values at the broker, set values into the CPU, the broker stopped and started, the block switched off
 and on. Nothing here ran on a real CPU. Not tested: other brokers, a broker behind a router, long runs.
+**Limit of this record:** run before the test transport checked which call an answer belongs to (since 2026-12-26 each answer carries a mark of its call); not run again since. A later look through 45 logs of the examples in this repository and four newer ones (the script that counted is not published) found 957 of 1406 answers that name their test, none of them under another command; the other answers carry no name. This record lists no commands and was not part of that look.
 
 | File | What |
 |---|---|
