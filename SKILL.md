@@ -449,7 +449,8 @@ the time the program itself reports (run time x rate).
 
 **A run on the simulated CPU is valid only when the program was still being called after it.** Let the program count its calls or its 0.1 s ticks
 (a `DInt`), read the count twice after every test, and stop the whole run when it did not move: the test before it does not count and is run again.
-Seen three times in one day at ten times real time (2026-12-31), with two versions of a program, each time in the same wait of the same test. The diagnostic buffer said "Maximum program
+Seen five times in one day at ten times real time (2026-12-31), with two versions of a program: about once in 24 000 s of CPU time (rough, five events). The first three came in the same wait of the
+same test; that wait was then run 20 times and stopped once, and once outside it, so the place counts as chance. The diagnostic buffer said "Maximum program
 cycle time exceeded" (a cycle of 60 s) and "CPU changes to STOP mode", but the change was never finished: the instance stayed in Run with the ERROR
 light on, its clock went on, reads and writes still answered, and the program was not called any more, so every later test failed on values that stood
 still. No block of the program ran in that cycle; why it never ended is not known. "Run" and a processor core in full use prove nothing: a healthy CPU

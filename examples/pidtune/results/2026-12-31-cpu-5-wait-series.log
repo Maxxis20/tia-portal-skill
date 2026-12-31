@@ -1,0 +1,250 @@
+pidtune on PLCSIM Advanced, CPU 1511-1 PN, scale 10, 2026-12-31, the program only (no page loaded): only the wait of T12 after set value 95, series A
+ONCPU yes: project pidtune_n5, state Online, 76 objects compared with the CPU, different: 0 ; 11 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 12cb6cae
+time scale 10
+functions there, speed of the tests 10
+--- round 1 of 20, set value 95, scale 10, 2026-12-31 19:15:24
+=== PwHome
+home A after 495.6 s: PV 50.0216, output 50.0124, step 0
+HOME RUNS: Unit.Ticks 12405 -> 12475, scale 10, CPU 17:35:27, PC 19:16:57, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 12684 -> 12734, CPU 2026-12-31T17:35:53, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 12945 -> 13015, scale 10, CPU 17:36:20, PC 19:17:02, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 STANDS: Unit.Ticks 25723 -> 25723, scale 10, CPU 18:01:28, PC 19:19:36, Sp 95 Pv 94.99 Out 95
+ALIVE NO: Unit.Ticks 25723 -> 25723, CPU 2026-12-31T18:02:30, Run, scale 10
+STOPPED: the program of the simulated CPU is not called any more, or cannot be asked; the last test does not count. Read its state (HANG.md) BEFORE a restart. ALIVE NO: Unit.Ticks 25723 -> 25723, CPU 2026-12-31T18:02:30, Run, scale 10, 639343415823651304
+STOPPED after PwWait 95
+STANDSTILL or error in round 1, in PwWait 95, 2026-12-31 19:19:44: nothing touched
+standstill in round 1, in the wait: hang.sh A1, KNOWN picture, CPU off 19:20:58 and on again
+ONCPU yes: project pidtune_n5, state Online, 76 objects compared with the CPU, different: 0 ; 11 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 12cb6cae
+time scale 10
+functions there, speed of the tests 10
+--- round 2 of 20, set value 95, scale 10, 2026-12-31 19:21:51
+=== PwHome
+home A after 493.7 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 12357 -> 12428, scale 10, CPU 17:41:49, PC 19:23:23, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 12637 -> 12689, CPU 2026-12-31T17:42:15, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 12939 -> 13010, scale 10, CPU 17:42:47, PC 19:23:29, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 28190 -> 28259, scale 10, CPU 18:07:54, PC 19:26:03, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 28449 -> 28501, CPU 2026-12-31T18:08:18, Run, scale 10
+ALLDONE
+--- round 3 of 20, set value 95, scale 10, 2026-12-31 19:26:07
+=== PwHome
+home A after 567.8 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 38601 -> 38672, scale 10, CPU 18:25:04, PC 19:27:47, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 38862 -> 38913, CPU 2026-12-31T18:25:28, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 39122 -> 39193, scale 10, CPU 18:25:56, PC 19:27:53, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 54372 -> 54441, scale 10, CPU 18:51:03, PC 19:30:26, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 54713 -> 54764, CPU 2026-12-31T18:51:35, Run, scale 10
+ALLDONE
+--- round 4 of 20, set value 95, scale 10, 2026-12-31 19:30:31
+=== PwHome
+home A after 567.3 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 64863 -> 64934, scale 10, CPU 19:08:21, PC 19:32:11, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 65143 -> 65194, CPU 2026-12-31T19:08:47, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 65423 -> 65494, scale 10, CPU 19:09:16, PC 19:32:17, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 80675 -> 80744, scale 10, CPU 19:34:24, PC 19:34:50, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 80953 -> 81005, CPU 2026-12-31T19:34:50, Run, scale 10
+ALLDONE
+--- round 5 of 20, set value 95, scale 10, 2026-12-31 19:34:55
+=== PwHome
+home A after -1 s: PV 50.4903, output 50.281, step 0
+HOME STANDS: Unit.Ticks 86309 -> 86309, scale 10, CPU 20:00:29, PC 19:37:29, Sp 50 Pv 50.49 Out 50.28
+ALIVE NO: Unit.Ticks 86309 -> 86309, CPU 2026-12-31T20:01:20, Run, scale 10
+STOPPED: the program of the simulated CPU is not called any more, or cannot be asked; the last test does not count. Read its state (HANG.md) BEFORE a restart. ALIVE NO: Unit.Ticks 86309 -> 86309, CPU 2026-12-31T20:01:20, Run, scale 10, 639343426545363677
+STOPPED after PwHome
+STANDSTILL or error in round 5, in PwHome, 2026-12-31 19:37:36: nothing touched
+STANDSTILL or error in round 5, in PwHome, 2026-12-31 19:37:36: nothing touched | KNOWN picture: 12/31/2026 9:44:34.677 PM
+online: Online
+KNOWN picture: 12/31/2026 9:44:34.677 PM
+online: Offline
+off: Off, PC 19:38:47
+network: 192.168.10.1 answers, waited 2 s, 2660 s after the start of this host
+ALIVE yes: Unit.Ticks 500 -> 551, CPU 2026-12-31T17:40:04, Run, scale 10
+ONCPU yes: project pidtune_n5, state Online, 76 objects compared with the CPU, different: 0 ; 11 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 12cb6cae
+time scale 10
+functions there, speed of the tests 10
+--- round 5 of 20, set value 95, scale 10, 2026-12-31 19:39:24
+=== PwHome
+home A after 0 s: PV 50.0004, output 50.0002, step 0
+HOME RUNS: Unit.Ticks 5694 -> 5764, scale 10, CPU 17:48:40, PC 19:40:06, Sp 50 Pv 50 Out 50
+ALIVE yes: Unit.Ticks 5974 -> 6025, CPU 2026-12-31T17:49:05, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 6234 -> 6305, scale 10, CPU 17:49:33, PC 19:40:12, Sp 50 Pv 50 Out 50
+WAIT 95 RUNS: Unit.Ticks 21497 -> 21566, scale 10, CPU 18:14:40, PC 19:42:45, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 21858 -> 21909, CPU 2026-12-31T18:15:14, Run, scale 10
+ALLDONE
+--- round 6 of 20, set value 95, scale 10, 2026-12-31 19:42:50
+=== PwHome
+home A after 567.8 s: PV 50.0214, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 31977 -> 32048, scale 10, CPU 18:31:57, PC 19:44:31, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 32258 -> 32309, CPU 2026-12-31T18:32:23, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 32517 -> 32588, scale 10, CPU 18:32:50, PC 19:44:36, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 47769 -> 47841, scale 10, CPU 18:57:58, PC 19:47:09, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 48050 -> 48101, CPU 2026-12-31T18:58:24, Run, scale 10
+ALLDONE
+--- round 7 of 20, set value 95, scale 10, 2026-12-31 19:47:14
+=== PwHome
+home A after 567.7 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 58169 -> 58239, scale 10, CPU 19:15:06, PC 19:48:54, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 58428 -> 58476, CPU 2026-12-31T19:15:30, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 58685 -> 58756, scale 10, CPU 19:15:58, PC 19:48:59, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 73939 -> 74010, scale 10, CPU 19:41:05, PC 19:51:32, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 74219 -> 74271, CPU 2026-12-31T19:41:31, Run, scale 10
+ALLDONE
+--- round 8 of 20, set value 95, scale 10, 2026-12-31 19:51:37
+=== PwHome
+home A after 567.6 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 84351 -> 84422, scale 10, CPU 19:58:15, PC 19:53:17, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 84653 -> 84703, CPU 2026-12-31T19:58:43, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 84912 -> 84982, scale 10, CPU 19:59:10, PC 19:53:23, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 100163 -> 100233, scale 10, CPU 20:24:17, PC 19:55:56, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 100442 -> 100494, CPU 2026-12-31T20:24:43, Run, scale 10
+ALLDONE
+--- round 9 of 20, set value 95, scale 10, 2026-12-31 19:56:00
+=== PwHome
+home A after 567.8 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 110574 -> 110645, scale 10, CPU 20:41:28, PC 19:57:41, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 110916 -> 110968, CPU 2026-12-31T20:41:59, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 111195 -> 111266, scale 10, CPU 20:42:29, PC 19:57:47, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 126449 -> 126520, scale 10, CPU 21:07:37, PC 20:00:20, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 126791 -> 126843, CPU 2026-12-31T21:08:08, Run, scale 10
+ALLDONE
+--- round 10 of 20, set value 95, scale 10, 2026-12-31 20:00:25
+=== PwHome
+home A after 568.2 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 136921 -> 136992, scale 10, CPU 21:24:52, PC 20:02:06, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 137200 -> 137252, CPU 2026-12-31T21:25:18, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 137440 -> 137511, scale 10, CPU 21:25:44, PC 20:02:11, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 152688 -> 152759, scale 10, CPU 21:50:51, PC 20:04:44, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 152969 -> 153020, CPU 2026-12-31T21:51:17, Run, scale 10
+ALLDONE
+--- round 11 of 20, set value 95, scale 10, 2026-12-31 20:04:49
+=== PwHome
+home A after 567.8 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 163109 -> 163180, scale 10, CPU 22:08:02, PC 20:06:29, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 163389 -> 163440, CPU 2026-12-31T22:08:27, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 163629 -> 163699, scale 10, CPU 22:08:53, PC 20:06:34, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 178886 -> 178955, scale 10, CPU 22:34:00, PC 20:09:08, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 179165 -> 179216, CPU 2026-12-31T22:34:26, Run, scale 10
+ALLDONE
+--- round 12 of 20, set value 95, scale 10, 2026-12-31 20:09:12
+=== PwHome
+home A after 567.3 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 189383 -> 189454, scale 10, CPU 22:51:18, PC 20:10:53, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 189664 -> 189715, CPU 2026-12-31T22:51:44, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 189924 -> 189995, scale 10, CPU 22:52:12, PC 20:10:59, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 205179 -> 205249, scale 10, CPU 23:17:19, PC 20:13:32, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 205458 -> 205509, CPU 2026-12-31T23:17:45, Run, scale 10
+ALLDONE
+--- round 13 of 20, set value 95, scale 10, 2026-12-31 20:13:36
+=== PwHome
+home A after 567.9 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 215571 -> 215642, scale 10, CPU 23:34:27, PC 20:15:16, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 215871 -> 215923, CPU 2026-12-31T23:34:55, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 216111 -> 216182, scale 10, CPU 23:35:21, PC 20:15:22, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 231365 -> 231435, scale 10, CPU 00:00:28, PC 20:17:55, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 231644 -> 231694, CPU 2027-01-01T00:00:53, Run, scale 10
+ALLDONE
+--- round 14 of 20, set value 95, scale 10, 2026-12-31 20:18:00
+=== PwHome
+home A after 567.8 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 241797 -> 241868, scale 10, CPU 00:17:40, PC 20:19:40, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 242097 -> 242149, CPU 2027-01-01T00:18:08, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 242358 -> 242428, scale 10, CPU 00:18:35, PC 20:19:46, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 257606 -> 257677, scale 10, CPU 00:43:43, PC 20:22:19, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 257887 -> 257937, CPU 2027-01-01T00:44:08, Run, scale 10
+ALLDONE
+--- round 15 of 20, set value 95, scale 10, 2026-12-31 20:22:23
+=== PwHome
+home A after 567.7 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 268017 -> 268088, scale 10, CPU 01:00:52, PC 20:24:04, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 268297 -> 268348, CPU 2027-01-01T01:01:18, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 268578 -> 268649, scale 10, CPU 01:01:48, PC 20:24:09, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 283826 -> 283897, scale 10, CPU 01:26:55, PC 20:26:43, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 284085 -> 284136, CPU 2027-01-01T01:27:19, Run, scale 10
+ALLDONE
+--- round 16 of 20, set value 95, scale 10, 2026-12-31 20:26:47
+=== PwHome
+home A after 567.2 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 294256 -> 294327, scale 10, CPU 01:44:07, PC 20:28:27, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 294536 -> 294588, CPU 2027-01-01T01:44:33, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 294776 -> 294846, scale 10, CPU 01:44:58, PC 20:28:33, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 310032 -> 310103, scale 10, CPU 02:10:05, PC 20:31:06, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 310313 -> 310364, CPU 2027-01-01T02:10:31, Run, scale 10
+ALLDONE
+--- round 17 of 20, set value 95, scale 10, 2026-12-31 20:31:10
+=== PwHome
+home A after 567.8 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 320572 -> 320642, scale 10, CPU 02:27:28, PC 20:32:52, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 320913 -> 320963, CPU 2027-01-01T02:27:59, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 321152 -> 321222, scale 10, CPU 02:28:25, PC 20:32:58, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 336401 -> 336472, scale 10, CPU 02:53:32, PC 20:35:31, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 336681 -> 336731, CPU 2027-01-01T02:53:58, Run, scale 10
+ALLDONE
+--- round 18 of 20, set value 95, scale 10, 2026-12-31 20:35:36
+=== PwHome
+home A after 568 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 346798 -> 346869, scale 10, CPU 03:10:41, PC 20:37:16, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 347078 -> 347129, CPU 2027-01-01T03:11:06, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 347317 -> 347388, scale 10, CPU 03:11:32, PC 20:37:21, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 362578 -> 362649, scale 10, CPU 03:36:39, PC 20:39:54, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 362859 -> 362910, CPU 2027-01-01T03:37:05, Run, scale 10
+ALLDONE
+--- round 19 of 20, set value 95, scale 10, 2026-12-31 20:39:59
+=== PwHome
+home A after 567.7 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 372992 -> 373062, scale 10, CPU 03:53:49, PC 20:41:39, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 373272 -> 373323, CPU 2027-01-01T03:54:15, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 373532 -> 373602, scale 10, CPU 03:54:42, PC 20:41:44, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 388778 -> 388850, scale 10, CPU 04:19:50, PC 20:44:18, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 389059 -> 389109, CPU 2027-01-01T04:20:15, Run, scale 10
+ALLDONE
+--- round 20 of 20, set value 95, scale 10, 2026-12-31 20:44:22
+=== PwHome
+home A after 567.7 s: PV 50.0215, output 50.0123, step 0
+HOME RUNS: Unit.Ticks 399166 -> 399237, scale 10, CPU 04:36:57, PC 20:46:02, Sp 50 Pv 50.02 Out 50.01
+ALIVE yes: Unit.Ticks 399446 -> 399496, CPU 2027-01-01T04:37:22, Run, scale 10
+ALLDONE
+=== PwWait 95
+BEGIN RUNS: Unit.Ticks 399705 -> 399776, scale 10, CPU 04:37:50, PC 20:46:07, Sp 50 Pv 50.01 Out 50.01
+WAIT 95 RUNS: Unit.Ticks 414959 -> 415030, scale 10, CPU 05:02:57, PC 20:48:41, Sp 95 Pv 95 Out 95
+ALIVE yes: Unit.Ticks 415220 -> 415272, CPU 2027-01-01T05:03:21, Run, scale 10
+ALLDONE
+DONE 2026-12-31 20:48:45: 19 waits at 95 ended with the counter running, in this log 0 not judged
+SERIES A: waits that ended with the counter running 19, standstills in the wait 1, on the way home 1, not judged 0
