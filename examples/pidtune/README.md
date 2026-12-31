@@ -176,7 +176,7 @@ tuning stayed, T11 fails there without printing it). `test.ps1` therefore runs a
 | `2026-12-31-cpu-2.log` | T12 four times on a new load, each time 3 of 3; then once on the sources before (`75106174`): the CPU stands still again |
 | `2026-12-31-cpu-3.log` | T12 on the sources before passes; T12b, T12c, D1, D1b, D1c, D3 on the present ones pass |
 | `2026-12-31-cpu-4-inputs.log` | the check of the inputs: 12 written, none keeps the value |
-| `2026-12-31-cpu-5-wait-series.log` | no test: only T12's wait after set value 95, 20 times, to see where the CPU stands still |
+| `2026-12-31-cpu-5-wait-series.log` | no test: only T12's wait after set value 95, 20 times, to see where the CPU stands still. `HANG.md` and `hang.sh`, named in it, are the author's bench files and are not shipped |
 
 The sources before passed all 116 checks in one run (`2026-12-30_3-cpu.log`). The test writes `Kp` and `Ti` once now and ends with an error when the value is gone; before, it wrote until the value stayed ("Limits": writes past the page).
 A log line "time scale 20" is from before the first test; `test.ps1` then sets 10. The picture of the result above is of a test by hand and has no log. Commit ids in the heads of the older logs are of the author's working repository and cannot be looked up here.

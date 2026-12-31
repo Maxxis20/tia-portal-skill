@@ -251,6 +251,10 @@ More instructions, the same in both languages unless said (all compiled on the C
   box, several branches joined on one `wire#w1`, negative literals (`-45.0`), defaults in declarations
   (`X : Real := 58.0;`). A long ladder or FBD block is quickest written by a small script of your own that
   prints the rungs.
+- **Negation in FBD**: `A( in2 := NOT #x )` on an input of a box, `NOT Coil( #y )` for a coil with a negated input (`I_Coil` negates the operand).
+  `RUNG NOT #x` and `A( in1 := NOT #x, ... )` are refused at the import ("NOT should be suffixed with an Instruction or a Function call").
+- **A text document that fails to import does not count in the compile**, which then says "errors: 0". `tia.sh build` and `sources` print
+  `ERROR not imported (n) ...` in that case, after the compile result and before the last line `saved`. The exit code does not show it, it is 0: look for the line (since 2026-12-31; before, only the word `Failure` further up said it, and the next `sources` skipped the file as unchanged).
 - One block per file, every `NETWORK` closed by `END_NETWORK`, a ladder rung starts `RUNG wire#powerrail`, an FBD
   rung never has `wire#powerrail` ("Creation of part ... failed with RUNG 'Wire#powerrail'").
 - The analog parts (PI, curve, filter) are easiest as SCL blocks called from the ladder or FBD sheet.

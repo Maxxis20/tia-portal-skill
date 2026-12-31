@@ -185,6 +185,57 @@ def interfaces():
     return res
 
 
+# a plain assignment the program makes only on a condition, so that a press on the page counts otherwise: (source file, member) -> the condition,
+# in words. Every other assignment makes the control dead. Set by the caller for its own plant
+OWN_WRITES = {}
+
+
+def written_by_program():
+    """(device tag, member) -> where the program writes it: tied in a call "TAG"(Member := ...), or assigned "TAG".Member := ...
+    A control for such an input does nothing: the value is back in the next cycle."""
+    why = {}
+    for fn in sorted(os.listdir(SRC)):
+        if not fn.endswith('.scl'):
+            continue
+        code = open(os.path.join(SRC, fn)).read()
+        code = re.sub(r"\(\*.*?\*\)|//[^\n]*|'(?:[^'$\n]|\$.)*'", lambda m: "''" if m.group(0)[0] == "'" else ' ', code, flags=re.S)
+        for m in re.finditer(r'"(\w+)"\s*\(', code):
+            depth, i, args = 1, m.end(), []
+            while depth and i < len(code):
+                c = code[i]
+                depth += (c == '(') - (c == ')')
+                if depth == 1 and (c.isalpha() or c == '_') and not re.match(r'[\w"#.]', code[i - 1]):
+                    a = re.match(r'(\w+)\s*:=', code[i:])
+                    if a:
+                        args.append(a.group(1))
+                i += 1
+            for a in args:
+                why.setdefault((m.group(1), a), 'tied in the call, ' + fn)
+        for m in re.finditer(r'"(\w+)"\.(\w+)\s*:=', code):
+            if (fn, m.group(2)) not in OWN_WRITES:
+                why.setdefault((m.group(1), m.group(2)), 'assigned, ' + fn)
+    return why
+
+
+def dead_controls(plant, scripts):
+    """controls of a page that write an input the program writes itself: [(item, tag, member, where)]. scripts: (item, kind, code) of a screen"""
+    pre = {PRE[t]: t for t in PRE}
+    res = []
+    for n, kind, code in scripts:
+        if kind != 'tap' or '.Write(' not in code:
+            continue
+        typ = pre.get(n[:3])
+        for m in sorted(set(re.findall(r"Tags\(p \+ '(\w+)'\)(?=\.Write\(|;)", code))) if typ else ():
+            for d in plant.devs:
+                if plant.typ(d) == typ and (d['tag'], m) in plant.why:
+                    res.append((n, d['tag'], m, plant.why[d['tag'], m]))
+        for tg in sorted(set(re.findall(r"Tags\('(\w+)'\)(?=\.Write\(|;)", code))):
+            for d in plant.devs:
+                if tg.startswith(d['tag'] + '_') and (d['tag'], tg[len(d['tag']) + 1:]) in plant.why:
+                    res.append((n, d['tag'], tg[len(d['tag']) + 1:], plant.why[d['tag'], tg[len(d['tag']) + 1:]]))
+    return res
+
+
 class Plant:
     """devices.json with the type interfaces: the device list D of the screens, bindings, texts, units."""
 
@@ -224,6 +275,10 @@ class Plant:
             self.ttype['Demo_PlantRun'] = ('Bool', False)
         self.demo = demo
         self.tagset = {t for t, _ in self.tags}
+        self.why = written_by_program()
+        for d in self.devs:
+            for m in d.get('bind', {}):
+                self.why.setdefault((d['tag'], m), 'wired, devices.json')
 
     def typ(self, d):
         return TYPEV[d['type']]
@@ -251,7 +306,8 @@ class Plant:
         return '%'
 
     def used_by(self, d):
-        """bindings of other entries that read this device: [(text, member)] (member: the one shown live)."""
+        """bindings of other entries that read this device: [(text, member, inverted)] (member: the one shown live; inverted: 0 no, 1 the
+        input is `not` this signal, 2 the same and the input is an interlock or permissive, which blocks at 0)."""
         out = []
         for o in self.all:
             for pin, e in o.get('bind', {}).items():
@@ -260,7 +316,9 @@ class Plant:
                     txt = o.get('ilk_text', {}).get(pin)
                     if txt:
                         t += ': ' + txt
-                    out.append((t, m.group(1) if m.group(1) in MEMBERS[self.typ(d)] else ''))
+                    neg = re.fullmatch(r'not\s+%s\.\w+' % re.escape(d['tag']), e.strip(), re.I)
+                    out.append((t, m.group(1) if m.group(1) in MEMBERS[self.typ(d)] else '',
+                                0 if not neg else 2 if re.match(r'(Saf|Prc)?Ilk\d|Perm\d', pin) else 1))
         return out
 
 
@@ -847,7 +905,17 @@ class View:
     def hdr(self, key, y, t):
         self.stat(key, 12, y, 488, t, 13, self.st['ink'], True, 22)
 
+    def fixed(self, *members):
+        """TRUE when the program writes one of these inputs itself, for every device of this type: a control for it would do nothing. (For some
+        of them only: the control is made, and dead_controls() refuses the page.)"""
+        own = [d for d in self.plant.devs if self.plant.typ(d) == self.typ]
+        return bool(own) and any(all((d['tag'], m) in self.plant.why for d in own) for m in members)
+
     def btn(self, key, x, y, w, label, body, h=32, sel=None):
+        if '.Write(' in body and self.fixed(*re.findall(r"G\('(\w+)'\)", body)):
+            if w >= 150:               # room for it: say why there is no button
+                self.stat(key, x, y + 6, w, 'set by the program')
+            return
         self.s.button(self.pre + key, VX + x, VY + y, w, h, label, self.code(body), 12)
         self._reg()
         if sel:
@@ -855,11 +923,17 @@ class View:
             self.D('BackColor', 'return (%s) ? %s : %s;' % (sel, js_col(st['b_on']), js_col(st['b_off'])))
             self.D('ForeColor', 'return (%s) ? %s : %s;' % (sel, js_col(st['b_on_ink']), js_col(st['b_off_ink'])))
 
-    def num(self, key, y, label, m, unit, step, lo, hi, dec=1):
-        """value with -step / +step buttons; lo / hi: numbers or JS expressions"""
+    def num(self, key, y, label, m, unit, step, lo, hi, dec=1, only=None):
+        """value with -step / +step buttons; lo / hi: numbers or JS expressions; only: the input that must be on for the value to be used
+        (when the program writes that one itself, no buttons: the value would be kept and never used)"""
         u = "' ' + UNIT[k - 1]" if unit == 'EU' else "'%s'" % ((' ' + unit) if unit else '')
         self.txt(key, 12, y + 5, 316, '%s -8888.%s %s' % (label, '8' * max(dec, 1), 'mbar' if unit == 'EU' else unit),
                  "return '%s ' + Number(V('%s')).toFixed(%d) + %s;" % (label, m, dec, u))
+        if self.fixed(m):
+            self.stat(key + '_fix', 334, y + 5, 154, 'set by the program')
+            return
+        if only and self.fixed(only):
+            return
         stp = ('%g' % step)
         wr = "let t = G('%s'); t.Write(Math.max(%s, Math.min(%s, Math.round((t.Read() %%s %s) * 1000) / 1000)));" % (m, lo, hi, stp)
         self.btn(key + '_dn', 334, y, 74, '-' + stp, wr % '-', 30)
@@ -1167,10 +1241,11 @@ def view_analog(s, plant, st):
     v.hdr('uh', 126, 'Wired to this measurement (interlocks and loops)')
     used = [u for d in plant.devs if plant.typ(d) == 'analog' for u in plant.used_by(d)]
     n = max([len(plant.used_by(d)) for d in plant.devs if plant.typ(d) == 'analog'] + [1])
-    sample = max([u[0] + ' (now 100.0)' for u in used] + [''], key=lambda x: text_w(x, 11))
+    sample = max([u[0] + (' (now 100.0)', ' (signal 1, input 0)', ' (signal 1, input 0: blocks)')[u[2]] for u in used] + [''], key=lambda x: text_w(x, 11))
     for j in range(min(n, 16)):
         v.txt('u%d' % j, 24, 152 + 24 * j, 476, sample,
-              "let u = USED[k - 1][%d]; if(!u) return ''; return u[0] + (u[1] ? ' (now ' + Number(Tags(p + u[1]).Read()).toFixed(u[1] == 'Pv' ? 1 : 0) + ')' : '');" % j,
+              "let u = USED[k - 1][%d]; if(!u) return ''; if(u[1] && u[2]){ let q = Tags(p + u[1]).Read() ? 1 : 0; "
+              "return u[0] + ' (signal ' + q + ', input ' + (1 - q) + (q && u[2] == 2 ? ': blocks' : '') + ')'; } return u[0] + (u[1] ? ' (now ' + Number(Tags(p + u[1]).Read()).toFixed(u[1] == 'Pv' ? 1 : 0) + ')' : '');" % j,
               11)
     v.group('alm')
     v.hdr('lh', 126, 'Limits in the unit of the value')
@@ -1197,7 +1272,7 @@ def view_analog(s, plant, st):
     v.txt('sim', 12, 318, 316, 'Simulation: ON', "return 'Simulation: ' + (V('Sim') ? 'ON' : 'off');",
           12, None, True, "return V('Sim') ? %s : %s;" % (js_col(st['sim']), js_col(st['ink2'])))
     v.btn('simb', 334, 312, 154, 'Simulation on / off', "let t = G('Sim'); t.Write(!t.Read());", sel="V('Sim')")
-    v.num('simv', 352, 'Simulated value', 'SimVal', 'EU', 5, "V('EuLo')", "V('EuHi')")
+    v.num('simv', 352, 'Simulated value', 'SimVal', 'EU', 5, "V('EuLo')", "V('EuHi')", only='Sim')
     trend_tab(v, 'analog')
     return v
 
@@ -1214,6 +1289,8 @@ def view_pid(s, plant, st):
     v.group('op')
     v.txt('mode', 12, 128, 488, 'Mode in effect: FORCED (bad PV), operator: Auto',
           eff + " return 'Mode in effect: ' + e + ', operator: ' + (%s[V('OpMode')] || '?');" % mode_names, 13, None, True)
+    if v.fixed('OpMode'):
+        v.stat('mfix', 12, 162, 488, 'mode set by the program')
     for j, lab in ((1, 'Man'), (2, 'Auto'), (3, 'Cas')):
         v.btn('m%d' % j, 12 + 116 * (j - 1), 156, 110, lab, "G('OpMode').Write(%d);" % j, sel="V('OpMode') == %d" % j)
     for j, (m, lab) in enumerate((('Pv', 'PV'), ('Sp', 'SP'), ('Out', 'Out'))):
@@ -1221,7 +1298,8 @@ def view_pid(s, plant, st):
         v.txt('v' + m, 12 + 164 * j, 200, 158, '%s -888.8 mbar' % lab, "return '%s ' + V('%s').toFixed(1) + %s;" % (lab, m, u), 18, None, True, h=28)
     v.num('sp', 240, 'Set value', 'OpSp', 'EU', 1, "V('SpLo')", "V('SpHi')")
     v.num('out', 274, 'Manual output', 'OpOut', '%', 5, 0, 100)
-    v.stat('outnote', 12, 306, 488, 'the manual output acts in Man; the set value in Auto (Cas: the master)')
+    if not v.fixed('OpOut', 'OpSp'):
+        v.stat('outnote', 12, 306, 488, 'the manual output acts in Man; the set value in Auto (Cas: the master)')
     v.txt('err', 12, 332, 488, 'Error -888.8 % of span, output at its limit',
           "return 'Error ' + V('Err').toFixed(1) + ' % of span' + (V('AtLim') ? ', output at its limit' : '');")
     v.ack_reset(366, reset=False)
@@ -1649,6 +1727,8 @@ def main():
                 for g in [k for k, _ in TABS[v.typ]]:
                     its = p1.items + [i for i in items if i['layer'][0] == v.typ and i['layer'][1] in ('base', g)]
                     preview(os.path.join(a.preview, 'ov%d_%s_%s.png' % (st['n'], v.typ, g)), its, st['page'])
+    for scn, _, scripts, _ in node_in:
+        problems += ['%s: control %s writes %s.%s, which the program writes itself (%s)' % ((scn,) + x) for x in dead_controls(plant, scripts)]
     for k, v, _ in out:
         if any(ord(ch) > 127 for ch in v):
             raise SystemExit('%s: non-ASCII characters %s' % (k, sorted({ch for ch in v if ord(ch) > 127})))

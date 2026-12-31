@@ -135,7 +135,7 @@ public static class TiaCb {
     function TiaSources([string]$src, [switch]$All){
       $hf = Join-Path $proj.Path.DirectoryName 'srchash.json'; $hs = @{}
       if(-not $All -and (Test-Path $hf)){ (Get-Content $hf -Raw | ConvertFrom-Json).PSObject.Properties | % { $hs[$_.Name] = [string]$_.Value } }
-      $kept = @()
+      $kept = @(); $global:SrcMissed = @()
       foreach($f in Get-ChildItem $src | ? Extension -in '.scl','.awl','.xml','.s7dcl' | sort Name){
         $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash
         $there = if($f.Extension -in '.scl','.awl'){ [bool]$plc.ExternalSourceGroup.ExternalSources.Find($f.Name) } else { $true }   # xml/s7dcl: file name is not the block name
@@ -149,9 +149,9 @@ public static class TiaCb {
             $r = $plc.BlockGroup.Blocks.Import((New-Object IO.FileInfo $f.FullName), [Siemens.Engineering.ImportOptions]::Override); 'xml ' + $f.Name + ': ' + (($r | % { $_.Name + ' (' + $_.ProgrammingLanguage + ')' }) -join ', ') }
           else {                                # one block as a text document (.s7dcl): ladder and FBD as text
             $r = $plc.BlockGroup.Blocks.ImportFromDocuments($f.Directory, $f.BaseName, [Siemens.Engineering.SW.ImportDocumentOptions]::Override)
-            'document ' + $f.Name + ': ' + $r.State; if("$($r.State)" -ne 'Success'){ $r.Messages | % { '  ' + $_.Message } } }
+            'document ' + $f.Name + ': ' + $r.State; if("$($r.State)" -ne 'Success'){ $r.Messages | % { '  ' + $_.Message }; $global:SrcMissed += $f.Name; continue } }   # no hash kept: the next call takes it again
           $hs[$f.Name] = $h }
-        catch { $e = $_.Exception; $m = ''; while($e){ if($e.Message.Length -gt $m.Length){ $m = $e.Message }; $e = $e.InnerException }   # the rows are in an outer one
+        catch { $global:SrcMissed += $f.Name; $e = $_.Exception; $m = ''; while($e){ if($e.Message.Length -gt $m.Length){ $m = $e.Message }; $e = $e.InnerException }   # the rows are in an outer one
           'source ' + $f.Name + ': ' + (($m -replace '\s+', ' ') -replace ' (Row \d+:)', "`n  `$1") } }
       $o = [ordered]@{}; foreach($k in ($hs.Keys | sort)){ $o[$k] = $hs[$k] }; ConvertTo-Json $o | Set-Content $hf
       if($kept.Count){ 'unchanged, kept (' + $kept.Count + '): ' + ($kept -join ' ') }
@@ -165,8 +165,10 @@ public static class TiaCb {
     # TiaTag <name> <type> <address> [table]: a PLC tag (%I0.0, %Q0.0, %IW64, %M10.0) in a tag table (made if missing)
     function TiaTag([string]$name, [string]$type, [string]$addr, [string]$table = 'IO'){ $tt = $plc.TagTableGroup.TagTables.Find($table); if(-not $tt){ $tt = $plc.TagTableGroup.TagTables.Create($table) }
       $o = $tt.Tags.Find($name); if($o){ $o.Delete() }; $t = $tt.Tags.Create($name, $type, $addr); $t.Name + ' ' + $t.DataTypeName + ' ' + $t.LogicalAddress }
-    # TiaCompile [device]: hardware and software of the device (default: the CPU's), result as text
-    function TiaCompile($device = $dev){ 'compile ' + $device.Name + ':'; msgs ((svc $device ([Siemens.Engineering.Compiler.ICompilable])).Compile()) }
+    # TiaCompile [device]: hardware and software of the device (default: the CPU's), result as text. Source files that the last TiaSources could not
+    # import are named after it: the compile knows nothing of them and says errors 0
+    function TiaCompile($device = $dev){ 'compile ' + $device.Name + ':'; msgs ((svc $device ([Siemens.Engineering.Compiler.ICompilable])).Compile())
+      if($SrcMissed -and $device -eq $dev){ 'ERROR not imported (' + @($SrcMissed).Count + '), so not in the compile above: ' + ($SrcMissed -join ' ') } }
     # TiaLoad: hardware and software into the simulated CPU that is powered on (network adapter of the simulator
     # when the simulator is in TCP/IP mode, else its internal bus), CPU started afterwards
     # TiaLoad -Soft: software, only the changes (SoftwareOnlyChanges); data blocks that did not change keep their actual

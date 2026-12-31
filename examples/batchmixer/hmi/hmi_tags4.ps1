@@ -46,9 +46,12 @@ function TrendR($n, $x, $y, $w, $h, [string[]]$src, [string[]]$col, [double]$lo,
   $yx.BeginValue = $lo; $yx.EndValue = $hi; $yx.OutputFormat = '{F1}'; $yx.DivisionCount = $div
   $a.BottomTimeAxes[0].OutputFormat = '{T}'; $tc }
 
-# HMI tags 901..1200 of 1800 (name = data block and member path, devlib names for the devices)
+# HMI tags 901..1200 of 1803 (name = data block and member path, devlib names for the devices)
 $n0 = $hmi.Tags.Count; $c = ($hmi.Connections | ? Partner | select -First 1).Name
 $tl = @(
+  @('G_Ph1_Decision', '"G".Ph[1].Decision'),
+  @('G_Ph1_StepNo', '"G".Ph[1].StepNo'),
+  @('G_Ph1_StepSec', '"G".Ph[1].StepSec'),
   @('G_Ph1_Target', '"G".Ph[1].Target'),
   @('G_Ph1_Actual', '"G".Ph[1].Actual'),
   @('G_Ph1_Remain', '"G".Ph[1].Remain'),
@@ -345,9 +348,6 @@ $tl = @(
   @('Rcp_CR_S5_Ph', '"Rcp".CR.S[5].Ph'),
   @('Rcp_CR_S5_Wt', '"Rcp".CR.S[5].Wt'),
   @('Rcp_CR_S5_V1', '"Rcp".CR.S[5].V[1]'),
-  @('Rcp_CR_S5_Mn1', '"Rcp".CR.S[5].Mn[1]'),
-  @('Rcp_CR_S5_Mx1', '"Rcp".CR.S[5].Mx[1]'),
-  @('Rcp_CR_S5_V2', '"Rcp".CR.S[5].V[2]'),
-  @('Rcp_CR_S5_Mn2', '"Rcp".CR.S[5].Mn[2]'))
+  @('Rcp_CR_S5_Mn1', '"Rcp".CR.S[5].Mn[1]'))
 foreach($t in $tl){ HmiTag $hmi $t[0] $t[1] $c | Out-Null }
 'tags before ' + $n0 + ', now ' + $hmi.Tags.Count + ', ' + [int]((Get-Date) - $global:HmiT0).TotalSeconds + ' s'

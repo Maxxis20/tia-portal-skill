@@ -69,12 +69,17 @@ def text_w(t, size, bold=False):
     return sum(tb[ord(c) - 32] if 32 <= ord(c) <= 126 else 1000 for c in str(t)) * size / 1000.0
 
 
+# the program sets these on a condition only: a press on the page counts otherwise (devlib make_hmi.py, OWN_WRITES)
+OWN_WRITES = {('39_own.scl', 'OpMode'): 'back to Auto only while a phase that is not held owns the device'}
+
+
 def load_devlib():
     """examples/devlib/make_hmi.py as a module (read only: no bytecode written there)"""
     sys.dont_write_bytecode = True
     spec = importlib.util.spec_from_file_location('devlib_make_hmi', DEVLIB_PY)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
+    m.OWN_WRITES = OWN_WRITES
     m.SRC = SRC                    # the library copies of this example (src/1*_Lib*.scl)
     m.text_w = text_w              # one text metric for the views and the pages
     m.PLANT_MEMBERS = {}           # devlib's T01 tank model is not part of this plant
@@ -249,7 +254,7 @@ def own_tags():
     P += ['"Ilk".OpNoLiq', '"Ilk".NoLiqWhy']
     P += ['"Rep".View.Stray[%d]' % i for i in (1, 2, 3)]
     for i in range(1, 4):
-        P += ['"G".Hw[%d].%s' % (i, m) for m in ('Say', 'WHold', 'Now', 'Hand', 'HandNo', 'Pend')]
+        P += ['"G".Hw[%d].%s' % (i, m) for m in ('Say', 'WHold', 'Now', 'Hand', 'HandNo', 'Pend', 'Last')]
     for i in range(1, 9):
         for m in ('State', 'HoldCause', 'AckNeeded', 'Refused', 'RefCnt', 'Decision', 'StepNo', 'StepSec', 'Target',
                   'Actual', 'Remain', 'Reason', 'IngAlarm', 'NotShut', 'CmdStart', 'CmdHold', 'CmdRestart', 'CmdStop',
@@ -773,8 +778,11 @@ def phase_view(pg):
              "faulted(pst, pcs, pack) ? %s : %s" % (js_col(RED_T), js_col(INK2))),
             ('ph_step', 'Step: waits for the route, 88888 s in it',
              "'Step: ' + (kk == 4 ? (AGIT[R('G_Ph4_StepNo') - 1] || 'none') : stepName(kk, R('G_Ph' + kk + '_StepNo'))) + ', ' + fx(R('G_Ph' + kk + '_StepSec'), 0) + ' s in it'", None),
-            ('ph_tar', 'Target 8888.88 kg, actual 8888.88 kg, left 8888.88 kg',
-             "'Target ' + pv(kk, R('G_Ph' + kk + '_Target')) + ', actual ' + pv(kk, R('G_Ph' + kk + '_Actual')) + ', left ' + remain(kk, R('G_Ph' + kk + '_Remain'))", None),
+            # Hw.Last: the weight of this dose is the last sure one. It stays set until the next START, but only states 6 .. 9 show that weight; in IDLE it is the live one. "left" follows the scale and does not belong to it
+            ('ph_tar', 'Target 8888.88 kg, actual 8888.88 kg NOT FINAL (last sure weight), left unknown',
+             "'Target ' + pv(kk, R('G_Ph' + kk + '_Target')) + ', actual ' + pv(kk, R('G_Ph' + kk + '_Actual')) + (kk <= 3 && R('G_Ph' + kk + '_State') >= 6 && R('G_Hw' + kk + '_Last') ? "
+             "' NOT FINAL (last sure weight), left unknown' : (kk <= 3 && R('G_Hw' + kk + '_Pend') ? ' not final yet' : '') + ', left ' + remain(kk, R('G_Ph' + kk + '_Remain')))",
+             "kk <= 3 && R('G_Ph' + kk + '_State') >= 6 && R('G_Hw' + kk + '_Last') ? %s : %s" % (js_col(AMBER_T), js_col(INK))),
             ('ph_ref', 'Last refused: RESTART, cause not acknowledged (888)',
              "(function(){ var r = R('G_Ph' + kk + '_Refused'); return r > 0 ? 'Last refused: ' + (CMD[Math.floor(r / 100)] || '?') + ', ' + (WHY[r % 100] || '?') + ' (' + R('G_Ph' + kk + '_RefCnt') + ')' : 'No command refused'; })()",
              "R('G_Ph' + kk + '_Refused') > 0 ? %s : %s" % (js_col(AMBER_T), js_col(INK2))),
@@ -1048,10 +1056,11 @@ def page_sequence():
             'faulted(ast, acs, aack) ? %s : %s' % (js_col(RED_T), js_col(INK2))),
            ('sq_atg', 186, 24, 15, True, 'Target 8888.88 degC',
             "ak > 0 ? 'Target ' + pv(ak, R('G_Ph' + ak + '_Target')) : ''", None),
-           ('sq_aac', 212, 24, 15, True, 'Actual 8888.88 degC',
-            "ak > 0 ? 'Actual ' + pv(ak, R('G_Ph' + ak + '_Actual')) : ''", None),
+           ('sq_aac', 212, 24, 15, True, 'Actual 8888.88 kg NOT FINAL (last sure weight)',
+            "ak > 0 ? 'Actual ' + pv(ak, R('G_Ph' + ak + '_Actual')) + (ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? ' NOT FINAL (last sure weight)' : (ak <= 3 && R('G_Hw' + ak + '_Pend') ? ' not final yet' : '')) : ''",
+            "ak > 0 && ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? %s : %s" % (js_col(AMBER_T), js_col(INK))),
            ('sq_arem', 238, 24, 15, True, 'Time 888 min at speed, counted by the procedure',
-            "ak == 4 ? (SV[si][2] > 0 ? 'Time ' + fx(SV[si][2], 0) + ' min at speed, counted by the procedure' : '') : (ak > 0 ? 'Remaining ' + remain(ak, R('G_Ph' + ak + '_Remain')) : '')", None),
+            "ak == 4 ? (SV[si][2] > 0 ? 'Time ' + fx(SV[si][2], 0) + ' min at speed, counted by the procedure' : '') : (ak > 0 ? 'Remaining ' + (ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? 'unknown' : remain(ak, R('G_Ph' + ak + '_Remain'))) : '')", None),
            ('sq_aif', 264, 22, 12, False, 'In-flight used 8.88 kg (learned after each good dose)',
             "ak >= 1 && ak <= 3 ? 'In-flight used ' + fx(IF[ak], 2) + ' kg (learned after each good dose)' : ''", None),
            ('sq_aph', 288, 22, 12, False, 'Phase step: waits for a decision, 88888 s in it',
@@ -1566,6 +1575,9 @@ T('Process', () => { const store = Object.assign({}, INIT); const A = station(S.
   store.G_Ph2_P1 = 845; B.tap('ph_p1_up'); ok(store.G_Ph2_P1 == 850, 'P1 kept at its high limit -> ' + store.G_Ph2_P1);
   B.tap('ph_abort'); B.tick(); ok(store.G_Ph2_CmdAbort === false && B.it.ph_conf.Visible === true && A.it.ph_conf.Visible === false, 'ABORT arms the confirm (B only)');
   B.tap('ph_conf'); B.tick(); ok(store.G_Ph2_CmdAbort === true && B.it.ph_conf.Visible === false, 'Confirm ABORT wrote G_Ph2_CmdAbort');
+  store.G_Ph2_State = 9; store.G_Hw2_Last = true; B.tick(); ok(B.it.ph_tar.Text.indexOf('actual 120.0 kg NOT FINAL (last sure weight), left unknown') > 0, 'ABORTED, last sure weight: ' + B.it.ph_tar.Text);
+  store.G_Ph2_State = 0; B.tick(); ok(B.it.ph_tar.Text.indexOf('NOT FINAL') < 0 && B.it.ph_tar.Text.indexOf('left 140.0 kg') > 0, 'IDLE: the live weight has no mark: ' + B.it.ph_tar.Text);
+  store.G_Hw2_Last = false; store.G_Hw2_Pend = true; store.G_Ph2_State = 8; B.tick(); ok(B.it.ph_tar.Text.indexOf('not final yet, left 140.0 kg') > 0, 'ABORTING: ' + B.it.ph_tar.Text); store.G_Hw2_Pend = false; store.G_Ph2_State = 1;
   B.tap('p_ph5_b'); B.tick(); ok(B.it.ph_title.Text.indexOf('TEMP') == 0 && B.it.ph_p3.Visible === true, 'TEMP: three parameter rows');
   store.G_Ph5_State = 3; store.G_Ph5_HoldCause = 10; B.tick(); ok(B.it.ph_state.Text == 'HELD' && B.it.ph_cause.Text.indexOf('over-temperature') > 0, 'held text ' + B.it.ph_cause.Text);
   B.tap('p_ph6_b'); B.tick(); ok(B.it.ph_rel.Visible === false, 'no release without an aborted batch'); store.G_Reject = true; B.tick();
@@ -1599,6 +1611,9 @@ T('Sequence', () => { const store = Object.assign({}, INIT); const A = station(S
   ok(A.it.sq_r1_ac.Text == '520.3 kg' && A.it.sq_r1_dv.Text.indexOf('+0.30 kg') == 0, 'done step ' + A.it.sq_r1_ac.Text + ' ' + A.it.sq_r1_dv.Text);
   ok(A.it.sq_astep.Text == 'Step 3 of 8: DOSE_B' && A.it.sq_ast.Text == 'RUNNING', A.it.sq_astep.Text);
   ok(A.it.sq_dwhat.Visible === false && A.it.sq_dnone.Visible === true, 'no decision panel');
+  ok(A.it.sq_aac.Text == 'Actual 120.0 kg' && A.it.sq_arem.Text == 'Remaining 140.0 kg', 'plain weight ' + A.it.sq_aac.Text);
+  store.G_Ph2_State = 9; store.G_Hw2_Last = true; A.tick(); ok(A.it.sq_aac.Text == 'Actual 120.0 kg NOT FINAL (last sure weight)' && A.it.sq_arem.Text == 'Remaining unknown', 'ABORTED: ' + A.it.sq_aac.Text + ' / ' + A.it.sq_arem.Text);
+  store.G_Hw2_Last = false; store.G_Hw2_Pend = true; store.G_Ph2_State = 8; A.tick(); ok(A.it.sq_aac.Text == 'Actual 120.0 kg not final yet', 'ABORTING: ' + A.it.sq_aac.Text); store.G_Hw2_Pend = false; store.G_Ph2_State = 1; A.tick();
   store.G_DecisionPh = 2; store.G_Ph2_Decision = 1; A.tick(); ok(A.it.sq_dwhat.Visible === true && A.it.sq_dwhat.Text.indexOf('DOSE_B: under') == 0, 'decision ' + A.it.sq_dwhat.Text);
   A.tap('sq_acc'); ok(store.G_Ph2_CmdAccept === false, 'ACCEPT needs a reason');
   A.tap('sq_rs2'); A.tap('sq_acc'); ok(store.G_Ph2_Reason == 2 && store.G_Ph2_CmdAccept === true, 'reason 2 then ACCEPT');
@@ -1784,6 +1799,9 @@ def main():
     for n, k, c in al_pg.s.scripts:
         check_js('Alarms', c, problems, '%s %s' % (n, k))
     syn += [('Alarms %s %s' % (n, k), c) for n, k, c in al_pg.s.scripts]
+
+    for scn, _, scripts, _ in node_in:
+        problems += ['%s: control %s writes %s.%s, which the program writes itself (%s)' % ((scn,) + x) for x in dm.dead_controls(plant, scripts)]
 
     # ---- write
     for fn, txt, _ in out:

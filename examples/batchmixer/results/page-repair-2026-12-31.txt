@@ -1,0 +1,21 @@
+Repair of the operator page, looked at in the panel runtime on 2026-12-31, 21:13 to 22:20, simulated CPU 1511-1 PN at real time.
+Program: sources 6866f932 (scripts/srcid.py; the program did not change), read back from the CPU: 123 objects compared, 0 different.
+Page: made by make_hmi.py, 16 scripts, findings 0, panel compiled with 0 errors and 0 warnings. "page" = read from the picture, "CPU" = read from the CPU just after it.
+
+1. Valve XV_A1 stuck open in DOSE_A, ABORT, 10 s later the alarm, a person's ACK in the window
+   dose alone, target 300 kg    page: "Target 300.0 kg, actual 115.8 kg NOT FINAL (last sure weight), left unknown"; vessel 351.0 kg beside it     CPU: ABORTED, 115.763 kg
+   in a batch, target 720 kg    page, before the ACK, Sequence: "Actual 169.0 kg not final yet", "Remaining 551.0 kg"                            CPU: ABORTING
+                                page, after the ACK, Sequence: "Actual 116.0 kg NOT FINAL (last sure weight)", "Remaining unknown"                CPU: ABORTED, 115.954 kg, vessel 255.4 kg
+                                page, after the ACK, window: "actual 116.0 kg NOT FINAL (last sure weight), left unknown"; vessel 295.9 kg         (shots/dose_not_final.png)
+                                page, after RESET, IDLE: "Target 720.0 kg, actual 365.3 kg, left 354.7 kg": the scale's live weight, no mark       CPU: IDLE, 380.294 kg, vessel 383.4 kg
+                                page, record of that batch: "Step 1: valve did not shut; last sure weight; tank use 195.9 kg (tank level)"
+2. The next dose without a fault, target 300 kg
+                                page, RUNNING: "Target 300.0 kg, actual 139.3 kg, left 160.7 kg"; COMPLETE: "actual 300.8 kg, left -0.8 kg"        CPU: COMPLETE, 300.785 kg
+3. Windows of XV_A1, P_TR, TT01, WT01, TIC01, every tab but the trend: no button left for an input the program writes; the value stands as text with "set by the program"
+4. Buttons that stay, pressed on the page, read from the CPU at once and 2 s later
+   WT01 filter time +0.5 s      1 -> 1.5, 1.5;   set back on the page: 1, 1
+   TIC01 gain Kp +0.1           30 -> 30.1, 30.1; set back on the page: 30, 30
+5. One batch LIGHT-BLEND, 800 kg, made on the page: A 720.368 kg of 720 (tolerance 3.6), B 76.517 of 76 (1.0), C 3.959 of 4 (0.1), one hold of 93 s, transfer to P2, complete
+
+First form of the repair, corrected the same evening: it kept the mark in IDLE too and called the live weight there "last sure weight" ("actual 1.0 kg NOT FINAL"), left the buttons for the simulated value, and did not cover the Sequence page.
+Two passes of the batch case did not count and are not in this list: the runtime's licence notice lay over the page and took the clicks; a quoting error left the valve healthy.

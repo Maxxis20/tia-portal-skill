@@ -444,8 +444,9 @@ function upd(){
   try { qv('sq_acs', 'Text', ak > 0 && (ast == 2 || ast == 3 || aack) ? 'Hold cause: ' + CAUSE[acs] + (aack ? ', waits for ACK' : '') : ''); } catch(e){ ERR(e); }
   try { qv('sq_acs', 'ForeColor', faulted(ast, acs, aack) ? 0xFFC62828 : 0xFF4A5866); } catch(e){ ERR(e); }
   try { qv('sq_atg', 'Text', ak > 0 ? 'Target ' + pv(ak, R('G_Ph' + ak + '_Target')) : ''); } catch(e){ ERR(e); }
-  try { qv('sq_aac', 'Text', ak > 0 ? 'Actual ' + pv(ak, R('G_Ph' + ak + '_Actual')) : ''); } catch(e){ ERR(e); }
-  try { qv('sq_arem', 'Text', ak == 4 ? (SV[si][2] > 0 ? 'Time ' + fx(SV[si][2], 0) + ' min at speed, counted by the procedure' : '') : (ak > 0 ? 'Remaining ' + remain(ak, R('G_Ph' + ak + '_Remain')) : '')); } catch(e){ ERR(e); }
+  try { qv('sq_aac', 'Text', ak > 0 ? 'Actual ' + pv(ak, R('G_Ph' + ak + '_Actual')) + (ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? ' NOT FINAL (last sure weight)' : (ak <= 3 && R('G_Hw' + ak + '_Pend') ? ' not final yet' : '')) : ''); } catch(e){ ERR(e); }
+  try { qv('sq_aac', 'ForeColor', ak > 0 && ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
+  try { qv('sq_arem', 'Text', ak == 4 ? (SV[si][2] > 0 ? 'Time ' + fx(SV[si][2], 0) + ' min at speed, counted by the procedure' : '') : (ak > 0 ? 'Remaining ' + (ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? 'unknown' : remain(ak, R('G_Ph' + ak + '_Remain'))) : '')); } catch(e){ ERR(e); }
   try { qv('sq_aif', 'Text', ak >= 1 && ak <= 3 ? 'In-flight used ' + fx(IF[ak], 2) + ' kg (learned after each good dose)' : ''); } catch(e){ ERR(e); }
   try { qv('sq_aph', 'Text', ak > 0 ? 'Phase step: ' + (ak == 4 ? (AGIT[R('G_Ph4_StepNo') - 1] || 'none') : stepName(ak, R('G_Ph' + ak + '_StepNo'))) + ', ' + fx(R('G_Ph' + ak + '_StepSec'), 0) + ' s in it' : ''); } catch(e){ ERR(e); }
   try { qv('sq_aproc', 'Text', 'Procedure ' + stWord(R('G_Ph8_State')) + (R('G_Ph8_State') == 2 || R('G_Ph8_State') == 3 ? ', hold cause: ' + CAUSE[R('G_Ph8_HoldCause')] : '')); } catch(e){ ERR(e); }

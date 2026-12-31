@@ -118,7 +118,7 @@ functions once (`tia.sh sim ". '<dir>\test.ps1'; . '<dir>\test2.ps1'; . '<dir>\t
 `BmT23`. A full batch is up to 2.5 h of plant time, so 13, 14, 15, 17, 18 are `BmT<n>Start`, `BmT<n>Poll` until it
 says `done`, `BmT<n>Check`. Each test starts from `BmHome`. Fetch `results/`, run `python3 fill_results.py`.
 
-The page: `tia.sh hmi`, then `tia.sh run - 900 < hmi/<file>` in this order: `hmi_tags1` .. `hmi_tags6`, `hmi_alarms`,
+The page: `tia.sh hmi`, then `tia.sh run - 900 < hmi/<file>` in this order: `hmi_tags1` .. `hmi_tags7`, `hmi_alarms`,
 `hmi_process`, `hmi_process_2` .. `_4`, `hmi_recipe`, `hmi_sequence`, `hmi_report`, `hmi_trend`; then
 `tia.sh hmi-start` (the skill's hand step for encrypted transfer). Each file rebuilds its screen. Pictures at
 `sim-speed 1`.
@@ -301,17 +301,21 @@ and the page.
 
 ## Operator pages
 
-**Looked at on 2026-12-31 with the present program (the pages built new in TIA Portal, 0 errors, and opened in the panel runtime; simulated CPU at real time):** one whole batch of LIGHT-BLEND, 800 kg, loaded, started, held for 110 s in the dose of A, restarted and reset from the pages: A 720.7 kg of 720, B 76.6 of 76, C 3.98 of 4, transfer to P2, and its report. Further the window of a pump and of TRANSFER;
-the window of TT01 with its three uses by TIC01; the alarm page with "DOSE_A: valve or pump NOT closed" and "Product tank P1 full"; the window of DOSE_A with the valve stuck open and its ACK button (the dose goes to ABORTED); the window of TRANSFER, held with "product tank full". Not opened that day: the trend and CIP page, a cleaning, a recipe with heating, the Edit buttons of the recipe. The pictures below are of 2026-12-11; against them the page now has one line more on the sequence page
-(the weight at which a dose is held) and a dark symbol for the stopped agitator. **Know this:** after that ACK the window of the dose shows the last sure weight as "actual" (115.6 kg with 420 kg in the vessel, the valve still open), does not say there that it is not final, and "left" beside it does not belong to it (-70.4 kg for a target of 300).
+**Looked at on 2026-12-31 with the present program and the present page (built new in TIA Portal, 0 errors, opened in the panel runtime; simulated CPU at real time):** one whole batch of LIGHT-BLEND, 800 kg, loaded, started, held for 93 s in the dose of A and restarted from the pages: A 720.4 kg of 720, B 76.5 of 76, C 3.96 of 4, transfer to P2, and its report. Further every tab but the trend
+in the windows of a valve, a pump, TT01, WT01 and TIC01, and the window of DOSE_A with the valve stuck open and its ACK button. Record: `results/page-repair-2026-12-31.txt`. Earlier the same day, with the same program and the page before this repair: the alarm page with "DOSE_A: valve or pump NOT closed" and "Product tank P1 full", and the window of TRANSFER, held with "product tank full". Not opened that day: the trend and CIP page, a cleaning, a recipe with heating, the Edit buttons of the recipe.
 
-**Known fault of the page: seven kinds of buttons in the device windows do nothing and do not say so.** "Simulation on / off" (all devices), "Suppress on / off" (all measurements) and the -/+ buttons of the
-supervision times and limits (`FbTime`, `FbLoss`, `TravTime`, `DevTime`, `DevLim`) write into inputs that the program assigns in every call ("Every input of a library block ..." above): the value is back in the next cycle. The program is as intended,
-the buttons should not be there. Seen on 2026-12-31: a click on "Simulation on / off" of TT01 on the page, and one write from outside of each of the other six on the simulated CPU, read back 0.5 s later (Suppress on TT01; for the other measurements, the weight among them, by reading the source). To change one of these values, change it in the source.
-Limits, hysteresis, delays of the alarms and the filter time are not touched by this; `LimHH` of TT01 and `FiltT` of WT01 were written and kept.
-**The same in the window of the temperature controller TIC01: Man, Auto, Cas, the set value and the manual output have no effect, in any state, and the page does not say so.** TEMP sets the mode in every call: Cas while it controls, Man with output 0 otherwise. A mode is back
-0.5 s later; the set value and the manual output are overwritten while TEMP does not control, and while it does they stay as typed but nothing uses them. So the temperature cannot be run by hand from this page. Found on 2026-12-31 by reading the program, then offline, one write each with TEMP idle, running and
-held (not on a CPU). In the page since it was published (2026-12-11). Set the temperature with the parameters of TEMP (its window, or the recipe) and stop heating with STOP or ABORT of TEMP; HOLD does not stop it, it holds the temperature. The tuning in the same window (`Kp`, `Ti`, `Td`) is taken over.
+**Repaired on 2026-12-31: a weight that is not final now says so.** When a valve stays open and a person's ACK ends the dose, the program shows the last sure weight. The page showed it as plain "actual" (115.6 kg with 420 kg in the vessel) and a "left" beside it that did not belong to it (-70.4 kg for a target of 300).
+Now the window of the dose says "actual 116.0 kg NOT FINAL (last sure weight), left unknown", the Sequence page the same; while the end weight is still awaited both say "not final yet". After RESET the dose is IDLE and "actual" is the scale's live weight again, without a mark.
+
+**Known fault of the page: the step table of the Sequence page does not say it.** While the dose stands in ABORTED or STOPPED its row shows the weight without the mark (116.0 kg; the state beside it is red, and the mark stands in "Active step" next to the table). After RESET of the procedure the row turns green and says "done", with that weight and a deviation from it, again without a mark
+(by reading, and with the page's script run against a mock: "116.0 kg, -144.00 kg (-55.4 %), done"). "done" stands there for every step at which a batch was stopped or aborted, also with a final weight. It stays until the next batch starts. What counts is the record on the Report page: "aborted", and "Step 1: valve did not shut; last sure weight".
+**Known fault: "left" of a dose that has ended goes on with the scale.** "actual" of a dose in COMPLETE, STOPPED or ABORTED is fixed, "left" and "Remaining" are the target less the live weight in the vessel. So as soon as the next dose runs in or the vessel is emptied, the two do not belong together: in a normal batch "left" in the window of DOSE_A changes while B is dosed, though A has ended, and the window does not say that it no longer counts (by reading). Read "left" only while the dose runs.
+
+**Repaired on 2026-12-31: buttons that did nothing are gone.** Seven kinds of buttons ("Simulation on / off", "Suppress on / off", the -/+ of `FbTime`, `FbLoss`, `TravTime`, `DevTime`, `DevLim`) wrote into inputs that the program assigns in every call ("Every input of a library block ..." above), and so did Man, Auto, Cas, the set value and the manual output in the window of TIC01.
+The value was back in the next cycle and the page did not say so; the page had this since it was published (2026-12-11). Now the value stands as text with "set by the program". The -/+ of the simulated value went with them: nothing uses it while simulation cannot be switched on. To change one of these values, change it in the source.
+`make_hmi.py` now reads the sources and refuses a page with a button for an input that the program writes in one of three forms: as an argument in the call of a device (`"TT01"(Sim := ...)`), by name (`"TIC01".OpMode := ...`), or by a wire in `devices.json`. **It does not see** a write through an in-out parameter, from inside another block (`#fb.Member`), in a function or by a pointer, nor a value that is kept and never used.
+A write that happens only on a condition is excepted by hand, by source file and member (`OWN_WRITES`; here `OpMode` in `39_own.scl`), and the exception then counts for every device in that file. With the present sources this makes no difference: every write to an input of a device has one of the three forms.
+**So the temperature cannot be run by hand from this page.** TEMP sets the mode of TIC01 in every call: Cas while it controls, Man with output 0 otherwise. Set the temperature with the parameters of TEMP (its window, or the recipe) and stop heating with STOP or ABORT of TEMP; HOLD does not stop it, it holds the temperature. The tuning in the window of TIC01 (`Kp`, `Ti`, `Td`) is taken over, and so are limits, hysteresis, alarm delays and the filter time.
 
 - **Process**: tanks with level fill and stock; the vessel with weight, net of the active dose, temperature, set value,
   agitator speed; jacket red heating, blue cooling; pipes highlighted and flow marks only where there is flow; the
@@ -330,9 +334,8 @@ held (not on a CPU). In the page since it was published (2026-12-11). Set the te
 
 ## Pictures
 
-**Of the version before**: the alarm "valve or pump NOT closed" and its text are not on them.
-The runtime page in the browser, cut to the panel (1280 x 800), from one LIGHT-BLEND batch of 800 kg started,
-held, restarted and reset on the page at real-time speed.
+Of the present page, 2026-12-31. The runtime page in the browser, cut to the panel (1280 x 800), from one LIGHT-BLEND batch of 800 kg started,
+held and restarted on the page at real-time speed; the last one from the batch before it, with the valve stuck open.
 
 | Picture | File |
 |---|---|
@@ -340,17 +343,18 @@ held, restarted and reset on the page at real-time speed.
 | Transfer to P2: outlet, pump and route valve, P2 filling | ![transfer](shots/transfer.png) |
 | Recipe page: control recipe, all start checks passed, START BATCH | ![recipe](shots/recipe.png) |
 | Sequence view in HELD (HOLD pressed on the page) | ![sequence](shots/sequence_held.png) |
-| Batch report of that batch (one hold of 247 s recorded) | ![report](shots/report.png) |
+| Batch report of that batch (one hold of 93 s recorded); the two aborted batches in the list were made for the repair above | ![report](shots/report.png) |
 | Device view (transfer pump), opened by a tap on the symbol | ![device](shots/device_view.png) |
 | Phase view (TRANSFER), opened from the phase strip | ![phase](shots/phase_view.png) |
+| DOSE_A ended by a person's ACK with the valve still open: the weight is not final | ![not final](shots/dose_not_final.png) |
 
-**Done on the page**: recipe picked and loaded, START BATCH, HOLD, RESTART, RESET (Sequence page); a valve's and a
+**Done on the page (2026-12-11, the page of that day)**: recipe picked and loaded, START BATCH, HOLD, RESTART, RESET (Sequence page); a valve's and a
 pump's device view and two phase views opened and closed; Report list and record; every screen looked at for cut or
 overlapping items; a second batch (COOKED-MIX, 700 kg, heating and cooling) started on the page and run to its end. Corrected after looking: the set value text sat on the jacket's edge; a tag button showed as a
 sliver under the view panel; the trend's legend strip cut the top axis label; a step the procedure does not wait for
 (AGITATE "runs on") showed its value at the step's end as a deviation of -29 %: now "runs on", no deviation.
 
-**Not done on the page**: a trend picture (no logging is configured: the trend control draws only what it saw while
+**Not done on the page then**: a trend picture (no logging is configured: the trend control draws only what it saw while
 its screen was open), control recipe edits, the operator decision panel (no decision came up), ABORT with
 confirm, CIP started from the page, Totals to 0, manual commands in a device view, an alarm in the alarm list (the
 list was empty), the phase view's parameter +/-. "Last refused" keeps the last refusal until the next one. The

@@ -12,6 +12,7 @@ __pycache__/
 !examples/ahu01/img/sequences.png
 !examples/ahu01/img/alarm.png
 !examples/batchmixer/shots/device_view.png
+!examples/batchmixer/shots/dose_not_final.png
 !examples/batchmixer/shots/dosing.png
 !examples/batchmixer/shots/phase_view.png
 !examples/batchmixer/shots/recipe.png

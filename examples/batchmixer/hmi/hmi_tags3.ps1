@@ -46,7 +46,7 @@ function TrendR($n, $x, $y, $w, $h, [string[]]$src, [string[]]$col, [double]$lo,
   $yx.BeginValue = $lo; $yx.EndValue = $hi; $yx.OutputFormat = '{F1}'; $yx.DivisionCount = $div
   $a.BottomTimeAxes[0].OutputFormat = '{T}'; $tc }
 
-# HMI tags 601..900 of 1800 (name = data block and member path, devlib names for the devices)
+# HMI tags 601..900 of 1803 (name = data block and member path, devlib names for the devices)
 $n0 = $hmi.Tags.Count; $c = ($hmi.Connections | ? Partner | select -First 1).Name
 $tl = @(
   @('XV_P2_OpAck', '"XV_P2".OpAck'),
@@ -329,25 +329,25 @@ $tl = @(
   @('G_Hw1_Hand', '"G".Hw[1].Hand'),
   @('G_Hw1_HandNo', '"G".Hw[1].HandNo'),
   @('G_Hw1_Pend', '"G".Hw[1].Pend'),
+  @('G_Hw1_Last', '"G".Hw[1].Last'),
   @('G_Hw2_Say', '"G".Hw[2].Say'),
   @('G_Hw2_WHold', '"G".Hw[2].WHold'),
   @('G_Hw2_Now', '"G".Hw[2].Now'),
   @('G_Hw2_Hand', '"G".Hw[2].Hand'),
   @('G_Hw2_HandNo', '"G".Hw[2].HandNo'),
   @('G_Hw2_Pend', '"G".Hw[2].Pend'),
+  @('G_Hw2_Last', '"G".Hw[2].Last'),
   @('G_Hw3_Say', '"G".Hw[3].Say'),
   @('G_Hw3_WHold', '"G".Hw[3].WHold'),
   @('G_Hw3_Now', '"G".Hw[3].Now'),
   @('G_Hw3_Hand', '"G".Hw[3].Hand'),
   @('G_Hw3_HandNo', '"G".Hw[3].HandNo'),
   @('G_Hw3_Pend', '"G".Hw[3].Pend'),
+  @('G_Hw3_Last', '"G".Hw[3].Last'),
   @('G_Ph1_State', '"G".Ph[1].State'),
   @('G_Ph1_HoldCause', '"G".Ph[1].HoldCause'),
   @('G_Ph1_AckNeeded', '"G".Ph[1].AckNeeded'),
   @('G_Ph1_Refused', '"G".Ph[1].Refused'),
-  @('G_Ph1_RefCnt', '"G".Ph[1].RefCnt'),
-  @('G_Ph1_Decision', '"G".Ph[1].Decision'),
-  @('G_Ph1_StepNo', '"G".Ph[1].StepNo'),
-  @('G_Ph1_StepSec', '"G".Ph[1].StepSec'))
+  @('G_Ph1_RefCnt', '"G".Ph[1].RefCnt'))
 foreach($t in $tl){ HmiTag $hmi $t[0] $t[1] $c | Out-Null }
 'tags before ' + $n0 + ', now ' + $hmi.Tags.Count + ', ' + [int]((Get-Date) - $global:HmiT0).TotalSeconds + ' s'

@@ -104,11 +104,9 @@ $i = Tx 'vm_a_Tripped' 784 240 476 22 '' '#22313F' 12 $false 'Left'
 $i = Tx 'vm_a_MaintDue' 784 264 476 22 '' '#22313F' 12 $false 'Left'
 $i = Tx 'vm_sh' 772 294 488 22 'Feedback supervision' '#22313F' 13 $true 'Left'
 $i = Tx 'vm_fbt' 772 325 316 22 '' '#22313F' 12 $false 'Left'
-$i = Bt 'vm_fbt_dn' 1094 320 74 30 '-0.5' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''FbTime''); t.Write(Math.max(0.5, Math.min(30, Math.round((t.Read() - 0.5) * 1000) / 1000)));' 12
-$i = Bt 'vm_fbt_up' 1174 320 74 30 '+0.5' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''FbTime''); t.Write(Math.max(0.5, Math.min(30, Math.round((t.Read() + 0.5) * 1000) / 1000)));' 12
+$i = Tx 'vm_fbt_fix' 1094 325 154 20 'set by the program' '#3E4C59' 11 $false 'Left'
 $i = Tx 'vm_fbl' 772 359 316 22 '' '#22313F' 12 $false 'Left'
-$i = Bt 'vm_fbl_dn' 1094 354 74 30 '-0.5' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''FbLoss''); t.Write(Math.max(0.5, Math.min(10, Math.round((t.Read() - 0.5) * 1000) / 1000)));' 12
-$i = Bt 'vm_fbl_up' 1174 354 74 30 '+0.5' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''FbLoss''); t.Write(Math.max(0.5, Math.min(10, Math.round((t.Read() + 0.5) * 1000) / 1000)));' 12
+$i = Tx 'vm_fbl_fix' 1094 359 154 20 'set by the program' '#3E4C59' 11 $false 'Left'
 $i = Tx 'vm_lh' 772 394 488 22 'Start limit' '#22313F' 13 $true 'Left'
 $i = Tx 'vm_mxs' 772 425 316 22 '' '#22313F' 12 $false 'Left'
 $i = Bt 'vm_mxs_dn' 1094 420 74 30 '-1' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''MaxStarts''); t.Write(Math.max(1, Math.min(32, Math.round((t.Read() - 1) * 1000) / 1000)));' 12
@@ -134,7 +132,7 @@ $i = Tx 'vm_lh2' 772 410 488 22 'Start limit' '#22313F' 13 $true 'Left'
 $i = Tx 'vm_wait' 784 436 476 22 '' '#22313F' 12 $true 'Left'
 $i = Tx 'vm_simh' 772 474 488 22 'Simulation' '#22313F' 13 $true 'Left'
 $i = Tx 'vm_sim' 784 500 476 22 '' '#22313F' 12 $true 'Left'
-$i = Bt 'vm_simb' 772 526 180 32 'Simulation on / off' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''Sim''); t.Write(!t.Read());' 12
+$i = Tx 'vm_simb' 772 532 180 20 'set by the program' '#3E4C59' 11 $false 'Left'
 foreach($o in @($scr.ScreenItems | ? { $_.Name -like 'vm_*' -and $_.Name -notlike 'vt_*' })){ $o.Visible = $false }
 $i = Rc 'vv_bg' 760 64 512 612 '#F4F6F8' '#5A6672' 2
 $i = Rc 'vv_band' 760 64 512 44 '#22313F' '#22313F' 1
@@ -167,15 +165,14 @@ $i = Tx 'vv_ah' 772 190 488 22 'Alarms (HMI alarm classes)' '#22313F' 13 $true '
 $i = Tx 'vv_a_Fault' 784 216 476 22 '' '#22313F' 12 $false 'Left'
 $i = Tx 'vv_sh' 772 254 488 22 'Supervision' '#22313F' 13 $true 'Left'
 $i = Tx 'vv_trv' 772 285 316 22 '' '#22313F' 12 $false 'Left'
-$i = Bt 'vv_trv_dn' 1094 280 74 30 '-1' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''TravTime''); t.Write(Math.max(1, Math.min(300, Math.round((t.Read() - 1) * 1000) / 1000)));' 12
-$i = Bt 'vv_trv_up' 1174 280 74 30 '+1' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''TravTime''); t.Write(Math.max(1, Math.min(300, Math.round((t.Read() + 1) * 1000) / 1000)));' 12
+$i = Tx 'vv_trv_fix' 1094 285 154 20 'set by the program' '#3E4C59' 11 $false 'Left'
 $i = Tx 'vv_fail' 784 320 476 22 '' '#22313F' 12 $false 'Left'
 $i = Bt 'vv_ack_alm' 772 360 140 32 'Acknowledge' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; Tags(p + ''OpAck'').Write(true);' 12
 $i = Tx 'vv_fh' 772 190 488 22 'Field signals' '#22313F' 13 $true 'Left'
 $i = Tx 'vv_zs' 784 216 476 22 '' '#22313F' 12 $false 'Left'
 $i = Tx 'vv_simh' 772 254 488 22 'Simulation' '#22313F' 13 $true 'Left'
 $i = Tx 'vv_sim' 784 280 476 22 '' '#22313F' 12 $true 'Left'
-$i = Bt 'vv_simb' 772 306 180 32 'Simulation on / off' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''Sim''); t.Write(!t.Read());' 12
+$i = Tx 'vv_simb' 772 312 180 20 'set by the program' '#3E4C59' 11 $false 'Left'
 foreach($o in @($scr.ScreenItems | ? { $_.Name -like 'vv_*' -and $_.Name -notlike 'vt_*' })){ $o.Visible = $false }
 $i = Rc 'va_bg' 760 64 512 612 '#F4F6F8' '#5A6672' 2
 $i = Rc 'va_band' 760 64 512 44 '#22313F' '#22313F' 1
@@ -220,7 +217,7 @@ $i = Tx 'va_dhh' 772 423 316 22 '' '#22313F' 12 $false 'Left'
 $i = Bt 'va_dhh_dn' 1094 418 74 30 '-1' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''DlyHHLL''); t.Write(Math.max(0, Math.min(600, Math.round((t.Read() - 1) * 1000) / 1000)));' 12
 $i = Bt 'va_dhh_up' 1174 418 74 30 '+1' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''DlyHHLL''); t.Write(Math.max(0, Math.min(600, Math.round((t.Read() + 1) * 1000) / 1000)));' 12
 $i = Tx 'va_sup' 772 462 316 22 '' '#22313F' 12 $true 'Left'
-$i = Bt 'va_supb' 1094 456 154 32 'Suppress on / off' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''Supp''); t.Write(!t.Read());' 12
+$i = Tx 'va_supb' 1094 462 154 20 'set by the program' '#3E4C59' 11 $false 'Left'
 $i = Bt 'va_ack_alm' 772 500 140 32 'Acknowledge' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; Tags(p + ''OpAck'').Write(true);' 12
 $i = Tx 'va_sgh' 772 190 488 22 'Signal' '#22313F' 13 $true 'Left'
 $i = Tx 'va_raw' 784 216 476 22 '' '#22313F' 12 $false 'Left'
@@ -232,10 +229,8 @@ $i = Tx 'va_sub' 772 310 316 22 '' '#22313F' 12 $false 'Left'
 $i = Bt 'va_subb' 1094 304 154 32 'Hold / substitute' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''SubstMode''); t.Write(t.Read() == 1 ? 0 : 1);' 12
 $i = Tx 'va_simh' 772 350 488 22 'Simulation' '#22313F' 13 $true 'Left'
 $i = Tx 'va_sim' 772 382 316 22 '' '#22313F' 12 $true 'Left'
-$i = Bt 'va_simb' 1094 376 154 32 'Simulation on / off' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''Sim''); t.Write(!t.Read());' 12
+$i = Tx 'va_simb' 1094 382 154 20 'set by the program' '#3E4C59' 11 $false 'Left'
 $i = Tx 'va_simv' 772 421 316 22 '' '#22313F' 12 $false 'Left'
-$i = Bt 'va_simv_dn' 1094 416 74 30 '-5' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''SimVal''); t.Write(Math.max(Tags(p + ''EuLo'').Read(), Math.min(Tags(p + ''EuHi'').Read(), Math.round((t.Read() - 5) * 1000) / 1000)));' 12
-$i = Bt 'va_simv_up' 1174 416 74 30 '+5' 'let k = Screen.Items(''dv_sel'').Left; let p = [''WT01'', ''TT01'', ''CT01'', ''TT02'', ''LT_A'', ''LT_B'', ''LT_C'', ''XV_A1'', ''XV_A2'', ''XV_B1'', ''XV_B2'', ''P_C'', ''AG01'', ''TCV_C'', ''XV_ST'', ''TCV_H'', ''TIC01'', ''XV_P1'', ''XV_P2'', ''XV_OUT'', ''P_TR'', ''XV_CR'', ''P_CR'', ''XV_CS'', ''P_CS'', ''FQ_CS''][k - 1]; if(!p){ return; } p += ''_''; let t = Tags(p + ''SimVal''); t.Write(Math.max(Tags(p + ''EuLo'').Read(), Math.min(Tags(p + ''EuHi'').Read(), Math.round((t.Read() + 5) * 1000) / 1000)));' 12
 $i = Trend 'vt_WT01' 772 190 488 476 @('WT01_Pv') @('#1E2830') 0 1500 5
 $i = Trend 'vt_TT01' 772 190 488 476 @('TT01_Pv') @('#1E2830') 0 150 5
 $i = Trend 'vt_CT01' 772 190 488 476 @('CT01_Pv') @('#1E2830') 0 100 5
