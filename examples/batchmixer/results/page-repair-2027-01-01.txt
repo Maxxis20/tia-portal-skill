@@ -1,0 +1,18 @@
+Repair of the step table (Sequence page) and of "left" of an ended dose, looked at in the panel runtime on 2027-01-01, 01:32 to 01:46, simulated CPU 1511-1 PN at real time.
+Program: sources 6866f932 (scripts/srcid.py; the program did not change), read back from the CPU: 123 objects compared, 0 different.
+Page: made by make_hmi.py, built new, 16 scripts, findings 0, panel compiled with 0 errors and 0 warnings; mock checks 487 of 487. On the page before, 10 of the new checks fail.
+"page" = read from the picture, "CPU" = read from the CPU just after it. Three batches LIGHT-BLEND, 800 kg, started on the page; faults, STOP, ABORT, ACK and RESET written to the CPU.
+
+1. Valve XV_A1 stuck open in DOSE_A, batch aborted
+   ABORTING, before the ACK     page, row 1: "169.2 kg | not final yet | ABORTING", yellow (active step)         CPU: state 8
+   ABORTED, after the ACK       page, row 1: "116.1 kg | NOT FINAL | ABORTED", yellow; "Remaining unknown"       CPU: state 9, actual 116.075, last sure weight
+   IDLE, after RESET            page, row 1: "116.1 kg | NOT FINAL | aborted", not green                         CPU: result 2, record of step 1: 116.075 kg, deviation -603.925 kg
+2. Healthy valve, batch stopped in DOSE_A
+   STOPPED                      page, row 1: "112.0 kg | | STOPPED"; active step: "Actual 112.0 kg", no "Remaining"   CPU: state 7, actual 111.951, Remain 607.594
+   IDLE, after RESET            page, row 1: "112.0 kg | -608.05 kg (-84.5 %) | stopped", not green              CPU: result 3, record of step 1: 111.951 kg, -608.049 kg
+3. A batch that runs on
+   B is dosed                   page, window of DOSE_A: "COMPLETE", "Target 720.0 kg, actual 720.7 kg", no "left"     CPU: state 5, actual 720.711, Remain -74.195
+   C is dosed                   page, rows 1 to 3 green, "done": 720.7 kg +0.71 kg (0.1 %); runs on; 76.6 kg +0.57 kg (0.8 %)   CPU: record of step 1: 720.711 kg, +0.711 kg
+
+A first pass did not count: the browser was not open and the clicks went elsewhere; no batch was started by it.
+Not looked at on the panel: a batch that ends between two steps (mock only).

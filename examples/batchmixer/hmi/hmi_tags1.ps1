@@ -46,7 +46,7 @@ function TrendR($n, $x, $y, $w, $h, [string[]]$src, [string[]]$col, [double]$lo,
   $yx.BeginValue = $lo; $yx.EndValue = $hi; $yx.OutputFormat = '{F1}'; $yx.DivisionCount = $div
   $a.BottomTimeAxes[0].OutputFormat = '{T}'; $tc }
 
-# HMI tags 1..300 of 1803 (name = data block and member path, devlib names for the devices)
+# HMI tags 1..300 of 1815 (name = data block and member path, devlib names for the devices)
 $n0 = $hmi.Tags.Count; $c = ($hmi.Connections | ? Partner | select -First 1).Name
 $tl = @(
   @('WT01_Status', '"WT01".Status'),

@@ -235,32 +235,44 @@ var DU = ['', 'kg', 'kg', 'kg', '%', 'K', 'kg'];
 var AGIT = ["ramping to speed","at speed","done"];
 function upd(){
   try {
-    var SP = [0], SV = [0], SON = [0], SA = [0], SD = [0], SW = [0];
-    var sn = R('Proc_Rc_N'), si = R('Proc_StepIdx'), bon = R('G_BatchActive'), nst = R('Rep_Cur_NSteps');
+    var SP = [0], SV = [0], SON = [0], SA = [0], SD = [0], SW = [0], SE = [0], SL = [0], SM = [0];
+    var sn = R('Proc_Rc_N'), si = R('Proc_StepIdx'), bon = R('G_BatchActive'), nst = R('Rep_Cur_NSteps'), rres = R('Rep_Cur_Result');
     SW.push(R('Proc_Rc_S1_Wt')); 
     SP.push(R('Proc_Rc_S1_Ph')); SV.push([0, R('Proc_Rc_S1_V1'), R('Proc_Rc_S1_V2'), R('Proc_Rc_S1_V3')]); SON.push(1 <= sn && SP[1] > 0); SA.push(bon && si == 1); SD.push(1 <= nst && !(bon && si == 1));
+    SE.push(SD[1] && rres >= 2 && si == 1); SL.push(SP[1] >= 1 && SP[1] <= 3 && (SD[1] ? R('Rep_Cur_Stp1_Hw_Last') : SA[1] && R('G_Ph' + SP[1] + '_State') >= 6 && R('G_Hw' + SP[1] + '_Last'))); SM.push(SA[1] && SP[1] >= 1 && SP[1] <= 3 && R('G_Hw' + SP[1] + '_Pend'));
     SW.push(R('Proc_Rc_S2_Wt')); 
     SP.push(R('Proc_Rc_S2_Ph')); SV.push([0, R('Proc_Rc_S2_V1'), R('Proc_Rc_S2_V2'), R('Proc_Rc_S2_V3')]); SON.push(2 <= sn && SP[2] > 0); SA.push(bon && si == 2); SD.push(2 <= nst && !(bon && si == 2));
+    SE.push(SD[2] && rres >= 2 && si == 2); SL.push(SP[2] >= 1 && SP[2] <= 3 && (SD[2] ? R('Rep_Cur_Stp2_Hw_Last') : SA[2] && R('G_Ph' + SP[2] + '_State') >= 6 && R('G_Hw' + SP[2] + '_Last'))); SM.push(SA[2] && SP[2] >= 1 && SP[2] <= 3 && R('G_Hw' + SP[2] + '_Pend'));
     SW.push(R('Proc_Rc_S3_Wt')); 
     SP.push(R('Proc_Rc_S3_Ph')); SV.push([0, R('Proc_Rc_S3_V1'), R('Proc_Rc_S3_V2'), R('Proc_Rc_S3_V3')]); SON.push(3 <= sn && SP[3] > 0); SA.push(bon && si == 3); SD.push(3 <= nst && !(bon && si == 3));
+    SE.push(SD[3] && rres >= 2 && si == 3); SL.push(SP[3] >= 1 && SP[3] <= 3 && (SD[3] ? R('Rep_Cur_Stp3_Hw_Last') : SA[3] && R('G_Ph' + SP[3] + '_State') >= 6 && R('G_Hw' + SP[3] + '_Last'))); SM.push(SA[3] && SP[3] >= 1 && SP[3] <= 3 && R('G_Hw' + SP[3] + '_Pend'));
     SW.push(R('Proc_Rc_S4_Wt')); 
     SP.push(R('Proc_Rc_S4_Ph')); SV.push([0, R('Proc_Rc_S4_V1'), R('Proc_Rc_S4_V2'), R('Proc_Rc_S4_V3')]); SON.push(4 <= sn && SP[4] > 0); SA.push(bon && si == 4); SD.push(4 <= nst && !(bon && si == 4));
+    SE.push(SD[4] && rres >= 2 && si == 4); SL.push(SP[4] >= 1 && SP[4] <= 3 && (SD[4] ? R('Rep_Cur_Stp4_Hw_Last') : SA[4] && R('G_Ph' + SP[4] + '_State') >= 6 && R('G_Hw' + SP[4] + '_Last'))); SM.push(SA[4] && SP[4] >= 1 && SP[4] <= 3 && R('G_Hw' + SP[4] + '_Pend'));
     SW.push(R('Proc_Rc_S5_Wt')); 
     SP.push(R('Proc_Rc_S5_Ph')); SV.push([0, R('Proc_Rc_S5_V1'), R('Proc_Rc_S5_V2'), R('Proc_Rc_S5_V3')]); SON.push(5 <= sn && SP[5] > 0); SA.push(bon && si == 5); SD.push(5 <= nst && !(bon && si == 5));
+    SE.push(SD[5] && rres >= 2 && si == 5); SL.push(SP[5] >= 1 && SP[5] <= 3 && (SD[5] ? R('Rep_Cur_Stp5_Hw_Last') : SA[5] && R('G_Ph' + SP[5] + '_State') >= 6 && R('G_Hw' + SP[5] + '_Last'))); SM.push(SA[5] && SP[5] >= 1 && SP[5] <= 3 && R('G_Hw' + SP[5] + '_Pend'));
     SW.push(R('Proc_Rc_S6_Wt')); 
     SP.push(R('Proc_Rc_S6_Ph')); SV.push([0, R('Proc_Rc_S6_V1'), R('Proc_Rc_S6_V2'), R('Proc_Rc_S6_V3')]); SON.push(6 <= sn && SP[6] > 0); SA.push(bon && si == 6); SD.push(6 <= nst && !(bon && si == 6));
+    SE.push(SD[6] && rres >= 2 && si == 6); SL.push(SP[6] >= 1 && SP[6] <= 3 && (SD[6] ? R('Rep_Cur_Stp6_Hw_Last') : SA[6] && R('G_Ph' + SP[6] + '_State') >= 6 && R('G_Hw' + SP[6] + '_Last'))); SM.push(SA[6] && SP[6] >= 1 && SP[6] <= 3 && R('G_Hw' + SP[6] + '_Pend'));
     SW.push(R('Proc_Rc_S7_Wt')); 
     SP.push(R('Proc_Rc_S7_Ph')); SV.push([0, R('Proc_Rc_S7_V1'), R('Proc_Rc_S7_V2'), R('Proc_Rc_S7_V3')]); SON.push(7 <= sn && SP[7] > 0); SA.push(bon && si == 7); SD.push(7 <= nst && !(bon && si == 7));
+    SE.push(SD[7] && rres >= 2 && si == 7); SL.push(SP[7] >= 1 && SP[7] <= 3 && (SD[7] ? R('Rep_Cur_Stp7_Hw_Last') : SA[7] && R('G_Ph' + SP[7] + '_State') >= 6 && R('G_Hw' + SP[7] + '_Last'))); SM.push(SA[7] && SP[7] >= 1 && SP[7] <= 3 && R('G_Hw' + SP[7] + '_Pend'));
     SW.push(R('Proc_Rc_S8_Wt')); 
     SP.push(R('Proc_Rc_S8_Ph')); SV.push([0, R('Proc_Rc_S8_V1'), R('Proc_Rc_S8_V2'), R('Proc_Rc_S8_V3')]); SON.push(8 <= sn && SP[8] > 0); SA.push(bon && si == 8); SD.push(8 <= nst && !(bon && si == 8));
+    SE.push(SD[8] && rres >= 2 && si == 8); SL.push(SP[8] >= 1 && SP[8] <= 3 && (SD[8] ? R('Rep_Cur_Stp8_Hw_Last') : SA[8] && R('G_Ph' + SP[8] + '_State') >= 6 && R('G_Hw' + SP[8] + '_Last'))); SM.push(SA[8] && SP[8] >= 1 && SP[8] <= 3 && R('G_Hw' + SP[8] + '_Pend'));
     SW.push(R('Proc_Rc_S9_Wt')); 
     SP.push(R('Proc_Rc_S9_Ph')); SV.push([0, R('Proc_Rc_S9_V1'), R('Proc_Rc_S9_V2'), R('Proc_Rc_S9_V3')]); SON.push(9 <= sn && SP[9] > 0); SA.push(bon && si == 9); SD.push(9 <= nst && !(bon && si == 9));
+    SE.push(SD[9] && rres >= 2 && si == 9); SL.push(SP[9] >= 1 && SP[9] <= 3 && (SD[9] ? R('Rep_Cur_Stp9_Hw_Last') : SA[9] && R('G_Ph' + SP[9] + '_State') >= 6 && R('G_Hw' + SP[9] + '_Last'))); SM.push(SA[9] && SP[9] >= 1 && SP[9] <= 3 && R('G_Hw' + SP[9] + '_Pend'));
     SW.push(R('Proc_Rc_S10_Wt')); 
     SP.push(R('Proc_Rc_S10_Ph')); SV.push([0, R('Proc_Rc_S10_V1'), R('Proc_Rc_S10_V2'), R('Proc_Rc_S10_V3')]); SON.push(10 <= sn && SP[10] > 0); SA.push(bon && si == 10); SD.push(10 <= nst && !(bon && si == 10));
+    SE.push(SD[10] && rres >= 2 && si == 10); SL.push(SP[10] >= 1 && SP[10] <= 3 && (SD[10] ? R('Rep_Cur_Stp10_Hw_Last') : SA[10] && R('G_Ph' + SP[10] + '_State') >= 6 && R('G_Hw' + SP[10] + '_Last'))); SM.push(SA[10] && SP[10] >= 1 && SP[10] <= 3 && R('G_Hw' + SP[10] + '_Pend'));
     SW.push(R('Proc_Rc_S11_Wt')); 
     SP.push(R('Proc_Rc_S11_Ph')); SV.push([0, R('Proc_Rc_S11_V1'), R('Proc_Rc_S11_V2'), R('Proc_Rc_S11_V3')]); SON.push(11 <= sn && SP[11] > 0); SA.push(bon && si == 11); SD.push(11 <= nst && !(bon && si == 11));
+    SE.push(SD[11] && rres >= 2 && si == 11); SL.push(SP[11] >= 1 && SP[11] <= 3 && (SD[11] ? R('Rep_Cur_Stp11_Hw_Last') : SA[11] && R('G_Ph' + SP[11] + '_State') >= 6 && R('G_Hw' + SP[11] + '_Last'))); SM.push(SA[11] && SP[11] >= 1 && SP[11] <= 3 && R('G_Hw' + SP[11] + '_Pend'));
     SW.push(R('Proc_Rc_S12_Wt')); 
     SP.push(R('Proc_Rc_S12_Ph')); SV.push([0, R('Proc_Rc_S12_V1'), R('Proc_Rc_S12_V2'), R('Proc_Rc_S12_V3')]); SON.push(12 <= sn && SP[12] > 0); SA.push(bon && si == 12); SD.push(12 <= nst && !(bon && si == 12));
+    SE.push(SD[12] && rres >= 2 && si == 12); SL.push(SP[12] >= 1 && SP[12] <= 3 && (SD[12] ? R('Rep_Cur_Stp12_Hw_Last') : SA[12] && R('G_Ph' + SP[12] + '_State') >= 6 && R('G_Hw' + SP[12] + '_Last'))); SM.push(SA[12] && SP[12] >= 1 && SP[12] <= 3 && R('G_Hw' + SP[12] + '_Pend'));
     var ak = (bon && si >= 1 && si <= sn) ? SP[si] : 0; if(!(ak >= 1 && ak <= 8)) ak = 0;
     var ast = ak ? R('G_Ph' + ak + '_State') : 0, acs = ak ? R('G_Ph' + ak + '_HoldCause') : 0, aack = ak ? R('G_Ph' + ak + '_AckNeeded') : false;
     var IF = [0, R('DoseA_InFlight'), R('DoseB_InFlight'), R('DoseC_InFlight')];
@@ -270,7 +282,7 @@ function upd(){
     var hk = 0; for(var hi = 1; hi <= 3; hi++){ if(R('G_Hw' + hi + '_Say') > 0){ hk = hi; } }
   } catch(e){ ERR(e); }
   try { qv('sq_shdr', 'Text', R('Proc_Rc_N') > 0 ? rcpName(R('Proc_Rc_Id')) + ' version ' + R('Proc_Rc_Ver') + ', ' + fx(R('Proc_Rc_Size'), 1) + ' kg, batch ' + bid(R('Proc_BatchDate'), R('Proc_BatchNo')) : 'No recipe has run yet'); } catch(e){ ERR(e); }
-  try { qv('sq_r1_bg', 'BackColor', SA[1] ? 0xFFFFF4C2 : (SD[1] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r1_bg', 'BackColor', SA[1] ? 0xFFFFF4C2 : (SD[1] && !SE[1] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r1_bg', 'Visible', SON[1]); } catch(e){ ERR(e); }
   try { qv('sq_r1_n', 'Visible', SON[1]); } catch(e){ ERR(e); }
   try { qv('sq_r1_ph', 'Text', PHN[SP[1]] || ''); } catch(e){ ERR(e); }
@@ -279,12 +291,13 @@ function upd(){
   try { qv('sq_r1_tg', 'Visible', SON[1]); } catch(e){ ERR(e); }
   try { qv('sq_r1_ac', 'Text', SD[1] ? (SW[1] ? fx(R('Rep_Cur_Stp1_Actual'), SP[1] == 3 ? 2 : 1) + ' ' + SU[SP[1]] : 'runs on') : (SA[1] ? fx(R('G_Ph' + SP[1] + '_Actual'), 1) + ' ' + SU[SP[1]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r1_ac', 'Visible', SON[1]); } catch(e){ ERR(e); }
-  try { qv('sq_r1_dv', 'Text', SD[1] && SW[1] ? (R('Rep_Cur_Stp1_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp1_DevKg'), 2) + ' ' + DU[SP[1]] + (SP[1] <= 3 ? ' (' + fx(R('Rep_Cur_Stp1_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r1_dv', 'Text', SL[1] ? 'NOT FINAL' : SM[1] ? 'not final yet' : SD[1] && SW[1] ? (R('Rep_Cur_Stp1_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp1_DevKg'), 2) + ' ' + DU[SP[1]] + (SP[1] <= 3 ? ' (' + fx(R('Rep_Cur_Stp1_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r1_dv', 'ForeColor', SL[1] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r1_dv', 'Visible', SON[1]); } catch(e){ ERR(e); }
-  try { qv('sq_r1_st', 'Text', SA[1] ? stWord(R('G_Ph' + SP[1] + '_State')) : (SD[1] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r1_st', 'ForeColor', SA[1] ? stCol(R('G_Ph' + SP[1] + '_State'), R('G_Ph' + SP[1] + '_HoldCause'), R('G_Ph' + SP[1] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r1_st', 'Text', SA[1] ? stWord(R('G_Ph' + SP[1] + '_State')) : (SE[1] ? (rres == 3 ? 'stopped' : 'aborted') : SD[1] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r1_st', 'ForeColor', SA[1] ? stCol(R('G_Ph' + SP[1] + '_State'), R('G_Ph' + SP[1] + '_HoldCause'), R('G_Ph' + SP[1] + '_AckNeeded')) : SE[1] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r1_st', 'Visible', SON[1]); } catch(e){ ERR(e); }
-  try { qv('sq_r2_bg', 'BackColor', SA[2] ? 0xFFFFF4C2 : (SD[2] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r2_bg', 'BackColor', SA[2] ? 0xFFFFF4C2 : (SD[2] && !SE[2] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r2_bg', 'Visible', SON[2]); } catch(e){ ERR(e); }
   try { qv('sq_r2_n', 'Visible', SON[2]); } catch(e){ ERR(e); }
   try { qv('sq_r2_ph', 'Text', PHN[SP[2]] || ''); } catch(e){ ERR(e); }
@@ -293,12 +306,13 @@ function upd(){
   try { qv('sq_r2_tg', 'Visible', SON[2]); } catch(e){ ERR(e); }
   try { qv('sq_r2_ac', 'Text', SD[2] ? (SW[2] ? fx(R('Rep_Cur_Stp2_Actual'), SP[2] == 3 ? 2 : 1) + ' ' + SU[SP[2]] : 'runs on') : (SA[2] ? fx(R('G_Ph' + SP[2] + '_Actual'), 1) + ' ' + SU[SP[2]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r2_ac', 'Visible', SON[2]); } catch(e){ ERR(e); }
-  try { qv('sq_r2_dv', 'Text', SD[2] && SW[2] ? (R('Rep_Cur_Stp2_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp2_DevKg'), 2) + ' ' + DU[SP[2]] + (SP[2] <= 3 ? ' (' + fx(R('Rep_Cur_Stp2_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r2_dv', 'Text', SL[2] ? 'NOT FINAL' : SM[2] ? 'not final yet' : SD[2] && SW[2] ? (R('Rep_Cur_Stp2_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp2_DevKg'), 2) + ' ' + DU[SP[2]] + (SP[2] <= 3 ? ' (' + fx(R('Rep_Cur_Stp2_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r2_dv', 'ForeColor', SL[2] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r2_dv', 'Visible', SON[2]); } catch(e){ ERR(e); }
-  try { qv('sq_r2_st', 'Text', SA[2] ? stWord(R('G_Ph' + SP[2] + '_State')) : (SD[2] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r2_st', 'ForeColor', SA[2] ? stCol(R('G_Ph' + SP[2] + '_State'), R('G_Ph' + SP[2] + '_HoldCause'), R('G_Ph' + SP[2] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r2_st', 'Text', SA[2] ? stWord(R('G_Ph' + SP[2] + '_State')) : (SE[2] ? (rres == 3 ? 'stopped' : 'aborted') : SD[2] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r2_st', 'ForeColor', SA[2] ? stCol(R('G_Ph' + SP[2] + '_State'), R('G_Ph' + SP[2] + '_HoldCause'), R('G_Ph' + SP[2] + '_AckNeeded')) : SE[2] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r2_st', 'Visible', SON[2]); } catch(e){ ERR(e); }
-  try { qv('sq_r3_bg', 'BackColor', SA[3] ? 0xFFFFF4C2 : (SD[3] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r3_bg', 'BackColor', SA[3] ? 0xFFFFF4C2 : (SD[3] && !SE[3] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r3_bg', 'Visible', SON[3]); } catch(e){ ERR(e); }
   try { qv('sq_r3_n', 'Visible', SON[3]); } catch(e){ ERR(e); }
   try { qv('sq_r3_ph', 'Text', PHN[SP[3]] || ''); } catch(e){ ERR(e); }
@@ -307,12 +321,13 @@ function upd(){
   try { qv('sq_r3_tg', 'Visible', SON[3]); } catch(e){ ERR(e); }
   try { qv('sq_r3_ac', 'Text', SD[3] ? (SW[3] ? fx(R('Rep_Cur_Stp3_Actual'), SP[3] == 3 ? 2 : 1) + ' ' + SU[SP[3]] : 'runs on') : (SA[3] ? fx(R('G_Ph' + SP[3] + '_Actual'), 1) + ' ' + SU[SP[3]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r3_ac', 'Visible', SON[3]); } catch(e){ ERR(e); }
-  try { qv('sq_r3_dv', 'Text', SD[3] && SW[3] ? (R('Rep_Cur_Stp3_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp3_DevKg'), 2) + ' ' + DU[SP[3]] + (SP[3] <= 3 ? ' (' + fx(R('Rep_Cur_Stp3_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r3_dv', 'Text', SL[3] ? 'NOT FINAL' : SM[3] ? 'not final yet' : SD[3] && SW[3] ? (R('Rep_Cur_Stp3_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp3_DevKg'), 2) + ' ' + DU[SP[3]] + (SP[3] <= 3 ? ' (' + fx(R('Rep_Cur_Stp3_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r3_dv', 'ForeColor', SL[3] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r3_dv', 'Visible', SON[3]); } catch(e){ ERR(e); }
-  try { qv('sq_r3_st', 'Text', SA[3] ? stWord(R('G_Ph' + SP[3] + '_State')) : (SD[3] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r3_st', 'ForeColor', SA[3] ? stCol(R('G_Ph' + SP[3] + '_State'), R('G_Ph' + SP[3] + '_HoldCause'), R('G_Ph' + SP[3] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r3_st', 'Text', SA[3] ? stWord(R('G_Ph' + SP[3] + '_State')) : (SE[3] ? (rres == 3 ? 'stopped' : 'aborted') : SD[3] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r3_st', 'ForeColor', SA[3] ? stCol(R('G_Ph' + SP[3] + '_State'), R('G_Ph' + SP[3] + '_HoldCause'), R('G_Ph' + SP[3] + '_AckNeeded')) : SE[3] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r3_st', 'Visible', SON[3]); } catch(e){ ERR(e); }
-  try { qv('sq_r4_bg', 'BackColor', SA[4] ? 0xFFFFF4C2 : (SD[4] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r4_bg', 'BackColor', SA[4] ? 0xFFFFF4C2 : (SD[4] && !SE[4] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r4_bg', 'Visible', SON[4]); } catch(e){ ERR(e); }
   try { qv('sq_r4_n', 'Visible', SON[4]); } catch(e){ ERR(e); }
   try { qv('sq_r4_ph', 'Text', PHN[SP[4]] || ''); } catch(e){ ERR(e); }
@@ -321,12 +336,13 @@ function upd(){
   try { qv('sq_r4_tg', 'Visible', SON[4]); } catch(e){ ERR(e); }
   try { qv('sq_r4_ac', 'Text', SD[4] ? (SW[4] ? fx(R('Rep_Cur_Stp4_Actual'), SP[4] == 3 ? 2 : 1) + ' ' + SU[SP[4]] : 'runs on') : (SA[4] ? fx(R('G_Ph' + SP[4] + '_Actual'), 1) + ' ' + SU[SP[4]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r4_ac', 'Visible', SON[4]); } catch(e){ ERR(e); }
-  try { qv('sq_r4_dv', 'Text', SD[4] && SW[4] ? (R('Rep_Cur_Stp4_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp4_DevKg'), 2) + ' ' + DU[SP[4]] + (SP[4] <= 3 ? ' (' + fx(R('Rep_Cur_Stp4_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r4_dv', 'Text', SL[4] ? 'NOT FINAL' : SM[4] ? 'not final yet' : SD[4] && SW[4] ? (R('Rep_Cur_Stp4_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp4_DevKg'), 2) + ' ' + DU[SP[4]] + (SP[4] <= 3 ? ' (' + fx(R('Rep_Cur_Stp4_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r4_dv', 'ForeColor', SL[4] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r4_dv', 'Visible', SON[4]); } catch(e){ ERR(e); }
-  try { qv('sq_r4_st', 'Text', SA[4] ? stWord(R('G_Ph' + SP[4] + '_State')) : (SD[4] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r4_st', 'ForeColor', SA[4] ? stCol(R('G_Ph' + SP[4] + '_State'), R('G_Ph' + SP[4] + '_HoldCause'), R('G_Ph' + SP[4] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r4_st', 'Text', SA[4] ? stWord(R('G_Ph' + SP[4] + '_State')) : (SE[4] ? (rres == 3 ? 'stopped' : 'aborted') : SD[4] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r4_st', 'ForeColor', SA[4] ? stCol(R('G_Ph' + SP[4] + '_State'), R('G_Ph' + SP[4] + '_HoldCause'), R('G_Ph' + SP[4] + '_AckNeeded')) : SE[4] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r4_st', 'Visible', SON[4]); } catch(e){ ERR(e); }
-  try { qv('sq_r5_bg', 'BackColor', SA[5] ? 0xFFFFF4C2 : (SD[5] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r5_bg', 'BackColor', SA[5] ? 0xFFFFF4C2 : (SD[5] && !SE[5] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r5_bg', 'Visible', SON[5]); } catch(e){ ERR(e); }
   try { qv('sq_r5_n', 'Visible', SON[5]); } catch(e){ ERR(e); }
   try { qv('sq_r5_ph', 'Text', PHN[SP[5]] || ''); } catch(e){ ERR(e); }
@@ -335,12 +351,13 @@ function upd(){
   try { qv('sq_r5_tg', 'Visible', SON[5]); } catch(e){ ERR(e); }
   try { qv('sq_r5_ac', 'Text', SD[5] ? (SW[5] ? fx(R('Rep_Cur_Stp5_Actual'), SP[5] == 3 ? 2 : 1) + ' ' + SU[SP[5]] : 'runs on') : (SA[5] ? fx(R('G_Ph' + SP[5] + '_Actual'), 1) + ' ' + SU[SP[5]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r5_ac', 'Visible', SON[5]); } catch(e){ ERR(e); }
-  try { qv('sq_r5_dv', 'Text', SD[5] && SW[5] ? (R('Rep_Cur_Stp5_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp5_DevKg'), 2) + ' ' + DU[SP[5]] + (SP[5] <= 3 ? ' (' + fx(R('Rep_Cur_Stp5_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r5_dv', 'Text', SL[5] ? 'NOT FINAL' : SM[5] ? 'not final yet' : SD[5] && SW[5] ? (R('Rep_Cur_Stp5_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp5_DevKg'), 2) + ' ' + DU[SP[5]] + (SP[5] <= 3 ? ' (' + fx(R('Rep_Cur_Stp5_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r5_dv', 'ForeColor', SL[5] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r5_dv', 'Visible', SON[5]); } catch(e){ ERR(e); }
-  try { qv('sq_r5_st', 'Text', SA[5] ? stWord(R('G_Ph' + SP[5] + '_State')) : (SD[5] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r5_st', 'ForeColor', SA[5] ? stCol(R('G_Ph' + SP[5] + '_State'), R('G_Ph' + SP[5] + '_HoldCause'), R('G_Ph' + SP[5] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r5_st', 'Text', SA[5] ? stWord(R('G_Ph' + SP[5] + '_State')) : (SE[5] ? (rres == 3 ? 'stopped' : 'aborted') : SD[5] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r5_st', 'ForeColor', SA[5] ? stCol(R('G_Ph' + SP[5] + '_State'), R('G_Ph' + SP[5] + '_HoldCause'), R('G_Ph' + SP[5] + '_AckNeeded')) : SE[5] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r5_st', 'Visible', SON[5]); } catch(e){ ERR(e); }
-  try { qv('sq_r6_bg', 'BackColor', SA[6] ? 0xFFFFF4C2 : (SD[6] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r6_bg', 'BackColor', SA[6] ? 0xFFFFF4C2 : (SD[6] && !SE[6] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r6_bg', 'Visible', SON[6]); } catch(e){ ERR(e); }
   try { qv('sq_r6_n', 'Visible', SON[6]); } catch(e){ ERR(e); }
   try { qv('sq_r6_ph', 'Text', PHN[SP[6]] || ''); } catch(e){ ERR(e); }
@@ -349,12 +366,13 @@ function upd(){
   try { qv('sq_r6_tg', 'Visible', SON[6]); } catch(e){ ERR(e); }
   try { qv('sq_r6_ac', 'Text', SD[6] ? (SW[6] ? fx(R('Rep_Cur_Stp6_Actual'), SP[6] == 3 ? 2 : 1) + ' ' + SU[SP[6]] : 'runs on') : (SA[6] ? fx(R('G_Ph' + SP[6] + '_Actual'), 1) + ' ' + SU[SP[6]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r6_ac', 'Visible', SON[6]); } catch(e){ ERR(e); }
-  try { qv('sq_r6_dv', 'Text', SD[6] && SW[6] ? (R('Rep_Cur_Stp6_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp6_DevKg'), 2) + ' ' + DU[SP[6]] + (SP[6] <= 3 ? ' (' + fx(R('Rep_Cur_Stp6_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r6_dv', 'Text', SL[6] ? 'NOT FINAL' : SM[6] ? 'not final yet' : SD[6] && SW[6] ? (R('Rep_Cur_Stp6_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp6_DevKg'), 2) + ' ' + DU[SP[6]] + (SP[6] <= 3 ? ' (' + fx(R('Rep_Cur_Stp6_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r6_dv', 'ForeColor', SL[6] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r6_dv', 'Visible', SON[6]); } catch(e){ ERR(e); }
-  try { qv('sq_r6_st', 'Text', SA[6] ? stWord(R('G_Ph' + SP[6] + '_State')) : (SD[6] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r6_st', 'ForeColor', SA[6] ? stCol(R('G_Ph' + SP[6] + '_State'), R('G_Ph' + SP[6] + '_HoldCause'), R('G_Ph' + SP[6] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r6_st', 'Text', SA[6] ? stWord(R('G_Ph' + SP[6] + '_State')) : (SE[6] ? (rres == 3 ? 'stopped' : 'aborted') : SD[6] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r6_st', 'ForeColor', SA[6] ? stCol(R('G_Ph' + SP[6] + '_State'), R('G_Ph' + SP[6] + '_HoldCause'), R('G_Ph' + SP[6] + '_AckNeeded')) : SE[6] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r6_st', 'Visible', SON[6]); } catch(e){ ERR(e); }
-  try { qv('sq_r7_bg', 'BackColor', SA[7] ? 0xFFFFF4C2 : (SD[7] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r7_bg', 'BackColor', SA[7] ? 0xFFFFF4C2 : (SD[7] && !SE[7] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r7_bg', 'Visible', SON[7]); } catch(e){ ERR(e); }
   try { qv('sq_r7_n', 'Visible', SON[7]); } catch(e){ ERR(e); }
   try { qv('sq_r7_ph', 'Text', PHN[SP[7]] || ''); } catch(e){ ERR(e); }
@@ -363,12 +381,13 @@ function upd(){
   try { qv('sq_r7_tg', 'Visible', SON[7]); } catch(e){ ERR(e); }
   try { qv('sq_r7_ac', 'Text', SD[7] ? (SW[7] ? fx(R('Rep_Cur_Stp7_Actual'), SP[7] == 3 ? 2 : 1) + ' ' + SU[SP[7]] : 'runs on') : (SA[7] ? fx(R('G_Ph' + SP[7] + '_Actual'), 1) + ' ' + SU[SP[7]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r7_ac', 'Visible', SON[7]); } catch(e){ ERR(e); }
-  try { qv('sq_r7_dv', 'Text', SD[7] && SW[7] ? (R('Rep_Cur_Stp7_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp7_DevKg'), 2) + ' ' + DU[SP[7]] + (SP[7] <= 3 ? ' (' + fx(R('Rep_Cur_Stp7_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r7_dv', 'Text', SL[7] ? 'NOT FINAL' : SM[7] ? 'not final yet' : SD[7] && SW[7] ? (R('Rep_Cur_Stp7_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp7_DevKg'), 2) + ' ' + DU[SP[7]] + (SP[7] <= 3 ? ' (' + fx(R('Rep_Cur_Stp7_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r7_dv', 'ForeColor', SL[7] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r7_dv', 'Visible', SON[7]); } catch(e){ ERR(e); }
-  try { qv('sq_r7_st', 'Text', SA[7] ? stWord(R('G_Ph' + SP[7] + '_State')) : (SD[7] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r7_st', 'ForeColor', SA[7] ? stCol(R('G_Ph' + SP[7] + '_State'), R('G_Ph' + SP[7] + '_HoldCause'), R('G_Ph' + SP[7] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r7_st', 'Text', SA[7] ? stWord(R('G_Ph' + SP[7] + '_State')) : (SE[7] ? (rres == 3 ? 'stopped' : 'aborted') : SD[7] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r7_st', 'ForeColor', SA[7] ? stCol(R('G_Ph' + SP[7] + '_State'), R('G_Ph' + SP[7] + '_HoldCause'), R('G_Ph' + SP[7] + '_AckNeeded')) : SE[7] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r7_st', 'Visible', SON[7]); } catch(e){ ERR(e); }
-  try { qv('sq_r8_bg', 'BackColor', SA[8] ? 0xFFFFF4C2 : (SD[8] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r8_bg', 'BackColor', SA[8] ? 0xFFFFF4C2 : (SD[8] && !SE[8] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r8_bg', 'Visible', SON[8]); } catch(e){ ERR(e); }
   try { qv('sq_r8_n', 'Visible', SON[8]); } catch(e){ ERR(e); }
   try { qv('sq_r8_ph', 'Text', PHN[SP[8]] || ''); } catch(e){ ERR(e); }
@@ -377,12 +396,13 @@ function upd(){
   try { qv('sq_r8_tg', 'Visible', SON[8]); } catch(e){ ERR(e); }
   try { qv('sq_r8_ac', 'Text', SD[8] ? (SW[8] ? fx(R('Rep_Cur_Stp8_Actual'), SP[8] == 3 ? 2 : 1) + ' ' + SU[SP[8]] : 'runs on') : (SA[8] ? fx(R('G_Ph' + SP[8] + '_Actual'), 1) + ' ' + SU[SP[8]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r8_ac', 'Visible', SON[8]); } catch(e){ ERR(e); }
-  try { qv('sq_r8_dv', 'Text', SD[8] && SW[8] ? (R('Rep_Cur_Stp8_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp8_DevKg'), 2) + ' ' + DU[SP[8]] + (SP[8] <= 3 ? ' (' + fx(R('Rep_Cur_Stp8_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r8_dv', 'Text', SL[8] ? 'NOT FINAL' : SM[8] ? 'not final yet' : SD[8] && SW[8] ? (R('Rep_Cur_Stp8_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp8_DevKg'), 2) + ' ' + DU[SP[8]] + (SP[8] <= 3 ? ' (' + fx(R('Rep_Cur_Stp8_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r8_dv', 'ForeColor', SL[8] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r8_dv', 'Visible', SON[8]); } catch(e){ ERR(e); }
-  try { qv('sq_r8_st', 'Text', SA[8] ? stWord(R('G_Ph' + SP[8] + '_State')) : (SD[8] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r8_st', 'ForeColor', SA[8] ? stCol(R('G_Ph' + SP[8] + '_State'), R('G_Ph' + SP[8] + '_HoldCause'), R('G_Ph' + SP[8] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r8_st', 'Text', SA[8] ? stWord(R('G_Ph' + SP[8] + '_State')) : (SE[8] ? (rres == 3 ? 'stopped' : 'aborted') : SD[8] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r8_st', 'ForeColor', SA[8] ? stCol(R('G_Ph' + SP[8] + '_State'), R('G_Ph' + SP[8] + '_HoldCause'), R('G_Ph' + SP[8] + '_AckNeeded')) : SE[8] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r8_st', 'Visible', SON[8]); } catch(e){ ERR(e); }
-  try { qv('sq_r9_bg', 'BackColor', SA[9] ? 0xFFFFF4C2 : (SD[9] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r9_bg', 'BackColor', SA[9] ? 0xFFFFF4C2 : (SD[9] && !SE[9] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r9_bg', 'Visible', SON[9]); } catch(e){ ERR(e); }
   try { qv('sq_r9_n', 'Visible', SON[9]); } catch(e){ ERR(e); }
   try { qv('sq_r9_ph', 'Text', PHN[SP[9]] || ''); } catch(e){ ERR(e); }
@@ -391,12 +411,13 @@ function upd(){
   try { qv('sq_r9_tg', 'Visible', SON[9]); } catch(e){ ERR(e); }
   try { qv('sq_r9_ac', 'Text', SD[9] ? (SW[9] ? fx(R('Rep_Cur_Stp9_Actual'), SP[9] == 3 ? 2 : 1) + ' ' + SU[SP[9]] : 'runs on') : (SA[9] ? fx(R('G_Ph' + SP[9] + '_Actual'), 1) + ' ' + SU[SP[9]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r9_ac', 'Visible', SON[9]); } catch(e){ ERR(e); }
-  try { qv('sq_r9_dv', 'Text', SD[9] && SW[9] ? (R('Rep_Cur_Stp9_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp9_DevKg'), 2) + ' ' + DU[SP[9]] + (SP[9] <= 3 ? ' (' + fx(R('Rep_Cur_Stp9_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r9_dv', 'Text', SL[9] ? 'NOT FINAL' : SM[9] ? 'not final yet' : SD[9] && SW[9] ? (R('Rep_Cur_Stp9_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp9_DevKg'), 2) + ' ' + DU[SP[9]] + (SP[9] <= 3 ? ' (' + fx(R('Rep_Cur_Stp9_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r9_dv', 'ForeColor', SL[9] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r9_dv', 'Visible', SON[9]); } catch(e){ ERR(e); }
-  try { qv('sq_r9_st', 'Text', SA[9] ? stWord(R('G_Ph' + SP[9] + '_State')) : (SD[9] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r9_st', 'ForeColor', SA[9] ? stCol(R('G_Ph' + SP[9] + '_State'), R('G_Ph' + SP[9] + '_HoldCause'), R('G_Ph' + SP[9] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r9_st', 'Text', SA[9] ? stWord(R('G_Ph' + SP[9] + '_State')) : (SE[9] ? (rres == 3 ? 'stopped' : 'aborted') : SD[9] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r9_st', 'ForeColor', SA[9] ? stCol(R('G_Ph' + SP[9] + '_State'), R('G_Ph' + SP[9] + '_HoldCause'), R('G_Ph' + SP[9] + '_AckNeeded')) : SE[9] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r9_st', 'Visible', SON[9]); } catch(e){ ERR(e); }
-  try { qv('sq_r10_bg', 'BackColor', SA[10] ? 0xFFFFF4C2 : (SD[10] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r10_bg', 'BackColor', SA[10] ? 0xFFFFF4C2 : (SD[10] && !SE[10] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r10_bg', 'Visible', SON[10]); } catch(e){ ERR(e); }
   try { qv('sq_r10_n', 'Visible', SON[10]); } catch(e){ ERR(e); }
   try { qv('sq_r10_ph', 'Text', PHN[SP[10]] || ''); } catch(e){ ERR(e); }
@@ -405,12 +426,13 @@ function upd(){
   try { qv('sq_r10_tg', 'Visible', SON[10]); } catch(e){ ERR(e); }
   try { qv('sq_r10_ac', 'Text', SD[10] ? (SW[10] ? fx(R('Rep_Cur_Stp10_Actual'), SP[10] == 3 ? 2 : 1) + ' ' + SU[SP[10]] : 'runs on') : (SA[10] ? fx(R('G_Ph' + SP[10] + '_Actual'), 1) + ' ' + SU[SP[10]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r10_ac', 'Visible', SON[10]); } catch(e){ ERR(e); }
-  try { qv('sq_r10_dv', 'Text', SD[10] && SW[10] ? (R('Rep_Cur_Stp10_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp10_DevKg'), 2) + ' ' + DU[SP[10]] + (SP[10] <= 3 ? ' (' + fx(R('Rep_Cur_Stp10_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r10_dv', 'Text', SL[10] ? 'NOT FINAL' : SM[10] ? 'not final yet' : SD[10] && SW[10] ? (R('Rep_Cur_Stp10_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp10_DevKg'), 2) + ' ' + DU[SP[10]] + (SP[10] <= 3 ? ' (' + fx(R('Rep_Cur_Stp10_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r10_dv', 'ForeColor', SL[10] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r10_dv', 'Visible', SON[10]); } catch(e){ ERR(e); }
-  try { qv('sq_r10_st', 'Text', SA[10] ? stWord(R('G_Ph' + SP[10] + '_State')) : (SD[10] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r10_st', 'ForeColor', SA[10] ? stCol(R('G_Ph' + SP[10] + '_State'), R('G_Ph' + SP[10] + '_HoldCause'), R('G_Ph' + SP[10] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r10_st', 'Text', SA[10] ? stWord(R('G_Ph' + SP[10] + '_State')) : (SE[10] ? (rres == 3 ? 'stopped' : 'aborted') : SD[10] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r10_st', 'ForeColor', SA[10] ? stCol(R('G_Ph' + SP[10] + '_State'), R('G_Ph' + SP[10] + '_HoldCause'), R('G_Ph' + SP[10] + '_AckNeeded')) : SE[10] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r10_st', 'Visible', SON[10]); } catch(e){ ERR(e); }
-  try { qv('sq_r11_bg', 'BackColor', SA[11] ? 0xFFFFF4C2 : (SD[11] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r11_bg', 'BackColor', SA[11] ? 0xFFFFF4C2 : (SD[11] && !SE[11] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r11_bg', 'Visible', SON[11]); } catch(e){ ERR(e); }
   try { qv('sq_r11_n', 'Visible', SON[11]); } catch(e){ ERR(e); }
   try { qv('sq_r11_ph', 'Text', PHN[SP[11]] || ''); } catch(e){ ERR(e); }
@@ -419,12 +441,13 @@ function upd(){
   try { qv('sq_r11_tg', 'Visible', SON[11]); } catch(e){ ERR(e); }
   try { qv('sq_r11_ac', 'Text', SD[11] ? (SW[11] ? fx(R('Rep_Cur_Stp11_Actual'), SP[11] == 3 ? 2 : 1) + ' ' + SU[SP[11]] : 'runs on') : (SA[11] ? fx(R('G_Ph' + SP[11] + '_Actual'), 1) + ' ' + SU[SP[11]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r11_ac', 'Visible', SON[11]); } catch(e){ ERR(e); }
-  try { qv('sq_r11_dv', 'Text', SD[11] && SW[11] ? (R('Rep_Cur_Stp11_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp11_DevKg'), 2) + ' ' + DU[SP[11]] + (SP[11] <= 3 ? ' (' + fx(R('Rep_Cur_Stp11_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r11_dv', 'Text', SL[11] ? 'NOT FINAL' : SM[11] ? 'not final yet' : SD[11] && SW[11] ? (R('Rep_Cur_Stp11_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp11_DevKg'), 2) + ' ' + DU[SP[11]] + (SP[11] <= 3 ? ' (' + fx(R('Rep_Cur_Stp11_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r11_dv', 'ForeColor', SL[11] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r11_dv', 'Visible', SON[11]); } catch(e){ ERR(e); }
-  try { qv('sq_r11_st', 'Text', SA[11] ? stWord(R('G_Ph' + SP[11] + '_State')) : (SD[11] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r11_st', 'ForeColor', SA[11] ? stCol(R('G_Ph' + SP[11] + '_State'), R('G_Ph' + SP[11] + '_HoldCause'), R('G_Ph' + SP[11] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r11_st', 'Text', SA[11] ? stWord(R('G_Ph' + SP[11] + '_State')) : (SE[11] ? (rres == 3 ? 'stopped' : 'aborted') : SD[11] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r11_st', 'ForeColor', SA[11] ? stCol(R('G_Ph' + SP[11] + '_State'), R('G_Ph' + SP[11] + '_HoldCause'), R('G_Ph' + SP[11] + '_AckNeeded')) : SE[11] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r11_st', 'Visible', SON[11]); } catch(e){ ERR(e); }
-  try { qv('sq_r12_bg', 'BackColor', SA[12] ? 0xFFFFF4C2 : (SD[12] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
+  try { qv('sq_r12_bg', 'BackColor', SA[12] ? 0xFFFFF4C2 : (SD[12] && !SE[12] ? 0xFFE3F4E6 : 0xFFFFFFFF)); } catch(e){ ERR(e); }
   try { qv('sq_r12_bg', 'Visible', SON[12]); } catch(e){ ERR(e); }
   try { qv('sq_r12_n', 'Visible', SON[12]); } catch(e){ ERR(e); }
   try { qv('sq_r12_ph', 'Text', PHN[SP[12]] || ''); } catch(e){ ERR(e); }
@@ -433,10 +456,11 @@ function upd(){
   try { qv('sq_r12_tg', 'Visible', SON[12]); } catch(e){ ERR(e); }
   try { qv('sq_r12_ac', 'Text', SD[12] ? (SW[12] ? fx(R('Rep_Cur_Stp12_Actual'), SP[12] == 3 ? 2 : 1) + ' ' + SU[SP[12]] : 'runs on') : (SA[12] ? fx(R('G_Ph' + SP[12] + '_Actual'), 1) + ' ' + SU[SP[12]] : '')); } catch(e){ ERR(e); }
   try { qv('sq_r12_ac', 'Visible', SON[12]); } catch(e){ ERR(e); }
-  try { qv('sq_r12_dv', 'Text', SD[12] && SW[12] ? (R('Rep_Cur_Stp12_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp12_DevKg'), 2) + ' ' + DU[SP[12]] + (SP[12] <= 3 ? ' (' + fx(R('Rep_Cur_Stp12_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r12_dv', 'Text', SL[12] ? 'NOT FINAL' : SM[12] ? 'not final yet' : SD[12] && SW[12] ? (R('Rep_Cur_Stp12_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp12_DevKg'), 2) + ' ' + DU[SP[12]] + (SP[12] <= 3 ? ' (' + fx(R('Rep_Cur_Stp12_DevPct'), 1) + ' %)' : '') : ''); } catch(e){ ERR(e); }
+  try { qv('sq_r12_dv', 'ForeColor', SL[12] ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
   try { qv('sq_r12_dv', 'Visible', SON[12]); } catch(e){ ERR(e); }
-  try { qv('sq_r12_st', 'Text', SA[12] ? stWord(R('G_Ph' + SP[12] + '_State')) : (SD[12] ? 'done' : '')); } catch(e){ ERR(e); }
-  try { qv('sq_r12_st', 'ForeColor', SA[12] ? stCol(R('G_Ph' + SP[12] + '_State'), R('G_Ph' + SP[12] + '_HoldCause'), R('G_Ph' + SP[12] + '_AckNeeded')) : 0xFF1E7E34); } catch(e){ ERR(e); }
+  try { qv('sq_r12_st', 'Text', SA[12] ? stWord(R('G_Ph' + SP[12] + '_State')) : (SE[12] ? (rres == 3 ? 'stopped' : 'aborted') : SD[12] ? 'done' : '')); } catch(e){ ERR(e); }
+  try { qv('sq_r12_st', 'ForeColor', SA[12] ? stCol(R('G_Ph' + SP[12] + '_State'), R('G_Ph' + SP[12] + '_HoldCause'), R('G_Ph' + SP[12] + '_AckNeeded')) : SE[12] ? 0xFFC62828 : 0xFF1E7E34); } catch(e){ ERR(e); }
   try { qv('sq_r12_st', 'Visible', SON[12]); } catch(e){ ERR(e); }
   try { qv('sq_astep', 'Text', ak > 0 ? 'Step ' + si + ' of ' + R('Proc_Rc_N') + ': ' + PHN[ak] : (R('G_BatchActive') ? 'Finishing the batch' : 'No step running')); } catch(e){ ERR(e); }
   try { qv('sq_ast', 'Text', ak > 0 ? stWord(ast) : ''); } catch(e){ ERR(e); }
@@ -446,7 +470,7 @@ function upd(){
   try { qv('sq_atg', 'Text', ak > 0 ? 'Target ' + pv(ak, R('G_Ph' + ak + '_Target')) : ''); } catch(e){ ERR(e); }
   try { qv('sq_aac', 'Text', ak > 0 ? 'Actual ' + pv(ak, R('G_Ph' + ak + '_Actual')) + (ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? ' NOT FINAL (last sure weight)' : (ak <= 3 && R('G_Hw' + ak + '_Pend') ? ' not final yet' : '')) : ''); } catch(e){ ERR(e); }
   try { qv('sq_aac', 'ForeColor', ak > 0 && ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? 0xFF8A4B00 : 0xFF1E2830); } catch(e){ ERR(e); }
-  try { qv('sq_arem', 'Text', ak == 4 ? (SV[si][2] > 0 ? 'Time ' + fx(SV[si][2], 0) + ' min at speed, counted by the procedure' : '') : (ak > 0 ? 'Remaining ' + (ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? 'unknown' : remain(ak, R('G_Ph' + ak + '_Remain'))) : '')); } catch(e){ ERR(e); }
+  try { qv('sq_arem', 'Text', ak == 4 ? (SV[si][2] > 0 ? 'Time ' + fx(SV[si][2], 0) + ' min at speed, counted by the procedure' : '') : (ak > 0 && !(ak <= 3 && !R('G_Hw' + ak + '_Last') && (ast == 5 || ast == 7 || ast == 9)) ? 'Remaining ' + (ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? 'unknown' : remain(ak, R('G_Ph' + ak + '_Remain'))) : '')); } catch(e){ ERR(e); }
   try { qv('sq_aif', 'Text', ak >= 1 && ak <= 3 ? 'In-flight used ' + fx(IF[ak], 2) + ' kg (learned after each good dose)' : ''); } catch(e){ ERR(e); }
   try { qv('sq_aph', 'Text', ak > 0 ? 'Phase step: ' + (ak == 4 ? (AGIT[R('G_Ph4_StepNo') - 1] || 'none') : stepName(ak, R('G_Ph' + ak + '_StepNo'))) + ', ' + fx(R('G_Ph' + ak + '_StepSec'), 0) + ' s in it' : ''); } catch(e){ ERR(e); }
   try { qv('sq_aproc', 'Text', 'Procedure ' + stWord(R('G_Ph8_State')) + (R('G_Ph8_State') == 2 || R('G_Ph8_State') == 3 ? ', hold cause: ' + CAUSE[R('G_Ph8_HoldCause')] : '')); } catch(e){ ERR(e); }

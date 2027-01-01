@@ -287,7 +287,7 @@ def own_tags():
         P.append('"Rep".%s' % m)
     P += ['"Rep".Cur.%s' % m for m in ('BDate', 'BNo', 'RcpId', 'RcpVer', 'Size', 'NSteps', 'Result')]
     for i in range(1, 13):
-        P += ['"Rep".Cur.Stp[%d].%s' % (i, m) for m in ('Actual', 'DevKg', 'DevPct')]
+        P += ['"Rep".Cur.Stp[%d].%s' % (i, m) for m in ('Actual', 'DevKg', 'DevPct')] + (['"Rep".Cur.Stp[%d].Hw.Last' % i])
     VIEW_HDR = ('BDate', 'BNo', 'RcpId', 'RcpVer', 'Size', 'StartSec', 'EndSec', 'StartHms', 'EndHms', 'UserId', 'Result',
                 'Reason', 'ReasonPh', 'ReasonOp', 'NSteps', 'ConsA', 'ConsB', 'ConsC', 'MassPre', 'Holds', 'HoldSec')
     P += ['"Rep".View.%s' % m for m in VIEW_HDR]
@@ -781,7 +781,7 @@ def phase_view(pg):
             # Hw.Last: the weight of this dose is the last sure one. It stays set until the next START, but only states 6 .. 9 show that weight; in IDLE it is the live one. "left" follows the scale and does not belong to it
             ('ph_tar', 'Target 8888.88 kg, actual 8888.88 kg NOT FINAL (last sure weight), left unknown',
              "'Target ' + pv(kk, R('G_Ph' + kk + '_Target')) + ', actual ' + pv(kk, R('G_Ph' + kk + '_Actual')) + (kk <= 3 && R('G_Ph' + kk + '_State') >= 6 && R('G_Hw' + kk + '_Last') ? "
-             "' NOT FINAL (last sure weight), left unknown' : (kk <= 3 && R('G_Hw' + kk + '_Pend') ? ' not final yet' : '') + ', left ' + remain(kk, R('G_Ph' + kk + '_Remain')))",
+             "' NOT FINAL (last sure weight), left unknown' : (kk <= 3 && R('G_Hw' + kk + '_Pend') ? ' not final yet' : '') + (kk <= 3 && (R('G_Ph' + kk + '_State') == 5 || R('G_Ph' + kk + '_State') == 7 || R('G_Ph' + kk + '_State') == 9) ? '' : ', left ' + remain(kk, R('G_Ph' + kk + '_Remain'))))",
              "kk <= 3 && R('G_Ph' + kk + '_State') >= 6 && R('G_Hw' + kk + '_Last') ? %s : %s" % (js_col(AMBER_T), js_col(INK))),
             ('ph_ref', 'Last refused: RESTART, cause not acknowledged (888)',
              "(function(){ var r = R('G_Ph' + kk + '_Refused'); return r > 0 ? 'Last refused: ' + (CMD[Math.floor(r / 100)] || '?') + ', ' + (WHY[r % 100] || '?') + ' (' + R('G_Ph' + kk + '_RefCnt') + ')' : 'No command refused'; })()",
@@ -1029,7 +1029,7 @@ def page_sequence():
         y = 146 + 46 * (i - 1)
         on = 'SON[%d]' % i
         pg.rect('sq_r%d_bg' % i, 28, y - 6, 720, 38, '#FFFFFF', '#FFFFFF', 0)
-        pg.up('sq_r%d_bg' % i, 'BackColor', "SA[%d] ? %s : (SD[%d] ? %s : %s)" % (i, js_col('#FFF4C2'), i, js_col('#E3F4E6'), js_col('#FFFFFF')))
+        pg.up('sq_r%d_bg' % i, 'BackColor', "SA[%d] ? %s : (SD[%d] && !SE[%d] ? %s : %s)" % (i, js_col('#FFF4C2'), i, i, js_col('#E3F4E6'), js_col('#FFFFFF')))
         pg.up('sq_r%d_bg' % i, 'Visible', on)
         pg.text('sq_r%d_n' % i, 36, y, 28, 26, str(i), INK2, 13, True, vis=on)
         pg.text('sq_r%d_ph' % i, 66, y, 100, 26, '', INK, 13, True, sample='TRANSFER', up="PHN[SP[%d]] || ''" % i, vis=on)
@@ -1039,12 +1039,12 @@ def page_sequence():
                 up="SD[%d] ? (SW[%d] ? fx(R('Rep_Cur_Stp%d_Actual'), SP[%d] == 3 ? 2 : 1) + ' ' + SU[SP[%d]] : 'runs on') : (SA[%d] ? fx(R('G_Ph' + SP[%d] + '_Actual'), 1) + ' ' + SU[SP[%d]] : '')"
                    % (i, i, i, i, i, i, i, i), vis=on)
         pg.text('sq_r%d_dv' % i, 510, y, 130, 26, '', INK, 12, sample='-888.88 kg (-88.8 %)',
-                up="SD[%d] && SW[%d] ? (R('Rep_Cur_Stp%d_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp%d_DevKg'), 2) + ' ' + DU[SP[%d]] + (SP[%d] <= 3 ? ' (' + fx(R('Rep_Cur_Stp%d_DevPct'), 1) + ' %%)' : '') : ''"
-                   % (i, i, i, i, i, i, i), vis=on)
+                up="SL[%d] ? 'NOT FINAL' : SM[%d] ? 'not final yet' : SD[%d] && SW[%d] ? (R('Rep_Cur_Stp%d_DevKg') >= 0 ? '+' : '') + fx(R('Rep_Cur_Stp%d_DevKg'), 2) + ' ' + DU[SP[%d]] + (SP[%d] <= 3 ? ' (' + fx(R('Rep_Cur_Stp%d_DevPct'), 1) + ' %%)' : '') : ''"
+                   % ((i,) * 9), fc="SL[%d] ? %s : %s" % (i, js_col(AMBER_T), js_col(INK)), vis=on)
         pg.text('sq_r%d_st' % i, 644, y, 104, 26, '', INK, 12, True, sample='RESTARTING',
-                up="SA[%d] ? stWord(R('G_Ph' + SP[%d] + '_State')) : (SD[%d] ? 'done' : '')" % (i, i, i),
-                fc="SA[%d] ? stCol(R('G_Ph' + SP[%d] + '_State'), R('G_Ph' + SP[%d] + '_HoldCause'), R('G_Ph' + SP[%d] + '_AckNeeded')) : %s"
-                   % (i, i, i, i, js_col(GREEN_T)), vis=on)
+                up="SA[%d] ? stWord(R('G_Ph' + SP[%d] + '_State')) : (SE[%d] ? (rres == 3 ? 'stopped' : 'aborted') : SD[%d] ? 'done' : '')" % (i, i, i, i),
+                fc="SA[%d] ? stCol(R('G_Ph' + SP[%d] + '_State'), R('G_Ph' + SP[%d] + '_HoldCause'), R('G_Ph' + SP[%d] + '_AckNeeded')) : SE[%d] ? %s : %s"
+                   % (i, i, i, i, i, js_col(RED_T), js_col(GREEN_T)), vis=on)
     pg.cardn = None
     # ---- the active step
     pg.card('sq_ac', 776, 60, 488, 296, 'Active step')
@@ -1060,7 +1060,7 @@ def page_sequence():
             "ak > 0 ? 'Actual ' + pv(ak, R('G_Ph' + ak + '_Actual')) + (ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? ' NOT FINAL (last sure weight)' : (ak <= 3 && R('G_Hw' + ak + '_Pend') ? ' not final yet' : '')) : ''",
             "ak > 0 && ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? %s : %s" % (js_col(AMBER_T), js_col(INK))),
            ('sq_arem', 238, 24, 15, True, 'Time 888 min at speed, counted by the procedure',
-            "ak == 4 ? (SV[si][2] > 0 ? 'Time ' + fx(SV[si][2], 0) + ' min at speed, counted by the procedure' : '') : (ak > 0 ? 'Remaining ' + (ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? 'unknown' : remain(ak, R('G_Ph' + ak + '_Remain'))) : '')", None),
+            "ak == 4 ? (SV[si][2] > 0 ? 'Time ' + fx(SV[si][2], 0) + ' min at speed, counted by the procedure' : '') : (ak > 0 && !(ak <= 3 && !R('G_Hw' + ak + '_Last') && (ast == 5 || ast == 7 || ast == 9)) ? 'Remaining ' + (ak <= 3 && ast >= 6 && R('G_Hw' + ak + '_Last') ? 'unknown' : remain(ak, R('G_Ph' + ak + '_Remain'))) : '')", None),
            ('sq_aif', 264, 22, 12, False, 'In-flight used 8.88 kg (learned after each good dose)',
             "ak >= 1 && ak <= 3 ? 'In-flight used ' + fx(IF[ak], 2) + ' kg (learned after each good dose)' : ''", None),
            ('sq_aph', 288, 22, 12, False, 'Phase step: waits for a decision, 88888 s in it',
@@ -1127,13 +1127,18 @@ def page_sequence():
               "let k = Tags('G_DecisionPh').Read(); if(k >= 1 && k <= 8){ Screen.Items('sq_arm').Left = k; }", 12, vis='dk > 0 && !dq')
     pg.group('base')
     pg.cardn = None
-    pg.pre += ['var SP = [0], SV = [0], SON = [0], SA = [0], SD = [0], SW = [0];',
-               "var sn = R('Proc_Rc_N'), si = R('Proc_StepIdx'), bon = R('G_BatchActive'), nst = R('Rep_Cur_NSteps');"]
+    pg.pre += ['var SP = [0], SV = [0], SON = [0], SA = [0], SD = [0], SW = [0], SE = [0], SL = [0], SM = [0];',
+               "var sn = R('Proc_Rc_N'), si = R('Proc_StepIdx'), bon = R('G_BatchActive'), nst = R('Rep_Cur_NSteps'), rres = R('Rep_Cur_Result');"]
     for i in range(1, 13):
         pg.pre.append("SW.push(R('Proc_Rc_S%d_Wt')); " % i)
         pg.pre.append("SP.push(R('Proc_Rc_S%d_Ph')); SV.push([0, R('Proc_Rc_S%d_V1'), R('Proc_Rc_S%d_V2'), R('Proc_Rc_S%d_V3')]); "
                       "SON.push(%d <= sn && SP[%d] > 0); SA.push(bon && si == %d); SD.push(%d <= nst && !(bon && si == %d));"
                       % (i, i, i, i, i, i, i, i, i))
+        # SE: the step at which the batch was stopped or aborted (StepIdx stays on it; behind a finished step it has moved on). SL: a dose whose
+        # weight is the last sure one, not final; SM: the end weight is still awaited
+        pg.pre.append("SE.push(SD[%d] && rres >= 2 && si == %d); "
+                      "SL.push(SP[%d] >= 1 && SP[%d] <= 3 && (SD[%d] ? R('Rep_Cur_Stp%d_Hw_Last') : SA[%d] && R('G_Ph' + SP[%d] + '_State') >= 6 && R('G_Hw' + SP[%d] + '_Last'))); "
+                      "SM.push(SA[%d] && SP[%d] >= 1 && SP[%d] <= 3 && R('G_Hw' + SP[%d] + '_Pend'));" % ((i,) * 13))
     pg.pre += ["var ak = (bon && si >= 1 && si <= sn) ? SP[si] : 0; if(!(ak >= 1 && ak <= 8)) ak = 0;",
                "var ast = ak ? R('G_Ph' + ak + '_State') : 0, acs = ak ? R('G_Ph' + ak + '_HoldCause') : 0, aack = ak ? R('G_Ph' + ak + '_AckNeeded') : false;",
                "var IF = [0, R('DoseA_InFlight'), R('DoseB_InFlight'), R('DoseC_InFlight')];",
@@ -1578,6 +1583,8 @@ T('Process', () => { const store = Object.assign({}, INIT); const A = station(S.
   store.G_Ph2_State = 9; store.G_Hw2_Last = true; B.tick(); ok(B.it.ph_tar.Text.indexOf('actual 120.0 kg NOT FINAL (last sure weight), left unknown') > 0, 'ABORTED, last sure weight: ' + B.it.ph_tar.Text);
   store.G_Ph2_State = 0; B.tick(); ok(B.it.ph_tar.Text.indexOf('NOT FINAL') < 0 && B.it.ph_tar.Text.indexOf('left 140.0 kg') > 0, 'IDLE: the live weight has no mark: ' + B.it.ph_tar.Text);
   store.G_Hw2_Last = false; store.G_Hw2_Pend = true; store.G_Ph2_State = 8; B.tick(); ok(B.it.ph_tar.Text.indexOf('not final yet, left 140.0 kg') > 0, 'ABORTING: ' + B.it.ph_tar.Text); store.G_Hw2_Pend = false; store.G_Ph2_State = 1;
+  for(const q of [5, 7, 9]){ store.G_Ph2_State = q; B.tick(); ok(B.it.ph_tar.Text == 'Target 260.0 kg, actual 120.0 kg', 'an ended dose has no left, state ' + q + ': ' + B.it.ph_tar.Text); }
+  for(const q of [0, 1, 3, 6, 8]){ store.G_Ph2_State = q; B.tick(); ok(B.it.ph_tar.Text == 'Target 260.0 kg, actual 120.0 kg, left 140.0 kg', 'left, state ' + q + ': ' + B.it.ph_tar.Text); } store.G_Ph2_State = 1;
   B.tap('p_ph5_b'); B.tick(); ok(B.it.ph_title.Text.indexOf('TEMP') == 0 && B.it.ph_p3.Visible === true, 'TEMP: three parameter rows');
   store.G_Ph5_State = 3; store.G_Ph5_HoldCause = 10; B.tick(); ok(B.it.ph_state.Text == 'HELD' && B.it.ph_cause.Text.indexOf('over-temperature') > 0, 'held text ' + B.it.ph_cause.Text);
   B.tap('p_ph6_b'); B.tick(); ok(B.it.ph_rel.Visible === false, 'no release without an aborted batch'); store.G_Reject = true; B.tick();
@@ -1614,6 +1621,17 @@ T('Sequence', () => { const store = Object.assign({}, INIT); const A = station(S
   ok(A.it.sq_aac.Text == 'Actual 120.0 kg' && A.it.sq_arem.Text == 'Remaining 140.0 kg', 'plain weight ' + A.it.sq_aac.Text);
   store.G_Ph2_State = 9; store.G_Hw2_Last = true; A.tick(); ok(A.it.sq_aac.Text == 'Actual 120.0 kg NOT FINAL (last sure weight)' && A.it.sq_arem.Text == 'Remaining unknown', 'ABORTED: ' + A.it.sq_aac.Text + ' / ' + A.it.sq_arem.Text);
   store.G_Hw2_Last = false; store.G_Hw2_Pend = true; store.G_Ph2_State = 8; A.tick(); ok(A.it.sq_aac.Text == 'Actual 120.0 kg not final yet', 'ABORTING: ' + A.it.sq_aac.Text); store.G_Hw2_Pend = false; store.G_Ph2_State = 1; A.tick();
+  ok(A.it.sq_r1_st.Text == 'done' && A.it.sq_r1_dv.Text.indexOf('+0.30 kg') == 0, 'a finished step is done');
+  store.G_Ph2_State = 9; store.G_Hw2_Last = true; A.tick(); ok(A.it.sq_r3_ac.Text == '120.0 kg' && A.it.sq_r3_dv.Text == 'NOT FINAL' && A.it.sq_r3_st.Text == 'ABORTED', 'active row, last sure weight: ' + A.it.sq_r3_dv.Text);
+  store.G_Hw2_Last = false; store.G_Hw2_Pend = true; store.G_Ph2_State = 8; A.tick(); ok(A.it.sq_r3_dv.Text == 'not final yet', 'active row, ABORTING: ' + A.it.sq_r3_dv.Text); store.G_Hw2_Pend = false;
+  for(const q of [5, 7, 9]){ store.G_Ph2_State = q; A.tick(); ok(A.it.sq_arem.Text == '', 'an ended dose has nothing remaining, state ' + q + ': ' + A.it.sq_arem.Text); }
+  for(const q of [1, 3, 6, 8]){ store.G_Ph2_State = q; A.tick(); ok(A.it.sq_arem.Text == 'Remaining 140.0 kg', 'remaining, state ' + q); } store.G_Ph2_State = 1; A.tick();
+  { const T0 = {G_BatchActive: false, G_Ph8_State: 0, G_Ph2_State: 0, Rep_Cur_NSteps: 3, Rep_Cur_Stp3_Actual: 116.0, Rep_Cur_Stp3_DevKg: -144.0, Rep_Cur_Stp3_DevPct: -55.4}, GREEN = A.it.sq_r1_bg.BackColor;
+    const row = o => { const Q = station(S.Sequence, Object.assign({}, INIT, T0, o)); Q.tick(); return ['sq_r3_ac', 'sq_r3_dv', 'sq_r3_st'].map(n => Q.it[n].Text).join(' | ') + (Q.it.sq_r3_bg.BackColor == GREEN ? ' | green' : '') + (Q.it.sq_r1_st.Text == 'done' && Q.it.sq_r1_bg.BackColor == GREEN ? '' : ' | ROW 1 WRONG'); };
+    let t = row({Rep_Cur_Result: 2, Rep_Cur_Stp3_Hw_Last: true}); ok(t == '116.0 kg | NOT FINAL | aborted', 'aborted, last sure weight, after RESET: ' + t);
+    t = row({Rep_Cur_Result: 2, Proc_StepIdx: 4}); ok(t == '116.0 kg | -144.00 kg (-55.4 %%) | done | green', 'aborted between two steps: the one before was finished: ' + t);
+    t = row({Rep_Cur_Result: 3}); ok(t == '116.0 kg | -144.00 kg (-55.4 %%) | stopped', 'stopped, weight final, after RESET: ' + t);
+    t = row({Rep_Cur_Result: 1}); ok(t == '116.0 kg | -144.00 kg (-55.4 %%) | done | green', 'complete batch: ' + t); }
   store.G_DecisionPh = 2; store.G_Ph2_Decision = 1; A.tick(); ok(A.it.sq_dwhat.Visible === true && A.it.sq_dwhat.Text.indexOf('DOSE_B: under') == 0, 'decision ' + A.it.sq_dwhat.Text);
   A.tap('sq_acc'); ok(store.G_Ph2_CmdAccept === false, 'ACCEPT needs a reason');
   A.tap('sq_rs2'); A.tap('sq_acc'); ok(store.G_Ph2_Reason == 2 && store.G_Ph2_CmdAccept === true, 'reason 2 then ACCEPT');

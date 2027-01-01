@@ -46,9 +46,21 @@ function TrendR($n, $x, $y, $w, $h, [string[]]$src, [string[]]$col, [double]$lo,
   $yx.BeginValue = $lo; $yx.EndValue = $hi; $yx.OutputFormat = '{F1}'; $yx.DivisionCount = $div
   $a.BottomTimeAxes[0].OutputFormat = '{T}'; $tc }
 
-# HMI tags 1501..1800 of 1803 (name = data block and member path, devlib names for the devices)
+# HMI tags 1501..1800 of 1815 (name = data block and member path, devlib names for the devices)
 $n0 = $hmi.Tags.Count; $c = ($hmi.Connections | ? Partner | select -First 1).Name
 $tl = @(
+  @('Rep_View_Stp1_OpActs', '"Rep".View.Stp[1].OpActs'),
+  @('Rep_View_Stp1_Hw_NDec', '"Rep".View.Stp[1].Hw.NDec'),
+  @('Rep_View_Stp1_Hw_DecWas', '"Rep".View.Stp[1].Hw.DecWas'),
+  @('Rep_View_Stp1_Hw_DecNow', '"Rep".View.Stp[1].Hw.DecNow'),
+  @('Rep_View_Stp1_Hw_Choice', '"Rep".View.Stp[1].Hw.Choice'),
+  @('Rep_View_Stp1_Hw_Added', '"Rep".View.Stp[1].Hw.Added'),
+  @('Rep_View_Stp1_Hw_Hand', '"Rep".View.Stp[1].Hw.Hand'),
+  @('Rep_View_Stp1_Hw_HandNo', '"Rep".View.Stp[1].Hw.HandNo'),
+  @('Rep_View_Stp1_Hw_Other', '"Rep".View.Stp[1].Hw.Other'),
+  @('Rep_View_Stp1_Hw_Last', '"Rep".View.Stp[1].Hw.Last'),
+  @('Rep_View_Stp1_Hw_Leak', '"Rep".View.Stp[1].Hw.Leak'),
+  @('Rep_View_Stp1_Hw_Used', '"Rep".View.Stp[1].Hw.Used'),
   @('Rep_View_Stp1_Hw_Src', '"Rep".View.Stp[1].Hw.Src'),
   @('Rep_View_Stp2_Ph', '"Rep".View.Stp[2].Ph'),
   @('Rep_View_Stp2_Target', '"Rep".View.Stp[2].Target'),
@@ -336,18 +348,6 @@ $tl = @(
   @('Rep_Hist6_Result', '"Rep".Hist[6].Result'),
   @('Rep_Hist7_BDate', '"Rep".Hist[7].BDate'),
   @('Rep_Hist7_BNo', '"Rep".Hist[7].BNo'),
-  @('Rep_Hist7_RcpId', '"Rep".Hist[7].RcpId'),
-  @('Rep_Hist7_RcpVer', '"Rep".Hist[7].RcpVer'),
-  @('Rep_Hist7_Size', '"Rep".Hist[7].Size'),
-  @('Rep_Hist7_Result', '"Rep".Hist[7].Result'),
-  @('Rep_Hist8_BDate', '"Rep".Hist[8].BDate'),
-  @('Rep_Hist8_BNo', '"Rep".Hist[8].BNo'),
-  @('Rep_Hist8_RcpId', '"Rep".Hist[8].RcpId'),
-  @('Rep_Hist8_RcpVer', '"Rep".Hist[8].RcpVer'),
-  @('Rep_Hist8_Size', '"Rep".Hist[8].Size'),
-  @('Rep_Hist8_Result', '"Rep".Hist[8].Result'),
-  @('Rep_Hist9_BDate', '"Rep".Hist[9].BDate'),
-  @('Rep_Hist9_BNo', '"Rep".Hist[9].BNo'),
-  @('Rep_Hist9_RcpId', '"Rep".Hist[9].RcpId'))
+  @('Rep_Hist7_RcpId', '"Rep".Hist[7].RcpId'))
 foreach($t in $tl){ HmiTag $hmi $t[0] $t[1] $c | Out-Null }
 'tags before ' + $n0 + ', now ' + $hmi.Tags.Count + ', ' + [int]((Get-Date) - $global:HmiT0).TotalSeconds + ' s'

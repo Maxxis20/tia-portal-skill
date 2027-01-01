@@ -46,9 +46,21 @@ function TrendR($n, $x, $y, $w, $h, [string[]]$src, [string[]]$col, [double]$lo,
   $yx.BeginValue = $lo; $yx.EndValue = $hi; $yx.OutputFormat = '{F1}'; $yx.DivisionCount = $div
   $a.BottomTimeAxes[0].OutputFormat = '{T}'; $tc }
 
-# HMI tags 1801..1803 of 1803 (name = data block and member path, devlib names for the devices)
+# HMI tags 1801..1815 of 1815 (name = data block and member path, devlib names for the devices)
 $n0 = $hmi.Tags.Count; $c = ($hmi.Connections | ? Partner | select -First 1).Name
 $tl = @(
+  @('Rep_Hist7_RcpVer', '"Rep".Hist[7].RcpVer'),
+  @('Rep_Hist7_Size', '"Rep".Hist[7].Size'),
+  @('Rep_Hist7_Result', '"Rep".Hist[7].Result'),
+  @('Rep_Hist8_BDate', '"Rep".Hist[8].BDate'),
+  @('Rep_Hist8_BNo', '"Rep".Hist[8].BNo'),
+  @('Rep_Hist8_RcpId', '"Rep".Hist[8].RcpId'),
+  @('Rep_Hist8_RcpVer', '"Rep".Hist[8].RcpVer'),
+  @('Rep_Hist8_Size', '"Rep".Hist[8].Size'),
+  @('Rep_Hist8_Result', '"Rep".Hist[8].Result'),
+  @('Rep_Hist9_BDate', '"Rep".Hist[9].BDate'),
+  @('Rep_Hist9_BNo', '"Rep".Hist[9].BNo'),
+  @('Rep_Hist9_RcpId', '"Rep".Hist[9].RcpId'),
   @('Rep_Hist9_RcpVer', '"Rep".Hist[9].RcpVer'),
   @('Rep_Hist9_Size', '"Rep".Hist[9].Size'),
   @('Rep_Hist9_Result', '"Rep".Hist[9].Result'))
