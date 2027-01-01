@@ -375,7 +375,7 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   proof: the counter before and after, or a mark written before the stop and gone after it, and the CPU clock. It throws when a state is not
   reached, the counter went on or the mark is still there. A test of what survives a restart passes just as well without one, so the log must show it.
   Look first whether the counter is retained: `"G".Ticks` of examples/pumpstn is, went on from 20655 to 20671 over a real restart, and was
-  refused; that example uses the mark. At 20 times real time a large program may not go to STOP at all (examples/pidtune); 10 times does.
+  refused (its `results/2027-01-01-restart-control.log`); that example uses the mark. At 20 times real time a large program may not go to STOP at all (examples/pidtune); 10 times does.
 - **proven** helpers on the CPU's clock: `SimSpeed`, `SimWait {cond} seconds hold`, `SimSleep` (simulator host),
   `tia.sh sim-speed`. At scale 20 a load step and its return (106 s of CPU time) took 6 s.
 - **proven** (examples/batchmixer) A `SimWait { }` condition that uses a variable named `$t0`, `$el`, `$since`,

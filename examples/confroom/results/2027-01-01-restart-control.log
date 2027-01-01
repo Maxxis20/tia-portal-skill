@@ -1,0 +1,3 @@
+Negative control, S7-PLCSIM Advanced, CPU 1511-1 PN, 2027-01-01, after the tests of 2027-01-01-restart.log on the same program: 99 written into the recorder of room CR101 and NO restart. It must still be there 5 s later with the recording marked done, so T26 (first cycle at most 0.5 %) would fail on an old recording. T26 itself was not run without a restart.
+=== CrSetF "CR101_W.St_HV0" 99; SimSleep 5; read
+St_HV0 99, done True

@@ -1,0 +1,3 @@
+Negative control, S7-PLCSIM Advanced, CPU 1511-1 PN, 2027-01-01, after the tests of 2027-01-01-restart.log on the same program: a RETAINED counter given to SimRestart as proof. The CPU was stopped and started; the counter went on, so the call must end with an error.
+=== SimRestart 'G.Ticks'
+ERROR RuntimeException: SimRestart: G.Ticks went on from 20655 to 20671: nothing was restarted, or it is retentive

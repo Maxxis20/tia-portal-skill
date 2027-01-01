@@ -1,0 +1,11 @@
+FAILED RUN, kept: pidtune's T12c at 20 times real time (its tests are made for 10). The CPU did not go to STOP in two times 30 s; no check was judged. At 10 times it passes: 2027-01-01-restart.log. pidtune on PLCSIM Advanced, CPU 1511-1 PN, 2027-01-01, the program only (no page loaded): only the tests that restart the CPU, each with the proof of the restart (line RESTART)
+fingerprint of the sources (scripts/srcid.py): 589ddcf0
+ONCPU yes: project pidtune_r1, state Online, 77 objects compared with the CPU, different: 0 ; 11 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 589ddcf0
+time scale 20
+tuner tests loaded
+=== PtT12c
+TEST T12c a result and an applied tuning over CPU STOP -> RUN, Undo
+home A after 0 s: PV 50.0007, output 50.0004, step 0
+SimRestart: no stop in 30 s, commanded once more
+ERROR RuntimeException: SimRestart: the CPU did not stop: Run
+STOPPED at PtT12c: script error
