@@ -1,0 +1,59 @@
+batchmixer on PLCSIM Advanced, CPU 1511-1 PN, 2027-01-01, the program only (no page loaded): only the tests that restart the CPU, each with the proof of the restart (line RESTART)
+fingerprint of the sources (scripts/srcid.py): 6866f932
+ONCPU yes: project batchmixer_r1, state Online, 123 objects compared with the CPU, different: 0 ; 32 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 6866f932
+time scale 20
+test.ps1 loaded: BmT1 .. BmT8, BmHome, results to C:\batchmixer\results
+fault tests loaded: BmF31 .. BmF39, BmF36b, BmF41, BmF43 to BmF46 (need test2.ps1), BmF42 (own build)
+=== BmT17Start
+PASS power loss in dose A (net 153.389 kg, found after 47.9 s): CPU Run (RESTART: STOP and RUN seen; Unit.Ticks 1625 before, 14 after; CPU clock 2027-01-01T01:36:23 before, 2027-01-01T01:36:50 after); procedure HELD, DOSE_A HELD (both HELD)
+PASS dosing outputs off after power back (XV_A1 / A2 / B1 / B2, P_C)
+PASS tare kept -0.016 (-0.016), dosed mass kept 165.736 kg (153.389 kg, + what flowed until the stop took effect on fast time and the material in flight, within 15 kg), record open batch 1 (1)
+PASS RESTART: procedure and DOSE_A RUNNING again after 1.4 s
+TEST 17 power-loss : BASE-SYRUP 800 kg; CPU STOP -> RUN in coarse feed of A (net > 150 kg) and in the 75 degC soak: HELD, outputs off, tare / dosed mass / soak timer / record kept; RESTART completes the batch in tolerance
+home: phases idle True, vessel empty and closed True, faulted devices: , clean True, over-temperature trip False
+PASS recipe 1 (BASE-SYRUP) at 800 kg loaded, start checks all passed, START taken (taken: recipe 1 size 800 kg, CrOk True; checks: 1 ok, 2 ok, 3 ok, 4 ok, 5 ok, 6 ok, 7 ok, 8 ok; all True)
+started: batch B20270101-001, expected about 9475 s of plant time; proc RUNNING, step 1/8 DOSE_A stage 2 (phase RUNNING, target 520, actual 0), weight -0.038 kg, T 20 degC, clock 113 s
+; first power loss done; 
+proc RUNNING, step 1/8 DOSE_A stage 2 (phase RUNNING, target 520, actual 165.81), weight 165.794 kg, T 20 degC, clock 172 s
+ALIVE yes: Unit.Ticks 519 -> 620, CPU 2027-01-01T01:37:49, Run, scale 20
+=== BmT17Poll
+running (waiting for the soak): proc RUNNING, step 6/8 TEMP stage 2 (phase RUNNING, target 75, actual 41.039), weight 801.449 kg, T 41.041 degC, clock 1823 s
+=== BmT17Poll
+running (waiting for the soak): proc RUNNING, step 6/8 TEMP stage 2 (phase RUNNING, target 75, actual 67.233), weight 801.406 kg, T 67.234 degC, clock 3400 s
+=== BmT17Poll
+PASS power loss in the soak: CPU Run (RESTART: STOP and RUN seen; Unit.Ticks 38308 before, 10 after; CPU clock 2027-01-01T02:39:24 before, 2027-01-01T02:39:48 after); procedure HELD, TEMP HELD (both HELD); steam shut-off and heating valve off
+PASS soak timer kept: 143.7 s (143.7 s before), remaining shown 456.3 s (456.4 before; both within 15 s)
+PASS RESTART after the second power loss: procedure RUNNING after 0.9 s
+running (second power loss done): proc RUNNING, step 6/8 TEMP stage 2 (phase RUNNING, target 75, actual 75.801), weight 801.465 kg, T 75.801 degC, clock 3997 s
+=== BmT17Poll
+running: proc RUNNING, step 7/8 TEMP stage 2 (phase RUNNING, target 35, actual 65.946), weight 801.526 kg, T 65.945 degC, clock 5607 s
+=== BmT17Poll
+running: proc RUNNING, step 7/8 TEMP stage 2 (phase RUNNING, target 35, actual 52.875), weight 801.484 kg, T 52.875 degC, clock 7180 s
+=== BmT17Poll
+running: proc RUNNING, step 7/8 TEMP stage 2 (phase RUNNING, target 35, actual 39.86), weight 801.427 kg, T 39.86 degC, clock 8756 s
+=== BmT17Poll
+done: proc COMPLETE, step 9/8 - stage 0, weight 1.964 kg, T 34.452 degC, clock 9619 s
+ALIVE yes: Unit.Ticks 56717 -> 56820, CPU 2027-01-01T04:12:37, Run, scale 20
+=== BmT17Check
+PASS batch COMPLETE, record closed 'complete' (state COMPLETE, result 1, batch no 1 = 1)
+PASS report complete: 8 of 8 step records, phases as the recipe, every step with a duration, date 20270101, start / end 13532 / 41141
+PASS step 1 DOSE_A: 520.76 kg for 520 kg, deviation 0.76 kg within +-2.6 kg
+PASS step 3 DOSE_B: 260.704 kg for 260 kg, deviation 0.704 kg within +-1.3 kg
+PASS step 4 DOSE_C: 19.995 kg for 20 kg, deviation -0.005 kg within +-0.4 kg
+PASS step 6 TEMP: 75.477 degC at the end for 75 degC (within 2 K), step 3904.358 s >= soak 600 s
+PASS step 7 TEMP: 35.333 degC at the end for 35 degC (within 2 K), step 4859.99 s >= soak 0 s
+PASS vessel after transfer 2.025 kg (< 5 kg)
+PASS duration 9508 s <= 1.3 x sum of step times 9475 s = 12318 s (rough rates, a loose bound)
+report -> C:\batchmixer\results\report-T17.txt
+verdict 17 power-loss: PASS -> C:\batchmixer\results\results-17-power-loss.txt
+ALIVE yes: Unit.Ticks 57740 -> 57843, CPU 2027-01-01T04:14:17, Run, scale 20
+=== BmF38
+home: phases idle True, vessel empty and closed True, faulted devices: , clean True, over-temperature trip False
+TEST 38 tolerance-question-and-hold : R16: the tolerance question waits, then HOLD, or a CPU restart: ACK, RESTART and ACCEPT bring the batch on
+PASS jump 6 kg, hold (step 6 after 161.8 s, question after 4.3 s, 1 RESTARTs): steps done 2 (>= 1), batch 1 (1)
+RESTART: STOP and RUN seen; Unit.Ticks 63099 before, 14 after; CPU clock 2027-01-01T04:22:52 before, 2027-01-01T04:23:19 after
+PASS jump -8 kg, power (step 6 after 162.1 s, question after 21.5 s, 3 RESTARTs): steps done 2 (>= 1), batch 1 (1)
+verdict 38 tolerance-question-and-hold: PASS -> C:\batchmixer\results\results-38-tolerance-question-and-hold.txt
+home: phases idle True, vessel empty and closed True, faulted devices: , clean True, over-temperature trip False
+ALIVE yes: Unit.Ticks 1800 -> 1903, CPU 2027-01-01T04:26:24, Run, scale 20
+ALLDONE

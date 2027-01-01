@@ -428,7 +428,7 @@ What the tests of the first version found in the program, all repaired before th
 - Master edits exist in the CPU with a user level, but no user management, and the page edits the control recipe only.
 - The trend is a fixed 60 min window, not "since batch start". Product tank contents come from the model.
 - A new material is one entry only within the three slots; the recipe page shows three masters.
-- Power loss (test 17, and one leg of test 38) is a CPU STOP -> RUN, not a power-off. In test 17 batch and phase come back HELD with the outputs off, without a HOLD from the test. In test 38 the log does not show that the CPU restarted; there, as in 17, the script stops with an error unless it saw STOP and then RUN and a counter of calls that is not retained start again. The report lives in the CPU, no file or database.
+- Power loss (test 17, and one leg of test 38) is a CPU STOP -> RUN, not a power-off. In test 17 batch and phase come back HELD with the outputs off, without a HOLD from the test. Both tests ran again on 2027-01-01 with the proof of each restart in the log (`results/2027-01-01-restart.log`): the counter of calls, which is not retained, stood at 1625 / 38308 / 63099 before and at 14 / 10 / 14 after. In the logs before that the restart of test 38 is not shown; the script had checked the same counter without printing it. The report lives in the CPU, no file or database.
 - Stretch goals (two vessels, electronic signature, lot numbers) not built.
 
 ## Not tested

@@ -172,7 +172,7 @@ tuning stayed, T11 fails there without printing it). `test.ps1` therefore runs a
 
 | Sources | What ran on them | Difference to the next newer ones |
 |---|---|---|
-| `589ddcf0`, shipped here | T13, T13b, T14, T15, G18 on 2027-01-01: **5 of 5 pass, 27 of 27 checks** | |
+| `589ddcf0`, shipped here | T13, T13b, T14, T15, G18 on 2027-01-01: **5 of 5 pass, 27 of 27 checks**; T12c again, 4 of 4 | |
 | `badcd05b` | all 26 tests in one run, 2026-12-31: **25 of 26 pass, 112 of 115 checks. T3 failed there, with 3 of its 4 checks, and passed when repeated on the same load: four times, 4 of 4 each time.** The check of the inputs (`scripts/pins.ps1`, list from `scripts/pins_list.py`) passes | `src/46_dh.scl` only: a second short trip of P2 within 60 s closes TV2 at once |
 | `12cb6cae`, called "present" or "new" in the logs 1 to 5 | all 116 checks pass, in parts, because the simulated CPU stood still twice in those runs | `src/46_dh.scl` only: outdoor filter starts as a mean, one trip of P2 under 1 s is bridged, the middle one of the last three values is held while a sensor is out of range |
 
@@ -190,6 +190,7 @@ None of the 26 tests makes the P2 contact bounce. Offline, 0.5 s on and 0.5 s of
 | `2027-01-01-cpu-8.log` | `badcd05b`, the same load: T3 a fourth time, passes, and the check of the inputs: 12 written, none keeps the value |
 | `2027-01-01-cpu-9.log` | `589ddcf0`, the sources shipped here: T13, T13b, T14, T15, G18 |
 | `2027-01-01-offline-bounce.txt` | offline: the P2 contact bounces, on all three versions of the sources |
+| `2027-01-01-restart.log` | `589ddcf0`: T12c, with the proof of both restarts |
 | `2027-01-01-T3-readings.txt` | `badcd05b`: the readings behind the missed T3 (real time, starts, time factor, diagnostic buffer) |
 | `2026-12-31-cpu-5-wait-series.log` | no test: only T12's wait after set value 95, 20 times, to see where the CPU stands still. `HANG.md` and `hang.sh`, named in it, are the author's bench files and are not shipped |
 
@@ -199,7 +200,7 @@ A log line "time scale 20" is from before the first test; `test.ps1` then sets 1
 **The simulated CPU can stop calling the program and still say Run.** Seen five times on 2026-12-31, all at 10 times real time: four times with `12cb6cae`, once with the sources before it (`75106174`). The third was in the evening, in a run of T12 alone whose log is not published; the fourth and fifth in a series made to look for it (`results/2026-12-31-cpu-5-wait-series.log`).
 The state stays Run, reads and writes are answered, the clock runs, but the call counter stands. The diagnostic buffer, read every time but the first, says the same: "Maximum program cycle time exceeded" (limit 150 ms, the cycle 60 001 to 60 004 ms), then "CPU changes to STOP mode", which it never reached. By the values left behind, no tuner, controller or model block ran in that cycle, and the sources have no loop without a limit.
 **The cause is not known.** The first three were all in T12's wait of 1500 s after set value 95, and this page called that a pointer. **A series made for it does not bear that out**: that wait was run 20 times, with the limit set before (4 or more stops: the wait matters; 0 or 1: chance). It stopped once, 1271 s after the set value with the loop settled, and once outside the wait, on the way back to 50. All of that day together: 5 stops in about 120 000 s of CPU time, one in about 24 000 s or 40 minutes of real time at this speed; a rough figure from five events, and none for other speeds. Since the first standstill the author's runner looks at the counter after every test (`Unit.Ticks` must move; lines `ALIVE` in the logs), and a test counts only if it does. `test.ps1` does not do this, and part 1 of the run (the first log, 19 tests) ran without it. Do it by hand: read `Unit.Ticks` twice. If it stands: power the simulated CPU off and on and run that test again.
-Probably the same, not shown: at 20 times real time the CPU did not go to STOP within 30 s of the command in T12c (`results/2026-12-27-cpu-4.log`); and once, right after the time factor was changed from 10 to 2, it went to STOP on a cycle time of 60 020 ms. Do not change the time factor while a test runs.
+Probably the same, not shown: at 20 times real time the CPU did not go to STOP within 30 s of the command in T12c (`results/2026-12-27-cpu-4.log`); the same on 2027-01-01, twice 30 s, again at 20 times and not at 10; and once, right after the time factor was changed from 10 to 2, it went to STOP on a cycle time of 60 020 ms. Do not change the time factor while a test runs.
 
 **Probably a second kind of standstill: a few seconds, and it goes on by itself.** Seen once, in T3 of log 6, and only afterwards, in the numbers; nobody watched it. The readings are in `results/2027-01-01-T3-readings.txt`:
 
@@ -240,7 +241,7 @@ What a test sees of it is a wrong reading. The numbers fit a start that was writ
 | G18 | group and number of a loop written by a client: the group lock stays | 2 |
 | G19 | `Tu`, `Ku` or `OldKp` changed between the test and Apply or Undo: the controller's tuning is not touched by it | 3 |
 
-**The restart in T12c**: the log does not show that the CPU restarted. The script stops with an error unless it saw the CPU in STOP and then in RUN and a counter of calls that is not retained start again. For the run of 2026-12-31 (log 6) the diagnostic buffer shows both restarts (`results/2027-01-01-T3-readings.txt`).
+**The restart in T12c**: shown in `results/2027-01-01-restart.log` (sources `589ddcf0`, 4 of 4 checks): `Unit.Ticks`, a counter of calls that is not retained, stood at 7642 and 645 before the two restarts and at 11 and 10 after. The logs before do not show it; there the script stopped with an error unless it saw STOP, then RUN, and the counter start again. For the run of 2026-12-31 (log 6) the diagnostic buffer shows both restarts too (`results/2027-01-01-T3-readings.txt`).
 
 Runs before it found these, and their logs are kept (`results/2026-12-27-cpu-1.log` to `-4.log`):
 

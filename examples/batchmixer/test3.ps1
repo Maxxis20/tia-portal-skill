@@ -159,9 +159,9 @@ function BmT16 {
 
 # ---- 17: power loss (CPU STOP -> RUN) mid-dose and mid-soak; RESTART completes the batch ----
 function Bm3PowerCycle {
-  SimRestart 'Unit.Ticks'
+  $null = SimRestart 'Unit.Ticks'                # the line with the proof goes into the checks
   [void](SimWait { $true } 1 0.5)                 # a few cycles in RUN
-  "$($sim.OperatingState)" }
+  "$($sim.OperatingState) ($SimRestartSaid)" }
 function BmT17Start {
   $o = BmBatchGo 17 'power-loss' 1 800 'BASE-SYRUP 800 kg; CPU STOP -> RUN in coarse feed of A (net > 150 kg) and in the 75 degC soak: HELD, outputs off, tare / dosed mass / soak timer / record kept; RESTART completes the batch in tolerance'
   $r = SimWait { (BmI 'Proc.StepIdx') -eq 1 -and (BmF 'G.Net') -gt 150 } 300 0

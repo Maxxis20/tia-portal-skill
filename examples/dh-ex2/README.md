@@ -90,7 +90,7 @@ The numbers were the same on all three versions.
   | -5 degC, 63.25 | +0.55 / -0.25 K | -2.2 / -12.3 K | 2 110 / 41 900 K s |
   | -5 degC, rising from 45.25 to 63.25 meanwhile | +0.55 / -0.25 K | -16.1 / -16.1 K (the rise itself) | 3 270 / 42 000 K s |
 
-  0.25 K of it is the dead band.
+  0.25 K of it is the dead band. The test's limit of 0.6 K was set after these numbers were known: it guards against getting worse and proves nothing by itself.
 - **One client write into the memory of the last trip** can bridge one trip more, under 1 s, once. The memory is in two places, neither with a copy: `dlyCalm.acc` (how long there was no trip) made to look old, and `p2Brid` (this trip is bridged) written TRUE during a trip. Worst of the test (bounce 0.9 / 0.1 s, written at 86 moments of the first minute, `dlyCalm.acc` also later): while the pump is off for up to 0.9 s, TV2 stands at up to 70 % (`dlyCalm.acc`) or 52 % (`p2Brid`) instead of 0 %; TE2A moves by 0.001 K or 0.07 K; no overshoot.
   Made to look fresh, the next trip closes the valve at once (23 % of valve position and 4.8 K at rest, as in the version of 2026-12-27); 60 s later it is right again.
 - `P1_TRIP`: nothing, that controller goes on.

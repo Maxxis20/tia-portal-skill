@@ -263,18 +263,29 @@ public static class TiaCb {
         Start-Sleep -Milliseconds 40 } }
     # SimSleep <seconds>: that many seconds of the CPU's time
     function SimSleep([double]$secs){ $t0 = $sim.SystemTime; while(($sim.SystemTime - $t0).TotalSeconds -lt $secs){ Start-Sleep -Milliseconds 40 } }
-    # SimRestart ['DB.Ticks']: CPU STOP -> RUN, and proof that it happened: both states were reached, and a DInt that counts calls
-    # and is not retained starts again. Throws if not: a test of what survives a restart must not pass without one.
-    function SimRestart([string]$ticks = ''){
-      $n0 = $(if($ticks){ $sim.ReadInt32($ticks) } else { 0 }); $sim.Stop(); $e = (Get-Date).AddSeconds(30)
+    # SimRestart ['DB.Ticks'] ['DB.Mark' <value>]: CPU STOP -> RUN, and proof that it happened, printed as one line (also in $SimRestartSaid).
+    # DB.Ticks: a DInt, Real or LReal that only rises while the program runs and is NOT retentive: it has to be lower afterwards.
+    # DB.Mark: for a program without such a counter: a Real that is not retentive and that the program does not write; <value> is written
+    # before the stop, not its start value, and has to be gone afterwards. Without both only the states Stop and Run are proven, and the line says so.
+    # Throws if the proof fails: a test of what survives a restart must not pass without one.
+    function SimCount([string]$n){ try { [double]$sim.ReadInt32($n) } catch { try { [double]$sim.ReadDouble($n) } catch { [double]$sim.ReadFloat($n) } } }
+    function SimRestart([string]$ticks = '', [string]$mark = '', [double]$value = 0){
+      $global:SimRestartSaid = ''; $say = @(); $c0 = $sim.SystemTime
+      if($mark){ $sim.WriteFloat($mark, [single]$value); Start-Sleep -Milliseconds 300; $m0 = $sim.ReadFloat($mark); if($m0 -ne [single]$value){ throw "SimRestart: $mark did not take ${value}: $m0" } }
+      $n0 = $(if($ticks){ SimCount $ticks } else { 0 }); $sim.Stop(); $e = (Get-Date).AddSeconds(30)
       while("$($sim.OperatingState)" -ne 'Stop' -and (Get-Date) -lt $e){ Start-Sleep -Milliseconds 100 }
       # seen once: the CPU ran on for 30 s after the first stop command
       if("$($sim.OperatingState)" -ne 'Stop'){ 'SimRestart: no stop in 30 s, commanded once more'; $sim.Stop(); $e = (Get-Date).AddSeconds(30); while("$($sim.OperatingState)" -ne 'Stop' -and (Get-Date) -lt $e){ Start-Sleep -Milliseconds 100 } }
       if("$($sim.OperatingState)" -ne 'Stop'){ throw "SimRestart: the CPU did not stop: $($sim.OperatingState)" }
+      if($ticks){ $n0 = [Math]::Max($n0, (SimCount $ticks)) }       # what it stood at in STOP
       Start-Sleep 1; $sim.Run(); $e = (Get-Date).AddSeconds(60)
       while("$($sim.OperatingState)" -ne 'Run' -and (Get-Date) -lt $e){ Start-Sleep -Milliseconds 100 }
       if("$($sim.OperatingState)" -ne 'Run'){ throw "SimRestart: the CPU does not run again: $($sim.OperatingState)" }
-      if($ticks){ $n1 = $sim.ReadInt32($ticks); if($n0 -gt 100 -and $n1 -ge $n0){ throw "SimRestart: $ticks went on from $n0 to ${n1}: nothing was restarted" } } }
+      if($ticks){ $n1 = SimCount $ticks; if($n1 -ge $n0){ throw "SimRestart: $ticks went on from $n0 to ${n1}: nothing was restarted, or it is retentive" }; $say += "$ticks $([Math]::Round($n0, 1)) before, $([Math]::Round($n1, 1)) after" }
+      if($mark){ $m1 = $sim.ReadFloat($mark); if($m1 -eq $m0){ throw "SimRestart: $mark still has the $m0 written before the stop: nothing was restarted, or it is retentive" }; $say += "$mark $m0 written before, $m1 after" }
+      if(-not $say.Count){ $say += 'no counter and no mark given: only the states are proven' }
+      $global:SimRestartSaid = "RESTART: STOP and RUN seen; $($say -join '; '); CPU clock $($c0.ToString('s')) before, $($sim.SystemTime.ToString('s')) after"
+      $global:SimRestartSaid }
     Log ('ready, api ' + $dll)
   }
   Set-Content "$h\host.ready" 'ready'

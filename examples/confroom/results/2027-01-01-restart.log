@@ -1,0 +1,23 @@
+confroom on PLCSIM Advanced, CPU 1511-1 PN, 2027-01-01, the program only (no page loaded): only the tests that restart the CPU, each with the proof of the restart (line RESTART), CR105 without its sensor (status bad)
+fingerprint of the sources (scripts/srcid.py): fc559b35
+ONCPU yes: project confroom_r1, state Online, 99 objects compared with the CPU, different: 0 ; 47 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder fc559b35
+time scale 20
+rooms.json C:\confroom\rooms.json : CR101 CR102 CR103 CR104 CR105 CR106 CR107 CR108
+rooms: CR101 CR102 CR103 CR104 CR105 CR106 CR107 CR108
+confroom tests loaded, 524 values saved and restored per test
+=== CrT22cRestart
+TEST T22c set values survive a restart of the CPU (STOP -> RUN)
+RESTART: STOP and RUN seen; CR101_W.clk 254.7 before, 1.7 after; CPU clock 2027-01-01T01:56:56 before, 2027-01-01T01:57:23 after
+PASS T22c1 STOP -> RUN (Run): all 344 operator values of the rooms kept (RETAIN), override in force: all equal
+PASS T22c2 the week table, holidays, run-on and reset period an operator set are kept too: all kept
+PASS T22c3 override time retentive: CR104 standby override left 14374.423 s before STOP, 14355.315 s after RUN (continues, not a new 14400): CR104 mode 2F T 18.76 SP 19.0/26.0 HV 23.3 CV 0.0 CO2 422 RH 40.3 VAV 12.0 flow 0.0 damper 100 alarms 0
+PASS T22c restore: 524 values written back and read back
+ALIVE yes: Floor.mem 248985965066644 -> 249020425102884, CPU 2027-01-01T02:00:42, Run, scale 20
+=== CrT26Restart
+TEST T26 the first minute after a restart: no fault position, no step from an empty memory
+before STOP: CR101 HV 100.0, CR102 HV 100.0, CR103 HV 100.0
+RESTART: STOP and RUN seen; CR101_W.clk 414.7 before, 0.1 after; CPU clock 2027-01-01T02:04:07 before, 2027-01-01T02:04:08 after
+PASS T26a first 60 s after STOP -> RUN at scale 1, recorded in the CPU: every room's valves start shut (a start value, no memory: 0), no rise above 2 % in one cycle (no proportional step), a fault position only while that room's T status is bad: CR101 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.28 %, cycles in fault 0 (with a good status 0) | CR102 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.27 %, cycles in fault 0 (with a good status 0) | CR103 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.27 %, cycles in fault 0 (with a good status 0) | CR104 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.26 %, cycles in fault 0 (with a good status 0) | CR105 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.00 %, cycles in fault 549 (with a good status 0) | CR106 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.26 %, cycles in fault 0 (with a good status 0) | CR107 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.26 %, cycles in fault 0 (with a good status 0) | CR108 first cycle HV 0.0 CV 0.0, largest rise in one cycle 0.26 %, cycles in fault 0 (with a good status 0)
+PASS T26 restore: 524 values written back and read back
+ALIVE yes: Floor.mem 250189369583308 -> 250223015600708, CPU 2027-01-01T02:06:38, Run, scale 20
+ALLDONE

@@ -371,8 +371,11 @@ Version: TIA Portal V21 (2100.0.121.1), STEP 7 Professional, on Windows 11 Pro. 
   its set value after 110 s at 1, after 11.0 s at 10, after 2.9 s at 50, lowest temperature 52.8 / 52.7 / 52.9:
   the same behaviour, sampled more coarsely from outside. CPU stayed in Run, the runtime's S7 driver stayed up.
   In the second run 38 of 67 minutes were waits for loops in real time; this is the cure.
-- **untested** `SimRestart ['DB.Ticks']` (simulator host): STOP, then RUN; throws when one of the states is not reached or a counter
-  that is not retained went on. A test of what survives a restart must first show that there was one.
+- **proven** (2027-01-01, five examples) `SimRestart ['DB.Ticks'] ['DB.Mark' <value>]` (simulator host): STOP, then RUN, and one line with the
+  proof: the counter before and after, or a mark written before the stop and gone after it, and the CPU clock. It throws when a state is not
+  reached, the counter went on or the mark is still there. A test of what survives a restart passes just as well without one, so the log must show it.
+  Look first whether the counter is retained: `"G".Ticks` of examples/pumpstn is, went on from 20655 to 20671 over a real restart, and was
+  refused; that example uses the mark. At 20 times real time a large program may not go to STOP at all (examples/pidtune); 10 times does.
 - **proven** helpers on the CPU's clock: `SimSpeed`, `SimWait {cond} seconds hold`, `SimSleep` (simulator host),
   `tia.sh sim-speed`. At scale 20 a load step and its return (106 s of CPU time) took 6 s.
 - **proven** (examples/batchmixer) A `SimWait { }` condition that uses a variable named `$t0`, `$el`, `$since`,

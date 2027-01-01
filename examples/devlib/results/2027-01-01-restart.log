@@ -1,0 +1,44 @@
+devlib on PLCSIM Advanced, CPU 1511-1 PN, 2027-01-01, the program only (no page loaded): only the tests that restart the CPU, each with the proof of the restart (line RESTART)
+fingerprint of the sources (scripts/srcid.py): 6aef9431
+ONCPU yes: project devlib_r1, state Online, 84 objects compared with the CPU, different: 0 ; 20 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 6aef9431
+time scale 20
+device library tests loaded
+=== DlR1
+TEST R1 CPU STOP -> RUN: latched trip, first-out, start history, operator mode and counters kept (brief: Restart)
+PASS R1a before the stop: Tripped, FirstOut 1, StartInh with 576.038 s to wait, Man
+RESTART: STOP and RUN seen; Bench.Ticks 7160 before, 10 after; CPU clock 2027-01-01T01:39:33 before, 2027-01-01T01:39:57 after
+PASS R1b after STOP -> RUN, no reset: Tripped True, FirstOut 1, OpMode 1 (1), start limit still holds (576.038 -> 571.79 s: only CPU run time counts, the waits around the restart are about 100 s of it at scale 20), RunHrs 0.004 -> 0.004, Starts 3 -> 3, off
+PASS R1c reset after the restart clears the trip, no start (Man)
+verdict R1: PASS -> C:\devlib\results\R1.json
+ALIVE yes: Bench.Ticks 490 -> 589, CPU 2027-01-01T01:40:54, Run, scale 20
+=== DlR2
+TEST R2 CPU STOP -> RUN for valve, analog, PID, and a motor and a valve as multi-instances in a unit block
+PASS R2a before: valve fault 1, unit motor Tripped True FirstOut 3 (3, tripped while stopped), Starts 1
+RESTART: STOP and RUN seen; Bench.Ticks 1529 before, 15 after; CPU clock 2027-01-01T01:42:28 before, 2027-01-01T01:42:54 after
+PASS R2b valve: Fault True code 1 (1), OpMode 1 (1), TravTime 12 (12) kept
+PASS R2c analog: LimH 77 (77), Supp True kept; PID: OpMode 2 (2), OpSp 42 (42), Kp 3 (3) kept
+PASS R2d multi-instance in the unit: Tripped True, FirstOut 3 (3), OpMode 1 (1), MaxStarts 9 (9), Starts 1 (1); valve OpMode 1 (1)
+verdict R2: PASS -> C:\devlib\results\R2.json
+ALIVE yes: Bench.Ticks 554 -> 655, CPU 2027-01-01T01:43:58, Run, scale 20
+=== DlX6
+TEST X6 VSD over CPU STOP -> RUN: trip, first-out, start history, Man, OpSpd, a parameter kept
+RESTART: STOP and RUN seen; Bench.Ticks 1224 before, 16 after; CPU clock 2027-01-01T01:44:54 before, 2027-01-01T01:45:21 after
+PASS X6a after the restart: Tripped True (kept, still needs its reset), OpMode 1 (1), OpSpd 70 (70), RampUp 25 (25), MaxStarts 2 (2)
+PASS X6b start history kept: StartInh True, wait 583.783 s (before the stop 588.66 s; CPU run time, the stop does not count)
+PASS X6c reset: trip cleared, Man: no start
+verdict X6: PASS -> C:\devlib\results\X6.json
+ALIVE yes: Bench.Ticks 594 -> 695, CPU 2027-01-01T01:46:28, Run, scale 20
+=== DlY6
+TEST Y6 position valve over CPU STOP -> RUN: deviation fault, Man, DevTime kept
+RESTART: STOP and RUN seen; Bench.Ticks 1255 before, 10 after; CPU clock 2027-01-01T01:47:24 before, 2027-01-01T01:47:48 after
+PASS Y6a after the restart: Fault True code 1 (kept), OpMode 1 (1), DevTime 5 (5), PosRef 0 (FailPos 0)
+PASS Y6b reset at FailPos: cleared, Man OpPos 30 -> Pos 30
+verdict Y6: PASS -> C:\devlib\results\Y6.json
+ALIVE yes: Bench.Ticks 518 -> 620, CPU 2027-01-01T01:48:49, Run, scale 20
+=== DlZ4
+TEST Z4 CPU STOP -> RUN: Total, TotalDay, Pulses, Cutoff, PulseQty kept
+RESTART: STOP and RUN seen; Bench.Ticks 1161 before, 11 after; CPU clock 2027-01-01T01:49:42 before, 2027-01-01T01:50:07 after
+PASS Z4 Total 10.054 -> 10.054, TotalDay 10.054 -> 10.054 (= the rig volume 10.054, 1 unit/s for 10 s, the gate +-1 cycle), Pulses 2 -> 2, Cutoff 0.2 (0.2), PulseQty 5 (5) kept
+verdict Z4: PASS -> C:\devlib\results\Z4.json
+ALIVE yes: Bench.Ticks 448 -> 550, CPU 2027-01-01T01:51:00, Run, scale 20
+ALLDONE

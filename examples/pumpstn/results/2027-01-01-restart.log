@@ -1,0 +1,34 @@
+pumpstn on PLCSIM Advanced, CPU 1511-1 PN, 2027-01-01, the program only (no page loaded): only the tests that restart the CPU, each with the proof of the restart (line RESTART)
+fingerprint of the sources (scripts/srcid.py): aeda95c6
+ONCPU yes: project pumpstn_r1, state Online, 99 objects compared with the CPU, different: 0 ; 16 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder aeda95c6
+time scale 20
+test.ps1 loaded: PsP1 PsP2 PsP3 PsS1 PsS2 PsS3 PsS8 PsS9 PsS11 PsN1 PsN2 (one command each); PsS4/S5/S6/S7/S10/N3: ...Start, PsPoll until done, ...Check; results to C:\pumpstn\results
+fault tests loaded: PfR1 PfR1b PfR8c PfR8cOne PfR8d PfR15 PfF24 PfF22 PfF22g PfF22b; PfR10bStart q, PfR10cStart k q with PsPoll and ...Check
+=== PfR1
+     home: idle after 2 s, rested after 0 s (model), clock 36058.3 s (tod 36058.5 s), S1 level 1.1603 m, inflow 14 l/s, S1 pumps 0/0/0, S2 1.0314 m, S3 0.9781 m, pumps not ready: , 
+PASS Pump01 blocked after 410.6 s
+RESTART: STOP and RUN seen; S1W.LowFloatAt 0.25 written before, 0.3 after; CPU clock 2027-01-01T01:27:02 before, 2027-01-01T01:27:32 after
+PASS 30 min after the restart: Pump01 was started False (False), its block was off False (False), pumps running none
+PASS operator reset: block gone after 0.2 s
+verdict R1: PASS -> C:\pumpstn\results\R1.txt
+ALIVE yes: G.Ticks 12268 -> 12368, CPU 2027-01-01T01:43:07, Run, scale 20
+=== PfR1b
+     home: idle after 0 s, rested after 120.6 s (model), clock 122463 s (tod 36064 s), S1 level 0.8326 m, inflow 15 l/s, S1 pumps 0/0/0, S2 0.7264 m, S3 0.6447 m, pumps not ready: , 
+PASS Pump01 and Pump02 at their start limit after 0 s
+RESTART: STOP and RUN seen; S1W.LowFloatAt 0.25 written before, 0.3 after; CPU clock 2027-01-01T01:44:17 before, 2027-01-01T01:44:47 after
+PASS after the restart: at the limit True True, starts in the last hour 8 3
+verdict R1b: PASS -> C:\pumpstn\results\R1b.txt
+ALIVE yes: G.Ticks 13583 -> 13685, CPU 2027-01-01T01:45:41, Run, scale 20
+=== PfR8d
+     home: idle after 0 s, rested after 159.4 s (model), clock 208863 s (tod 36063 s), S1 level 1.087 m, inflow 40 l/s, S1 pumps 0/0/0, S2 1.1904 m, S3 1.0716 m, pumps not ready: , 
+     dip 1 at 5.1 s after the start of Pump02
+     dip 2 at 5.1 s after the start of Pump02
+PASS kept out after 2 dips (1..4) and 10.3 min: P2 (P2 alone), drive faults 0 (0)
+PASS Pump02 alarm 1 True, the two others run after 191.1 s, overflow 1.4 m3 (< 100)
+PASS a thermal trip and its automatic reset leave it out: True
+RESTART: STOP and RUN seen; S1W.LowFloatAt 0.25 written before, 0.3 after; CPU clock 2027-01-01T01:55:21 before, 2027-01-01T01:55:52 after
+PASS CPU restart: still out True, known to the station: outIx 2 (2)
+PASS after the reset it runs, after 48 s
+verdict R8d: PASS -> C:\pumpstn\results\R8d.txt
+ALIVE yes: G.Ticks 20094 -> 20196, CPU 2027-01-01T01:56:55, Run, scale 20
+ALLDONE

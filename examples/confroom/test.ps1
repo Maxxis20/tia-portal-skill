@@ -992,7 +992,7 @@ function CrT22cRestart {
   $rec = CrSvRecord
   $left0 = CrF 'CR104.Ovr_Left'
   $ops = [ordered]@{ 'Sched.Week[1].OnMin' = 390; 'Sched.Hol[9].M1' = 6; 'Sched.Hol[9].D2' = 2; 'Floor.RunOn' = 600; 'PReset.Period' = 180 }
-  SimRestart
+  SimRestart 'CR101_W.clk'                       # s since the first call, not retentive
   SimSleep 3
   $bad = CrSvCompare $rec
   CrCheck "T22c1 STOP -> RUN ($($sim.OperatingState)): all $($rec.Count) operator values of the rooms kept (RETAIN), override in force" ($bad.Count -eq 0 -and (CrI 'CR102.Mode') -eq 2) $(if($bad.Count){ 'differ: ' + ($bad -join '; ') } else { 'all equal' })
@@ -1016,7 +1016,9 @@ function CrT26Restart([switch]$Watch){
     $pre = ((CrSimRooms | Select-Object -First 3) | ForEach-Object { '{0} HV {1:N1}' -f $_, (CrF "$_.HV") }) -join ', '
     "before STOP: $pre"
     CrScale 1
-    SimRestart }
+    # a recording of an earlier start must not pass for the one of this start: a wrong number into every recorder
+    foreach($x in $global:CrRooms){ CrSetF "${x}_W.St_HV0" 99 }
+    SimRestart 'CR101_W.clk' }
   # the rig ("<room>_W") recorded the first minute in the CPU, from the first cycle after the start (its memory
   # starts empty with the room's): read it once that minute is over
   [void](SimWait { -not (@($global:CrRooms | Where-Object { -not (CrB "${_}_W.St_Done") })).Count } 300 0)

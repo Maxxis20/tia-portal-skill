@@ -273,7 +273,7 @@ whole room none. In return, heating, sensor lost for 20 s, first value back 10 K
 | every delay from its own edge, never early by more than a sample | the rig `FB_RoomWatch` times each delay in the CPU from its condition's edge (`CrRigOk`: delay +- one floor cycle); timed from outside: `CrDelayOk` | see "Delays" in TESTS.md |
 | condensation alarm only when a wanted cooling is held back | `Cond_Risk` (real dew point risk) and `Cool_Want`; `Alm_Cond` = risk AND good T / RH AND cooling wanted; the guard `Cond_On` stays fail-safe | T15a2, T15b3, T15b4, T15c, T6b3, T21c3 |
 
-**The restart in T22c and T26**: the log does not show that the CPU restarted. Since 2026-12-27 the script stops with an error (the runs of 2026-12-10 are of before it checked this; both tests ran again since) unless it saw the CPU in STOP and then in RUN; it looks at no counter. T22c looks at values that stay the same without a restart. T26 reads what the CPU recorded in the minute after its last start: without a restart that would be the recording of the start before.
+**The restart in T22c and T26**: shown in `results/2027-01-01-restart.log` (2027-01-01): the clock of the room watch, which is not retained, stood at 254.7 s and 414.7 s before and at 1.7 s and 0.1 s after. T26 reads what the CPU recorded in the minute after its last start, so the test now writes a wrong number (99) into every recorder before the stop: a recording of an earlier start would fail. The room with the real sensor had none in that run; its status was bad. The logs before do not show the restart: from 2026-12-27 on the script stopped with an error unless it saw the CPU in STOP and then in RUN, on 2026-12-10 it did not check that yet.
 
 ## What a dead link does, input by input
 

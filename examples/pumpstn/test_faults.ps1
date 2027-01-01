@@ -22,7 +22,8 @@ function PfHome([double]$lvl = 0.8, [double]$warp = 10, [double]$inq = -1){
 # a dip the voltage signal does not show, $secs long, at Warp 1 and time scale 2 (exact to about 0.1 s)
 function PfDip([double]$secs){
   PsWarp 1; $sim.ScaleFactor = 2; PsWrB 'S1W.DipHid' $true; SimSleep $secs; PsWrB 'S1W.DipHid' $false; $sim.ScaleFactor = 20 }
-function PfRestart { SimRestart; $global:PsWarpNow = -1.0; PsWarp 10; SimSleep 1 }
+# no plain counter here ("G".Ticks is retentive): a mark in an input of the plant model, its start value is 0.30
+function PfRestart { SimRestart '' 'S1W.LowFloatAt' 0.25; $global:PsWarpNow = -1.0; PsWarp 10; SimSleep 1 }
 function PfFaults { @(1..3 | ? { PsRdB "S1P$_.Drv.Fault" }) }
 function PfTripped { @(1..3 | ? { PsRdB "S1P$_.Drv.Tripped" }) }
 function PfOne { foreach($p in 1..3){ if(PsRdB "S1W.RunFb[$p]"){ return $p } }; 0 }
