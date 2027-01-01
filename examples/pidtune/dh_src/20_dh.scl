@@ -58,7 +58,7 @@ TITLE = District heating substation DH-ex2: outdoor, hot water TC1, heating TC2,
    VAR
       rtMem : LReal;
       fbPlant : "FB_DH_PLANT";
-      fbOutFilt : "FB_LAG1";
+      fbOutFilt : "FB_OUTFILT";
       fbPI1 : "FB_PI";
       fbPI2 : "FB_PI";
       fbAlm1 : "FB_DELAY";
@@ -66,6 +66,9 @@ TITLE = District heating substation DH-ex2: outdoor, hot water TC1, heating TC2,
       fbSen2 : "FB_SENSOR";
       fbAlm2 : "FB_DELAY";
       fbSumDly : "FB_DELAY";
+      fbP2Dly : "FB_DELAY";
+      fbP2Calm : "FB_DELAY";
+      xP2Brid : Bool;              // this trip of P2 is bridged
    END_VAR
    VAR_TEMP
       TS : Real;                   // time since the last call, s
@@ -234,7 +237,12 @@ BEGIN
    #xHEAT_SP := LIMIT(MN := #xTS_MIN, IN := #rCrv, MX := #xTS_MAX);
 
    // no flow without P2: TV2 closes on a pump fault
-   #xEn2 := #xP2_RUN AND NOT #xTE2A_FAULT AND NOT #xP2_FAULT;
+   // the pump stops at once, the valve after 1 s: a trip of one call must not clear the integral
+   // one trip shorter than 1 s is bridged, it must not clear the integral; a contact that bounces is not: only a trip after 60 s without one
+   #fbP2Calm(X := NOT #xP2_FAULT, DELAY := 60.0, TS := #TS);
+   #xP2Brid := #fbP2Calm.Q OR (#xP2_FAULT AND #xP2Brid);
+   #fbP2Dly(X := #xP2_FAULT, DELAY := 1.0, TS := #TS);
+   #xEn2 := #xP2_RUN AND NOT #xTE2A_FAULT AND (NOT #xP2_FAULT OR (#xP2Brid AND NOT #fbP2Dly.Q));
    #fbPI2(PV := #xPV2, SP := #xHEAT_SP, ENABLE := #xEn2, PBAND := #xHEAT_PID_P, TI := #xHEAT_PID_I, DZ := 0.5, TS := #TS);
    #xTV2 := #fbPI2.Y;
    #fbAlm2(X := (#xTE2A > #xHEAT_HI_LIM) OR (#xTE2A < #xHEAT_LO_LIM), DELAY := #xHEAT_ALM_DLY, TS := #TS);

@@ -4,9 +4,9 @@
 measured value swings. It only proposes: the controller keeps its tuning until somebody presses Apply, and Undo puts the old
 values back.
 
-> **State.** Built in TIA Portal (0 errors) and tested on the simulated CPU (S7-PLCSIM Advanced) on 2026-12-31: all 26 tests passed with the program only (no page loaded), in parts and not in one run, because the simulated CPU stood still twice (once on these sources; three more times later the same day), see
+> **State.** Built in TIA Portal (0 errors) and tested on the simulated CPU (S7-PLCSIM Advanced). The sources shipped here (`589ddcf0`) passed the five tests that look at the district heating loops, on 2027-01-01. The whole set of 26 ran in one run on `badcd05b` on 2026-12-31, which differs in that one source file; 25 passed, T3 failed there and passed in four repeats on 2027-01-01. See
 > "Results on the simulated CPU". 73 of 73 tests pass offline: the sources translated to C and run on a PC by the skill's
-> `scripts/sclsim.py`. The page was built new and opened in the panel runtime on 2026-12-31 with the present program, simulated CPU, real time while it was looked at: a whole test of loop A started, watched, applied and undone from it (`Ku` 6.67, `Tu` 48.0 s; after Apply the CPU had 2.085 / 105.5, after Undo 2 / 120 again), another one aborted from it (tuning untouched, output back within 1 %); a result with 20 s dead time and one with noise of 0.3 % show "no PID: dead time or noise" and no button for the PID rule;
+> `scripts/sclsim.py`. The page was built new and opened in the panel runtime on 2026-12-31 with the version before (`12cb6cae`; only `src/46_dh.scl` changed since), simulated CPU, real time while it was looked at: a whole test of loop A started, watched, applied and undone from it (`Ku` 6.67, `Tu` 48.0 s; after Apply the CPU had 2.085 / 105.5, after Undo 2 / 120 again), another one aborted from it (tuning untouched, output back within 1 %); a result with 20 s dead time and one with noise of 0.3 % show "no PID: dead time or noise" and no button for the PID rule;
 > the pop-ups of loop B and TC1 and the light page opened. The other two loops were not opened. The two pictures below are of 2026-12-28; the page of 2026-12-31 differs from them in numbers and times only. Not done: a real CPU.
 
 One block, `FB_Tune`, measures a loop with a relay test (Astrom and Hagglund, 1984) and works out `Kp`, `Ti` and `Td`. Five
@@ -104,11 +104,11 @@ a smaller band is a higher gain. `Ti` is in seconds on both sides: 2.2 x 13.1 s 
 | before: band, Ti | 60.0 K, 15 s | 40.0 K, 60 s |
 | applied (calm PI): band, Ti | 45.7 K, 28.8 s | 49.5 K, 95.3 s |
 | overshoot of the step, before / after | 0 / 0 % | 0 / 0 % |
-| settled, before / after | 52 / 77 s | 144 / 264 s |
+| settled, before / after | 52 / 77 s | 143 / 264 s |
 
 ![T13](img/T13.png)
 
-Table and curves are of the offline run; on the simulated CPU (T13, T13b) the bands came out at 46.1 K and 49.8 K.
+Table and curves are of the offline run; on the simulated CPU (T13, T13b) the bands came out at 46.1 K and 49.7 K.
 
 **Both loops rest about 0.5 K from the set value, before and after tuning.** That is the dead band of this example's controller, not the tuning: `FB_PI` takes a difference of less than 0.5 K as zero, so its integral stops there. Coming from below, TC1 rests 0.47 K under the set value, on the way back from above 0.47 K over it; TC2
 0.43 to 0.47 K. **It also hides overshoot in the checks:** they measure against the set value, so up to 0.47 K (9.4 % of the 5 K step) is not seen, and the limit of 10 % lets about 19 % through. "Settled" means within 0.6 K of the end value.
@@ -168,23 +168,48 @@ tuning stayed, T11 fails there without printing it). `test.ps1` therefore runs a
 
 ## Results on the simulated CPU
 
-`test.ps1`, CPU 1511-1 PN, 10 times real time, 2026-12-31, the sources shipped here (`12cb6cae` by `scripts/srcid.py`): **all 26 tests pass, 116 of 116 checks**, the check of the inputs among them (`scripts/pins.ps1`, list from `scripts/pins_list.py`). **Not in one run**: the simulated CPU stood still twice in these runs (once on these sources), so there are four logs.
+`test.ps1`, CPU 1511-1 PN, 10 times real time. Fingerprints are of `src/` by `scripts/srcid.py`:
+
+| Sources | What ran on them | Difference to the next newer ones |
+|---|---|---|
+| `589ddcf0`, shipped here | T13, T13b, T14, T15, G18 on 2027-01-01: **5 of 5 pass, 27 of 27 checks** | |
+| `badcd05b` | all 26 tests in one run, 2026-12-31: **25 of 26 pass, 112 of 115 checks. T3 failed there, with 3 of its 4 checks, and passed when repeated on the same load: four times, 4 of 4 each time.** The check of the inputs (`scripts/pins.ps1`, list from `scripts/pins_list.py`) passes | `src/46_dh.scl` only: a second short trip of P2 within 60 s closes TV2 at once |
+| `12cb6cae`, called "present" or "new" in the logs 1 to 5 | all 116 checks pass, in parts, because the simulated CPU stood still twice in those runs | `src/46_dh.scl` only: outdoor filter starts as a mean, one trip of P2 under 1 s is bridged, the middle one of the last three values is held while a sensor is out of range |
+
+`src/46_dh.scl` holds the district heating program and its plant model. T13, T13b, T14, T15 and G18 are the only tests of the 26 that read or write it or the tuners of its two loops; the others work on the loops A, B and C. What happened in T3: "Probably a second kind of standstill" below.
+None of the 26 tests makes the P2 contact bounce. Offline, 0.5 s on and 0.5 s off for 60 s: no overshoot with these sources and with `12cb6cae`, 3.7 K with `badcd05b`. What the bridge of one short trip costs: a trip of 0.9 s every 61 s brings TE2A 0.37 K above its set value (`12cb6cae`: 0.28 K below at the highest), lowest 1.2 K below (7.6 K); more at a higher load, see `../dh-ex2`. All of it in `results/2027-01-01-offline-bounce.txt`, made with a bench script that is not shipped. On the simulated CPU the same rule was tested in `../dh-ex2` (`DhT13`).
 
 | Log in `results/` | What is in it |
 |---|---|
 | `2026-12-31-cpu-1-stopped-in-T12.log` | 19 tests pass (89 checks). In T12 the CPU stops calling the program: T12, T12b, T12c and D1, D1b, D1c, D3 behind it are not valid, the FAIL lines stay in the log |
 | `2026-12-31-cpu-2.log` | T12 four times on a new load, each time 3 of 3; then once on the sources before (`75106174`): the CPU stands still again |
-| `2026-12-31-cpu-3.log` | T12 on the sources before passes; T12b, T12c, D1, D1b, D1c, D3 on the present ones pass |
+| `2026-12-31-cpu-3.log` | T12 on the sources before passes; T12b, T12c, D1, D1b, D1c, D3 on `12cb6cae` pass |
 | `2026-12-31-cpu-4-inputs.log` | the check of the inputs: 12 written, none keeps the value |
+| `2026-12-31-cpu-6.log` | `badcd05b`, all 26 tests in one run: 25 pass, T3 fails with 3 checks |
+| `2027-01-01-cpu-7-T3-repeats.log` | `badcd05b`, the same load: T3 three times more, passes each time |
+| `2027-01-01-cpu-8.log` | `badcd05b`, the same load: T3 a fourth time, passes, and the check of the inputs: 12 written, none keeps the value |
+| `2027-01-01-cpu-9.log` | `589ddcf0`, the sources shipped here: T13, T13b, T14, T15, G18 |
+| `2027-01-01-offline-bounce.txt` | offline: the P2 contact bounces, on all three versions of the sources |
+| `2027-01-01-T3-readings.txt` | `badcd05b`: the readings behind the missed T3 (real time, starts, time factor, diagnostic buffer) |
 | `2026-12-31-cpu-5-wait-series.log` | no test: only T12's wait after set value 95, 20 times, to see where the CPU stands still. `HANG.md` and `hang.sh`, named in it, are the author's bench files and are not shipped |
 
-The sources before passed all 116 checks in one run (`2026-12-30_3-cpu.log`). The test writes `Kp` and `Ti` once now and ends with an error when the value is gone; before, it wrote until the value stayed ("Limits": writes past the page).
+The sources `75106174` passed all 116 checks in one run (`2026-12-30_3-cpu.log`). The test writes `Kp` and `Ti` once now and ends with an error when the value is gone; before, it wrote until the value stayed ("Limits": writes past the page).
 A log line "time scale 20" is from before the first test; `test.ps1` then sets 10. The picture of the result above is of a test by hand and has no log. Commit ids in the heads of the older logs are of the author's working repository and cannot be looked up here.
 
-**The simulated CPU can stop calling the program and still say Run.** Seen five times on 2026-12-31, all at 10 times real time: four times with the present sources, once with those before. The third was in the evening, in a run of T12 alone whose log is not published; the fourth and fifth in a series made to look for it (`results/2026-12-31-cpu-5-wait-series.log`).
+**The simulated CPU can stop calling the program and still say Run.** Seen five times on 2026-12-31, all at 10 times real time: four times with `12cb6cae`, once with the sources before it (`75106174`). The third was in the evening, in a run of T12 alone whose log is not published; the fourth and fifth in a series made to look for it (`results/2026-12-31-cpu-5-wait-series.log`).
 The state stays Run, reads and writes are answered, the clock runs, but the call counter stands. The diagnostic buffer, read every time but the first, says the same: "Maximum program cycle time exceeded" (limit 150 ms, the cycle 60 001 to 60 004 ms), then "CPU changes to STOP mode", which it never reached. By the values left behind, no tuner, controller or model block ran in that cycle, and the sources have no loop without a limit.
 **The cause is not known.** The first three were all in T12's wait of 1500 s after set value 95, and this page called that a pointer. **A series made for it does not bear that out**: that wait was run 20 times, with the limit set before (4 or more stops: the wait matters; 0 or 1: chance). It stopped once, 1271 s after the set value with the loop settled, and once outside the wait, on the way back to 50. All of that day together: 5 stops in about 120 000 s of CPU time, one in about 24 000 s or 40 minutes of real time at this speed; a rough figure from five events, and none for other speeds. Since the first standstill the author's runner looks at the counter after every test (`Unit.Ticks` must move; lines `ALIVE` in the logs), and a test counts only if it does. `test.ps1` does not do this, and part 1 of the run (the first log, 19 tests) ran without it. Do it by hand: read `Unit.Ticks` twice. If it stands: power the simulated CPU off and on and run that test again.
 Probably the same, not shown: at 20 times real time the CPU did not go to STOP within 30 s of the command in T12c (`results/2026-12-27-cpu-4.log`); and once, right after the time factor was changed from 10 to 2, it went to STOP on a cycle time of 60 020 ms. Do not change the time factor while a test runs.
+
+**Probably a second kind of standstill: a few seconds, and it goes on by itself.** Seen once, in T3 of log 6, and only afterwards, in the numbers; nobody watched it. The readings are in `results/2027-01-01-T3-readings.txt`:
+
+- T3 took 49.8 s of real time. Its waits in full need about 48 s (405 s of CPU time at 10 times, 30 s at 4 times real time).
+- The CPU's clock moved 390 s from the start of the test to its end, about 45 s less than those waits. The program's counter `Unit.Ticks` agrees with the clock. So both seem to have stood for about 4.5 s of real time.
+- The test waits 400 s on that same clock before it starts, so the clock it read must have been ahead for a moment and set back later. That is the only way found to fit the numbers.
+- **The diagnostic buffer does not show it.** Read afterwards on the same load, it has no entry at that time, and none about the cycle time (limit 150 ms) in the whole run. So the CPU itself saw no long cycle: this is not a short form of the standstill above, and the explanation stays a conclusion from three numbers.
+
+What a test sees of it is a wrong reading. The numbers fit a start that was written while the step still read 0: the test took that for the end and looked at a loop that had not begun; the relay test then ran behind it (a driven output of "0 %" and a move of 10 % in the log). A slow start is not the reason: 60 starts measured afterwards were taken after 0.13 to 0.25 s of CPU time, the test allows 0.5 s. The change of the time factor is not it either: 49 changes in 75 s, no step in the clock.
+**`test.ps1` does not guard against it**, and the check of the counter after a test does not find it, because the program runs again by then. When a single test fails with values of a loop at rest, repeat it before you look at the program.
 
 | Test | What | Checks |
 |---|---|---|
@@ -214,6 +239,8 @@ Probably the same, not shown: at 20 times real time the CPU did not go to STOP w
 | D6 | noise of 0.3 % on the PV, lag 20 s, dead time 5 s: PID rule not offered, the calm PI moves the valve little | 3 |
 | G18 | group and number of a loop written by a client: the group lock stays | 2 |
 | G19 | `Tu`, `Ku` or `OldKp` changed between the test and Apply or Undo: the controller's tuning is not touched by it | 3 |
+
+**The restart in T12c**: the log does not show that the CPU restarted. The script stops with an error unless it saw the CPU in STOP and then in RUN and a counter of calls that is not retained start again. For the run of 2026-12-31 (log 6) the diagnostic buffer shows both restarts (`results/2027-01-01-T3-readings.txt`).
 
 Runs before it found these, and their logs are kept (`results/2026-12-27-cpu-1.log` to `-4.log`):
 
@@ -257,9 +284,9 @@ output of before the test is now kept three times, hysteresis and relay height t
 - The proportional band controller has no tracking input: a new band moves its output by the change of its P part.
 - **`Kp`, `Ti` and `Td` written straight into the controller's data block, past the page: not lost in 4225 writes** (`Kp` and `Ti`; repaired on 2026-12-31). Before, they were in-out parameters of the tuner: the CPU copies such
   a number in at the call and back at its end, so a write that landed in between was lost without a message. Measured on the simulated CPU, writes at random moments, 20 times real time:
-  56 of 4450 lost before, 0 of 4225 now, 0 of 2224 and 0 of 2112 on a number the tuner does not share (0 of 4225 still allows 0.07 %; `results/2026-12-31-lost-writes.log`). Offline, one write before every statement of a call: lost at 1466 to 1616 of about 12 058 places before, at none of about 12 186 now (test L5, `results/2026-12-31-offline-writes-every-place.log`). Now they are inputs; the tuner says `WrKp` when it has a new value, and the
+  56 of 4450 lost before, 0 of 4225 now, 0 of 2224 and 0 of 2112 on a number the tuner does not share (0 of 4225 still allows 0.07 %; `results/2026-12-31-lost-writes.log`). Offline, one write before every statement of a call: lost at 1466 to 1616 of about 12 058 places before, at none of about 12 280 now (test L5, `results/2027-01-01-offline-writes-every-place.log`). Now they are inputs; the tuner says `WrKp` when it has a new value, and the
   CALLER writes it, only while the controller still holds what the tuner was given: copy these lines with the call. Keep the `HoldOk` part of the controller's call too: without it a `Kp` written while the
-  tuner runs reaches the controller one call before the tuner sees it, and the output jumped by 20 % (offline). With it such a jump is left at 89 of 12 186 places of a cycle, just before the controller reads
+  tuner runs reaches the controller one call before the tuner sees it, and the output jumped by 20 % (offline). With it such a jump is left at 89 of 12 280 places of a cycle, just before the controller reads
   its own `Kp` (91 of 12 058 before; the same test and log). When a client and the page write the same number in the same cycle, one of the two wins and the page shows which (by reading).
   By reading, two things more: `TrkVal` of the tuner now carries the controller's output in every call, also when not tracking (the controller looks at it only with `TrkOn`); and `Td` is not part of the `HoldOk` comparison, so a `Td` written past the page reaches the controller in the same call without a hold.
 - A value typed in the very moment the CPU copies the fields: 400 writes spread over the cycle, none lost (L3), offline only.

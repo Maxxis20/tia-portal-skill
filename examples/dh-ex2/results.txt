@@ -1,4 +1,6 @@
-dh-ex2, the public version in three languages, on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2026-12-27, sources of 010d0ca4 of the private repository
+dh-ex2 on PLCSIM Advanced, CPU 1511-1 PN, 20 times real time, 2027-01-01: only a single short trip of P2 is bridged
+fingerprint of the sources (scripts/srcid.py): c7ca54aa
+ONCPU yes: project dhex2_f4, state Online, 17 objects compared with the CPU, different: 0 ; 5 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder c7ca54aa
 time scale 20
 test functions defined; CPU Run, time scale 20
 === DhT1
@@ -7,110 +9,160 @@ PASS 1 settled (wait 0 s): TE1 at 58, TE2A at the curve value 45.25, pumps run, 
 PASS 1 settled (wait 0 s): TE1 at 58, TE2A at the curve value 45.25, pumps run, no alarm | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.91 TV2 23.2 P2 1 | alarm 0 []
 PASS 1 settled (wait 0 s): TE1 at 58, TE2A at the curve value 45.25, pumps run, no alarm | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.91 TV2 23.2 P2 1 | alarm 0 []
 PASS compare settled: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
-=== DhT9
-TEST 9 TE1 / TE2A reads 200 degC for one call, 2 s, 10 s in one controller, the others without
-PASS 9 TE1 of DH_ST_DB wrong for one call: TV1 (32 %) at most 0 % beside DH_FBD_DB, fault seen False (at most 1 %, no fault)
-PASS 9 TE1 of DH_FBD_DB wrong for 2 s: TV1 (32 %) at most 0 % beside DH_LD_DB, fault seen False (at most 1 %, no fault)
-PASS 9 TE1 of DH_LD_DB wrong for 10 s: TV1 (32 %) at most 31.95 % beside DH_ST_DB, fault seen True (fault after 5 s, valve closed)
-PASS 9 TE2A of DH_ST_DB wrong for one call: TV2 (23.3 %) at most 0 % beside DH_FBD_DB, fault seen False (at most 1 %, no fault)
-PASS 9 TE2A of DH_FBD_DB wrong for 2 s: TV2 (23.3 %) at most 0 % beside DH_LD_DB, fault seen False (at most 1 %, no fault)
-PASS 9 TE2A of DH_LD_DB wrong for 10 s: TV2 (23.3 %) at most 23.33 % beside DH_ST_DB, fault seen True (fault after 5 s, valve closed)
-PASS 9 good again, settled after 290.9 s, no alarm | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
-PASS 9 good again, settled after 290.9 s, no alarm | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
-PASS 9 good again, settled after 290.9 s, no alarm | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.89 TV2 23.2 P2 1 | alarm 0 []
+ALIVE yes: DH_ST_DB.filt.mem 228166331922026 -> 228200973012106, CPU 2027-01-01T00:15:55, Run, scale 20
 === DhT2
 TEST 2 trip P2: alarm, TV2 at 0 %
-PASS 2a P2 tripped (after 0 s): P2_FAULT, ALARM_SUM, P2 off, TV2 0 % | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 42.18 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
-PASS 2a P2 tripped (after 0 s): P2_FAULT, ALARM_SUM, P2 off, TV2 0 % | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 40.92 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
-PASS 2a P2 tripped (after 0 s): P2_FAULT, ALARM_SUM, P2 off, TV2 0 % | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 39.91 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
+PASS 2a P2 tripped (after 1.8 s): P2_FAULT, ALARM_SUM, P2 off, TV2 0 % | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 40.74 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
+PASS 2a P2 tripped (after 1.8 s): P2_FAULT, ALARM_SUM, P2 off, TV2 0 % | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 39.12 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
+PASS 2a P2 tripped (after 1.8 s): P2_FAULT, ALARM_SUM, P2 off, TV2 0 % | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 38.07 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
 PASS 2b 120 s later: still 0 %, TE2A falling to room temperature, hot water loop untouched | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 20.04 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
-PASS 2b 120 s later: still 0 %, TE2A falling to room temperature, hot water loop untouched | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 20.04 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
+PASS 2b 120 s later: still 0 %, TE2A falling to room temperature, hot water loop untouched | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 20.03 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
 PASS 2b 120 s later: still 0 %, TE2A falling to room temperature, hot water loop untouched | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 20.03 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
 PASS compare P2 tripped: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
-PASS 2c reset: alarm off, P2 runs, TE2A back at its set value after 295.7 s | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.88 TV2 23.2 P2 1 | alarm 0 []
-PASS 2c reset: alarm off, P2 runs, TE2A back at its set value after 295.7 s | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.88 TV2 23.2 P2 1 | alarm 0 []
-PASS 2c reset: alarm off, P2 runs, TE2A back at its set value after 295.7 s | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.89 TV2 23.2 P2 1 | alarm 0 []
+PASS 2c reset: alarm off, P2 runs, TE2A back at its set value after 294.7 s | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.88 TV2 23.2 P2 1 | alarm 0 []
+PASS 2c reset: alarm off, P2 runs, TE2A back at its set value after 294.7 s | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.88 TV2 23.2 P2 1 | alarm 0 []
+PASS 2c reset: alarm off, P2 runs, TE2A back at its set value after 294.7 s | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.88 TV2 23.2 P2 1 | alarm 0 []
 PASS compare after P2 reset: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
+ALIVE yes: DH_ST_DB.filt.mem 230113080034546 -> 230146851147666, CPU 2027-01-01T00:25:31, Run, scale 20
 === DhT3
 TEST 3 trip P1: alarm only, TV1 keeps controlling
 PASS 3a P1 tripped (after 0 s): P1_FAULT, ALARM_SUM, P1 off, TV1 still open, heating untouched | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 0 | SP2 45.25 TE2A 44.97 TV2 23.3 P2 1 | alarm 1 [P1_FAULT]
 PASS 3a P1 tripped (after 0 s): P1_FAULT, ALARM_SUM, P1 off, TV1 still open, heating untouched | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 0 | SP2 45.25 TE2A 44.97 TV2 23.3 P2 1 | alarm 1 [P1_FAULT]
 PASS 3a P1 tripped (after 0 s): P1_FAULT, ALARM_SUM, P1 off, TV1 still open, heating untouched | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 0 | SP2 45.25 TE2A 44.97 TV2 23.3 P2 1 | alarm 1 [P1_FAULT]
-PASS 3b tapping 0.1 -> 0.15 l/s while tripped: TE1 dipped after 1.5 s, back at 58 after 105.6 s, TV1 up from 32.0 % | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.68 TV1 46.6 P1 0 | SP2 45.25 TE2A 44.99 TV2 23.3 P2 1 | alarm 1 [P1_FAULT]
-PASS 3b tapping 0.1 -> 0.15 l/s while tripped: TE1 dipped after 1.5 s, back at 58 after 105.6 s, TV1 up from 32.0 % | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.69 TV1 46.6 P1 0 | SP2 45.25 TE2A 44.99 TV2 23.3 P2 1 | alarm 1 [P1_FAULT]
-PASS 3b tapping 0.1 -> 0.15 l/s while tripped: TE1 dipped after 1.5 s, back at 58 after 105.6 s, TV1 up from 32.0 % | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.69 TV1 46.6 P1 0 | SP2 45.25 TE2A 44.99 TV2 23.3 P2 1 | alarm 1 [P1_FAULT]
+PASS 3b tapping 0.1 -> 0.15 l/s while tripped: TE1 dipped after 1.7 s, back at 58 after 104.5 s, TV1 up from 32.0 % | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.68 TV1 46.6 P1 0 | SP2 45.25 TE2A 44.99 TV2 23.3 P2 1 | alarm 1 [P1_FAULT]
+PASS 3b tapping 0.1 -> 0.15 l/s while tripped: TE1 dipped after 1.7 s, back at 58 after 104.5 s, TV1 up from 32.0 % | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.68 TV1 46.6 P1 0 | SP2 45.25 TE2A 44.99 TV2 23.3 P2 1 | alarm 1 [P1_FAULT]
+PASS 3b tapping 0.1 -> 0.15 l/s while tripped: TE1 dipped after 1.7 s, back at 58 after 104.5 s, TV1 up from 32.0 % | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.68 TV1 46.6 P1 0 | SP2 45.25 TE2A 44.99 TV2 23.3 P2 1 | alarm 1 [P1_FAULT]
 PASS compare P1 tripped, tapping 0.15: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
-PASS 3c reset: alarm off, P1 runs | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.70 TV1 46.7 P1 1 | SP2 45.25 TE2A 44.99 TV2 23.3 P2 1 | alarm 0 []
+PASS 3c reset: alarm off, P1 runs | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.69 TV1 46.7 P1 1 | SP2 45.25 TE2A 44.99 TV2 23.3 P2 1 | alarm 0 []
 PASS 3c reset: alarm off, P1 runs | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.70 TV1 46.7 P1 1 | SP2 45.25 TE2A 44.99 TV2 23.3 P2 1 | alarm 0 []
 PASS 3c reset: alarm off, P1 runs | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.70 TV1 46.7 P1 1 | SP2 45.25 TE2A 44.99 TV2 23.3 P2 1 | alarm 0 []
+ALIVE yes: DH_ST_DB.filt.mem 231447714071066 -> 231481220641866, CPU 2027-01-01T00:32:05, Run, scale 20
 === DhT4
 TEST 4 hot water: tapping 0.1 -> 0.2 l/s
 PASS 4a TE1 fell (lowest 52.4 / 52.4 / 52.4), back at 58 after 40 + 102.6 s, TV1 from 32.8 % to about twice | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.67 TV1 61.4 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
 PASS 4a TE1 fell (lowest 52.4 / 52.4 / 52.4), back at 58 after 40 + 102.6 s, TV1 from 32.8 % to about twice | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.67 TV1 61.4 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
-PASS 4a TE1 fell (lowest 52.4 / 52.4 / 52.4), back at 58 after 40 + 102.6 s, TV1 from 32.8 % to about twice | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.67 TV1 61.4 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
+PASS 4a TE1 fell (lowest 52.4 / 52.4 / 52.4), back at 58 after 40 + 102.6 s, TV1 from 32.8 % to about twice | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.68 TV1 61.4 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
 PASS compare tapping 0.2: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
-PASS 4b tapping back to 0.1: TE1 at 58 after 116.4 s, TV1 back near 32.8 % | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 58.31 TV1 32.9 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
-PASS 4b tapping back to 0.1: TE1 at 58 after 116.4 s, TV1 back near 32.8 % | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 58.31 TV1 32.9 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
-PASS 4b tapping back to 0.1: TE1 at 58 after 116.4 s, TV1 back near 32.8 % | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 58.31 TV1 32.9 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
+PASS 4b tapping back to 0.1: TE1 at 58 after 116.6 s, TV1 back near 32.8 % | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 58.31 TV1 32.9 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
+PASS 4b tapping back to 0.1: TE1 at 58 after 116.6 s, TV1 back near 32.8 % | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 58.30 TV1 32.9 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
+PASS 4b tapping back to 0.1: TE1 at 58 after 116.6 s, TV1 back near 32.8 % | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 58.30 TV1 32.9 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
 PASS compare tapping 0.1: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
+ALIVE yes: DH_ST_DB.filt.mem 233132799723386 -> 233166918054546, CPU 2027-01-01T00:40:24, Run, scale 20
 === DhT5
 TEST 5 heating: outdoor -5 -> -15 -> +10 (curve 58 / 41 / 20 at -20 / 0 / +20)
-PASS 5a outdoor -15: set value 53.75, TE2A there after 234.9 s, TV2 above 23.3 % | DH_ST_DB  TE2B -15.0 filt -15.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 53.75 TE2A 53.38 TV2 34.3 P2 1 | alarm 0 []
-PASS 5a outdoor -15: set value 53.75, TE2A there after 234.9 s, TV2 above 23.3 % | DH_FBD_DB TE2B -15.0 filt -15.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 53.75 TE2A 53.38 TV2 34.3 P2 1 | alarm 0 []
-PASS 5a outdoor -15: set value 53.75, TE2A there after 234.9 s, TV2 above 23.3 % | DH_LD_DB  TE2B -15.0 filt -15.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 53.75 TE2A 53.38 TV2 34.3 P2 1 | alarm 0 []
+PASS 5a outdoor -15: set value 53.75, TE2A there after 235.2 s, TV2 above 23.3 % | DH_ST_DB  TE2B -15.0 filt -15.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 53.75 TE2A 53.38 TV2 34.3 P2 1 | alarm 0 []
+PASS 5a outdoor -15: set value 53.75, TE2A there after 235.2 s, TV2 above 23.3 % | DH_FBD_DB TE2B -15.0 filt -15.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 53.75 TE2A 53.38 TV2 34.3 P2 1 | alarm 0 []
+PASS 5a outdoor -15: set value 53.75, TE2A there after 235.2 s, TV2 above 23.3 % | DH_LD_DB  TE2B -15.0 filt -15.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 53.75 TE2A 53.38 TV2 34.3 P2 1 | alarm 0 []
 PASS compare outdoor -15: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
-PASS 5b outdoor +10: set value 30.50, TE2A there after 237.9 s, TV2 below 23.3 % | DH_ST_DB  TE2B 10.0 filt 10.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 30.50 TE2A 30.86 TV2 11.0 P2 1 | alarm 0 []
-PASS 5b outdoor +10: set value 30.50, TE2A there after 237.9 s, TV2 below 23.3 % | DH_FBD_DB TE2B 10.0 filt 10.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 30.50 TE2A 30.86 TV2 11.0 P2 1 | alarm 0 []
-PASS 5b outdoor +10: set value 30.50, TE2A there after 237.9 s, TV2 below 23.3 % | DH_LD_DB  TE2B 10.0 filt 10.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 30.50 TE2A 30.86 TV2 11.0 P2 1 | alarm 0 []
+PASS 5b outdoor +10: set value 30.50, TE2A there after 237.1 s, TV2 below 23.3 % | DH_ST_DB  TE2B 10.0 filt 10.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 30.50 TE2A 30.86 TV2 11.0 P2 1 | alarm 0 []
+PASS 5b outdoor +10: set value 30.50, TE2A there after 237.1 s, TV2 below 23.3 % | DH_FBD_DB TE2B 10.0 filt 10.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 30.50 TE2A 30.86 TV2 11.0 P2 1 | alarm 0 []
+PASS 5b outdoor +10: set value 30.50, TE2A there after 237.1 s, TV2 below 23.3 % | DH_LD_DB  TE2B 10.0 filt 10.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 30.50 TE2A 30.86 TV2 11.0 P2 1 | alarm 0 []
 PASS compare outdoor +10: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
+ALIVE yes: DH_ST_DB.filt.mem 235709955875746 -> 235744062196506, CPU 2027-01-01T00:53:06, Run, scale 20
 === DhT6
 TEST 6 outdoor sensor out of range: fault, fallback value in use
 PASS 6a TE2B 60 (above +50): TE2B_FAULT and ALARM_SUM after 0 s, filtered value at the fallback 0.0, set value 41.00, loop settled | DH_ST_DB  TE2B 60.0 filt 0.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 41.00 TE2A 40.63 TV2 43.4 P2 1 | alarm 1 [TE2B_FAULT]
 PASS 6a TE2B 60 (above +50): TE2B_FAULT and ALARM_SUM after 0 s, filtered value at the fallback 0.0, set value 41.00, loop settled | DH_FBD_DB TE2B 60.0 filt 0.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 41.00 TE2A 40.63 TV2 43.4 P2 1 | alarm 1 [TE2B_FAULT]
-PASS 6a TE2B 60 (above +50): TE2B_FAULT and ALARM_SUM after 0 s, filtered value at the fallback 0.0, set value 41.00, loop settled | DH_LD_DB  TE2B 60.0 filt 0.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 41.00 TE2A 40.63 TV2 43.4 P2 1 | alarm 1 [TE2B_FAULT]
+PASS 6a TE2B 60 (above +50): TE2B_FAULT and ALARM_SUM after 0 s, filtered value at the fallback 0.0, set value 41.00, loop settled | DH_LD_DB  TE2B 60.0 filt 0.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 41.00 TE2A 40.64 TV2 43.4 P2 1 | alarm 1 [TE2B_FAULT]
 PASS compare sensor fault high: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
-PASS 6b TE2B -50 (below -45), fallback set to -10: fault, filtered value -10.0, set value 49.50 | DH_ST_DB  TE2B -50.0 filt -9.99 | TE1 58.25 TV1 32.8 P1 1 | SP2 49.49 TE2A 55.22 TV2 15.6 P2 1 | alarm 1 [TE2B_FAULT]
-PASS 6b TE2B -50 (below -45), fallback set to -10: fault, filtered value -10.0, set value 49.50 | DH_FBD_DB TE2B -50.0 filt -9.99 | TE1 58.25 TV1 32.8 P1 1 | SP2 49.49 TE2A 55.18 TV2 15.5 P2 1 | alarm 1 [TE2B_FAULT]
-PASS 6b TE2B -50 (below -45), fallback set to -10: fault, filtered value -10.0, set value 49.50 | DH_LD_DB  TE2B -50.0 filt -9.99 | TE1 58.25 TV1 32.8 P1 1 | SP2 49.49 TE2A 55.14 TV2 15.4 P2 1 | alarm 1 [TE2B_FAULT]
-PASS 6c back in range (-5): fault and alarm off at once | DH_ST_DB  TE2B -5.0 filt -8.39 | TE1 58.25 TV1 32.8 P1 1 | SP2 48.06 TE2A 52.57 TV2 17.3 P2 1 | alarm 0 []
-PASS 6c back in range (-5): fault and alarm off at once | DH_FBD_DB TE2B -5.0 filt -8.02 | TE1 58.25 TV1 32.8 P1 1 | SP2 47.79 TE2A 52.05 TV2 17.7 P2 1 | alarm 0 []
-PASS 6c back in range (-5): fault and alarm off at once | DH_LD_DB  TE2B -5.0 filt -7.85 | TE1 58.25 TV1 32.8 P1 1 | SP2 47.63 TE2A 51.71 TV2 18.1 P2 1 | alarm 0 []
+PASS 6b TE2B -50 (below -45), fallback set to -10: fault, filtered value -10.0, set value 49.50 | DH_ST_DB  TE2B -50.0 filt -9.99 | TE1 58.25 TV1 32.8 P1 1 | SP2 49.49 TE2A 55.19 TV2 15.5 P2 1 | alarm 1 [TE2B_FAULT]
+PASS 6b TE2B -50 (below -45), fallback set to -10: fault, filtered value -10.0, set value 49.50 | DH_FBD_DB TE2B -50.0 filt -9.99 | TE1 58.25 TV1 32.8 P1 1 | SP2 49.49 TE2A 55.11 TV2 15.4 P2 1 | alarm 1 [TE2B_FAULT]
+PASS 6b TE2B -50 (below -45), fallback set to -10: fault, filtered value -10.0, set value 49.50 | DH_LD_DB  TE2B -50.0 filt -9.99 | TE1 58.25 TV1 32.8 P1 1 | SP2 49.49 TE2A 55.06 TV2 15.2 P2 1 | alarm 1 [TE2B_FAULT]
+PASS 6c back in range (-5): fault and alarm off at once | DH_ST_DB  TE2B -5.0 filt -8.62 | TE1 58.25 TV1 32.8 P1 1 | SP2 48.22 TE2A 52.83 TV2 16.7 P2 1 | alarm 0 []
+PASS 6c back in range (-5): fault and alarm off at once | DH_FBD_DB TE2B -5.0 filt -8.08 | TE1 58.25 TV1 32.8 P1 1 | SP2 47.83 TE2A 52.06 TV2 17.4 P2 1 | alarm 0 []
+PASS 6c back in range (-5): fault and alarm off at once | DH_LD_DB  TE2B -5.0 filt -7.83 | TE1 58.25 TV1 32.8 P1 1 | SP2 47.58 TE2A 51.53 TV2 18.0 P2 1 | alarm 0 []
+ALIVE yes: DH_ST_DB.filt.mem 238858034220226 -> 238892375346106, CPU 2027-01-01T01:08:37, Run, scale 20
 === DhT7
 TEST 7 summer stop (delay set to 30 s for the test; limits 18 / 16)
-PASS 7a 15 s above 18: not yet in summer stop | DH_ST_DB  TE2B 19.0 filt 18.81 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.24 TE2A 24.53 TV2 6.8 P2 1 | alarm 0 []
-PASS 7a 15 s above 18: not yet in summer stop | DH_FBD_DB TE2B 19.0 filt 18.83 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.22 TE2A 24.46 TV2 6.8 P2 1 | alarm 0 []
-PASS 7a 15 s above 18: not yet in summer stop | DH_LD_DB  TE2B 19.0 filt 18.85 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.21 TE2A 24.40 TV2 6.8 P2 1 | alarm 0 []
-PASS 7b summer stop 10.7 s later (30 s after passing 18): P2 off, TV2 0 %, no alarm | DH_ST_DB  TE2B 19.0 filt 18.96 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.09 TE2A 23.47 TV2 0.0 P2 0 | alarm 0 [SUMMER]
-PASS 7b summer stop 10.7 s later (30 s after passing 18): P2 off, TV2 0 %, no alarm | DH_FBD_DB TE2B 19.0 filt 18.96 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.09 TE2A 23.30 TV2 0.0 P2 0 | alarm 0 [SUMMER]
-PASS 7b summer stop 10.7 s later (30 s after passing 18): P2 off, TV2 0 %, no alarm | DH_LD_DB  TE2B 19.0 filt 18.97 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.09 TE2A 23.18 TV2 0.0 P2 0 | alarm 0 [SUMMER]
-PASS 7c outdoor 17 (between the limits): summer stop holds | DH_ST_DB  TE2B 17.0 filt 17.06 | TE1 58.25 TV1 32.8 P1 1 | SP2 23.09 TE2A 20.53 TV2 0.0 P2 0 | alarm 0 [SUMMER]
-PASS 7c outdoor 17 (between the limits): summer stop holds | DH_FBD_DB TE2B 17.0 filt 17.05 | TE1 58.25 TV1 32.8 P1 1 | SP2 23.09 TE2A 20.50 TV2 0.0 P2 0 | alarm 0 [SUMMER]
-PASS 7c outdoor 17 (between the limits): summer stop holds | DH_LD_DB  TE2B 17.0 filt 17.05 | TE1 58.25 TV1 32.8 P1 1 | SP2 23.10 TE2A 20.48 TV2 0.0 P2 0 | alarm 0 [SUMMER]
-PASS 7d outdoor 15: heating resumes below 16 (after 7 s of filter), P2 runs | DH_ST_DB  TE2B 15.0 filt 15.92 | TE1 58.25 TV1 32.8 P1 1 | SP2 24.32 TE2A 20.72 TV2 8.5 P2 1 | alarm 0 []
-PASS 7d outdoor 15: heating resumes below 16 (after 7 s of filter), P2 runs | DH_FBD_DB TE2B 15.0 filt 15.80 | TE1 58.25 TV1 32.8 P1 1 | SP2 24.42 TE2A 21.04 TV2 8.2 P2 1 | alarm 0 []
-PASS 7d outdoor 15: heating resumes below 16 (after 7 s of filter), P2 runs | DH_LD_DB  TE2B 15.0 filt 15.74 | TE1 58.25 TV1 32.8 P1 1 | SP2 24.49 TE2A 21.26 TV2 7.9 P2 1 | alarm 0 []
+PASS 7a 15 s above 18: not yet in summer stop | DH_ST_DB  TE2B 19.0 filt 18.82 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.23 TE2A 24.46 TV2 6.8 P2 1 | alarm 0 []
+PASS 7a 15 s above 18: not yet in summer stop | DH_FBD_DB TE2B 19.0 filt 18.85 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.21 TE2A 24.39 TV2 6.8 P2 1 | alarm 0 []
+PASS 7a 15 s above 18: not yet in summer stop | DH_LD_DB  TE2B 19.0 filt 18.86 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.20 TE2A 24.35 TV2 6.8 P2 1 | alarm 0 []
+PASS 7b summer stop 10 s later (30 s after passing 18): P2 off, TV2 0 %, no alarm | DH_ST_DB  TE2B 19.0 filt 18.96 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.09 TE2A 23.48 TV2 0.0 P2 0 | alarm 0 [SUMMER]
+PASS 7b summer stop 10 s later (30 s after passing 18): P2 off, TV2 0 %, no alarm | DH_FBD_DB TE2B 19.0 filt 18.96 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.09 TE2A 23.29 TV2 0.0 P2 0 | alarm 0 [SUMMER]
+PASS 7b summer stop 10 s later (30 s after passing 18): P2 off, TV2 0 %, no alarm | DH_LD_DB  TE2B 19.0 filt 18.97 | TE1 58.25 TV1 32.8 P1 1 | SP2 21.09 TE2A 23.15 TV2 0.0 P2 0 | alarm 0 [SUMMER]
+PASS 7c outdoor 17 (between the limits): summer stop holds | DH_ST_DB  TE2B 17.0 filt 17.06 | TE1 58.25 TV1 32.8 P1 1 | SP2 23.08 TE2A 20.54 TV2 0.0 P2 0 | alarm 0 [SUMMER]
+PASS 7c outdoor 17 (between the limits): summer stop holds | DH_FBD_DB TE2B 17.0 filt 17.06 | TE1 58.25 TV1 32.8 P1 1 | SP2 23.09 TE2A 20.51 TV2 0.0 P2 0 | alarm 0 [SUMMER]
+PASS 7c outdoor 17 (between the limits): summer stop holds | DH_LD_DB  TE2B 17.0 filt 17.05 | TE1 58.25 TV1 32.8 P1 1 | SP2 23.10 TE2A 20.49 TV2 0.0 P2 0 | alarm 0 [SUMMER]
+PASS 7d outdoor 15: heating resumes below 16 (after 6.8 s of filter), P2 runs | DH_ST_DB  TE2B 15.0 filt 15.94 | TE1 58.25 TV1 32.8 P1 1 | SP2 24.30 TE2A 20.67 TV2 8.6 P2 1 | alarm 0 []
+PASS 7d outdoor 15: heating resumes below 16 (after 6.8 s of filter), P2 runs | DH_FBD_DB TE2B 15.0 filt 15.82 | TE1 58.25 TV1 32.8 P1 1 | SP2 24.40 TE2A 20.97 TV2 8.2 P2 1 | alarm 0 []
+PASS 7d outdoor 15: heating resumes below 16 (after 6.8 s of filter), P2 runs | DH_LD_DB  TE2B 15.0 filt 15.77 | TE1 58.25 TV1 32.8 P1 1 | SP2 24.46 TE2A 21.15 TV2 8.0 P2 1 | alarm 0 []
+ALIVE yes: DH_ST_DB.filt.mem 240802175335426 -> 240836033750826, CPU 2027-01-01T01:18:11, Run, scale 20
 === DhT8
 TEST 8 temperature alarm with delay, enables, outdoor filter at its default 900 s
-PASS 8a TE1 above the high limit (set to 55) for 10 s: no alarm yet | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.96 TV2 23.3 P2 1 | alarm 0 []
-PASS 8a TE1 above the high limit (set to 55) for 10 s: no alarm yet | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.96 TV2 23.3 P2 1 | alarm 0 []
-PASS 8a TE1 above the high limit (set to 55) for 10 s: no alarm yet | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.96 TV2 23.3 P2 1 | alarm 0 []
-PASS 8b DHW_TEMP_ALM and ALARM_SUM 6.9 s later (delay 20 s) | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.96 TV2 23.3 P2 1 | alarm 1 [DHW_TEMP_ALM]
-PASS 8b DHW_TEMP_ALM and ALARM_SUM 6.9 s later (delay 20 s) | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.96 TV2 23.3 P2 1 | alarm 1 [DHW_TEMP_ALM]
-PASS 8b DHW_TEMP_ALM and ALARM_SUM 6.9 s later (delay 20 s) | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.96 TV2 23.3 P2 1 | alarm 1 [DHW_TEMP_ALM]
-PASS 8c limit back to 65: alarm off (no latch) | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.96 TV2 23.3 P2 1 | alarm 0 []
-PASS 8c limit back to 65: alarm off (no latch) | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.96 TV2 23.3 P2 1 | alarm 0 []
-PASS 8c limit back to 65: alarm off (no latch) | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.96 TV2 23.3 P2 1 | alarm 0 []
-PASS 8d DHW_ENABLE and HEAT_ENABLE off: pumps off, valves 0 % | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 36.73 TV1 0.0 P1 0 | SP2 45.25 TE2A 39.46 TV2 0.0 P2 0 | alarm 0 []
-PASS 8d DHW_ENABLE and HEAT_ENABLE off: pumps off, valves 0 % | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 32.80 TV1 0.0 P1 0 | SP2 45.25 TE2A 38.38 TV2 0.0 P2 0 | alarm 0 []
-PASS 8d DHW_ENABLE and HEAT_ENABLE off: pumps off, valves 0 % | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 30.55 TV1 0.0 P1 0 | SP2 45.25 TE2A 37.51 TV2 0.0 P2 0 | alarm 0 []
-PASS 8e filter 900 s: 90 s after a step -5 -> +5 the filtered value is near -4.05 (10 * (1 - exp(-0.1)) = 0.95 up) | DH_ST_DB  TE2B 5.0 filt -4.02 | TE1 57.75 TV1 32.0 P1 1 | SP2 44.42 TE2A 43.70 TV2 27.5 P2 1 | alarm 0 []
-PASS 8e filter 900 s: 90 s after a step -5 -> +5 the filtered value is near -4.05 (10 * (1 - exp(-0.1)) = 0.95 up) | DH_FBD_DB TE2B 5.0 filt -4.01 | TE1 57.75 TV1 32.0 P1 1 | SP2 44.41 TE2A 43.70 TV2 27.5 P2 1 | alarm 0 []
+PASS 8a TE1 above the high limit (set to 55) for 10 s: no alarm yet | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.97 TV2 23.3 P2 1 | alarm 0 []
+PASS 8a TE1 above the high limit (set to 55) for 10 s: no alarm yet | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.97 TV2 23.3 P2 1 | alarm 0 []
+PASS 8a TE1 above the high limit (set to 55) for 10 s: no alarm yet | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.97 TV2 23.3 P2 1 | alarm 0 []
+PASS 8b DHW_TEMP_ALM and ALARM_SUM 6 s later (delay 20 s) | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.97 TV2 23.3 P2 1 | alarm 1 [DHW_TEMP_ALM]
+PASS 8b DHW_TEMP_ALM and ALARM_SUM 6 s later (delay 20 s) | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.97 TV2 23.3 P2 1 | alarm 1 [DHW_TEMP_ALM]
+PASS 8b DHW_TEMP_ALM and ALARM_SUM 6 s later (delay 20 s) | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.97 TV2 23.3 P2 1 | alarm 1 [DHW_TEMP_ALM]
+PASS 8c limit back to 65: alarm off (no latch) | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.98 TV2 23.3 P2 1 | alarm 0 []
+PASS 8c limit back to 65: alarm off (no latch) | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.98 TV2 23.3 P2 1 | alarm 0 []
+PASS 8c limit back to 65: alarm off (no latch) | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 58.25 TV1 32.8 P1 1 | SP2 45.25 TE2A 44.98 TV2 23.3 P2 1 | alarm 0 []
+PASS 8d DHW_ENABLE and HEAT_ENABLE off: pumps off, valves 0 % | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 35.45 TV1 0.0 P1 0 | SP2 45.25 TE2A 39.03 TV2 0.0 P2 0 | alarm 0 []
+PASS 8d DHW_ENABLE and HEAT_ENABLE off: pumps off, valves 0 % | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 31.43 TV1 0.0 P1 0 | SP2 45.25 TE2A 37.93 TV2 0.0 P2 0 | alarm 0 []
+PASS 8d DHW_ENABLE and HEAT_ENABLE off: pumps off, valves 0 % | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 29.63 TV1 0.0 P1 0 | SP2 45.25 TE2A 37.19 TV2 0.0 P2 0 | alarm 0 []
+PASS 8e filter 900 s: 90 s after a step -5 -> +5 the filtered value is near -4.05 (10 * (1 - exp(-0.1)) = 0.95 up) | DH_ST_DB  TE2B 5.0 filt -4.02 | TE1 57.75 TV1 32.0 P1 1 | SP2 44.41 TE2A 43.70 TV2 27.5 P2 1 | alarm 0 []
+PASS 8e filter 900 s: 90 s after a step -5 -> +5 the filtered value is near -4.05 (10 * (1 - exp(-0.1)) = 0.95 up) | DH_FBD_DB TE2B 5.0 filt -4.01 | TE1 57.75 TV1 32.0 P1 1 | SP2 44.40 TE2A 43.70 TV2 27.5 P2 1 | alarm 0 []
 PASS 8e filter 900 s: 90 s after a step -5 -> +5 the filtered value is near -4.05 (10 * (1 - exp(-0.1)) = 0.95 up) | DH_LD_DB  TE2B 5.0 filt -4.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 44.40 TE2A 43.70 TV2 27.5 P2 1 | alarm 0 []
 PASS compare filter 900 s: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
 PASS 8f left as found: outdoor -5, tapping 0.1, filter 900 s, settled, no alarm | DH_ST_DB  TE2B -5.0 filt -4.99 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.24 TE2A 45.61 TV2 24.4 P2 1 | alarm 0 []
 PASS 8f left as found: outdoor -5, tapping 0.1, filter 900 s, settled, no alarm | DH_FBD_DB TE2B -5.0 filt -4.99 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.24 TE2A 45.61 TV2 24.4 P2 1 | alarm 0 []
 PASS 8f left as found: outdoor -5, tapping 0.1, filter 900 s, settled, no alarm | DH_LD_DB  TE2B -5.0 filt -4.99 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.24 TE2A 45.61 TV2 24.4 P2 1 | alarm 0 []
 PASS compare end: largest difference between the three: TE1 0.000, TE2A 0.000, HEAT_SP 0.000, TE2B_F 0.000 degC, TV1 0.000, TV2 0.000 %
+ALIVE yes: DH_ST_DB.filt.mem 243465947415506 -> 243499898493226, CPU 2027-01-01T01:31:19, Run, scale 20
+=== DhT9
+TEST 9 TE1 / TE2A reads 200 degC for one call, 2 s, 10 s in one controller, the others without
+PASS 9 TE1 of DH_ST_DB wrong for one call: TV1 (32 %) at most 0 % beside DH_FBD_DB, fault seen False (at most 1 %, no fault)
+PASS 9 TE1 of DH_FBD_DB wrong for 2 s: TV1 (32 %) at most 0 % beside DH_LD_DB, fault seen False (at most 1 %, no fault)
+PASS 9 TE1 of DH_LD_DB wrong for 10 s: TV1 (32 %) at most 31.95 % beside DH_ST_DB, fault seen True (fault after 5 s, valve closed)
+PASS 9 TE2A of DH_ST_DB wrong for one call: TV2 (24.3 %) at most 0 % beside DH_FBD_DB, fault seen False (at most 1 %, no fault)
+PASS 9 TE2A of DH_FBD_DB wrong for 2 s: TV2 (24.3 %) at most 0 % beside DH_LD_DB, fault seen False (at most 1 %, no fault)
+PASS 9 TE2A of DH_LD_DB wrong for 10 s: TV2 (24.3 %) at most 24.27 % beside DH_ST_DB, fault seen True (fault after 5 s, valve closed)
+PASS 9 good again, settled after 291 s, no alarm | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 45.50 TV2 24.3 P2 1 | alarm 0 []
+PASS 9 good again, settled after 291 s, no alarm | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 45.50 TV2 24.3 P2 1 | alarm 0 []
+PASS 9 good again, settled after 291 s, no alarm | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.88 TV2 23.2 P2 1 | alarm 0 []
+ALIVE yes: DH_ST_DB.filt.mem 246750334674866 -> 246783772480746, CPU 2027-01-01T01:47:29, Run, scale 20
+=== DhT10
+TEST 10 first outdoor value 30 K too high / too low, outdoor filter 900 s
+PASS 10 DH_ST_DB, first value 30 K wrong for at most 0.19 s: 60 s later the filtered value 0.032 K beside DH_FBD_DB (at most 0.168; the first value kept: about 28)
+PASS 10 DH_FBD_DB, first value -30 K wrong for at most 0.08 s: 60 s later the filtered value 0.008 K beside DH_LD_DB (at most 0.115; the first value kept: about 28)
+PASS 10 DH_LD_DB, first value 30 K wrong for at most 0.12 s: 60 s later the filtered value 0.015 K beside DH_ST_DB (at most 0.137; the first value kept: about 28)
+ALIVE yes: DH_ST_DB.filt.mem 247843968532626 -> 247877685927466, CPU 2027-01-01T01:52:53, Run, scale 20
+=== DhT11
+TEST 11 P2 trip shorter than 1 s in one controller, the others without; then 3 s
+PASS 11a DH_ST_DB, trip for at most 0.49 s: pump off and alarm meanwhile True, TV2 (24.1 %) at most 0.23 % beside DH_FBD_DB (4)
+PASS 11a DH_FBD_DB, trip for at most 0.35 s: pump off and alarm meanwhile True, TV2 (23.3 %) at most 0.80 % beside DH_LD_DB (4)
+PASS 11a DH_LD_DB, trip for at most 0.45 s: pump off and alarm meanwhile True, TV2 (24.1 %) at most 0.64 % beside DH_ST_DB (4)
+PASS 11b trip for 3 s: pump off, alarm, TV2 0 % | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 39.49 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
+PASS 11b trip for 3 s: pump off, alarm, TV2 0 % | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 38.36 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
+PASS 11b trip for 3 s: pump off, alarm, TV2 0 % | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 37.43 TV2 0.0 P2 0 | alarm 1 [P2_FAULT]
+PASS 11c reset: settled after 335.6 s, no alarm | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.88 TV2 23.2 P2 1 | alarm 0 []
+PASS 11c reset: settled after 335.6 s, no alarm | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.88 TV2 23.2 P2 1 | alarm 0 []
+PASS 11c reset: settled after 335.6 s, no alarm | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 44.89 TV2 23.2 P2 1 | alarm 0 []
+ALIVE yes: DH_ST_DB.filt.mem 250920720941946 -> 250954834865386, CPU 2027-01-01T02:08:02, Run, scale 20
+=== DhT12
+TEST 12 outdoor sensor delivers no number
+PASS 12a no number: fault and alarm after 0 s, the fallback 0 in use, set value 41.00, loop settled | DH_ST_DB  TE2B NaN filt 0.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 41.00 TE2A 41.36 TV2 17.1 P2 1 | alarm 1 [TE2B_FAULT]
+PASS 12a no number: fault and alarm after 0 s, the fallback 0 in use, set value 41.00, loop settled | DH_FBD_DB TE2B NaN filt 0.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 41.00 TE2A 41.36 TV2 17.1 P2 1 | alarm 1 [TE2B_FAULT]
+PASS 12a no number: fault and alarm after 0 s, the fallback 0 in use, set value 41.00, loop settled | DH_LD_DB  TE2B NaN filt 0.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 41.00 TE2A 41.36 TV2 17.1 P2 1 | alarm 1 [TE2B_FAULT]
+PASS 12b a number again: fault and alarm off | DH_ST_DB  TE2B -5.0 filt -1.50 | TE1 57.75 TV1 32.0 P1 1 | SP2 42.37 TE2A 41.45 TV2 19.1 P2 1 | alarm 0 []
+PASS 12b a number again: fault and alarm off | DH_FBD_DB TE2B -5.0 filt -1.95 | TE1 57.75 TV1 32.0 P1 1 | SP2 42.69 TE2A 41.52 TV2 19.7 P2 1 | alarm 0 []
+PASS 12b a number again: fault and alarm off | DH_LD_DB  TE2B -5.0 filt -2.14 | TE1 57.75 TV1 32.0 P1 1 | SP2 42.87 TE2A 41.58 TV2 20.1 P2 1 | alarm 0 []
+ALIVE yes: DH_ST_DB.filt.mem 252929339948306 -> 252963890668506, CPU 2027-01-01T02:17:56, Run, scale 20
+=== DhT13
+TEST 13 P2 trip contact bouncing, 0.5 s on, 0.5 s off for 60 s, in all three controllers
+PASS 13a settled before, 64 trips, the longest 0.50 s (under 1 s)
+PASS 13b the first trip is bridged (TV2 stays above 5 %), a later one shuts TV2 | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
+PASS 13b the first trip is bridged (TV2 stays above 5 %), a later one shuts TV2 | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
+PASS 13b the first trip is bridged (TV2 stays above 5 %), a later one shuts TV2 | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
+PASS 13c DH_ST_DB: highest above the set value 0.00 K (0.35), lowest below it 11.30 K (14)
+PASS 13c DH_FBD_DB: highest above the set value 0.00 K (0.35), lowest below it 11.29 K (14)
+PASS 13c DH_LD_DB: highest above the set value 0.00 K (0.35), lowest below it 11.28 K (14)
+PASS 13d back at the set value, no alarm | DH_ST_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
+PASS 13d back at the set value, no alarm | DH_FBD_DB TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
+PASS 13d back at the set value, no alarm | DH_LD_DB  TE2B -5.0 filt -5.00 | TE1 57.75 TV1 32.0 P1 1 | SP2 45.25 TE2A 45.00 TV2 23.3 P2 1 | alarm 0 []
+ALIVE yes: DH_ST_DB.filt.mem 257941178653266 -> 257975420120346, CPU 2027-01-01T02:42:36, Run, scale 20
 === DhResult
-RESULT: 92 of 92 checks passed
+RESULT: 120 of 120 checks passed
+ALIVE yes: DH_ST_DB.filt.mem 258297939148426 -> 258332148328546, CPU 2027-01-01T02:44:22, Run, scale 20
 ALLDONE

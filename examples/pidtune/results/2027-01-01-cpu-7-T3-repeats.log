@@ -1,0 +1,25 @@
+pidtune, the sources with the fingerprint badcd05b (by scripts/srcid.py), CPU 1511-1 PN simulated, 2027-01-01, same load as log 6: T3 three times more, lines cut at 230 characters
+--- repeat 1
+home A after 0 s: PV 50, output 50, step 0
+PASS largest distance of the driven output from Out0, %: 10 (9.9 to 10.1)
+PASS first output read after the test minus Out0, %: 0 (0 to 1)
+PASS largest move between two reads in the 30 s after, %: 0.065 (0 to 1)
+PASS Kp, Ti, Td 2 120 0; mode 2 (2), tracked False
+verdict T3: PASS, 696 CPU s -> C:\pidtune\results\T3.json
+real 114.1 s, clock 695.9 s, ticks 703.1 s; first trace: 0 rows, steps , end at 0 s
+--- repeat 2
+home A after 0 s: PV 49.9958, output 49.9976, step 0
+PASS largest distance of the driven output from Out0, %: 10 (9.9 to 10.1)
+PASS first output read after the test minus Out0, %: 0 (0 to 1)
+PASS largest move between two reads in the 30 s after, %: 0.064 (0 to 1)
+PASS Kp, Ti, Td 2 120 0; mode 2 (2), tracked False
+verdict T3: PASS, 696 CPU s -> C:\pidtune\results\T3.json
+real 114.1 s, clock 696.3 s, ticks 703.6 s; first trace: 0 rows, steps , end at 0 s
+--- repeat 3
+home A after 0 s: PV 49.9956, output 49.9975, step 0
+PASS largest distance of the driven output from Out0, %: 10 (9.9 to 10.1)
+PASS first output read after the test minus Out0, %: 0 (0 to 1)
+PASS largest move between two reads in the 30 s after, %: 0.065 (0 to 1)
+PASS Kp, Ti, Td 2 120 0; mode 2 (2), tracked False
+verdict T3: PASS, 696 CPU s -> C:\pidtune\results\T3.json
+real 114.1 s, clock 696.1 s, ticks 703.4 s; first trace: 0 rows, steps , end at 0 s

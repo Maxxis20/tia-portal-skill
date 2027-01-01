@@ -1,0 +1,30 @@
+The contact of the motor protection of P2 bounces, or trips again and again: pidtune's copy of the district heating program (src/46_dh.scl), outdoor -5 degC, set value at rest. OFFLINE (scripts/sclsim.py), 0.1 s calls, not a CPU.
+Made with the author's bench script, which is not shipped; no test of tests.py or test.ps1 does this.
+First column: the sources by scripts/srcid.py: 12cb6cae published until 2027-01-01, badcd05b between, 589ddcf0 shipped here. Then s on / s off, for how long; highest and lowest TE2A beside its set value, K; deviation summed up to 1800 s after the end, K s; TV2 in the first trip beside a run without it.
+12cb6cae  0.5/0.5      60 s | highest over the set value  -0.28 | under  11.50 | area   1678.4 | first trip: TV2 off the twin 23.79 %
+12cb6cae  0.5/0.5     600 s | highest over the set value  -0.28 | under  11.53 | area   7840.3 | first trip: TV2 off the twin 23.79 %
+12cb6cae  0.9/0.1      60 s | highest over the set value  -0.28 | under  19.43 | area   1863.4 | first trip: TV2 off the twin 23.79 %
+12cb6cae  0.1/0.1      60 s | highest over the set value  -0.28 | under  11.42 | area   1681.6 | first trip: TV2 off the twin 23.79 %
+12cb6cae  0.5/1000.0    1 s | highest over the set value  -0.28 | under   7.57 | area   1219.8 | first trip: TV2 off the twin 23.79 %
+12cb6cae  0.9/1000.0    1 s | highest over the set value  -0.28 | under   7.58 | area   1219.8 | first trip: TV2 off the twin 23.79 %
+12cb6cae  5.0/1000.0    5 s | highest over the set value  -0.28 | under   7.83 | area   1221.5 | first trip: TV2 off the twin 23.79 %
+12cb6cae  0.9/61.1    600 s | highest over the set value  -0.28 | under   7.58 | area   3854.2 | first trip: TV2 off the twin 23.79 %
+12cb6cae  0.9/60.1   3600 s | highest over the set value  -0.28 | under   7.58 | area  18241.6 | first trip: TV2 off the twin 23.79 %
+badcd05b  0.5/0.5      60 s | highest over the set value  +3.69 | under   7.31 | area   1412.8 | first trip: TV2 off the twin  0.00 %
+badcd05b  0.5/0.5     600 s | highest over the set value +13.39 | under   7.31 | area   4165.0 | first trip: TV2 off the twin  0.00 %
+badcd05b  0.9/0.1      60 s | highest over the set value  +7.55 | under  18.42 | area   2377.7 | first trip: TV2 off the twin  0.00 %
+badcd05b  0.1/0.1      60 s | highest over the set value  +3.69 | under   7.18 | area   1412.6 | first trip: TV2 off the twin  0.00 %
+badcd05b  0.5/1000.0    1 s | highest over the set value  -0.14 | under   0.84 | area    298.9 | first trip: TV2 off the twin  0.00 %
+badcd05b  0.9/1000.0    1 s | highest over the set value  -0.04 | under   1.16 | area     87.0 | first trip: TV2 off the twin  0.00 %
+badcd05b  5.0/1000.0    5 s | highest over the set value  -0.28 | under   7.83 | area   1221.7 | first trip: TV2 off the twin 23.71 %
+badcd05b  0.9/61.1    600 s | highest over the set value  +0.36 | under   1.16 | area    766.7 | first trip: TV2 off the twin  0.00 %
+badcd05b  0.9/60.1   3600 s | highest over the set value  +0.37 | under   1.16 | area   1312.3 | first trip: TV2 off the twin  0.00 %
+589ddcf0  0.5/0.5      60 s | highest over the set value  -0.28 | under  11.50 | area   1673.9 | first trip: TV2 off the twin  0.00 %
+589ddcf0  0.5/0.5     600 s | highest over the set value  -0.28 | under  11.53 | area   7836.4 | first trip: TV2 off the twin  0.00 %
+589ddcf0  0.9/0.1      60 s | highest over the set value  -0.28 | under  19.43 | area   1863.2 | first trip: TV2 off the twin  0.00 %
+589ddcf0  0.1/0.1      60 s | highest over the set value  -0.28 | under  11.42 | area   1683.4 | first trip: TV2 off the twin  0.00 %
+589ddcf0  0.5/1000.0    1 s | highest over the set value  -0.14 | under   0.84 | area    298.9 | first trip: TV2 off the twin  0.00 %
+589ddcf0  0.9/1000.0    1 s | highest over the set value  -0.04 | under   1.16 | area     87.0 | first trip: TV2 off the twin  0.00 %
+589ddcf0  5.0/1000.0    5 s | highest over the set value  -0.28 | under   7.83 | area   1221.7 | first trip: TV2 off the twin 23.71 %
+589ddcf0  0.9/61.1    600 s | highest over the set value  +0.36 | under   1.16 | area    766.7 | first trip: TV2 off the twin  0.00 %
+589ddcf0  0.9/60.1   3600 s | highest over the set value  +0.37 | under   1.16 | area   1312.3 | first trip: TV2 off the twin  0.00 %

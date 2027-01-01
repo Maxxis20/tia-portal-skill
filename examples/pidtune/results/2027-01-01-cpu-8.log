@@ -1,0 +1,20 @@
+pidtune on PLCSIM Advanced, CPU 1511-1 PN, 10 times real time, 2027-01-01, the program only, same load as the run before: T3 again, and the check of the inputs
+fingerprint of the sources (scripts/srcid.py): badcd05b
+ONCPU yes: project pidtune_f1, state Online, 77 objects compared with the CPU, different: 0 ; 11 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder badcd05b
+=== SimSpeed 10
+time scale 10
+ALIVE yes: Unit.Ticks 240219 -> 240270, CPU 2027-01-01T16:46:34, Run, scale 10
+=== PtT3
+TEST T3 no jump at the start and at the end (time scale 4)
+home A after 0 s: PV 49.9998, output 49.9999, step 0
+PASS largest distance of the driven output from Out0, %: 10 (9.9 to 10.1)
+PASS first output read after the test minus Out0, %: 0 (0 to 1)
+PASS largest move between two reads in the 30 s after, %: 0.065 (0 to 1)
+PASS Kp, Ti, Td 2 120 0; mode 2 (2), tracked False
+verdict T3: PASS, 696 CPU s -> C:\pidtune\results\T3.json
+ALIVE yes: Unit.Ticks 247721 -> 247772, CPU 2027-01-01T16:58:56, Run, scale 10
+=== . 'C:\agentwork\tia\run\pins.ps1'; PinTest 'C:\agentwork\tia\run\pins_pidtune.txt'
+pins loaded
+PASS pins: 12 BOOL inputs written once, 0 keep the value, 0 not found, CPU Run, 10 CPU s
+ALIVE yes: Unit.Ticks 248314 -> 248365, CPU 2027-01-01T16:59:55, Run, scale 10
+ALLDONE

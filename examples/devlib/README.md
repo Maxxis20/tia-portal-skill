@@ -437,6 +437,8 @@ not by polling from outside. Each test writes `results/<test>.json`.
 | BAD_Pid | no number, infinity, 3E38 into every Real pin and memory of the PID, one after the other (the same for each other type: BAD_Motor, BAD_Vsd, BAD_Valve, BAD_Vpos, BAD_Analog, BAD_Tot) | outputs kept, the value repaired, nothing left | PASS (7 of 7): Pid, 192 of 192 writes: outputs kept, value repaired, nothing left (0 wrong); Pv = NaN: Forced True, Out 0 = SafeOut 0; Pv back at 50: Out 0 is a number within 0..100; Pv = Infinity: Forced True, Out 0 = SafeOut 0; Pv back at 50: Out 0 is a number within 0..100; Pv = 3E+38: Forced True, Out 0 = SafeOut 0; Pv back at 50: Out 0 is a number within 0..100 |
 | BAD_Restart | no number written into pins and retentive memory while the CPU is in STOP, then RUN | none left | PASS (4 of 4): in Stop (Stop); restarted: calls counted 44718 before, 564 after; written while in STOP (2 of 2 read back as no number); after the restart: tags that are no number: 0 ; PID OpMode 2 (2), Kp 2, Out 0 |
 
+**The restart in R1, R2, X6, Y6 and Z4**: the log does not show that the CPU restarted: what they look at is the same with and without a restart. Since 2026-12-27 the script stops with an error unless it saw the CPU in STOP and then in RUN and a counter of calls that is not retained start again. The logs of 2026-12-10 are of before the script checked it; all five tests ran again on 2026-12-27 and 2026-12-30. BAD_Restart prints its counter: 44718 before, 564 after.
+
 ## Stage 5: VSD motor, position valve, totaliser
 
 **Status: compiled and run with the rest** (results in the table below, same whole run). Brief section 5 (stretch). Three more types,

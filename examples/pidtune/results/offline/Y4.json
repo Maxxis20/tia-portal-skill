@@ -13,7 +13,7 @@
   {
    "check": "PV given to the controller: the last good one",
    "expected": "59.206 to 60.206",
-   "got": 59.706,
+   "got": 59.687,
    "ok": true
   },
   {

@@ -25,7 +25,7 @@ FUNCTION_BLOCK "DH_ST"
       HEAT_HI_LIM : Real := 80.0;
       HEAT_LO_LIM : Real := 8.0;
       HEAT_ALM_DLY : Real := 600.0;   // s
-      SENS_DLY : Real := 5.0;   // s, TE1 or TE2A out of range this long is a fault; until then the last good value counts
+      SENS_DLY : Real := 5.0;   // s, TE1 or TE2A out of range this long is a fault; until then the middle one of the last three good values counts
       P1_TRIP : Bool := FALSE;   // motor protection of P1 tripped
       P2_TRIP : Bool := FALSE;   // motor protection of P2 tripped
       SIM_TOUT : Real := -5.0;   // plant model: outdoor temperature
@@ -71,12 +71,19 @@ FUNCTION_BLOCK "DH_ST"
       sumHi : Bool;
       sumHold : Bool;
       sumSet : Bool;
+      dlyP2 : "FB_Delay";
+      p2Long : Bool;
+      dlyCalm : "FB_Delay";
+      p2Ok : Bool;
+      p2Calm : Bool;
+      p2Brid : Bool;
+      p2On : Bool;
    END_VAR
 BEGIN
    // plant model (this controller's own plant)
    #plant( TV1 := #TV1, TV2 := #TV2, P1 := #P1_RUN, P2 := #P2_RUN, Tout := #SIM_TOUT, Tap := #SIM_TAP, TE1 => #TE1, TE2A => #TE2A, TE2B => #TE2B );
    // OUTDOOR: range check, fallback, filter
-   #TE2B_FAULT := #TE2B < -45.0 OR #TE2B > 50.0;
+   #TE2B_FAULT := NOT (#TE2B >= -45.0 AND #TE2B <= 50.0);   // also a value that is no number
    #toutUse := #TE2B;
    IF #TE2B_FAULT THEN
       #toutUse := #TOUT_FALLBACK;
@@ -87,7 +94,7 @@ BEGIN
    #P1_FAULT := #P1_TRIP;
    #P1_RUN := #DHW_ENABLE AND NOT #P1_FAULT;
    #en1 := #DHW_ENABLE AND NOT #TE1_FAULT;                 // a P1 fault does not stop the controller
-   #pi1( Enable := #en1, SP := #DHW_SP, PV := #pv1, Pband := #DHW_PID_P, Tint := #DHW_PID_I, OUT => #TV1 );
+   #pi1( Enable := #en1, SP := #DHW_SP, PV := #pv1, Pband := #DHW_PID_P, Tint := #DHW_PID_I, Dband := 0.5, OUT => #TV1 );
    #dhwDev := (#TE1 > #DHW_HI_LIM OR #TE1 < #DHW_LO_LIM) AND #en1;
    #dlyDhw( Sig := #dhwDev, Secs := #DHW_ALM_DLY, Outp => #DHW_TEMP_ALM );
    // TC2 heating: summer stop (reset dominant), pump, curve, controller
@@ -99,8 +106,15 @@ BEGIN
    #P2_RUN := #HEAT_ENABLE AND NOT #SUMMER AND NOT #P2_FAULT;
    #sen2( X := #TE2A, Lo := -20.0, Hi := 120.0, Secs := #SENS_DLY, Y => #pv2, Bad => #TE2A_FAULT );
    #HEAT_SP := "FC_Curve"(Xin := #TE2B_F, Yn20 := #CRV_N20, Y0 := #CRV_0, Yp20 := #CRV_P20, Ymin := #TS_MIN, Ymax := #TS_MAX);
-   #en2 := #P2_RUN AND NOT #TE2A_FAULT;                    // P2 stopped or tripped: TV2 closes
-   #pi2( Enable := #en2, SP := #HEAT_SP, PV := #pv2, Pband := #HEAT_PID_P, Tint := #HEAT_PID_I, OUT => #TV2 );
+   // P2 tripped: TV2 closes. One trip shorter than 1 s is bridged, it must not clear the integral; a contact that bounces is not:
+   // only a trip after 60 s without one (p2Calm, kept in p2Brid while the trip lasts)
+   #p2Ok := NOT #P2_TRIP;
+   #dlyCalm( Sig := #p2Ok, Secs := 60.0, Outp => #p2Calm );
+   #p2Brid := #p2Calm OR (#P2_TRIP AND #p2Brid);
+   #dlyP2( Sig := #P2_TRIP, Secs := 1.0, Outp => #p2Long );
+   #p2On := NOT #P2_TRIP OR (#p2Brid AND NOT #p2Long);
+   #en2 := #HEAT_ENABLE AND NOT #SUMMER AND #p2On AND NOT #TE2A_FAULT;
+   #pi2( Enable := #en2, SP := #HEAT_SP, PV := #pv2, Pband := #HEAT_PID_P, Tint := #HEAT_PID_I, Dband := 0.5, OUT => #TV2 );
    #heatDev := #TE2A > #HEAT_HI_LIM OR #TE2A < #HEAT_LO_LIM;
    #dlyHeat( Sig := #heatDev, Secs := #HEAT_ALM_DLY, Outp => #HEAT_TEMP_ALM );
    // common alarm

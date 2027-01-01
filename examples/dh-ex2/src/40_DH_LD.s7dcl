@@ -74,6 +74,14 @@ FUNCTION_BLOCK "DH_LD"
        sumHi : Bool;
        sumHold : Bool;
        sumSet : Bool;
+       dlyP2 : "FB_Delay";
+       p2Long : Bool;
+       dlyCalm : "FB_Delay";
+       p2Ok : Bool;
+       p2Calm : Bool;
+       p2Brid : Bool;
+       p2On : Bool;
+       ok2B : Bool;
     END_VAR
 
     { S7_Language := "LAD" }
@@ -86,14 +94,18 @@ FUNCTION_BLOCK "DH_LD"
     NETWORK
         RUNG wire#powerrail
             { S7_Templates := "SrcType := Real" }
-            LT_Contact( in1 := #TE2B, in2 := -45.0 )
-            wire#w1
+            GE_Contact( in1 := #TE2B, in2 := -45.0 )
+            { S7_Templates := "SrcType := Real" }
+            LE_Contact( in1 := #TE2B, in2 := 50.0 )
+            Coil( #ok2B )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            I_Contact( #ok2B )
             Coil( #TE2B_FAULT )
         END_RUNG
-        RUNG wire#powerrail
-            { S7_Templates := "SrcType := Real" }
-            GT_Contact( in1 := #TE2B, in2 := 50.0 )
-        END_RUNG wire#w1
     END_NETWORK
     { S7_Language := "LAD" }
     NETWORK
@@ -146,7 +158,7 @@ FUNCTION_BLOCK "DH_LD"
     { S7_Language := "LAD" }
     NETWORK
         RUNG wire#powerrail
-            #pi1( Enable := #en1, SP := #DHW_SP, PV := #pv1, Pband := #DHW_PID_P, Tint := #DHW_PID_I, OUT => #TV1 )
+            #pi1( Enable := #en1, SP := #DHW_SP, PV := #pv1, Pband := #DHW_PID_P, Tint := #DHW_PID_I, Dband := 0.5, OUT => #TV1 )
         END_RUNG
     END_NETWORK
     { S7_Language := "LAD" }
@@ -154,14 +166,14 @@ FUNCTION_BLOCK "DH_LD"
         RUNG wire#powerrail
             { S7_Templates := "SrcType := Real" }
             GT_Contact( in1 := #TE1, in2 := #DHW_HI_LIM )
-            wire#w2
+            wire#w1
             Contact( #en1 )
             Coil( #dhwDev )
         END_RUNG
         RUNG wire#powerrail
             { S7_Templates := "SrcType := Real" }
             LT_Contact( in1 := #TE1, in2 := #DHW_LO_LIM )
-        END_RUNG wire#w2
+        END_RUNG wire#w1
     END_NETWORK
     { S7_Language := "LAD" }
     NETWORK
@@ -195,13 +207,13 @@ FUNCTION_BLOCK "DH_LD"
     NETWORK
         RUNG wire#powerrail
             Contact( #sumSet )
-            wire#w3
+            wire#w2
             Contact( #sumHold )
             Coil( #SUMMER )
         END_RUNG
         RUNG wire#powerrail
             Contact( #SUMMER )
-        END_RUNG wire#w3
+        END_RUNG wire#w2
     END_NETWORK
     { S7_Language := "LAD" }
     NETWORK
@@ -234,7 +246,52 @@ FUNCTION_BLOCK "DH_LD"
     { S7_Language := "LAD" }
     NETWORK
         RUNG wire#powerrail
-            Contact( #P2_RUN )
+            I_Contact( #P2_TRIP )
+            Coil( #p2Ok )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            #dlyCalm( Sig := #p2Ok, Secs := 60.0, Outp => #p2Calm )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #p2Calm )
+            wire#w3
+            Coil( #p2Brid )
+        END_RUNG
+        RUNG wire#powerrail
+            Contact( #P2_TRIP )
+            Contact( #p2Brid )
+        END_RUNG wire#w3
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            #dlyP2( Sig := #P2_TRIP, Secs := 1.0, Outp => #p2Long )
+        END_RUNG
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #p2Ok )
+            wire#w4
+            Coil( #p2On )
+        END_RUNG
+        RUNG wire#powerrail
+            Contact( #p2Brid )
+            I_Contact( #p2Long )
+        END_RUNG wire#w4
+    END_NETWORK
+    { S7_Language := "LAD" }
+    NETWORK
+        RUNG wire#powerrail
+            Contact( #HEAT_ENABLE )
+            I_Contact( #SUMMER )
+            Contact( #p2On )
             I_Contact( #TE2A_FAULT )
             Coil( #en2 )
         END_RUNG
@@ -242,7 +299,7 @@ FUNCTION_BLOCK "DH_LD"
     { S7_Language := "LAD" }
     NETWORK
         RUNG wire#powerrail
-            #pi2( Enable := #en2, SP := #HEAT_SP, PV := #pv2, Pband := #HEAT_PID_P, Tint := #HEAT_PID_I, OUT => #TV2 )
+            #pi2( Enable := #en2, SP := #HEAT_SP, PV := #pv2, Pband := #HEAT_PID_P, Tint := #HEAT_PID_I, Dband := 0.5, OUT => #TV2 )
         END_RUNG
     END_NETWORK
     { S7_Language := "LAD" }
@@ -250,13 +307,13 @@ FUNCTION_BLOCK "DH_LD"
         RUNG wire#powerrail
             { S7_Templates := "SrcType := Real" }
             GT_Contact( in1 := #TE2A, in2 := #HEAT_HI_LIM )
-            wire#w4
+            wire#w5
             Coil( #heatDev )
         END_RUNG
         RUNG wire#powerrail
             { S7_Templates := "SrcType := Real" }
             LT_Contact( in1 := #TE2A, in2 := #HEAT_LO_LIM )
-        END_RUNG wire#w4
+        END_RUNG wire#w5
     END_NETWORK
     { S7_Language := "LAD" }
     NETWORK
@@ -268,26 +325,26 @@ FUNCTION_BLOCK "DH_LD"
     NETWORK
         RUNG wire#powerrail
             Contact( #TE2B_FAULT )
-            wire#w5
+            wire#w6
             Coil( #ALARM_SUM )
         END_RUNG
         RUNG wire#powerrail
             Contact( #TE1_FAULT )
-        END_RUNG wire#w5
+        END_RUNG wire#w6
         RUNG wire#powerrail
             Contact( #DHW_TEMP_ALM )
-        END_RUNG wire#w5
+        END_RUNG wire#w6
         RUNG wire#powerrail
             Contact( #TE2A_FAULT )
-        END_RUNG wire#w5
+        END_RUNG wire#w6
         RUNG wire#powerrail
             Contact( #HEAT_TEMP_ALM )
-        END_RUNG wire#w5
+        END_RUNG wire#w6
         RUNG wire#powerrail
             Contact( #P1_FAULT )
-        END_RUNG wire#w5
+        END_RUNG wire#w6
         RUNG wire#powerrail
             Contact( #P2_FAULT )
-        END_RUNG wire#w5
+        END_RUNG wire#w6
     END_NETWORK
 END_FUNCTION_BLOCK

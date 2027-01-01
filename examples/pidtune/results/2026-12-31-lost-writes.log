@@ -1,5 +1,5 @@
 Writes of a client into the controller's Kp and Ti at random moments: is the number still there? PLCSIM Advanced, CPU 1511-1 PN, 2026-12-31, 20 times real time.
-BEFORE = sources published until 2026-12-31 (75106174), AFTER = the sources shipped here (12cb6cae).
+BEFORE = sources published until 2026-12-31 (75106174), AFTER = the sources 12cb6cae (src/46_dh.scl has changed since, the tuner and the controller have not).
 "showed the new value when read at once": of the lost ones (reworded afterwards; the script printed "read back right at once").
 
 BEFORE

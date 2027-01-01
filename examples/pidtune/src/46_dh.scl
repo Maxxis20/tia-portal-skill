@@ -43,6 +43,56 @@ BEGIN
    #Y := LREAL_TO_REAL(#v);
 END_FUNCTION_BLOCK
 
+FUNCTION_BLOCK "FB_OUTFILT"
+TITLE = Slow filter of the outdoor temperature: until TAU is over the plain mean of all values since the start
+{ S7_Optimized_Access := 'TRUE' }
+   VAR_INPUT
+      X : Real;      // input
+      TAU : Real;    // time constant, s
+      TS : Real;     // time since the last call, s
+   END_VAR
+   VAR_OUTPUT
+      Y : Real;
+   END_VAR
+   VAR
+      xInit : Bool;
+      rY : LReal;
+      rRun : LReal;  // s since the start
+   END_VAR
+   VAR_TEMP
+      dtS : Real;
+      xIn : LReal;
+      v : LReal;
+      tc : LReal;
+      r : LReal;
+   END_VAR
+BEGIN
+   #dtS := #TS;
+   IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+   #xIn := #X;
+   #v := #rY;
+   #tc := #TAU;
+   #r := #rRun;
+   IF NOT (ABS(#xIn) <= 1.0E6) THEN #xIn := #v; END_IF;         // no number: the filter waits
+   IF NOT (ABS(#xIn) <= 1.0E6) THEN #xIn := 0.0; END_IF;
+   IF NOT #xInit THEN #r := 0.0; #dtS := 0.0; END_IF;            // the first call has no time behind it (RUNTIME gives any number there)
+   IF NOT #xInit OR NOT (ABS(#v) <= 1.0E6) THEN
+      #v := #xIn;
+      #xInit := TRUE;
+   END_IF;
+   IF NOT (#r >= 0.0 AND #r <= 1.0E9) THEN #r := 1.0E9; END_IF;  // a memory somebody wrote: the filter as it is later
+   IF #r < 1.0E9 THEN #r := #r + #dtS; END_IF;
+   IF #tc > #r THEN #tc := #r; END_IF;                           // one wrong first value does not stay for hours
+   IF #tc > #dtS THEN
+      #v := #v + (#xIn - #v) * #dtS / #tc;
+   ELSIF #tc <= #dtS AND #dtS > 0.0 THEN                         // a time that is no number: the filter waits
+      #v := #xIn;
+   END_IF;
+   #rRun := #r;
+   #rY := #v;
+   #Y := LREAL_TO_REAL(#v);
+END_FUNCTION_BLOCK
+
 FUNCTION_BLOCK "FB_DELAY"
 TITLE = On-delay in seconds
 { S7_Optimized_Access := 'TRUE' }
@@ -162,30 +212,36 @@ FUNCTION_BLOCK "FB_SENSOR"                    // range check of a temperature: a
       TS : Real;                              // s since the last call
    END_VAR
    VAR_OUTPUT
-      Y : Real;                               // for the controller: X, out of range the last good value
+      Y : Real;                               // for the controller: X, out of range the middle one of the last three good values
       Bad : Bool;
       Held : Bool;                            // out of range now: Y is not measured
    END_VAR
    VAR
       good : Real; got : Bool; acc : LReal;
+      good1 : Real; good2 : Real;             // the two good values before: the last one before a sensor fails is often wild
    END_VAR
    VAR_TEMP
-      dtS : Real; v : Real; k : Real; t : LReal; has : Bool; outR : Bool;
+      dtS : Real; v : Real; k : Real; k1 : Real; k2 : Real; t : LReal; has : Bool; outR : Bool;
    END_VAR
 BEGIN
    #dtS := #TS;
    IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
-   #v := #X; #k := #good; #t := #acc;
+   #v := #X; #k := #good; #k1 := #good1; #k2 := #good2; #t := #acc;
    #has := #got AND #k >= #Lo AND #k <= #Hi;                       // a memory somebody wrote is no good value
    IF NOT (#t >= 0.0 AND #t <= 1.0E7) THEN #t := 0.0; END_IF;
    #outR := NOT (#v >= #Lo AND #v <= #Hi);                        // also a value that is no number
+   IF NOT #has THEN #k := #v; END_IF;
+   IF NOT (#k1 >= #Lo AND #k1 <= #Hi) OR NOT #has THEN #k1 := #k; END_IF;
+   IF NOT (#k2 >= #Lo AND #k2 <= #Hi) OR NOT #has THEN #k2 := #k; END_IF;
    IF #outR THEN
       IF #t < 1.0E7 THEN #t := #t + #dtS; END_IF;
+      #k := MAX(IN1 := MIN(IN1 := #k, IN2 := #k1), IN2 := MIN(IN1 := MAX(IN1 := #k, IN2 := #k1), IN2 := #k2));   // the middle one; all three are this value then
+      #k1 := #k; #k2 := #k;
    ELSE
-      #t := 0.0; #k := #v; #has := TRUE;
+      #t := 0.0; #k2 := #k1; #k1 := #k; #k := #v; #has := TRUE;
    END_IF;
    IF NOT #has THEN #k := #Lo; END_IF;
-   #good := #k; #got := #has; #acc := #t;
+   #good := #k; #good1 := #k1; #good2 := #k2; #got := #has; #acc := #t;
    #Y := #k;
    #Bad := #outR AND NOT (#has AND #t < #Secs);
    #Held := #outR;
@@ -309,7 +365,7 @@ TITLE = District heating substation DH-ex2: outdoor, hot water TC1, heating TC2,
    VAR
       rtMem : LReal;
       fbPlant : "FB_DH_PLANT";
-      fbOutFilt : "FB_LAG1";
+      fbOutFilt : "FB_OUTFILT";
       fbPI1 : "FB_PI";
       fbPI2 : "FB_PI";
       fbAlm1 : "FB_DELAY";
@@ -319,6 +375,9 @@ TITLE = District heating substation DH-ex2: outdoor, hot water TC1, heating TC2,
       fbSumDly : "FB_DELAY";
       fbDead1 : "FB_Dead";       // added: sensor and transport delay
       fbDead2 : "FB_Dead";
+      fbP2Dly : "FB_DELAY";
+      fbP2Calm : "FB_DELAY";
+      xP2Brid : Bool;              // this trip of P2 is bridged
    END_VAR
    VAR_TEMP
       tsT : Real;                  // added: the same not cut, for the tuners
@@ -503,7 +562,12 @@ BEGIN
    #xHEAT_SP := LIMIT(MN := #xTS_MIN, IN := #rCrv, MX := #xTS_MAX);
 
    // no flow without P2: TV2 closes on a pump fault
-   #xEn2 := #xP2_RUN AND NOT #xTE2A_FAULT AND NOT #xP2_FAULT;
+   // the pump stops at once, the valve after 1 s: a trip of one call must not clear the integral
+   // one trip shorter than 1 s is bridged, it must not clear the integral; a contact that bounces is not: only a trip after 60 s without one
+   #fbP2Calm(X := NOT #xP2_FAULT, DELAY := 60.0, TS := #TS);
+   #xP2Brid := #fbP2Calm.Q OR (#xP2_FAULT AND #xP2Brid);
+   #fbP2Dly(X := #xP2_FAULT, DELAY := 1.0, TS := #TS);
+   #xEn2 := #xP2_RUN AND NOT #xTE2A_FAULT AND (NOT #xP2_FAULT OR (#xP2Brid AND NOT #fbP2Dly.Q));
    "T_T2"(Id := 5, Grp := 4, TS := #tsT, SNo := "Q_T2".S_NO, Pv := #xPV2, Bad := #fbSen2.Held, Sp := #xHEAT_SP, IsOn := #xEn2, U := #xTV2,
          PBand := #HEAT_PID_P, Ti := #HEAT_PID_I, Bus := "Tunes".Bus);
    IF "T_T2".WrBand THEN

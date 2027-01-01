@@ -1,0 +1,154 @@
+dh-ex2, the version published until 2027-01-01 (fingerprint 7489be6d by scripts/srcid.py), offline, test_lessons.py as shipped here: what fails is what was changed
+PASS  filter 900 s at 1 ms, 40 to 50, after 900 s: 46.321, wanted 46.3212 +- 0.02
+PASS  delay 3600 s at 1 ms, comes after: 3600, wanted 3600 +- 2
+PASS  delay 20000 s at 1 ms, comes after: 20000, wanted 20000 +- 2
+PASS  PI, integral time 3600 s at 1 ms, output after 3600 s: 50.007, wanted 50 +- 0.1
+PASS  FB_Filter: 560 writes between the 28 statements of a cycle, wrong afterwards: none
+PASS  FB_Delay: 240 writes between the 20 statements of a cycle, wrong afterwards: none
+PASS  FB_PI: 1280 writes between the 40 statements of a cycle, wrong afterwards: none
+PASS  TE1 out of range for one call, at rest: TV1 off the twin, %: 0, wanted 0 +- 1
+PASS  TE1 out of range for one call, at rest: fault: 0, wanted 0 +- 0
+PASS  TE1 out of range for 2 s, at rest: TV1 off the twin, %: 0, wanted 0 +- 1
+PASS  TE1 out of range for 2 s, at rest: fault: 0, wanted 0 +- 0
+PASS  TE1 out of range for 10 s, at rest: fault: 1, wanted 1 +- 0
+PASS  TE1 out of range for one call, loop moving: TV1 off the twin, %: 0.070385, wanted 0 +- 1
+PASS  TE1 out of range for one call, loop moving: fault: 0, wanted 0 +- 0
+PASS  TE1 out of range for 2 s, loop moving: TV1 off the twin, %: 1.1297, wanted 0 +- 6
+PASS  TE1 out of range for 2 s, loop moving: fault: 0, wanted 0 +- 0
+PASS  TE1 out of range for 10 s, loop moving: fault: 1, wanted 1 +- 0
+PASS  TE2A out of range for one call, at rest: TV2 off the twin, %: 0, wanted 0 +- 1
+PASS  TE2A out of range for one call, at rest: fault: 0, wanted 0 +- 0
+PASS  TE2A out of range for 2 s, at rest: TV2 off the twin, %: 0, wanted 0 +- 1
+PASS  TE2A out of range for 2 s, at rest: fault: 0, wanted 0 +- 0
+PASS  TE2A out of range for 10 s, at rest: fault: 1, wanted 1 +- 0
+PASS  TE2A out of range for one call, loop moving: TV2 off the twin, %: 0.063221, wanted 0 +- 1
+PASS  TE2A out of range for one call, loop moving: fault: 0, wanted 0 +- 0
+PASS  TE2A out of range for 2 s, loop moving: TV2 off the twin, %: 1.1895, wanted 0 +- 6
+PASS  TE2A out of range for 2 s, loop moving: fault: 0, wanted 0 +- 0
+PASS  TE2A out of range for 10 s, loop moving: fault: 1, wanted 1 +- 0
+PASS  filter, its time no number for one call, input 40 to 90: 40, wanted 40 +- 0.1
+PASS  PI, integral time no number for one call, output: 5.0375, wanted 5.0375 +- 0.1
+PASS  PI, error 5, one sample 60 off, output beside the plain law: 74.021, wanted 73.75 +- 0.3
+PASS  PI, error 5, one sample -60 off, output beside the plain law: 73.521, wanted 73.75 +- 0.3
+PASS  PI, error -5, one sample 60 off, output beside the plain law: 46.479, wanted 46.25 +- 0.3
+PASS  PI, error -5, one sample -60 off, output beside the plain law: 45.979, wanted 46.25 +- 0.3
+FAIL  first outdoor value +30 K wrong, set value off after 1 s, K: -25.25, wanted 0 +- 0.1
+FAIL  first outdoor value +30 K wrong, set value off after 60 s, K: -25.25, wanted 0 +- 0.1
+FAIL  first outdoor value +30 K wrong, set value off after 900 s, K: -10.588, wanted 0 +- 0.1
+FAIL  first outdoor value +30 K wrong, set value off after 3600 s, K: -0.46695, wanted 0 +- 0.1
+PASS  second outdoor value +30 K wrong, set value off after 1 s, K: -0.0028305, wanted 0 +- 3
+PASS  second outdoor value +30 K wrong, set value off after 10 s, K: -0.0028, wanted 0 +- 0.3
+PASS  second outdoor value +30 K wrong, set value off after 60 s, K: -0.0026512, wanted 0 +- 0.05
+PASS  outdoor step of +10 K after 2 h: filter beside the plain law, K: 2.4498e-07, wanted 0 +- 0.01
+FAIL  first outdoor value -30 K wrong, set value off after 1 s, K: 12.75, wanted 0 +- 0.1
+FAIL  first outdoor value -30 K wrong, set value off after 60 s, K: 12.75, wanted 0 +- 0.1
+FAIL  first outdoor value -30 K wrong, set value off after 900 s, K: 9.3804, wanted 0 +- 0.1
+FAIL  first outdoor value -30 K wrong, set value off after 3600 s, K: 0.46695, wanted 0 +- 0.1
+PASS  second outdoor value -30 K wrong, set value off after 1 s, K: 0.0028305, wanted 0 +- 3
+PASS  second outdoor value -30 K wrong, set value off after 10 s, K: 0.0028, wanted 0 +- 0.3
+PASS  second outdoor value -30 K wrong, set value off after 60 s, K: 0.0026512, wanted 0 +- 0.05
+PASS  outdoor step of -10 K after 2 h: filter beside the plain law, K: 5.1722e-07, wanted 0 +- 0.01
+FAIL  outdoor sensor comes 10 s late, -20 degC: set value off after 15 min, K: -6.3235, wanted 0 +- 0.3
+FAIL  P2 trip for 1 calls, at rest: TV2 off the twin, %: 23.333, wanted 0 +- 1
+PASS  P2 trip for 1 calls, at rest: pump off and alarm while it lasts: 1, wanted 1 +- 0
+FAIL  P2 trip for 5 calls, at rest: TV2 off the twin, %: 23.333, wanted 0 +- 2
+PASS  P2 trip for 5 calls, at rest: pump off and alarm while it lasts: 1, wanted 1 +- 0
+FAIL  P2 trip for 9 calls, at rest: TV2 off the twin, %: 23.333, wanted 0 +- 4
+PASS  P2 trip for 9 calls, at rest: pump off and alarm while it lasts: 1, wanted 1 +- 0
+FAIL  P2 trip for 1 calls, set value rising: TV2 off the twin, %: 37.57, wanted 0 +- 1
+PASS  P2 trip for 1 calls, set value rising: pump off and alarm while it lasts: 1, wanted 1 +- 0
+FAIL  P2 trip for 5 calls, set value rising: TV2 off the twin, %: 37.57, wanted 0 +- 2
+PASS  P2 trip for 5 calls, set value rising: pump off and alarm while it lasts: 1, wanted 1 +- 0
+FAIL  P2 trip for 9 calls, set value rising: TV2 off the twin, %: 37.57, wanted 0 +- 4
+PASS  P2 trip for 9 calls, set value rising: pump off and alarm while it lasts: 1, wanted 1 +- 0
+FAIL  P2 trip for 1 calls, set value falling: TV2 off the twin, %: 13.831, wanted 0 +- 1
+PASS  P2 trip for 1 calls, set value falling: pump off and alarm while it lasts: 1, wanted 1 +- 0
+FAIL  P2 trip for 5 calls, set value falling: TV2 off the twin, %: 13.793, wanted 0 +- 2
+PASS  P2 trip for 5 calls, set value falling: pump off and alarm while it lasts: 1, wanted 1 +- 0
+FAIL  P2 trip for 9 calls, set value falling: TV2 off the twin, %: 13.754, wanted 0 +- 4
+PASS  P2 trip for 9 calls, set value falling: pump off and alarm while it lasts: 1, wanted 1 +- 0
+PASS  P2 trip 5 s: pump off and alarm in the first call: 1, wanted 1 +- 0
+FAIL  P2 trip 5 s: valve shut after, s: 0.1, wanted 1.1 +- 0.11
+PASS  then back at the set value within 20 min: 1, wanted 1 +- 0
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 60 s, at rest: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 60 s, at rest: lowest below it, K (before: 11.45): 11.452, wanted 0 +- 11.55
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 60 s, at rest: summed up, K s (before: 1569): 1569.3, wanted 0 +- 1584.69
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 60 s, set value rising: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 60 s, set value rising: lowest below it, K (before: 15.82): 15.817, wanted 0 +- 15.92
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 60 s, set value rising: summed up, K s (before: 2182): 2182, wanted 0 +- 2203.82
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 60 s, set value falling: highest above the set value, K (before: 4.57): 4.5664, wanted 0 +- 4.92
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 60 s, set value falling: lowest below it, K (before: 7.46): 7.4577, wanted 0 +- 7.56
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 60 s, set value falling: summed up, K s (before: 1090): 1090, wanted 0 +- 1100.9
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 600 s, at rest: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 600 s, at rest: lowest below it, K (before: 11.53): 11.531, wanted 0 +- 11.63
+PASS  P2 bouncing 0.1 s on, 0.1 s off for 600 s, at rest: summed up, K s (before: 7776): 7776.5, wanted 0 +- 7853.76
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 60 s, at rest: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 60 s, at rest: lowest below it, K (before: 11.57): 11.574, wanted 0 +- 11.67
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 60 s, at rest: summed up, K s (before: 1565): 1564.7, wanted 0 +- 1580.65
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 60 s, set value rising: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 60 s, set value rising: lowest below it, K (before: 15.96): 15.96, wanted 0 +- 16.06
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 60 s, set value rising: summed up, K s (before: 2176): 2176.2, wanted 0 +- 2197.76
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 60 s, set value falling: highest above the set value, K (before: 4.57): 4.5664, wanted 0 +- 4.92
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 60 s, set value falling: lowest below it, K (before: 7.56): 7.5568, wanted 0 +- 7.66
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 60 s, set value falling: summed up, K s (before: 1087): 1086.9, wanted 0 +- 1097.87
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 600 s, at rest: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 600 s, at rest: lowest below it, K (before: 11.66): 11.656, wanted 0 +- 11.76
+PASS  P2 bouncing 0.5 s on, 0.5 s off for 600 s, at rest: summed up, K s (before: 7764): 7764.4, wanted 0 +- 7841.64
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 60 s, at rest: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 60 s, at rest: lowest below it, K (before: 20.82): 20.82, wanted 0 +- 20.92
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 60 s, at rest: summed up, K s (before: 1929): 1928.7, wanted 0 +- 1948.29
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 60 s, set value rising: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 60 s, set value rising: lowest below it, K (before: 27.07): 27.074, wanted 0 +- 27.17
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 60 s, set value rising: summed up, K s (before: 2634): 2633.7, wanted 0 +- 2660.34
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 60 s, set value falling: highest above the set value, K (before: 4.57): 4.5664, wanted 0 +- 4.92
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 60 s, set value falling: lowest below it, K (before: 14.7): 14.701, wanted 0 +- 14.8
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 60 s, set value falling: summed up, K s (before: 1348): 1347.9, wanted 0 +- 1361.48
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 600 s, at rest: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 600 s, at rest: lowest below it, K (before: 21.64): 21.635, wanted 0 +- 21.74
+PASS  P2 bouncing 0.9 s on, 0.1 s off for 600 s, at rest: summed up, K s (before: 13552): 13552, wanted 0 +- 13687.5
+PASS  P2 bouncing 0.9 s on, 10.1 s off for 600 s, at rest: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.9 s on, 10.1 s off for 600 s, at rest: lowest below it, K (before: 6.64): 6.6449, wanted 0 +- 6.74
+PASS  P2 bouncing 0.9 s on, 10.1 s off for 600 s, at rest: summed up, K s (before: 4653): 4653.5, wanted 0 +- 4699.53
+PASS  P2 bouncing 0.9 s on, 61.1 s off for 600 s, at rest: highest above the set value, K (before: 0): 0, wanted 0 +- 0.35
+PASS  P2 bouncing 0.9 s on, 61.1 s off for 600 s, at rest: lowest below it, K (before: 5.32): 5.3168, wanted 0 +- 5.42
+PASS  P2 bouncing 0.9 s on, 61.1 s off for 600 s, at rest: summed up, K s (before: 3541): 3540.8, wanted 0 +- 3576.41
+FAIL  a second trip of 0.5 s, 120 s after the first: valve shut: 1, wanted 0 +- 0
+PASS  a second trip of 0.5 s, 30 s after the first: valve shut: 1, wanted 1 +- 0
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value 45.25: highest beside the set value, K (before: -0.25): 0, wanted 0 +- 0.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value 45.25: lowest, K (before: -5.32): -5.3234, wanted 0 +- 5.42
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value 45.25: summed up, K s (before: 17403): 17403, wanted 0 +- 17577
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor 10, set value 30.5: highest beside the set value, K (before: +0.25): 0.25018, wanted 0 +- 0.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor 10, set value 30.5: lowest, K (before: -2.79): -2.7915, wanted 0 +- 2.89
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor 10, set value 30.5: summed up, K s (before: 9103): 9103.1, wanted 0 +- 9194.03
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -15, set value 53.75: highest beside the set value, K (before: -0.25): 0, wanted 0 +- 0.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -15, set value 53.75: lowest, K (before: -6.99): -6.9885, wanted 0 +- 7.09
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -15, set value 53.75: summed up, K s (before: 23157): 23157, wanted 0 +- 23388.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -20, set value 58: highest beside the set value, K (before: -0.25): 0, wanted 0 +- 0.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -20, set value 58: lowest, K (before: -7.95): -7.9498, wanted 0 +- 8.05
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -20, set value 58: summed up, K s (before: 26572): 26572, wanted 0 +- 26837.7
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value 63.25: highest beside the set value, K (before: -0.25): 0, wanted 0 +- 0.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value 63.25: lowest, K (before: -12.28): -12.276, wanted 0 +- 12.38
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value 63.25: summed up, K s (before: 41863): 41863, wanted 0 +- 42281.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value 38.5: highest beside the set value, K (before: +0.25): 0.25, wanted 0 +- 0.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value 38.5: lowest, K (before: -3.22): -3.2162, wanted 0 +- 3.32
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value 38.5: summed up, K s (before: 10482): 10482, wanted 0 +- 10586.8
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value rising to 52: highest beside the set value, K (before: -0.25): 0, wanted 0 +- 0.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value rising to 52: lowest, K (before: -7.68): -7.6809, wanted 0 +- 7.78
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value rising to 52: summed up, K s (before: 25478): 25478, wanted 0 +- 25732.8
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value rising to 59.5: highest beside the set value, K (before: -0.25): 0, wanted 0 +- 0.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value rising to 59.5: lowest, K (before: -12.88): -12.884, wanted 0 +- 12.98
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value rising to 59.5: summed up, K s (before: 36002): 36002, wanted 0 +- 36362
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value rising to 63.25: highest beside the set value, K (before: -0.25): 0, wanted 0 +- 0.6
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value rising to 63.25: lowest, K (before: -16.14): -16.141, wanted 0 +- 16.24
+PASS  P2 trip of 0.9 s every 61 s for 1 h, outdoor -5, set value rising to 63.25: summed up, K s (before: 41963): 41963, wanted 0 +- 42382.6
+      memory of the last trip: this version has none, the check is left out
+FAIL  outdoor sensor no number: fault and alarm in the first call: 0, wanted 1 +- 0
+FAIL  2 h later: filter at the fallback value 0: -20, wanted 0 +- 0.1
+PASS  number back: fault gone in the first good call: 0, wanted 0 +- 0
+FAIL  number back: no alarm at all, the supply temperature is a number: 1, wanted 0 +- 0
+FAIL  TE1 +40 K wild, then out of range for 4 s: TV1 off the twin from the second call on, %: 31.953, wanted 0 +- 3
+FAIL  TE1 -30 K wild, then out of range for 4 s: TV1 off the twin from the second call on, %: 63.2, wanted 0 +- 3
+FAIL  TE2A +40 K wild, then out of range for 4 s: TV2 off the twin from the second call on, %: 23.333, wanted 0 +- 3
+FAIL  TE2A -30 K wild, then out of range for 4 s: TV2 off the twin from the second call on, %: 76.667, wanted 0 +- 3
+FAIL  dead band written by a client, 1000 K: in the next call, K: 1000, wanted 0.5 +- 0
+OFFLINE, no CPU: 28 fail

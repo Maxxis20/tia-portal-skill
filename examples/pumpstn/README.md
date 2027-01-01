@@ -374,6 +374,7 @@ crest, the hold flapping at 2.10 m) were fixed before the first run of those tes
 - Generator lost while pumps run on it, a second mains failure during the restart, mains back during Stabilise.
 - A pump-down aborted by inflow, the pump-down request lapsing after an hour.
 - A power cycle of the CPU; retention over STOP -> RUN beyond blocking, start counts and the pump kept out (R1, R1b, R8d; offline also R3, F15, F19).
+- In R1, R1b and R8d the log does not show that the CPU restarted: what they look at is the same with and without a restart. The script stops with an error unless it saw the CPU in STOP and then in RUN; it looks at no counter.
 - Warp values other than 1, 5, 10, 60; the CPU cycle above sim-speed 20.
 - Capacity measurement in Stations 2 and 3: seen on the alarm page, capacity warnings and alarms there during the
   chain tests (upstream pumps start and stop inside the 15..60 s window, the inflow frozen at the start is then

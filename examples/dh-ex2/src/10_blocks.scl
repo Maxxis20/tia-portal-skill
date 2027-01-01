@@ -1,5 +1,5 @@
 // Blocks used by all three controllers (DH_ST, DH_FBD, DH_LD). Each measures its own call interval.
-FUNCTION_BLOCK "FB_Filter"                    // first-order low-pass; starts at its input
+FUNCTION_BLOCK "FB_Filter"                    // first-order low-pass; starts as the mean of its input
 { S7_Optimized_Access := 'TRUE' }
    VAR_INPUT
       Xin : Real;
@@ -10,9 +10,10 @@ FUNCTION_BLOCK "FB_Filter"                    // first-order low-pass; starts at
    END_VAR
    VAR
       state : LReal; mem : LReal; started : Bool;
+      run : LReal;                            // s since the start
    END_VAR
    VAR_TEMP
-      TS : Real; x : LReal; v : LReal; t : Real;
+      TS : Real; x : LReal; v : LReal; t : Real; r : LReal;
    END_VAR
 BEGIN
    #TS := LREAL_TO_REAL(RUNTIME(#mem));
@@ -21,12 +22,19 @@ BEGIN
    #x := #Xin; #v := #state; #t := #Tc;
    IF NOT (ABS(#x) <= 1.0E6) THEN #x := #v; END_IF;
    IF NOT (ABS(#x) <= 1.0E6) THEN #x := 0.0; END_IF;
+   #r := #run;
+   IF NOT #started THEN #r := 0.0; #TS := 0.0; END_IF;            // the first call has no time behind it (RUNTIME gives any number there)
    IF NOT #started OR NOT (ABS(#v) <= 1.0E6) THEN
       #v := #x; #started := TRUE;
    END_IF;
    IF NOT (ABS(#t) <= 1.0E9) THEN #x := #v; END_IF;              // a time that is no number: the filter waits
    IF NOT (#t >= 0.1) THEN #t := 0.1; END_IF;
-   #v := #v + (#x - #v) * LIMIT(MN := 0.0, IN := #TS / #t, MX := 1.0);
+   // until the time is over: the plain mean of all values since the start, so that one wrong first value does not stay for hours
+   IF NOT (#r >= 0.0 AND #r <= 1.0E9) THEN #r := 1.0E9; END_IF;   // a memory somebody wrote: the filter as it is later
+   IF #r < 1.0E9 THEN #r := #r + #TS; END_IF;
+   #run := #r;
+   IF #t > #r THEN #t := LREAL_TO_REAL(#r); END_IF;
+   IF #t > 0.0 THEN #v := #v + (#x - #v) * LIMIT(MN := 0.0, IN := #TS / #t, MX := 1.0); END_IF;
    #state := #v;
    #Yout := LREAL_TO_REAL(#v);
 END_FUNCTION_BLOCK
@@ -114,29 +122,35 @@ FUNCTION_BLOCK "FB_Sensor"                    // range check of a temperature: a
       Secs : Real;                            // s out of range until the fault
    END_VAR
    VAR_OUTPUT
-      Y : Real;                               // for the controller: X, out of range the last good value
+      Y : Real;                               // for the controller: X, out of range the middle one of the last three good values
       Bad : Bool;
    END_VAR
    VAR
       good : Real; got : Bool; acc : LReal; mem : LReal;
+      good1 : Real; good2 : Real;             // the two good values before: the last one before a sensor fails is often wild
    END_VAR
    VAR_TEMP
-      dtS : Real; v : Real; k : Real; t : LReal; has : Bool; outR : Bool;
+      dtS : Real; v : Real; k : Real; k1 : Real; k2 : Real; t : LReal; has : Bool; outR : Bool;
    END_VAR
 BEGIN
    #dtS := LREAL_TO_REAL(RUNTIME(#mem));
    IF #dtS > 1.0 THEN #dtS := 1.0; ELSIF NOT (#dtS >= 0.0) THEN #dtS := 0.0; END_IF;
-   #v := #X; #k := #good; #t := #acc;
+   #v := #X; #k := #good; #k1 := #good1; #k2 := #good2; #t := #acc;
    #has := #got AND #k >= #Lo AND #k <= #Hi;                       // a memory somebody wrote is no good value
    IF NOT (#t >= 0.0 AND #t <= 1.0E7) THEN #t := 0.0; END_IF;
    #outR := NOT (#v >= #Lo AND #v <= #Hi);                        // also a value that is no number
+   IF NOT #has THEN #k := #v; END_IF;
+   IF NOT (#k1 >= #Lo AND #k1 <= #Hi) OR NOT #has THEN #k1 := #k; END_IF;
+   IF NOT (#k2 >= #Lo AND #k2 <= #Hi) OR NOT #has THEN #k2 := #k; END_IF;
    IF #outR THEN
       IF #t < 1.0E7 THEN #t := #t + #dtS; END_IF;
+      #k := MAX(IN1 := MIN(IN1 := #k, IN2 := #k1), IN2 := MIN(IN1 := MAX(IN1 := #k, IN2 := #k1), IN2 := #k2));   // the middle one; all three are this value then
+      #k1 := #k; #k2 := #k;
    ELSE
-      #t := 0.0; #k := #v; #has := TRUE;
+      #t := 0.0; #k2 := #k1; #k1 := #k; #k := #v; #has := TRUE;
    END_IF;
    IF NOT #has THEN #k := #Lo; END_IF;
-   #good := #k; #got := #has; #acc := #t;
+   #good := #k; #good1 := #k1; #good2 := #k2; #got := #has; #acc := #t;
    #Y := #k;
    #Bad := #outR AND NOT (#has AND #t < #Secs);
 END_FUNCTION_BLOCK
@@ -199,7 +213,9 @@ BEGIN
    #tgt := (#Tdh * #vPos + 10.0 * 2.0 * #tapL + 20.0 * 0.02) / (#vPos + 2.0 * #tapL + 0.02);
    #s1 := #s1 + (#tgt - #s1) * #TS / 8.0;
    // heating: return temperature falls with a warmer outdoor; the exchanger lifts it towards the primary; lag 20 s
-   #oat := LIMIT(MN := -40.0, IN := #Tout, MX := 40.0);
+   IF #Tout >= 0.0 OR #Tout < 0.0 THEN        // a sensor that gives no number is not the weather: the last outdoor temperature stays
+      #oat := LIMIT(MN := -40.0, IN := #Tout, MX := 40.0);
+   END_IF;
    #tRet := 25.0 - 0.5 * #oat;
    IF #P2 THEN
       #vPos := LIMIT(MN := 0.0, IN := #TV2 / 100.0, MX := 1.0);

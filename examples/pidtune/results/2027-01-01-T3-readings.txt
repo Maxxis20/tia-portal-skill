@@ -1,0 +1,21 @@
+The readings behind the explanation of the missed T3 (README, "Probably a second kind of standstill"). Sources badcd05b, the load of the logs 6 to 8, S7-PLCSIM Advanced, CPU 1511-1 PN.
+
+1. Real and CPU time of the tests of log 6, as the runner printed them (its own output; the log does not have it)
+   T1  real  68.5 s, CPU  664 s
+   T2  real  54.5 s, CPU  533 s
+   T3  real  49.8 s, CPU  390 s     <- 3 of its 4 checks failed
+   T4  real 221.6 s, CPU 2168 s
+   T3 by the same reading when repeated (log 7): real 114.1 s, CPU 696 s, three times
+
+2. How long a start takes until the step of loop A leaves 0: 60 starts one after another at 10 times real time, 2026-12-31 after the run
+   starts 60, taken 60, CPU s min 0.13 median 0.189 max 0.245; above 0.5: 0
+
+3. The time factor changed between 10 and 4 every 1.5 s for 75 s, the CPU's clock against real time x factor
+   switches 49, steps of the clock more than 0.8 s off: 0
+
+4. The diagnostic buffer, read in TIA Portal on the same load after all of it: 13 entries, none about the cycle time. Times are of the CPU's own clock, which ran ten times as fast as real time
+   12/31/2026 10:49:15 PM  boot up, OFF to STOP; technology package loaded; 10:49:23 secure mode
+   12/31/2026 10:49:27 PM  STOP to STARTUP to RUN: the start of the run
+   1/1/2027  12:08:58 PM   RUN to STOP by command, 12:09:09 STARTUP, RUN      (T12c stops and starts the CPU; it comes after T3)
+   1/1/2027  12:10:13 PM   RUN to STOP by command, 12:10:25 STARTUP, RUN      (the same)
+   Between the start of the run and the first STOP there is no entry, and T3 lies between them.

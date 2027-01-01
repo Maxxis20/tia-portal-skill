@@ -1,6 +1,6 @@
 # Tests of DH-ex2 on the simulated CPU, the same on all three controllers (DH_ST_DB, DH_FBD_DB, DH_LD_DB).
 # Run at sim-speed 20:  tia.sh sim ". 'C:\agentwork\tia\run\dh5_test.ps1'"   (defines the functions), then
-# DhT1 ... DhT9 and DhResult, a few per command. All waits are on the CPU's clock.
+# DhT1 ... DhT13 and DhResult, a few per command. All waits are on the CPU's clock.
 $sim.UpdateTagList()
 $global:DhDb = 'DH_ST_DB', 'DH_FBD_DB', 'DH_LD_DB'
 $global:DhN = 0; $global:DhBad = 0
@@ -127,6 +127,50 @@ function DhT9 { 'TEST 9 TE1 / TE2A reads 200 degC for one call, 2 s, 10 s in one
     $t = "9 $te of $d wrong for $($c[1]): $tv ($([Math]::Round($v0, 1)) %) at most $([Math]::Round($m, 2)) % beside $o, fault seen $f"
     if($c[0] -lt 5){ DhOne "$t (at most 1 %, no fault)" ($v0 -gt 5 -and $m -le 1 -and -not $f) } else { DhOne "$t (fault after 5 s, valve closed)" ($f -and $m -ge $v0 - 2) } } }
   $t = DhSettle; DhEach "9 good again, settled after $t s, no alarm" { param($d) (DhAtSp $d) -and -not (DhB $d ALARM_SUM) } }
+
+# the outdoor filter of one controller starts anew while the outdoor value is 30 K wrong; the value is right again as soon as the writes allow
+function DhT10 { 'TEST 10 first outdoor value 30 K too high / too low, outdoor filter 900 s'
+  DhHome; DhSetF TOUT_FILT_T 900; $k = 0
+  foreach($e in 30, -30, 30){ $d = $DhDb[$k]; $o = $DhDb[($k + 1) % 3]; $k++
+    $sim.WriteFloat("$d.SIM_TOUT", [single](-5 + $e)); SimSleep 1; $t0 = $sim.SystemTime
+    $sim.WriteBool("$d.filt.started", $false); $sim.WriteFloat("$d.SIM_TOUT", [single]-5); $w = ($sim.SystemTime - $t0).TotalSeconds
+    SimSleep 60; $m = [Math]::Abs((DhF $d TE2B_F) - (DhF $o TE2B_F)); $most = [Math]::Abs($e) * ($w + 0.05) / 60 + 0.05
+    DhOne ("10 $d, first value $e K wrong for at most {0:F2} s: 60 s later the filtered value {1:F3} K beside $o (at most {2:F3}; the first value kept: about 28)" -f $w, $m, $most) ($w -lt 5 -and $m -le $most) }
+  DhSetF TOUT_FILT_T 10; [void](DhSettle) }
+
+function DhT11 { 'TEST 11 P2 trip shorter than 1 s in one controller, the others without; then 3 s'
+  DhHome
+  foreach($k in 0, 1, 2){ $d = $DhDb[$k]; $o = $DhDb[($k + 1) % 3]
+    foreach($n in 1..5){ [void](DhSettle); $v0 = DhF $o TV2; $t0 = $sim.SystemTime; $sim.WriteBool("$d.P2_TRIP", $true); $off = $false
+      while(($sim.SystemTime - $t0).TotalSeconds -lt 0.3){ if((DhB $d P2_FAULT) -and (DhB $d ALARM_SUM) -and -not (DhB $d P2_RUN)){ $off = $true } }
+      $sim.WriteBool("$d.P2_TRIP", $false); $w = ($sim.SystemTime - $t0).TotalSeconds; $m = 0.0; if($w -lt 0.9){ break } }
+    while(($sim.SystemTime - $t0).TotalSeconds -lt 120){ $m = [Math]::Max($m, [Math]::Abs((DhF $d TV2) - (DhF $o TV2))) }
+    DhOne ("11a $d, trip for at most {0:F2} s: pump off and alarm meanwhile $off, TV2 ({1:F1} %) at most {2:F2} % beside $o (4)" -f $w, $v0, $m) ($w -lt 0.9 -and $off -and $v0 -gt 5 -and $m -le 4) }
+  DhSetB P2_TRIP $true; SimSleep 3
+  DhEach '11b trip for 3 s: pump off, alarm, TV2 0 %' { param($d) (DhB $d P2_FAULT) -and -not (DhB $d P2_RUN) -and (DhF $d TV2) -eq 0 }
+  DhSetB P2_TRIP $false; $t = DhSettle; DhEach "11c reset: settled after $t s, no alarm" { param($d) $t -ge 0 -and -not (DhB $d ALARM_SUM) } }
+
+function DhT12 { 'TEST 12 outdoor sensor delivers no number'
+  DhHome; DhSetF SIM_TOUT ([double]::NaN); $t = SimWait { DhAll { param($d) (DhB $d TE2B_FAULT) -and (DhB $d ALARM_SUM) } } 10 0
+  [void](SimWait { DhAll { param($d) [Math]::Abs((DhF $d TE2B_F)) -lt 0.02 } } 200 2)
+  $t2 = DhSettle
+  DhEach "12a no number: fault and alarm after $t s, the fallback 0 in use, set value 41.00, loop settled" { param($d) $t -ge 0 -and $t2 -ge 0 -and (DhAtSp $d) -and (DhB $d TE2B_FAULT) -and [Math]::Abs((DhF $d TE2B_F)) -lt 0.02 -and [Math]::Abs((DhF $d HEAT_SP) - 41) -lt 0.05 }
+  DhSetF SIM_TOUT -5; SimSleep 2; DhEach '12b a number again: fault and alarm off' { param($d) -not (DhB $d TE2B_FAULT) -and -not (DhB $d ALARM_SUM) }; [void](DhSettle) }
+
+function DhT13 { 'TEST 13 P2 trip contact bouncing, 0.5 s on, 0.5 s off for 60 s, in all three controllers'
+  DhHome; $set = DhSettle; SimSleep 65; $f = $sim.ScaleFactor; $sim.ScaleFactor = 2            # the contact is made by this script: slower time, steadier bounces
+  $on = 0.0; $n = 0; $hi = @{}; $lo = @{}; $first = @{}; $shut = @{}; foreach($d in $DhDb){ $hi[$d] = 0.0; $lo[$d] = 0.0; $first[$d] = 100.0; $shut[$d] = 0 }
+  $t0 = $sim.SystemTime
+  while(($sim.SystemTime - $t0).TotalSeconds -lt 60){ $n++
+    $a = $sim.SystemTime; DhSetB P2_TRIP $true; while(($sim.SystemTime - $a).TotalSeconds -lt 0.45){ foreach($d in $DhDb){ $v = DhF $d TV2; if($n -eq 1){ $first[$d] = [Math]::Min($first[$d], $v) } elseif($v -eq 0){ $shut[$d] = $n } } }
+    DhSetB P2_TRIP $false; $on = [Math]::Max($on, ($sim.SystemTime - $a).TotalSeconds)
+    $a = $sim.SystemTime; while(($sim.SystemTime - $a).TotalSeconds -lt 0.45){ foreach($d in $DhDb){ $lo[$d] = [Math]::Max($lo[$d], (DhF $d HEAT_SP) - (DhF $d TE2A)) } } }
+  $t1 = $sim.SystemTime; $sim.ScaleFactor = $f
+  while(($sim.SystemTime - $t1).TotalSeconds -lt 1200){ foreach($d in $DhDb){ $e = (DhF $d TE2A) - (DhF $d HEAT_SP); $hi[$d] = [Math]::Max($hi[$d], $e); $lo[$d] = [Math]::Max($lo[$d], -$e) } }
+  DhOne "13a settled before, $n trips, the longest $('{0:F2}' -f $on) s (under 1 s)" ($set -ge 0 -and $n -ge 40 -and $on -lt 0.95)
+  DhEach '13b the first trip is bridged (TV2 stays above 5 %), a later one shuts TV2' { param($d) $first[$d] -gt 5 -and $shut[$d] -gt 1 }
+  foreach($d in $DhDb){ DhOne ("13c ${d}: highest above the set value {0:F2} K (0.35), lowest below it {1:F2} K (14)" -f $hi[$d], $lo[$d]) ($hi[$d] -le 0.35 -and $lo[$d] -le 14) }
+  DhEach '13d back at the set value, no alarm' { param($d) (DhAtSp $d) -and -not (DhB $d ALARM_SUM) } }
 
 function DhResult { "RESULT: $($DhN - $DhBad) of $DhN checks passed" }
 'test functions defined; CPU ' + $sim.OperatingState + ', time scale ' + $sim.ScaleFactor

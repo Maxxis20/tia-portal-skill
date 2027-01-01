@@ -1,0 +1,54 @@
+pidtune on PLCSIM Advanced, CPU 1511-1 PN, 10 times real time, 2027-01-01: the sources shipped here; only the five tests that look at the district heating loops (src/46_dh.scl is the only file changed since the logs 6 to 8)
+fingerprint of the sources (scripts/srcid.py): 589ddcf0
+ONCPU yes: project pidtune_f2, state Online, 77 objects compared with the CPU, different: 0 ; 11 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 589ddcf0
+time scale 20
+tuner tests loaded
+=== PtT13
+TEST T13 district heating, hot water loop: tuned, applied, steps of 5 K
+PASS T1: last step 4 (4), reason 0
+PASS T1: band applied, K (100 / 2.1691): 46.102 (46.052 to 46.152)
+PASS T1: overshoot, % of the step: 0 (0 to 10)
+PASS T1: peak to peak at the end, K: 0 (0 to 0.5)
+verdict T13: PASS, 4897 CPU s -> C:\pidtune\results\T13.json
+ALIVE yes: Unit.Ticks 50517 -> 50567, CPU 2027-01-01T01:44:08, Run, scale 10
+=== PtT13b
+TEST T13b district heating, heating loop: tuned, applied, steps of 5 K
+PASS T2: last step 4 (4), reason 0
+PASS T2: band applied, K (100 / 2.0109): 49.729 (49.679 to 49.779)
+PASS T2: overshoot, % of the step: 0 (0 to 10)
+PASS T2: peak to peak at the end, K: 0.002 (0 to 0.5)
+PASS the hot water loop is the faster one: Tu 13.228 and 43.4962 s
+verdict T13b: PASS, 4125 CPU s -> C:\pidtune\results\T13b.json
+ALIVE yes: Unit.Ticks 92684 -> 92735, CPU 2027-01-01T02:53:37, Run, scale 10
+=== PtT14
+TEST T14 one loop in its test does not move another, group lock
+home A after 0 s: PV 50, output 50, step 0
+PASS TC1 in its relay after 46.8 s
+PASS outputs of the others moved, %: 0 (0 to 0.5)
+PASS second start: refused 17 (17), step 3 (3)
+PASS TC2: step 0 (0), refused 16 (16), holder 4 (4)
+PASS a loop of another plant: step 2 (1 or 2)
+PASS after it TC2 starts: step 2 (1 or 2)
+verdict T14: PASS, 1401 CPU s -> C:\pidtune\results\T14.json
+ALIVE yes: Unit.Ticks 107324 -> 107375, CPU 2027-01-01T03:17:45, Run, scale 10
+=== PtT15
+TEST T15 district heating, a temperature out of range for one call, 2 s, 10 s; in a relay test
+PASS TE1 out of range for one call: valve 40.9773 %, at most 0 % off in 40 s (2), fault seen False, hook run out True
+PASS TE1 out of range for 2 s: valve 40.9773 %, at most 0 % off in 40 s (2), fault seen False, hook run out True
+PASS TE1 out of range for 10 s: fault seen True, valve 40.9773 % to 0 (moved 41 %)
+PASS T1 relay test, one sample out of range: step 9 (9), reason 2 (2), driven False
+PASS T1 after the ended test: valve 38.8959 %, no fault
+PASS TE2A out of range for one call: valve 25.1558 %, at most 0 % off in 40 s (2), fault seen False, hook run out True
+PASS TE2A out of range for 2 s: valve 25.1558 %, at most 0 % off in 40 s (2), fault seen False, hook run out True
+PASS TE2A out of range for 10 s: fault seen True, valve 25.1558 % to 0 (moved 25 %)
+PASS T2 relay test, one sample out of range: step 9 (9), reason 2 (2), driven False
+PASS T2 after the ended test: valve 23.9159 %, no fault
+verdict T15: PASS, 4090 CPU s -> C:\pidtune\results\T15.json
+ALIVE yes: Unit.Ticks 149134 -> 149184, CPU 2027-01-01T04:26:39, Run, scale 10
+=== PtG18
+TEST G18 group and number of T_T2 written by a client: the lock of the group stays
+PASS T_T2.Par.Grp := 99; T1 in its relay after 52.8 s; start of T2: refused 16 (16), running False (False)
+PASS T_T2.Par.Id := 9; T1 in its relay after 52.5 s; start of T2: refused 16 (16), running False (False)
+verdict G18: PASS, 3148 CPU s -> C:\pidtune\results\G18.json
+ALIVE yes: Unit.Ticks 181444 -> 181494, CPU 2027-01-01T05:19:54, Run, scale 10
+ALLDONE
