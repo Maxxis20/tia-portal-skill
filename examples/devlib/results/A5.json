@@ -1,10 +1,10 @@
 {
     "test":  "A5",
     "stimulus":  "bad with SubstMode 1 (SubstVal 10) while H is set: Pv substituted, H held, no L; RawHi = RawLo, limits out of order",
-    "started":  "2026-12-30T21:54:12",
+    "started":  "2027-01-01T12:08:30",
     "samples":  [
                     {
-                        "t":  19.13,
+                        "t":  19.79,
                         "label":  "A5a bad, SubstMode 1: Pv 10 (10), H held (True), L False (no delay runs while bad, DlyHL 5 s over), AlmBad",
                         "TstAnalog.Raw":  3,
                         "TstAnalog.Pv":  10,
@@ -16,15 +16,15 @@
                         "TstAnalog.AlmHH":  false,
                         "TstAnalog.AlmH":  true,
                         "TstAnalog.AlmBad":  true,
-                        "TstAnalogRig.dThr":  0.404,
-                        "TstAnalogRig.dBad":  0.404,
-                        "TstAnalogRig.dH":  5.165,
-                        "TstAnalogRig.dHH":  2.128,
+                        "TstAnalogRig.dThr":  0.503,
+                        "TstAnalogRig.dBad":  0.503,
+                        "TstAnalogRig.dH":  5.156,
+                        "TstAnalogRig.dHH":  2.13,
                         "TstAnalog.ParLim":  false,
                         "TstAnalog.Status":  66
                     },
                     {
-                        "t":  23.06,
+                        "t":  23.73,
                         "label":  "A5b healed: Pv 85 (85, measured), H still set, L 0",
                         "TstAnalog.Raw":  17.6,
                         "TstAnalog.Pv":  85,
@@ -36,15 +36,15 @@
                         "TstAnalog.AlmHH":  false,
                         "TstAnalog.AlmH":  true,
                         "TstAnalog.AlmBad":  false,
-                        "TstAnalogRig.dThr":  0.501,
-                        "TstAnalogRig.dBad":  0.404,
-                        "TstAnalogRig.dH":  5.165,
-                        "TstAnalogRig.dHH":  2.128,
+                        "TstAnalogRig.dThr":  0.504,
+                        "TstAnalogRig.dBad":  0.503,
+                        "TstAnalogRig.dH":  5.156,
+                        "TstAnalogRig.dHH":  2.13,
                         "TstAnalog.ParLim":  false,
                         "TstAnalog.Status":  64
                     },
                     {
-                        "t":  26.22,
+                        "t":  27.5,
                         "label":  "A5c RawHi = RawLo: Pv 0 = EuLo (0), ParLim, Status bit 10",
                         "TstAnalog.Raw":  12,
                         "TstAnalog.Pv":  0,
@@ -56,15 +56,15 @@
                         "TstAnalog.AlmHH":  false,
                         "TstAnalog.AlmH":  false,
                         "TstAnalog.AlmBad":  false,
-                        "TstAnalogRig.dThr":  0.101,
-                        "TstAnalogRig.dBad":  0.404,
-                        "TstAnalogRig.dH":  5.165,
-                        "TstAnalogRig.dHH":  2.128,
+                        "TstAnalogRig.dThr":  0.102,
+                        "TstAnalogRig.dBad":  0.503,
+                        "TstAnalogRig.dH":  5.156,
+                        "TstAnalogRig.dHH":  2.13,
                         "TstAnalog.ParLim":  true,
                         "TstAnalog.Status":  1088
                     },
                     {
-                        "t":  28.32,
+                        "t":  29.3,
                         "label":  "A5d LimH 95 above LimHH 90: ParLim, Status bit 10",
                         "TstAnalog.Raw":  12,
                         "TstAnalog.Pv":  50,
@@ -76,15 +76,15 @@
                         "TstAnalog.AlmHH":  false,
                         "TstAnalog.AlmH":  false,
                         "TstAnalog.AlmBad":  false,
-                        "TstAnalogRig.dThr":  0.101,
-                        "TstAnalogRig.dBad":  0.404,
-                        "TstAnalogRig.dH":  5.165,
-                        "TstAnalogRig.dHH":  2.128,
+                        "TstAnalogRig.dThr":  0.102,
+                        "TstAnalogRig.dBad":  0.503,
+                        "TstAnalogRig.dH":  5.156,
+                        "TstAnalogRig.dHH":  2.13,
                         "TstAnalog.ParLim":  true,
                         "TstAnalog.Status":  1088
                     },
                     {
-                        "t":  30.17,
+                        "t":  31.12,
                         "label":  "A5e parameters back: ParLim gone",
                         "TstAnalog.Raw":  12,
                         "TstAnalog.Pv":  50,
@@ -96,37 +96,37 @@
                         "TstAnalog.AlmHH":  false,
                         "TstAnalog.AlmH":  false,
                         "TstAnalog.AlmBad":  false,
-                        "TstAnalogRig.dThr":  0.101,
-                        "TstAnalogRig.dBad":  0.404,
-                        "TstAnalogRig.dH":  5.165,
-                        "TstAnalogRig.dHH":  2.128,
+                        "TstAnalogRig.dThr":  0.102,
+                        "TstAnalogRig.dBad":  0.503,
+                        "TstAnalogRig.dH":  5.156,
+                        "TstAnalogRig.dHH":  2.13,
                         "TstAnalog.ParLim":  false,
                         "TstAnalog.Status":  64
                     }
                 ],
     "checks":  [
                    {
-                       "t":  19.95,
+                       "t":  20.58,
                        "check":  "A5a bad, SubstMode 1: Pv 10 (10), H held (True), L False (no delay runs while bad, DlyHL 5 s over), AlmBad",
                        "pass":  true
                    },
                    {
-                       "t":  23.88,
+                       "t":  24.53,
                        "check":  "A5b healed: Pv 85 (85, measured), H still set, L 0",
                        "pass":  true
                    },
                    {
-                       "t":  27.04,
+                       "t":  28.3,
                        "check":  "A5c RawHi = RawLo: Pv 0 = EuLo (0), ParLim, Status bit 10",
                        "pass":  true
                    },
                    {
-                       "t":  29.17,
+                       "t":  30.08,
                        "check":  "A5d LimH 95 above LimHH 90: ParLim, Status bit 10",
                        "pass":  true
                    },
                    {
-                       "t":  31.1,
+                       "t":  31.92,
                        "check":  "A5e parameters back: ParLim gone",
                        "pass":  true
                    }

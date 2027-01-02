@@ -1,17 +1,17 @@
 {
     "test":  "P2",
     "stimulus":  "Man 40 % with Pv 10 off Sp -\u003e Auto; Auto -\u003e Man",
-    "started":  "2026-12-30T21:54:23",
+    "started":  "2027-01-01T12:08:47",
     "samples":  [
                     {
-                        "t":  8.1,
-                        "label":  "P2a Man -\u003e Auto: largest step 0.017 % (\u003c 0.5), Out 40.625",
+                        "t":  6.21,
+                        "label":  "P2a Man -\u003e Auto: largest step 0.018 % (\u003c 0.5), Out 40.658",
                         "TstPid.Pv":  60,
                         "TstPid.Sp":  50,
-                        "TstPid.Out":  40.659,
+                        "TstPid.Out":  40.708,
                         "TstPid.Mode":  2,
                         "TstPid.Err":  10,
-                        "TstPid.Integ":  20.676,
+                        "TstPid.Integ":  20.726,
                         "TstPid.AtLim":  false,
                         "TstPid.OpOut":  40,
                         "TstPid.OpSp":  50,
@@ -21,32 +21,32 @@
                         "TstPidRig.dLeave":  -1
                     },
                     {
-                        "t":  33.18,
-                        "label":  "P2b Auto -\u003e Man: largest step 0 %, OpOut takes Out 44.191",
+                        "t":  32.21,
+                        "label":  "P2b Auto -\u003e Man: largest step 0.017 %, OpOut takes Out 44.458",
                         "TstPid.Pv":  60,
                         "TstPid.Sp":  50,
-                        "TstPid.Out":  44.191,
+                        "TstPid.Out":  44.458,
                         "TstPid.Mode":  1,
                         "TstPid.Err":  10,
-                        "TstPid.Integ":  24.191,
+                        "TstPid.Integ":  24.458,
                         "TstPid.AtLim":  false,
-                        "TstPid.OpOut":  44.191,
+                        "TstPid.OpOut":  44.458,
                         "TstPid.OpSp":  50,
                         "TstPidM.Out":  50,
                         "TstPidM.Mode":  2,
-                        "TstPidRig.MaxStep":  0,
+                        "TstPidRig.MaxStep":  0.017,
                         "TstPidRig.dLeave":  -1
                     }
                 ],
     "checks":  [
                    {
-                       "t":  8.63,
-                       "check":  "P2a Man -\u003e Auto: largest step 0.017 % (\u003c 0.5), Out 40.625",
+                       "t":  6.66,
+                       "check":  "P2a Man -\u003e Auto: largest step 0.018 % (\u003c 0.5), Out 40.658",
                        "pass":  true
                    },
                    {
-                       "t":  33.72,
-                       "check":  "P2b Auto -\u003e Man: largest step 0 %, OpOut takes Out 44.191",
+                       "t":  32.63,
+                       "check":  "P2b Auto -\u003e Man: largest step 0.017 %, OpOut takes Out 44.458",
                        "pass":  true
                    }
                ],

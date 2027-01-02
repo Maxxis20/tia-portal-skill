@@ -1,0 +1,321 @@
+Behind a sensor fault: when Bad of LibAnalog goes, what Pv shows, and what Sim and a client write do: version 1.3 (as published, fingerprint 6aef9431) and 2.0.0 (the sources shipped here, fingerprint b88d2548), by scripts/srcid.py. 2027-01-02, OFFLINE (scripts/sclsim.py), not a CPU. The bench is not shipped. Below each command the output of its script, unchanged.
+The same rows were run on 2027-01-01 on sources with the fingerprint 480522bc, whose library blocks differ from these in one comment of 16_LibPid.scl: every line the same, to the last digit.
+FAIL in the part of 1.3 = not as 2.0.0 wants it. The column CODESYS: in which good call Bad goes in the CODESYS library of the same author.
+
+
+$ python3 bad_rows.py <1.3>
+FAIL  1 restart into a fault   10b GGGGGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL  2 restart into a fault   10b WGGGGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out no   HH 0 | Pv [80.0, 50.0, 50.0, 50.0]
+FAIL  3 restart into a fault   10b GWGGGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+FAIL  4 restart into a fault   10b GGWGGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL  5 restart into a fault   10b GGGWGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL  6 restart into a fault   10b GWGGGG             BadDly   0, 0.1 s, FiltT 2, -                        | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+FAIL  7 restart into a fault   10b GWGGGG             BadDly   0,   1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+FAIL  8 restart into a fault   10b GWGGGG             BadDly   0,   1 s, FiltT 2, -                        | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+PASS  9 restart into a fault   10b GGGGGGGG           BadDly 0.5, 0.1 s, FiltT 0, -                        | CODESYS 6 | expected 6     | goes 6, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 10 restart into a fault   10b GGGGGWGG           BadDly 0.5, 0.1 s, FiltT 0, -                        | CODESYS 6 | expected 6     | goes 6, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 11 restart into a fault   10b GWGGGG             BadDly 0.5,   1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+FAIL 12 restart into a fault   10b GGWGGG             BadDly 0.5,   1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 13 restart into a fault   10b GGGGGG             BadDly 0.5, 0.3 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 14 restart into a fault   10b GGWGGG             BadDly 0.5, 0.3 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 15 fault in the run       20g 10b WGGGGG         BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 1 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 16 fault in the run       20g 10b GWGGGG         BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 1 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 17 fault in the run       20g 10b WGGGGG         BadDly   0,   1 s, FiltT 0, -                        | CODESYS 1 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 18 fault in the run       20g 10b GGGGGWGG       BadDly 0.5, 0.1 s, FiltT 0, -                        | CODESYS 6 | expected 6     | goes 6, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 19 fault in the run       20g 10b GWGGGG         BadDly 0.5,   1 s, FiltT 0, -                        | CODESYS 2 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 20 second fault           10b gw10b GGGGGG       BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 2 | expected 3     | goes 2, wrong out no   HH 1 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 21 second fault           10b gw10b GGGGGG       BadDly   0,   1 s, FiltT 2, -                        | CODESYS 2 | expected 3     | goes 2, wrong out no   HH 1 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 22 second fault           10b w10b GGGGGG        BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 23 second fault           10b g10b GWGGGG        BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 24 second fault           10b gwg10b GGGGGG      BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 1 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 25 second fault, two of t 10b gwg10b WGGGGG      BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 1 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 26 one write of a client  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, xMid TRUE                | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+FAIL 27 one write of a client  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, xMid2 TRUE               | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]  (memory not there)
+FAIL 28 one write of a client  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, nGood 3                  | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]  (memory not there)
+FAIL 29 one write of a client  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, nGood2 3                 | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]  (memory not there)
+FAIL 30 one write of a client  10b G|WGGGG            BadDly   0, 0.1 s, FiltT 0, nGood 3                  | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]  (memory not there)
+FAIL 31 one write of a client  10b G|WGGGG            BadDly   0, 0.1 s, FiltT 0, xGoodOld TRUE            | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+FAIL 32 one write of a client  10b G|WGGGG            BadDly 0.5,   1 s, FiltT 0, xGoodOld TRUE            | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+FAIL 33 one write of a client  10b |GWGGGG            BadDly 0.5,   1 s, FiltT 0, xMid TRUE                | CODESYS 3 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+FAIL 34 two writes, the limit  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, xMid TRUE, xMid2 TRUE    | CODESYS 1 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]  (memory not there)
+FAIL 35 two writes, the limit  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, nGood 3, nGood2 3        | CODESYS 1 | expected 2     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]  (memory not there)
+FAIL 36 cost                   10b G|GGGGG            BadDly   0, 0.1 s, FiltT 0, nGood 0                  | CODESYS 4 | expected 4     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]  (memory not there)
+FAIL 37 cost                   10b G|GGGGG            BadDly   0, 0.1 s, FiltT 0, nGood2 0                 | CODESYS 4 | expected 4     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]  (memory not there)
+FAIL 38 cost                   10b |GGGGGG            BadDly   0, 0.1 s, FiltT 0, nGood 0                  | CODESYS 3 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]  (memory not there)
+FAIL 39 cost                   10b |GGGGGG            BadDly   0, 0.1 s, FiltT 0, nGood -32768             | CODESYS 3 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]  (memory not there)
+FAIL 40 cost                   20g 10b |GGGGGG        BadDly   0, 0.1 s, FiltT 0, xMid FALSE               | CODESYS 2 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 41 cost                   20g 10b |WGGGGG        BadDly   0, 0.1 s, FiltT 0, xMid2 FALSE              | CODESYS 2 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]  (memory not there)
+FAIL 42 cost                   20g 10b |GWGGGG        BadDly 0.5,   1 s, FiltT 0, xMid FALSE               | CODESYS 2 | expected 3     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+FAIL 43 cost                   20g 10b |WGGGGG        BadDly   0, 0.1 s, FiltT 0, nGood 0                  | CODESYS 1 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]  (memory not there)
+FAIL 44 no start hangs         10b GbGbGbGbGG         BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 4 | expected 0     | goes 6, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 45 no start hangs         10b GGbGGbGGb          BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 4 | expected 0     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 46 no start hangs         10b GWbGGbGGb          BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 4 | expected 0     | goes 2, wrong out [2]  HH 1 | Pv [50.0, 80.0, 50.0, 50.0]
+FAIL 47 no start hangs         10b GGbGG              BadDly   0,   1 s, FiltT 0, -                        | CODESYS 4 | expected 0     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+FAIL 48 no start hangs         10b GGGbGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 2, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+5 of 48 as expected of 2.0.0
+
+
+$ python3 f2_rows.py <1.3>
+FAIL proof H1 0.1 s, BadDly 0, FiltT 0; none, wrong in good call 1, 2, 3: goes in 3, Pv 80          [(2, 80.0), (2, 50.0), (2, 50.0), (2, 80.0)]
+FAIL proof H3 start into a fault, 0.1 s, BadDly 0, FiltT 0: the same, Pv 0.0 before                 [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 0, FiltT 0     [(2, 20.0), (2, 80.0)]
+FAIL proof H1 1 s, BadDly 0, FiltT 0; none, wrong in good call 1, 2, 3: goes in 3, Pv 80            [(2, 80.0), (2, 50.0), (2, 50.0), (2, 80.0)]
+FAIL proof H3 start into a fault, 1 s, BadDly 0, FiltT 0: the same, Pv 0.0 before                   [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0, FiltT 0       [(2, 20.0), (2, 80.0)]
+FAIL proof H1 1 s, BadDly 0.5, FiltT 0; none, wrong in good call 1, 2, 3: goes in 3, Pv 80          [(2, 80.0), (2, 50.0), (2, 50.0), (2, 80.0)]
+FAIL proof H3 start into a fault, 1 s, BadDly 0.5, FiltT 0: the same, Pv 0.0 before                 [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0.5, FiltT 0     [(2, 20.0), (2, 80.0)]
+FAIL proof H2 0.1 s, BadDly 5, FiltT 0; none, wrong in good call 1, 2, 3: goes in 51, Pv 80         [(52, 80.0), (52, 80.0), (52, 80.0), (52, 80.0)]
+FAIL proof H3 start into a fault, 0.1 s, BadDly 5, FiltT 0: the same, Pv 0.0 before                 [(52, 80.0, [(True, 80.0), (True, 80.0)]), (52, 80.0, [(True, 10.0), (True, 80.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 5, FiltT 0     [(52, 80.0)]
+FAIL proof H1 0.1 s, BadDly 0, FiltT 2; none, wrong in good call 1, 2, 3: goes in 3, Pv 80          [(2, 51.46), (2, 50.0), (2, 50.0), (2, 51.46)]
+FAIL proof H3 start into a fault, 0.1 s, BadDly 0, FiltT 2: the same, Pv 0.0 before                 [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 0, FiltT 2     [(2, 47.15), (2, 48.54), (2, 50.07), (2, 51.46)]
+FAIL proof H1 1 s, BadDly 0, FiltT 2; none, wrong in good call 1, 2, 3: goes in 3, Pv 80            [(2, 61.8), (2, 50.0), (2, 50.0), (2, 61.8)]
+FAIL proof H3 start into a fault, 1 s, BadDly 0, FiltT 2: the same, Pv 0.0 before                   [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0, FiltT 2       [(2, 31.04), (2, 38.2), (2, 54.64), (2, 61.8)]
+FAIL proof H1 1 s, BadDly 0.5, FiltT 2; none, wrong in good call 1, 2, 3: goes in 3, Pv 80          [(2, 61.8), (2, 50.0), (2, 50.0), (2, 61.8)]
+FAIL proof H3 start into a fault, 1 s, BadDly 0.5, FiltT 2: the same, Pv 0.0 before                 [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0.5, FiltT 2     [(2, 31.04), (2, 38.2), (2, 54.64), (2, 61.8)]
+FAIL proof H2 0.1 s, BadDly 5, FiltT 2; none, wrong in good call 1, 2, 3: goes in 51, Pv 80         [(52, 51.46), (52, 51.46), (52, 51.46), (52, 51.46)]
+FAIL proof H3 start into a fault, 0.1 s, BadDly 5, FiltT 2: the same, Pv 0.0 before                 [(52, 80.0, [(True, 80.0), (True, 80.0)]), (52, 80.0, [(True, 10.0), (True, 80.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 5, FiltT 2     [(52, 51.46)]
+FAIL proof H1 0.1 s, BadDly 0, FiltT 10; none, wrong in good call 1, 2, 3: goes in 3, Pv 80         [(2, 50.3), (2, 50.0), (2, 50.0), (2, 50.3)]
+FAIL proof H3 start into a fault, 0.1 s, BadDly 0, FiltT 10: the same, Pv 0.0 before                [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 0, FiltT 10    [(2, 49.41), (2, 49.7), (2, 50.0), (2, 50.3)]
+FAIL proof H1 1 s, BadDly 0, FiltT 10; none, wrong in good call 1, 2, 3: goes in 3, Pv 80           [(2, 52.85), (2, 50.0), (2, 50.0), (2, 52.85)]
+FAIL proof H3 start into a fault, 1 s, BadDly 0, FiltT 10: the same, Pv 0.0 before                  [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0, FiltT 10      [(2, 44.56), (2, 47.15), (2, 50.27), (2, 52.85)]
+FAIL proof H1 1 s, BadDly 0.5, FiltT 10; none, wrong in good call 1, 2, 3: goes in 3, Pv 80         [(2, 52.85), (2, 50.0), (2, 50.0), (2, 52.85)]
+FAIL proof H3 start into a fault, 1 s, BadDly 0.5, FiltT 10: the same, Pv 0.0 before                [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0.5, FiltT 10    [(2, 44.56), (2, 47.15), (2, 50.27), (2, 52.85)]
+FAIL proof H2 0.1 s, BadDly 5, FiltT 10; none, wrong in good call 1, 2, 3: goes in 51, Pv 80        [(52, 50.3), (52, 50.3), (52, 50.3), (52, 50.3)]
+FAIL proof H3 start into a fault, 0.1 s, BadDly 5, FiltT 10: the same, Pv 0.0 before                [(52, 80.0, [(True, 80.0), (True, 80.0)]), (52, 80.0, [(True, 10.0), (True, 80.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 5, FiltT 10    [(52, 50.3)]
+FAIL proof H1 0.1 s, BadDly 0, FiltT 60; none, wrong in good call 1, 2, 3: goes in 3, Pv 80         [(2, 50.05), (2, 50.0), (2, 50.0), (2, 50.05)]
+FAIL proof H3 start into a fault, 0.1 s, BadDly 0, FiltT 60: the same, Pv 0.0 before                [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 0, FiltT 60    [(2, 49.9), (2, 49.95), (2, 50.0), (2, 50.05)]
+FAIL proof H1 1 s, BadDly 0, FiltT 60; none, wrong in good call 1, 2, 3: goes in 3, Pv 80           [(2, 50.5), (2, 50.0), (2, 50.0), (2, 50.5)]
+FAIL proof H3 start into a fault, 1 s, BadDly 0, FiltT 60: the same, Pv 0.0 before                  [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0, FiltT 60      [(2, 49.02), (2, 49.5), (2, 50.01), (2, 50.5)]
+FAIL proof H1 1 s, BadDly 0.5, FiltT 60; none, wrong in good call 1, 2, 3: goes in 3, Pv 80         [(2, 50.5), (2, 50.0), (2, 50.0), (2, 50.5)]
+FAIL proof H3 start into a fault, 1 s, BadDly 0.5, FiltT 60: the same, Pv 0.0 before                [(2, 80.0, [(True, 80.0)]), (2, 80.0, [(True, 10.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0.5, FiltT 60    [(2, 49.02), (2, 49.5), (2, 50.01), (2, 50.5)]
+FAIL proof H2 0.1 s, BadDly 5, FiltT 60; none, wrong in good call 1, 2, 3: goes in 51, Pv 80        [(52, 50.05), (52, 50.05), (52, 50.05), (52, 50.05)]
+FAIL proof H3 start into a fault, 0.1 s, BadDly 5, FiltT 60: the same, Pv 0.0 before                [(52, 80.0, [(True, 80.0), (True, 80.0)]), (52, 80.0, [(True, 10.0), (True, 80.0)])]
+FAIL proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 5, FiltT 60    [(52, 50.05)]
+FAIL proof H5 3000 random series against the model, 17222 calls: series that differ 2989, worst Pv 100.00000 series 0 (0.5 s, BadDly 0, FiltT 60) call 4: block (False, 64.00943756103516), model (False, 64.07980169897098); [11, 64, 64, 64]
+FAIL guard H6 filt written during a fault or in good call 1 to 3, FiltT 0, BadDly 0: goes in 3, Pv 80 [(nan, -25, (2, 79.99999237060547)), (nan, 1, (2, 79.99999237060547)), (nan, 2, (2, 79.99999237060547))]
+FAIL guard H6 filt written during a fault or in good call 1 to 3, FiltT 2, BadDly 0: goes in 3, Pv 80 [(nan, -25, (2, 51.46311569213867)), (nan, 1, (2, 51.46311569213867)), (nan, 2, (2, 51.46311569213867))]
+FAIL guard H6 filt written during a fault or in good call 1 to 3, FiltT 10, BadDly 1: goes in 11, Pv 80 [(nan, -25, (12, 50.29850387573242)), (nan, 1, (12, 50.29850387573242)), (nan, 2, (12, 50.29850387573242))]
+FAIL guard H6 run written during a fault or in good call 1 to 3, FiltT 0, BadDly 0: goes in 3, Pv 80 no such memory
+FAIL guard H6 run written during a fault or in good call 1 to 3, FiltT 2, BadDly 0: goes in 3, Pv 80 no such memory
+FAIL guard H6 run written during a fault or in good call 1 to 3, FiltT 10, BadDly 1: goes in 11, Pv 80 no such memory
+PASS guard H6 filt written in the run, FiltT 2: Bad never, right again after 30 s                   largest 53.51, after 30 s 0.0000
+FAIL guard H7 bad in every third call, 0.1 s, BadDly 0: Bad stays in 300 calls                      gone in 100 calls
+FAIL guard H7 bad in every third call, 1 s, BadDly 0: Bad stays in 300 calls                        gone in 100 calls
+FAIL guard H7 bad in every third call, 1 s, BadDly 0.5: Bad stays in 300 calls                      gone in 100 calls
+FAIL proof K1 Sim on before the fault, off in good call 1 to 8, 0.1 s, BadDly 0, FiltT 2: never an old value as good [(1, [(1, 50.0), (2, 51.5), (3, 52.9), (4, 54.2), (5, 55.4), (6, 56.6), (7, 57.8), (8, 58.9), (9, 59.9), (10, 60.9), (11, 61.8), (12, 62.7), (13, 63.5), (14, 64.3), (15, 65.1), (16, 65.8), (17, 66.5), (18, 67.2), (19, 67.8)]), (2, [(1, 51.5), (2, 52.9), (3, 54.2), (4, 55.4), (5, 56.6), (6, 57.8), (7, 58.9), (8, 59.9), (9, 60.9), (10, 61.8), (11, 62.7), (12, 63.5), (13, 64.3), (14, 65.1), (15, 65.8), (16, 66.5), (17, 67.2), (18, 67.8)])]
+FAIL proof K1 Sim on in the fault, off in good call 1 to 8, 0.1 s, BadDly 0, FiltT 2: never an old value as good [(1, [(1, 50.0), (2, 51.5), (3, 52.9), (4, 54.2), (5, 55.4), (6, 56.6), (7, 57.8), (8, 58.9), (9, 59.9), (10, 60.9), (11, 61.8), (12, 62.7), (13, 63.5), (14, 64.3), (15, 65.1), (16, 65.8), (17, 66.5), (18, 67.2), (19, 67.8)]), (2, [(1, 51.5), (2, 52.9), (3, 54.2), (4, 55.4), (5, 56.6), (6, 57.8), (7, 58.9), (8, 59.9), (9, 60.9), (10, 61.8), (11, 62.7), (12, 63.5), (13, 64.3), (14, 65.1), (15, 65.8), (16, 66.5), (17, 67.2), (18, 67.8)])]
+FAIL proof K2 Sim off while still broken, 0.1 s, BadDly 0, FiltT 2: Bad at once                     ((True, 50.0), [(2, 51.5), (3, 52.9), (4, 54.2), (5, 55.4), (6, 56.6), (7, 57.8), (8, 58.9), (9, 59.9), (10, 60.9), (11, 61.8), (12, 62.7), (13, 63.5), (14, 64.3), (15, 65.1), (16, 65.8), (17, 66.5), (18, 67.2), (19, 67.8), (20, 68.4)])
+FAIL guard K3 Bad FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0, FiltT 2: as without [(1, [5])]
+FAIL guard K3 wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0, FiltT 2: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K3 wait2 FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0, FiltT 2: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K3 Bad FALSE, wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0, FiltT 2: as without [(-5, 'no such memory'), (1, 'no such memory')]
+PASS guard K4 Bad TRUE written in the run, 0.1 s, BadDly 0, FiltT 2: nothing seen                   
+FAIL guard K4 wait TRUE written in the run, 0.1 s, BadDly 0, FiltT 2: nothing seen                  
+FAIL guard K4 wait2 TRUE written in the run, 0.1 s, BadDly 0, FiltT 2: nothing seen                 
+PASS proof K5 CPU start in the fault, 0.1 s, BadDly 0, FiltT 2                                      ((True, 0.0), [])
+FAIL proof K1 Sim on before the fault, off in good call 1 to 8, 0.1 s, BadDly 0.5, FiltT 2: never an old value as good [(1, [(1, 50.0), (2, 51.5), (3, 52.9), (4, 54.2), (5, 55.4), (6, 56.6), (7, 57.8), (8, 58.9), (9, 59.9), (10, 60.9), (11, 61.8), (12, 62.7), (13, 63.5), (14, 64.3), (15, 65.1), (16, 65.8), (17, 66.5), (18, 67.2), (19, 67.8)]), (2, [(1, 51.5), (2, 52.9), (3, 54.2), (4, 55.4), (5, 56.6), (6, 57.8), (7, 58.9), (8, 59.9), (9, 60.9), (10, 61.8), (11, 62.7), (12, 63.5), (13, 64.3), (14, 65.1), (15, 65.8), (16, 66.5), (17, 67.2), (18, 67.8)])]
+FAIL proof K1 Sim on in the fault, off in good call 1 to 8, 0.1 s, BadDly 0.5, FiltT 2: never an old value as good [(1, [(1, 50.0), (2, 51.5), (3, 52.9), (4, 54.2), (5, 55.4), (6, 56.6), (7, 57.8), (8, 58.9), (9, 59.9), (10, 60.9), (11, 61.8), (12, 62.7), (13, 63.5), (14, 64.3), (15, 65.1), (16, 65.8), (17, 66.5), (18, 67.2), (19, 67.8)]), (2, [(1, 51.5), (2, 52.9), (3, 54.2), (4, 55.4), (5, 56.6), (6, 57.8), (7, 58.9), (8, 59.9), (9, 60.9), (10, 61.8), (11, 62.7), (12, 63.5), (13, 64.3), (14, 65.1), (15, 65.8), (16, 66.5), (17, 67.2), (18, 67.8)])]
+FAIL proof K2 Sim off while still broken, 0.1 s, BadDly 0.5, FiltT 2: Bad at once                   ((False, 50.0), [(1, 50.0), (2, 51.5), (3, 52.9), (4, 54.2), (5, 55.4), (6, 56.6), (7, 57.8), (8, 58.9), (9, 59.9), (10, 60.9), (11, 61.8), (12, 62.7), (13, 63.5), (14, 64.3), (15, 65.1), (16, 65.8), (17, 66.5), (18, 67.2), (19, 67.8), (20, 68.4)])
+FAIL guard K3 Bad FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 2: as without [(1, [5, 6, 7]), (2, [6, 7, 8])]
+FAIL guard K3 wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 2: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K3 wait2 FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 2: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K3 Bad FALSE, wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 2: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K4 Bad TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 2: nothing seen                 
+FAIL guard K4 wait TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 2: nothing seen                
+FAIL guard K4 wait2 TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 2: nothing seen               
+PASS proof K5 CPU start in the fault, 0.1 s, BadDly 0.5, FiltT 2                                    ((True, 0.0), [])
+FAIL proof K1 Sim on before the fault, off in good call 1 to 8, 1 s, BadDly 0.5, FiltT 10: never an old value as good [(1, [(1, 50.0), (2, 52.9), (3, 55.4), (4, 57.8), (5, 59.9), (6, 61.8), (7, 63.5), (8, 65.1), (9, 66.5), (10, 67.8), (11, 69.0), (12, 70.0), (13, 71.0), (14, 71.8), (15, 72.6), (16, 73.3), (17, 73.9), (18, 74.5), (19, 75.0)]), (2, [(1, 52.9), (2, 55.4), (3, 57.8), (4, 59.9), (5, 61.8), (6, 63.5), (7, 65.1), (8, 66.5), (9, 67.8), (10, 69.0), (11, 70.0), (12, 71.0), (13, 71.8), (14, 72.6), (15, 73.3), (16, 73.9), (17, 74.5), (18, 75.0)])]
+FAIL proof K1 Sim on in the fault, off in good call 1 to 8, 1 s, BadDly 0.5, FiltT 10: never an old value as good [(1, [(1, 50.0), (2, 52.9), (3, 55.4), (4, 57.8), (5, 59.9), (6, 61.8), (7, 63.5), (8, 65.1), (9, 66.5), (10, 67.8), (11, 69.0), (12, 70.0), (13, 71.0), (14, 71.8), (15, 72.6), (16, 73.3), (17, 73.9), (18, 74.5), (19, 75.0)]), (2, [(1, 52.9), (2, 55.4), (3, 57.8), (4, 59.9), (5, 61.8), (6, 63.5), (7, 65.1), (8, 66.5), (9, 67.8), (10, 69.0), (11, 70.0), (12, 71.0), (13, 71.8), (14, 72.6), (15, 73.3), (16, 73.9), (17, 74.5), (18, 75.0)])]
+FAIL proof K2 Sim off while still broken, 1 s, BadDly 0.5, FiltT 10: Bad at once                    ((True, 50.0), [(2, 52.9), (3, 55.4), (4, 57.8), (5, 59.9), (6, 61.8), (7, 63.5), (8, 65.1), (9, 66.5), (10, 67.8), (11, 69.0), (12, 70.0), (13, 71.0), (14, 71.8), (15, 72.6), (16, 73.3), (17, 73.9), (18, 74.5), (19, 75.0), (20, 75.5)])
+FAIL guard K3 Bad FALSE written in the fault or in good call 1 to 3, 1 s, BadDly 0.5, FiltT 10: as without [(1, [5])]
+FAIL guard K3 wait FALSE written in the fault or in good call 1 to 3, 1 s, BadDly 0.5, FiltT 10: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K3 wait2 FALSE written in the fault or in good call 1 to 3, 1 s, BadDly 0.5, FiltT 10: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K3 Bad FALSE, wait FALSE written in the fault or in good call 1 to 3, 1 s, BadDly 0.5, FiltT 10: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K4 Bad TRUE written in the run, 1 s, BadDly 0.5, FiltT 10: nothing seen                  
+FAIL guard K4 wait TRUE written in the run, 1 s, BadDly 0.5, FiltT 10: nothing seen                 
+FAIL guard K4 wait2 TRUE written in the run, 1 s, BadDly 0.5, FiltT 10: nothing seen                
+PASS proof K5 CPU start in the fault, 1 s, BadDly 0.5, FiltT 10                                     ((True, 0.0), [])
+FAIL proof K1 Sim on before the fault, off in good call 1 to 8, 0.1 s, BadDly 0.5, FiltT 0: never an old value as good [(1, [(1, 50.0)])]
+FAIL proof K1 Sim on in the fault, off in good call 1 to 8, 0.1 s, BadDly 0.5, FiltT 0: never an old value as good [(1, [(1, 50.0)])]
+FAIL proof K2 Sim off while still broken, 0.1 s, BadDly 0.5, FiltT 0: Bad at once                   ((False, 50.0), [(1, 50.0)])
+FAIL guard K3 Bad FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 0: as without [(1, [5, 6, 7]), (2, [6, 7, 8])]
+FAIL guard K3 wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 0: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K3 wait2 FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 0: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K3 Bad FALSE, wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 0: as without [(-5, 'no such memory'), (1, 'no such memory')]
+FAIL guard K4 Bad TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 0: nothing seen                 
+FAIL guard K4 wait TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 0: nothing seen                
+FAIL guard K4 wait2 TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 0: nothing seen               
+PASS proof K5 CPU start in the fault, 0.1 s, BadDly 0.5, FiltT 0                                    ((True, 0.0), [])
+103 rows, 97 wrong
+
+
+$ python3 bad_rows.py <2.0.0>
+PASS  1 restart into a fault   10b GGGGGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS  2 restart into a fault   10b WGGGGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS  3 restart into a fault   10b GWGGGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS  4 restart into a fault   10b GGWGGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS  5 restart into a fault   10b GGGWGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS  6 restart into a fault   10b GWGGGG             BadDly   0, 0.1 s, FiltT 2, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS  7 restart into a fault   10b GWGGGG             BadDly   0,   1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS  8 restart into a fault   10b GWGGGG             BadDly   0,   1 s, FiltT 2, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS  9 restart into a fault   10b GGGGGGGG           BadDly 0.5, 0.1 s, FiltT 0, -                        | CODESYS 6 | expected 6     | goes 6, wrong out no   HH 0 | Pv [0.0, 0.0, 0.0, 0.0]
+PASS 10 restart into a fault   10b GGGGGWGG           BadDly 0.5, 0.1 s, FiltT 0, -                        | CODESYS 6 | expected 6     | goes 6, wrong out no   HH 0 | Pv [0.0, 0.0, 0.0, 0.0]
+PASS 11 restart into a fault   10b GWGGGG             BadDly 0.5,   1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 12 restart into a fault   10b GGWGGG             BadDly 0.5,   1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 13 restart into a fault   10b GGGGGG             BadDly 0.5, 0.3 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 14 restart into a fault   10b GGWGGG             BadDly 0.5, 0.3 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 15 fault in the run       20g 10b WGGGGG         BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 1 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 16 fault in the run       20g 10b GWGGGG         BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 1 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 17 fault in the run       20g 10b WGGGGG         BadDly   0,   1 s, FiltT 0, -                        | CODESYS 1 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 18 fault in the run       20g 10b GGGGGWGG       BadDly 0.5, 0.1 s, FiltT 0, -                        | CODESYS 6 | expected 6     | goes 6, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 19 fault in the run       20g 10b GWGGGG         BadDly 0.5,   1 s, FiltT 0, -                        | CODESYS 2 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 20 second fault           10b gw10b GGGGGG       BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 2 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 21 second fault           10b gw10b GGGGGG       BadDly   0,   1 s, FiltT 2, -                        | CODESYS 2 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 22 second fault           10b w10b GGGGGG        BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 23 second fault           10b g10b GWGGGG        BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 24 second fault           10b gwg10b GGGGGG      BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 1 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 25 second fault, two of t 10b gwg10b WGGGGG      BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 1 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 26 one write of a client  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, xMid TRUE                | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 27 one write of a client  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, xMid2 TRUE               | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 28 one write of a client  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, nGood 3                  | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 29 one write of a client  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, nGood2 3                 | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 30 one write of a client  10b G|WGGGG            BadDly   0, 0.1 s, FiltT 0, nGood 3                  | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 31 one write of a client  10b G|WGGGG            BadDly   0, 0.1 s, FiltT 0, xGoodOld TRUE            | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 32 one write of a client  10b G|WGGGG            BadDly 0.5,   1 s, FiltT 0, xGoodOld TRUE            | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 33 one write of a client  10b |GWGGGG            BadDly 0.5,   1 s, FiltT 0, xMid TRUE                | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 34 two writes, the limit  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, xMid TRUE, xMid2 TRUE    | CODESYS 1 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 35 two writes, the limit  10b |GWGGGG            BadDly   0, 0.1 s, FiltT 0, nGood 3, nGood2 3        | CODESYS 1 | expected 2     | goes 2, wrong out no   HH 0 | Pv [0.0, 50.0, 50.0, 50.0]
+PASS 36 cost                   10b G|GGGGG            BadDly   0, 0.1 s, FiltT 0, nGood 0                  | CODESYS 4 | expected 4     | goes 4, wrong out no   HH 0 | Pv [0.0, 0.0, 0.0, 50.0]
+PASS 37 cost                   10b G|GGGGG            BadDly   0, 0.1 s, FiltT 0, nGood2 0                 | CODESYS 4 | expected 4     | goes 4, wrong out no   HH 0 | Pv [0.0, 0.0, 0.0, 50.0]
+PASS 38 cost                   10b |GGGGGG            BadDly   0, 0.1 s, FiltT 0, nGood 0                  | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 39 cost                   10b |GGGGGG            BadDly   0, 0.1 s, FiltT 0, nGood -32768             | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+PASS 40 cost                   20g 10b |GGGGGG        BadDly   0, 0.1 s, FiltT 0, xMid FALSE               | CODESYS 2 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 41 cost                   20g 10b |WGGGGG        BadDly   0, 0.1 s, FiltT 0, xMid2 FALSE              | CODESYS 2 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 42 cost                   20g 10b |GWGGGG        BadDly 0.5,   1 s, FiltT 0, xMid FALSE               | CODESYS 2 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 43 cost                   20g 10b |WGGGGG        BadDly   0, 0.1 s, FiltT 0, nGood 0                  | CODESYS 1 | expected 3     | goes 3, wrong out no   HH 0 | Pv [50.0, 50.0, 50.0, 50.0]
+PASS 44 no start hangs         10b GbGbGbGbGG         BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 4 | expected 0     | goes 0, wrong out no   HH 0 | Pv [0.0, 0.0, 0.0, 0.0]
+PASS 45 no start hangs         10b GGbGGbGGb          BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 4 | expected 0     | goes 0, wrong out no   HH 0 | Pv [0.0, 0.0, 0.0, 0.0]
+PASS 46 no start hangs         10b GWbGGbGGb          BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 4 | expected 0     | goes 0, wrong out no   HH 0 | Pv [0.0, 0.0, 0.0, 0.0]
+PASS 47 no start hangs         10b GGbGG              BadDly   0,   1 s, FiltT 0, -                        | CODESYS 4 | expected 0     | goes 0, wrong out no   HH 0 | Pv [0.0, 0.0, 0.0, 0.0]
+PASS 48 no start hangs         10b GGGbGG             BadDly   0, 0.1 s, FiltT 0, -                        | CODESYS 3 | expected 3     | goes 3, wrong out no   HH 0 | Pv [0.0, 0.0, 50.0, 50.0]
+48 of 48 as expected of 2.0.0
+
+
+$ python3 f2_rows.py <2.0.0>
+PASS proof H1 0.1 s, BadDly 0, FiltT 0; none, wrong in good call 1, 2, 3: goes in 3, Pv 80          [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 0.1 s, BadDly 0, FiltT 0: the same, Pv 0.0 before                 [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 0, FiltT 0     [(3, 80.0)]
+PASS proof H1 1 s, BadDly 0, FiltT 0; none, wrong in good call 1, 2, 3: goes in 3, Pv 80            [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 1 s, BadDly 0, FiltT 0: the same, Pv 0.0 before                   [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0, FiltT 0       [(3, 80.0)]
+PASS proof H1 1 s, BadDly 0.5, FiltT 0; none, wrong in good call 1, 2, 3: goes in 3, Pv 80          [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 1 s, BadDly 0.5, FiltT 0: the same, Pv 0.0 before                 [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0.5, FiltT 0     [(3, 80.0)]
+PASS proof H2 0.1 s, BadDly 5, FiltT 0; none, wrong in good call 1, 2, 3: goes in 51, Pv 80         [(51, 80.0), (51, 80.0), (51, 80.0), (51, 80.0)]
+PASS proof H3 start into a fault, 0.1 s, BadDly 5, FiltT 0: the same, Pv 0.0 before                 [(51, 80.0, [(True, 0.0), (True, 0.0)]), (51, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 5, FiltT 0     [(51, 80.0)]
+PASS proof H1 0.1 s, BadDly 0, FiltT 2; none, wrong in good call 1, 2, 3: goes in 3, Pv 80          [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 0.1 s, BadDly 0, FiltT 2: the same, Pv 0.0 before                 [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 0, FiltT 2     [(3, 80.0)]
+PASS proof H1 1 s, BadDly 0, FiltT 2; none, wrong in good call 1, 2, 3: goes in 3, Pv 80            [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 1 s, BadDly 0, FiltT 2: the same, Pv 0.0 before                   [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0, FiltT 2       [(3, 80.0)]
+PASS proof H1 1 s, BadDly 0.5, FiltT 2; none, wrong in good call 1, 2, 3: goes in 3, Pv 80          [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 1 s, BadDly 0.5, FiltT 2: the same, Pv 0.0 before                 [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0.5, FiltT 2     [(3, 80.0)]
+PASS proof H2 0.1 s, BadDly 5, FiltT 2; none, wrong in good call 1, 2, 3: goes in 51, Pv 80         [(51, 80.0), (51, 80.0), (51, 80.0), (51, 80.0)]
+PASS proof H3 start into a fault, 0.1 s, BadDly 5, FiltT 2: the same, Pv 0.0 before                 [(51, 80.0, [(True, 0.0), (True, 0.0)]), (51, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 5, FiltT 2     [(51, 80.0)]
+PASS proof H1 0.1 s, BadDly 0, FiltT 10; none, wrong in good call 1, 2, 3: goes in 3, Pv 80         [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 0.1 s, BadDly 0, FiltT 10: the same, Pv 0.0 before                [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 0, FiltT 10    [(3, 80.0)]
+PASS proof H1 1 s, BadDly 0, FiltT 10; none, wrong in good call 1, 2, 3: goes in 3, Pv 80           [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 1 s, BadDly 0, FiltT 10: the same, Pv 0.0 before                  [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0, FiltT 10      [(3, 80.0)]
+PASS proof H1 1 s, BadDly 0.5, FiltT 10; none, wrong in good call 1, 2, 3: goes in 3, Pv 80         [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 1 s, BadDly 0.5, FiltT 10: the same, Pv 0.0 before                [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0.5, FiltT 10    [(3, 80.0)]
+PASS proof H2 0.1 s, BadDly 5, FiltT 10; none, wrong in good call 1, 2, 3: goes in 51, Pv 80        [(51, 80.0), (51, 80.0), (51, 80.0), (51, 80.0)]
+PASS proof H3 start into a fault, 0.1 s, BadDly 5, FiltT 10: the same, Pv 0.0 before                [(51, 80.0, [(True, 0.0), (True, 0.0)]), (51, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 5, FiltT 10    [(51, 80.0)]
+PASS proof H1 0.1 s, BadDly 0, FiltT 60; none, wrong in good call 1, 2, 3: goes in 3, Pv 80         [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 0.1 s, BadDly 0, FiltT 60: the same, Pv 0.0 before                [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 0, FiltT 60    [(3, 80.0)]
+PASS proof H1 1 s, BadDly 0, FiltT 60; none, wrong in good call 1, 2, 3: goes in 3, Pv 80           [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 1 s, BadDly 0, FiltT 60: the same, Pv 0.0 before                  [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0, FiltT 60      [(3, 80.0)]
+PASS proof H1 1 s, BadDly 0.5, FiltT 60; none, wrong in good call 1, 2, 3: goes in 3, Pv 80         [(3, 80.0), (3, 80.0), (3, 80.0), (3, 80.0)]
+PASS proof H3 start into a fault, 1 s, BadDly 0.5, FiltT 60: the same, Pv 0.0 before                [(3, 80.0, [(True, 0.0), (True, 0.0)]), (3, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 1 s, BadDly 0.5, FiltT 60    [(3, 80.0)]
+PASS proof H2 0.1 s, BadDly 5, FiltT 60; none, wrong in good call 1, 2, 3: goes in 51, Pv 80        [(51, 80.0), (51, 80.0), (51, 80.0), (51, 80.0)]
+PASS proof H3 start into a fault, 0.1 s, BadDly 5, FiltT 60: the same, Pv 0.0 before                [(51, 80.0, [(True, 0.0), (True, 0.0)]), (51, 80.0, [(True, 0.0), (True, 0.0)])]
+PASS proof H4 a fault behind a fault, 1 or 2 readings of 20 % between, 0.1 s, BadDly 5, FiltT 60    [(51, 80.0)]
+PASS proof H5 3000 random series against the model, 257875 calls: series that differ 0, worst Pv 0.00001 
+PASS guard H6 filt written during a fault or in good call 1 to 3, FiltT 0, BadDly 0: goes in 3, Pv 80 28 writes
+PASS guard H6 filt written during a fault or in good call 1 to 3, FiltT 2, BadDly 0: goes in 3, Pv 80 28 writes
+PASS guard H6 filt written during a fault or in good call 1 to 3, FiltT 10, BadDly 1: goes in 11, Pv 80 28 writes
+PASS guard H6 run written during a fault or in good call 1 to 3, FiltT 0, BadDly 0: goes in 3, Pv 80 28 writes
+PASS guard H6 run written during a fault or in good call 1 to 3, FiltT 2, BadDly 0: goes in 3, Pv 80 28 writes
+PASS guard H6 run written during a fault or in good call 1 to 3, FiltT 10, BadDly 1: goes in 11, Pv 80 28 writes
+PASS guard H6 filt written in the run, FiltT 2: Bad never, right again after 30 s                   largest 53.51, after 30 s 0.0000
+PASS guard H7 bad in every third call, 0.1 s, BadDly 0: Bad stays in 300 calls                      gone in 0 calls
+PASS guard H7 bad in every third call, 1 s, BadDly 0: Bad stays in 300 calls                        gone in 0 calls
+PASS guard H7 bad in every third call, 1 s, BadDly 0.5: Bad stays in 300 calls                      gone in 0 calls
+PASS proof K1 Sim on before the fault, off in good call 1 to 8, 0.1 s, BadDly 0, FiltT 2: never an old value as good 
+PASS proof K1 Sim on in the fault, off in good call 1 to 8, 0.1 s, BadDly 0, FiltT 2: never an old value as good 
+PASS proof K2 Sim off while still broken, 0.1 s, BadDly 0, FiltT 2: Bad at once                     ((True, 50.0), [])
+PASS guard K3 Bad FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0, FiltT 2: as without 
+PASS guard K3 wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0, FiltT 2: as without 
+PASS guard K3 wait2 FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0, FiltT 2: as without 
+PASS guard K3 Bad FALSE, wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0, FiltT 2: as without 
+PASS guard K4 Bad TRUE written in the run, 0.1 s, BadDly 0, FiltT 2: nothing seen                   
+PASS guard K4 wait TRUE written in the run, 0.1 s, BadDly 0, FiltT 2: nothing seen                  
+PASS guard K4 wait2 TRUE written in the run, 0.1 s, BadDly 0, FiltT 2: nothing seen                 
+PASS proof K5 CPU start in the fault, 0.1 s, BadDly 0, FiltT 2                                      ((True, 0.0), [])
+PASS proof K1 Sim on before the fault, off in good call 1 to 8, 0.1 s, BadDly 0.5, FiltT 2: never an old value as good 
+PASS proof K1 Sim on in the fault, off in good call 1 to 8, 0.1 s, BadDly 0.5, FiltT 2: never an old value as good 
+PASS proof K2 Sim off while still broken, 0.1 s, BadDly 0.5, FiltT 2: Bad at once                   ((True, 50.0), [])
+PASS guard K3 Bad FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 2: as without 
+PASS guard K3 wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 2: as without 
+PASS guard K3 wait2 FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 2: as without 
+PASS guard K3 Bad FALSE, wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 2: as without 
+PASS guard K4 Bad TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 2: nothing seen                 
+PASS guard K4 wait TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 2: nothing seen                
+PASS guard K4 wait2 TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 2: nothing seen               
+PASS proof K5 CPU start in the fault, 0.1 s, BadDly 0.5, FiltT 2                                    ((True, 0.0), [])
+PASS proof K1 Sim on before the fault, off in good call 1 to 8, 1 s, BadDly 0.5, FiltT 10: never an old value as good 
+PASS proof K1 Sim on in the fault, off in good call 1 to 8, 1 s, BadDly 0.5, FiltT 10: never an old value as good 
+PASS proof K2 Sim off while still broken, 1 s, BadDly 0.5, FiltT 10: Bad at once                    ((True, 50.0), [])
+PASS guard K3 Bad FALSE written in the fault or in good call 1 to 3, 1 s, BadDly 0.5, FiltT 10: as without 
+PASS guard K3 wait FALSE written in the fault or in good call 1 to 3, 1 s, BadDly 0.5, FiltT 10: as without 
+PASS guard K3 wait2 FALSE written in the fault or in good call 1 to 3, 1 s, BadDly 0.5, FiltT 10: as without 
+PASS guard K3 Bad FALSE, wait FALSE written in the fault or in good call 1 to 3, 1 s, BadDly 0.5, FiltT 10: as without 
+PASS guard K4 Bad TRUE written in the run, 1 s, BadDly 0.5, FiltT 10: nothing seen                  
+PASS guard K4 wait TRUE written in the run, 1 s, BadDly 0.5, FiltT 10: nothing seen                 
+PASS guard K4 wait2 TRUE written in the run, 1 s, BadDly 0.5, FiltT 10: nothing seen                
+PASS proof K5 CPU start in the fault, 1 s, BadDly 0.5, FiltT 10                                     ((True, 0.0), [])
+PASS proof K1 Sim on before the fault, off in good call 1 to 8, 0.1 s, BadDly 0.5, FiltT 0: never an old value as good 
+PASS proof K1 Sim on in the fault, off in good call 1 to 8, 0.1 s, BadDly 0.5, FiltT 0: never an old value as good 
+PASS proof K2 Sim off while still broken, 0.1 s, BadDly 0.5, FiltT 0: Bad at once                   ((True, 50.0), [])
+PASS guard K3 Bad FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 0: as without 
+PASS guard K3 wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 0: as without 
+PASS guard K3 wait2 FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 0: as without 
+PASS guard K3 Bad FALSE, wait FALSE written in the fault or in good call 1 to 3, 0.1 s, BadDly 0.5, FiltT 0: as without 
+PASS guard K4 Bad TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 0: nothing seen                 
+PASS guard K4 wait TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 0: nothing seen                
+PASS guard K4 wait2 TRUE written in the run, 0.1 s, BadDly 0.5, FiltT 0: nothing seen               
+PASS proof K5 CPU start in the fault, 0.1 s, BadDly 0.5, FiltT 0                                    ((True, 0.0), [])
+103 rows, 0 wrong

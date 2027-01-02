@@ -11,7 +11,7 @@ The line: source -> C0 (200 bottles) -> FILLER (24 valves) -> C1 (300) -> CAPPER
 reject) -> C3 (300) -> PACKER (case packer placeholder) -> cases. Each conveyor is the infeed of the machine after it
 and belongs to that machine. Products A 0.33 l (fill 2.8 s, line rate 300 bottles/min, 24 per case), B 0.5 l (4.0 s,
 240, 24), C 1.0 l (7.6 s, 150, 12); a label reel holds 3000 labels. The drives and the filler's bowl valve and level
-are the device library of the skill's examples (VSD motor, valve, analog), copied unchanged into `src/08..18` (version 1.3).
+are the device library of the skill's examples (VSD motor, valve, analog), copied unchanged into `src/08..18` (version 2.0.0).
 
 **Every input of a library block that this example does not use is assigned in every call.** An input that a call leaves out keeps for good what a client writes into it. One write of `LocRem` = FALSE let a drive or a conveyor
 run on after the line STOP; `LT_FILL.Sim` held the filling valve open with the bowl full. Test L9 of `lessons.py` writes each of the 180 BOOL
@@ -59,7 +59,7 @@ never `TON` or GRAPH step times. Cross-block data goes only through `"G"`: the p
 shift block address a machine as `"G".Mx[i]` and never name its data block. A GRAPH sequence only keeps the step:
 every transition is a Bool computed in SCL. Bottles are whole numbers (`DInt`) moved per tick with a fractional carry.
 **Do not move the call into a slow task** (by reading): the gate gives one tick of 0.1 s per call at most, so called less often than every 0.1 s all times of the program run slow (in a task of 0.5 s five times), and
-above 1 s between two calls it stands still without a message. The library blocks have the same 1 s limit ([devlib](../devlib/README.md), "Known fault").
+above 1 s between two calls it stands still without a message. The library blocks count up to 30 s between two calls since version 2.0.0 ([devlib](../devlib/README.md), "What 2.0.0 changes"); the limit here is the one of this program.
 
 ## Build and run
 
@@ -289,7 +289,8 @@ pulsing outline (one second on, one off).
 
 ## Tests
 
-At `sim-speed 20`. All twelve ran on 2026-12-31 in one go on one loaded program, the sources shipped here with library 1.3 (fingerprint `7254c613`: `python3 scripts/srcid.py <this folder>` works it
+**The sources shipped here, with library 2.0.0 (fingerprint `e14c0be4`), ran on 2027-01-01 at `sim-speed 20` in one go on one loaded program: 234 of 234 checks**, the check of the library inputs among them, log `results/2027-01-01-lib-2.0.0-cpu.log`; the program only, no page.
+The state before, with library 1.3, ran on 2026-12-31 in the same way (fingerprint `7254c613`: `python3 scripts/srcid.py <this folder>` works it
 out): **234 of 234 checks**, the check of the library inputs (above) among them, log `results/2026-12-31_4-cpu.log`. **This run loaded the program only, with no page; the pages were not built or opened with this program, last on 2026-12-11 with the first version.**
 **The run before it, on the same sources, gave 229 of 234** (`results/2026-12-31_5-cpu-test-9-stuck-by-the-test.log`): the run-out of test 9 never ended. Most likely a write of the test was lost, not a fault of the machine, see "Test 9, stuck by a write of the test".
 The numbers in the log names are not the order of the runs: `_5` ran before `_4`. The sources before this repair (`b5818411`) gave 234 of 234 too (`results/2026-12-31-cpu.log`).

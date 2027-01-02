@@ -7,7 +7,7 @@
   {
    "check": "1 ticks: booked minus vessel, kg",
    "expected": "-1.6 to 1.6",
-   "got": -0.048538,
+   "got": -0.040497,
    "ok": true
   },
   {
@@ -19,7 +19,7 @@
   {
    "check": "2 ticks: booked minus vessel, kg",
    "expected": "-1.6 to 1.6",
-   "got": -0.048538,
+   "got": -0.040497,
    "ok": true
   },
   {
@@ -31,7 +31,7 @@
   {
    "check": "3 ticks: booked minus vessel, kg",
    "expected": "-1.6 to 1.6",
-   "got": -0.048538,
+   "got": -0.040497,
    "ok": true
   },
   {
@@ -43,7 +43,7 @@
   {
    "check": "30 ticks: booked minus vessel, kg",
    "expected": "-1.6 to 1.6",
-   "got": -0.048538,
+   "got": -0.040497,
    "ok": true
   },
   {
@@ -73,5 +73,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 9.5
+ "wall_s": 7.4
 }

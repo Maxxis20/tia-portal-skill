@@ -60,11 +60,13 @@ VAR_OUTPUT
   Off1 : Array[0..63] of Real;
   Off2 : Array[0..63] of Real;
   OffP : Array[0..63] of Real;
+  Sec : Array[0..63] of Real;  // s from the call that starts to the one that is read: 100 calls, by RUNTIME
 END_VAR
 VAR
   on : Bool;
   mem : LReal;
   k : Int;                     // calls in this case
+  sec1 : LReal;
   iTw : LReal;
   oTw : LReal;
   aTw : Bool;                  // controls
@@ -98,7 +100,7 @@ BEGIN
   END_IF;
   IF NOT #on THEN
     #on := TRUE;  #Done := FALSE;  #Case := 0;  #k := 0;  #Wrongs := 0;  #Bads := 0;  #Pauses := 0;
-    FOR #i := 0 TO 63 DO #Off1[#i] := 9999.0;  #Off2[#i] := 9999.0;  #OffP[#i] := 9999.0; END_FOR;
+    FOR #i := 0 TO 63 DO #Off1[#i] := 9999.0;  #Off2[#i] := 9999.0;  #OffP[#i] := 9999.0;  #Sec[#i] := 0.0; END_FOR;
   END_IF;
   #kind := #Case / 4;
   IF #Case MOD 2 = 0 THEN #sg := 1.0; ELSE #sg := -1.0; END_IF;
@@ -113,6 +115,7 @@ BEGIN
     9, 10, 11: #kS := 80;
   END_CASE;
   #bad := #kB > 0 AND #k >= #kB AND #k < #kS;
+  IF #k > #kS THEN #sec1 := #sec1 + #dtS; ELSE #sec1 := 0.0; END_IF;
   #trk := #kind = 4 AND #k < #kS;
   #auto := #k >= #kS OR #kind = 4 OR ((#kB > 0 OR #kind = 8 OR #kind = 11) AND #k >= 10);
   #called := NOT ((#kind >= 9 AND #kind <= 11 AND #k >= 30 AND #k < #kS) OR (#kind = 8 AND #k >= 30 AND #k < #kS));
@@ -185,6 +188,7 @@ BEGIN
     #Off1[#Case] := LREAL_TO_REAL(REAL_TO_LREAL("StartPid".Out) - #oTw);
     #Off2[#Case] := LREAL_TO_REAL(REAL_TO_LREAL("StartPid2".Out) - #oTw);
     #OffP[#Case] := LREAL_TO_REAL(#oPl - #oTw);
+    #Sec[#Case] := LREAL_TO_REAL(#sec1);
     #k := 0;
     IF #Case >= 63 THEN #Done := TRUE;  #Run := FALSE; ELSE #Case := #Case + 1; END_IF;
   END_IF;

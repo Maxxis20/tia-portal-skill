@@ -5,12 +5,12 @@ shared state model, a recipe procedure that runs them with parameters, cleaning 
 and GRAPH for an S7-1500 (CPU 1511-1 PN) simulated by PLCSIM Advanced, the plant model on the same CPU, a WinCC
 Unified page (MTP1000, 1280 x 800). Everything runs on a simulated CPU: no real I/O, no real panel.
 
-> **State of this version.** Compiled in TIA Portal and run on the simulated CPU on 2026-12-30: all tests in ONE run on one build (sources 6866f932 by `scripts/srcid.py`), 227 of 227 checks, the check of the inputs among them, `results/2026-12-30_2-cpu.log`. **This run loaded the program only, with no page; the pages were opened earlier that day, before the last change of the library ("Operator pages").** Commit ids in the heads of logs are of the author's working repository and cannot be looked up here; the fingerprint in the second line can be compared. What only the offline tests (`faults.py`) show is marked "offline". The pictures are of the version before.
+> **State of this version.** Compiled in TIA Portal and run on the simulated CPU on 2027-01-01 with library 2.0.0: all tests in ONE run on one load (sources 02f6402a by `scripts/srcid.py`), 227 of 227 checks, the check of the inputs among them, `results/2027-01-01-lib-2.0.0-cpu.log`. The state before, with library 1.3 (6866f932), gave 227 of 227 on 2026-12-30 (`results/2026-12-30_2-cpu.log`); the result tables below are of that run. **Both runs loaded the program only, with no page; the pages were opened on 2026-12-30, before the last changes of the library ("Operator pages").** Commit ids in the heads of logs are of the author's working repository and cannot be looked up here; the fingerprint in the second line can be compared. What only the offline tests (`faults.py`) show is marked "offline". The pictures are of the version before.
 
 The plant: a 1000 l vessel on load cells; liquids A and B (coarse + fine dosing valve each, pumped ring main), a minor
 ingredient C (dosing pump at 100 / 20 %); an agitator; a jacket with steam shut-off, heating control valve and cooling
 water valve; bottom outlet, transfer pump, routes to product tanks P1 / P2; CIP supply and return with conductivity
-and temperature. The devices are the library of `../devlib` (version 1.3, copied unchanged into `src/08..19`).
+and temperature. The devices are the library of `../devlib` (version 2.0.0, copied unchanged into `src/08..19`).
 
 **Every input of a library block that this example does not use is assigned in every call.** An input that a call leaves out keeps for good what a client writes into it. One write did this before (offline): `TT01.Sim` = TRUE while
 heating kept the steam open, 135.6 degC after 200 minutes; `P_C.LocRem` = FALSE fed 145 kg of C instead of 20, HOLD and ABORT did not stop the
@@ -102,7 +102,7 @@ One 100 ms tick (`FB_Unit`, a `RUNTIME` gate) drives everything; phase timers co
 Cross-block data goes only through `"G"`. A GRAPH sequence only keeps the step: every transition is a Bool computed
 in SCL, and devices are driven by SCL outputs gated by the phase state. What survives a power loss is `VAR RETAIN`.
 **Do not move the call into a slow task** (by reading): the gate gives one tick of 0.1 s per call at most, so called less often than every 0.1 s all times of the program run slow (in a task of 0.5 s five times), and
-above 1 s between two calls it stands still without a message. The library blocks have the same 1 s limit ([devlib](../devlib/README.md), "Known fault").
+above 1 s between two calls it stands still without a message. The library blocks count up to 30 s between two calls since version 2.0.0 ([devlib](../devlib/README.md), "What 2.0.0 changes"); the limit here is the one of this program.
 
 ## Build and run
 

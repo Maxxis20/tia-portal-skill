@@ -5,7 +5,7 @@
  "pass": true,
  "checks": [
   {
-   "check": "3788 writes: the program stopped at",
+   "check": "3856 writes: the program stopped at",
    "expected": "none",
    "got": [],
    "ok": true
@@ -55,5 +55,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 6.4
+ "wall_s": 6.0
 }

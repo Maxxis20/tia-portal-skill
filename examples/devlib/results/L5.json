@@ -1,0 +1,50 @@
+{
+    "test":  "L5",
+    "stimulus":  "StepRig: the process goes from 50 to 80 % during a fault of 10 calls, one reading of 10 % in good call 1, 2, 3 or none; BadDly 0, FiltT 0",
+    "started":  "2027-01-01T12:00:14",
+    "samples":  [
+                    {
+                        "t":  0.34,
+                        "label":  "L5 wrong reading in good call -: Bad goes in good call 3 (3) with Pv 80 (80 +-0.1, not the 50 from before the fault)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  0.53,
+                        "label":  "L5 wrong reading in good call 1: Bad goes in good call 3 (3) with Pv 80 (80 +-0.1, not the 50 from before the fault)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  0.72,
+                        "label":  "L5 wrong reading in good call 2: Bad goes in good call 3 (3) with Pv 80 (80 +-0.1, not the 50 from before the fault)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  0.9,
+                        "label":  "L5 wrong reading in good call 3: Bad goes in good call 3 (3) with Pv 80 (80 +-0.1, not the 50 from before the fault)",
+                        "StepRig.Done":  true
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  0.42,
+                       "check":  "L5 wrong reading in good call -: Bad goes in good call 3 (3) with Pv 80 (80 +-0.1, not the 50 from before the fault)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  0.6,
+                       "check":  "L5 wrong reading in good call 1: Bad goes in good call 3 (3) with Pv 80 (80 +-0.1, not the 50 from before the fault)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  0.8,
+                       "check":  "L5 wrong reading in good call 2: Bad goes in good call 3 (3) with Pv 80 (80 +-0.1, not the 50 from before the fault)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  0.98,
+                       "check":  "L5 wrong reading in good call 3: Bad goes in good call 3 (3) with Pv 80 (80 +-0.1, not the 50 from before the fault)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

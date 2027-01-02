@@ -1,4 +1,4 @@
-// Device library 1.3, ANALOG: one measurement. Value source in priority Sim > bad (hold or substitute) > measured.
+// Device library 2.0.0, ANALOG: one measurement. Value source in priority Sim > bad (hold or substitute) > measured.
 // Limit states HH / H / L / LL are for interlocks and never suppressed; the annunciated alarms Alm... are held
 // off while Supp = 1. While Bad the limit states hold and their delays stop.
 // Numbers that are none (NaN, infinity, beyond 1E12): a set value goes back to its last good number, ParLim for 60 s;
@@ -7,10 +7,13 @@
 // The filter gets the MIDDLE ONE of the last three good measured values, always, also with FiltT 0: one wrong reading never comes out.
 // Price: every value is one call late. The three are kept over a fault and over a pause in the calls. After a CPU start or a download
 // the first two good values are shown as they are, the filter runs from the third one on. After a fault it goes on from the held value.
-// Bad goes FALSE one call later than BadDly alone would say: as late as the value.
+// Bad goes FALSE when BadDly is over, never before the second good call, and only when the middle one of three has three good values: three from
+// before the fault, or three since it. So after a CPU start into a fault it goes in the third good call at the earliest, also with BadDly 0.
+// While Bad is TRUE and no three values were ever there, Pv shows the new ones as they come, a wrong one too.
+// After a CPU start the filter gives the plain mean from the third value on until FiltT is over: a wrong start does not stay. FiltT is at most 60 s.
 FUNCTION_BLOCK "LibAnalog"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   Raw : Real;                  // raw signal, mA
   Supp : Bool := FALSE;        // alarm suppression (a stopped unit's low flow)
@@ -27,7 +30,7 @@ VAR_INPUT
   BadLo : Real := 3.6;         // mA, below = bad (NAMUR NE 43 failure band)
   BadHi : Real := 21.0;        // mA, above = bad
   BadDly : Real := 0.5;        // s, debounce of bad (both ways)
-  FiltT : Real := 2.0;         // s, first-order filter after scaling (wave ripple on a level)
+  FiltT : Real := 2.0;         // s, first-order filter after scaling (wave ripple on a level), at most 60
   LimHH : Real := 90.0;        // EU
   LimH : Real := 80.0;
   LimL : Real := 20.0;
@@ -71,6 +74,8 @@ VAR
   started : Bool;              // FALSE in the first cycle after a CPU start or a download
   fltInit : Bool;              // the filter has its first in-range value (FALSE after a CPU start or a download)
   mem : LReal;
+  stepA : LReal;               // s, the last two steps (LibStep)
+  stepB : LReal;
   filt : LReal;                // filtered good value, EU
   tBad : LReal;
   tGood : LReal;
@@ -90,11 +95,21 @@ VAR
   meas2 : LReal;
   nMeas : Int;                 // good measured values since the CPU start, 3 = three or more
   goodOld : Bool;              // the signal was in range in the last call
+  nMeas2 : Int;                // the same as nMeas
+  nGood : Int;                 // good calls since the last fault, 3 = three or more
+  nGood2 : Int;
+  wait : Bool;                 // a fault has been, the filter waits for the release of Bad; two copies, either one holds the wait
+  wait2 : Bool;
+  run : LReal;                 // s the filter runs since the CPU start, up to 100: the mean until FiltT is over
 END_VAR
 VAR_TEMP
   dtS : LReal;
+  gap : Bool;                  // calls are missing before this one
+  usual : LReal;               // s, the block's own step
   dtR : Real;
   scaled : Real;
+  xWait : Bool;
+  anew : Bool;                 // the wait ends in this call: the filter is set to the middle of the last three good readings
   outRange : Bool;
   alfa : LReal;
   fLo : LReal;                 // range of the filter memory, EU
@@ -136,6 +151,8 @@ VAR_TEMP
   xMeas1 : LReal;
   xMeas2 : LReal;
   xNMeas : Int;
+  xNGood : Int;
+  xRun : LReal;
   xGoodOld : Bool;
   measL : LReal;
   midL : LReal;                // what goes into the filter, EU
@@ -170,7 +187,10 @@ BEGIN
   #xTNum := #tNum;
   #xMeas1 := #meas1;
   #xMeas2 := #meas2;
-  #xNMeas := #nMeas;
+  #xNMeas := MIN(IN1 := LIMIT(MN := 0, IN := #nMeas, MX := 3), IN2 := LIMIT(MN := 0, IN := #nMeas2, MX := 3));   // a count written into one of the two releases nothing
+  #xNGood := MIN(IN1 := LIMIT(MN := 0, IN := #nGood, MX := 3), IN2 := LIMIT(MN := 0, IN := #nGood2, MX := 3));
+  #xRun := #run;
+  IF NOT (#xRun >= 0.0 AND #xRun <= 100.0) THEN #xRun := 100.0; END_IF;
   #xGoodOld := #goodOld;
   #bn := FALSE;
   #xRawLo := #RawLo;
@@ -221,10 +241,11 @@ BEGIN
   // limits out of order are shown (they work as set); RawHi = RawLo: Pv = EuLo; a time or the hysteresis below 0:
   // 0 (FiltT 0 = no filter, a delay 0 = at once are valid settings)
   #ParLim := NOT (#xLimLL <= #xLimL AND #xLimL <= #xLimH AND #xLimH <= #xLimHH) OR #xRawHi = #xRawLo
-             OR #xFiltT < 0.0 OR #xBadDly < 0.0 OR #xDlyHL < 0.0 OR #xDlyHHLL < 0.0 OR #xHyst < 0.0
+             OR #xFiltT < 0.0 OR #xFiltT > 60.0 OR #xBadDly < 0.0 OR #xDlyHL < 0.0 OR #xDlyHHLL < 0.0 OR #xHyst < 0.0
              OR #xBadLo >= #xBadHi;                             // no signal would be good
+  #xFiltT := MIN(IN1 := #xFiltT, IN2 := 60.0);
   #dtS := RUNTIME(#mem);
-  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+  #gap := "LibStep"(Secs := #dtS, A := #stepA, B := #stepB, Usual => #usual);
   #dtR := LREAL_TO_REAL(#dtS);
   IF #bn THEN #xTNum := 60.0; ELSIF #xTNum > 0.0 THEN #xTNum := #xTNum - #dtR; END_IF;
   IF #xTNum > 0.0 THEN #ParLim := TRUE; END_IF;
@@ -242,39 +263,50 @@ BEGIN
   IF #fLo > #fHi THEN #alfa := #fLo;  #fLo := #fHi;  #fHi := #alfa; END_IF;
   IF #xBadLo < #xBadHi AND #fHi - #fLo <= 1.0E12 THEN #xFilt := LIMIT(MN := #fLo, IN := #xFilt, MX := #fHi); END_IF;
   #outRange := NOT (#xRaw >= #xBadLo AND #xRaw <= #xBadHi) OR NOT (ABS(#scaled) <= 1.0E12);
+  #anew := FALSE;
+  #xWait := #wait OR #wait2;
+  IF #xWait AND NOT #xSim THEN #Bad := TRUE; END_IF;             // behind a fault Bad goes only by the release below, not by Sim switched off and not by a write
   IF #outRange AND NOT #fltInit THEN #Bad := TRUE; END_IF;       // never had a value: nothing to hold through a delay
   IF #outRange THEN
-    #xTGood := 0.0;
+    #xTGood := 0.0;  #xNGood := 0;
     IF NOT #Bad THEN
-      #xTBad := #xTBad + #dtS;
+      IF #xTBad > 0.0 THEN #xTBad := #xTBad + #dtS; ELSE #xTBad := 1.0E-9; END_IF;
       IF #xTBad >= #xBadDly THEN #Bad := TRUE; END_IF;
     END_IF;
   ELSE
     #xTBad := 0.0;
-    IF #Bad THEN
-      // looked at before this call is added: BadDly was over in the last call already, so Bad goes as late as the middle one of three
-      IF #xGoodOld AND #xTGood >= #xBadDly THEN #Bad := FALSE;  #xTGood := 0.0; ELSE #xTGood := #xTGood + #dtS; END_IF;
-    END_IF;
+    IF #xTGood > 0.0 THEN #xTGood := #xTGood + #dtS; ELSE #xTGood := 1.0E-9; END_IF;
+    // BadDly is over and this is the third good reading since the last bad one, in the run as after a start: the middle one of three then holds nothing
+    // from before the fault (the process may have moved meanwhile). Counted without this call
+    IF #Bad AND #xGoodOld AND #xTGood >= #xBadDly AND #xNGood >= 2 THEN #Bad := FALSE;  #anew := #xWait; END_IF;
   END_IF;
   IF #xSim THEN
     #Bad := FALSE;  #xTBad := 0.0;  #xTGood := 0.0;
+    #anew := #xWait AND NOT #outRange AND #xNGood >= 2;          // no Bad to release: the third good reading ends the wait
   END_IF;
+  IF #outRange AND (#Bad OR #xSim) THEN #xWait := TRUE; ELSIF #anew THEN #xWait := FALSE; END_IF;
+  #wait := #xWait;  #wait2 := #xWait;
 
   // ---- filter: takes only in-range values (an out-of-range value never reaches Pv, also during the debounce) ----
   IF NOT #outRange THEN
     #measL := REAL_TO_LREAL(#scaled);
+    #xNGood := LIMIT(MN := 0, IN := #xNGood, MX := 2) + 1;
     IF NOT #fltInit THEN #xNMeas := 0; END_IF;
     #midL := #measL;
-    IF #xNMeas >= 2 THEN #midL := "LibMid"(A := #measL, B := #xMeas1, C := #xMeas2); END_IF;
-    IF #xNMeas < 3 THEN                          // the first three after a CPU start or a download, also while Bad
+    IF #anew OR #xNMeas >= 2 THEN #midL := "LibMid"(A := #measL, B := #xMeas1, C := #xMeas2); END_IF;
+    IF #anew THEN #xNMeas := 2; END_IF;
+    IF #anew OR (#xNMeas < 3 AND NOT #xWait) THEN         // the release behind a fault; or the first three after a good CPU start or a download
       #xNMeas := LIMIT(MN := 0, IN := #xNMeas, MX := 2) + 1;
       #xFilt := #midL;
+      #xRun := #dtS;
       #fltInit := TRUE;
-    ELSIF NOT #Bad THEN                          // while Bad the value is held, and the filter goes on from it
+    ELSIF NOT #xWait THEN                        // during the wait nothing goes in: the value is held
+      IF #xRun < 100.0 THEN #xRun := #xRun + #dtS; END_IF;
       IF #xFiltT <= #dtR OR #xFiltT <= 0.0 THEN
         #xFilt := #midL;
       ELSE
-        #alfa := 1.0 - EXP(-1.0 * #dtS / REAL_TO_LREAL(#xFiltT));
+        IF #xRun > 0.0 AND #xRun < REAL_TO_LREAL(#xFiltT) THEN #alfa := MIN(IN1 := #dtS / #xRun, IN2 := 1.0);   // the plain mean so far
+        ELSE #alfa := 1.0 - EXP(-1.0 * #dtS / REAL_TO_LREAL(#xFiltT)); END_IF;
         #xFilt := #xFilt + (#midL - #xFilt) * #alfa;
       END_IF;
     END_IF;
@@ -301,16 +333,16 @@ BEGIN
   //      from the first cycle over the limit and is checked before that cycle is added: never early, at most one
   //      cycle late. ----
   IF NOT #Bad THEN
-    IF #xPv > #xLimHH THEN IF #xTHH >= #xDlyHHLL THEN #HH := TRUE; END_IF; #xTHH := #xTHH + #dtS; ELSE #xTHH := 0.0; END_IF;
+    IF #xPv > #xLimHH THEN IF #xTHH > 0.0 THEN #xTHH := #xTHH + #dtS; ELSE #xTHH := 1.0E-9; END_IF; IF #xTHH >= #xDlyHHLL THEN #HH := TRUE; END_IF; ELSE #xTHH := 0.0; END_IF;
     IF #xPv < #xLimHH - #xHyst THEN #HH := FALSE; END_IF;
 
-    IF #xPv > #xLimH THEN IF #xTH >= #xDlyHL THEN #H := TRUE; END_IF; #xTH := #xTH + #dtS; ELSE #xTH := 0.0; END_IF;
+    IF #xPv > #xLimH THEN IF #xTH > 0.0 THEN #xTH := #xTH + #dtS; ELSE #xTH := 1.0E-9; END_IF; IF #xTH >= #xDlyHL THEN #H := TRUE; END_IF; ELSE #xTH := 0.0; END_IF;
     IF #xPv < #xLimH - #xHyst THEN #H := FALSE; END_IF;
 
-    IF #xPv < #xLimL THEN IF #xTL >= #xDlyHL THEN #L := TRUE; END_IF; #xTL := #xTL + #dtS; ELSE #xTL := 0.0; END_IF;
+    IF #xPv < #xLimL THEN IF #xTL > 0.0 THEN #xTL := #xTL + #dtS; ELSE #xTL := 1.0E-9; END_IF; IF #xTL >= #xDlyHL THEN #L := TRUE; END_IF; ELSE #xTL := 0.0; END_IF;
     IF #xPv > #xLimL + #xHyst THEN #L := FALSE; END_IF;
 
-    IF #xPv < #xLimLL THEN IF #xTLL >= #xDlyHHLL THEN #LL := TRUE; END_IF; #xTLL := #xTLL + #dtS; ELSE #xTLL := 0.0; END_IF;
+    IF #xPv < #xLimLL THEN IF #xTLL > 0.0 THEN #xTLL := #xTLL + #dtS; ELSE #xTLL := 1.0E-9; END_IF; IF #xTLL >= #xDlyHHLL THEN #LL := TRUE; END_IF; ELSE #xTLL := 0.0; END_IF;
     IF #xPv > #xLimLL + #xHyst THEN #LL := FALSE; END_IF;
   END_IF;
 
@@ -354,6 +386,10 @@ BEGIN
   #meas1 := #xMeas1;
   #meas2 := #xMeas2;
   #nMeas := #xNMeas;
+  #nMeas2 := #xNMeas;
+  #nGood := #xNGood;
+  #nGood2 := #xNGood;
+  #run := #xRun;
   #goodOld := NOT #outRange;
   #Pv := #xPv;
 END_FUNCTION_BLOCK

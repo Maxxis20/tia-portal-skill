@@ -1,11 +1,11 @@
 {
     "test":  "A4",
     "stimulus":  "Raw 3.0 mA (wire break) from 50 %",
-    "started":  "2026-12-30T21:54:10",
+    "started":  "2027-01-01T12:08:24",
     "samples":  [
                     {
-                        "t":  5.07,
-                        "label":  "A4a Bad after 0.41 s (0.5 +-0.2), Pv held 50 -\u003e 50, AlmBad, no limit alarm",
+                        "t":  4.44,
+                        "label":  "A4a Bad after 0.504 s (0.5 +-0.2), Pv held 50 -\u003e 50, AlmBad, no limit alarm",
                         "TstAnalog.Raw":  3,
                         "TstAnalog.Pv":  50,
                         "TstAnalog.Bad":  true,
@@ -17,13 +17,13 @@
                         "TstAnalog.AlmH":  false,
                         "TstAnalog.AlmBad":  true,
                         "TstAnalogRig.dThr":  0,
-                        "TstAnalogRig.dBad":  0.41,
-                        "TstAnalogRig.dH":  5.163,
-                        "TstAnalogRig.dHH":  2.128
+                        "TstAnalogRig.dBad":  0.504,
+                        "TstAnalogRig.dH":  5.156,
+                        "TstAnalogRig.dHH":  2.13
                     },
                     {
-                        "t":  7.09,
-                        "label":  "A4b healed: good again after 1.4 s",
+                        "t":  6.46,
+                        "label":  "A4b healed: good again after 1.2 s",
                         "TstAnalog.Raw":  12,
                         "TstAnalog.Pv":  50,
                         "TstAnalog.Bad":  false,
@@ -35,20 +35,20 @@
                         "TstAnalog.AlmH":  false,
                         "TstAnalog.AlmBad":  false,
                         "TstAnalogRig.dThr":  -1,
-                        "TstAnalogRig.dBad":  0.41,
-                        "TstAnalogRig.dH":  5.163,
-                        "TstAnalogRig.dHH":  2.128
+                        "TstAnalogRig.dBad":  0.504,
+                        "TstAnalogRig.dH":  5.156,
+                        "TstAnalogRig.dHH":  2.13
                     }
                 ],
     "checks":  [
                    {
-                       "t":  5.58,
-                       "check":  "A4a Bad after 0.41 s (0.5 +-0.2), Pv held 50 -\u003e 50, AlmBad, no limit alarm",
+                       "t":  5.1,
+                       "check":  "A4a Bad after 0.504 s (0.5 +-0.2), Pv held 50 -\u003e 50, AlmBad, no limit alarm",
                        "pass":  true
                    },
                    {
-                       "t":  7.59,
-                       "check":  "A4b healed: good again after 1.4 s",
+                       "t":  7.14,
+                       "check":  "A4b healed: good again after 1.2 s",
                        "pass":  true
                    }
                ],

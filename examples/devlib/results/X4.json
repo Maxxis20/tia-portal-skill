@@ -1,10 +1,10 @@
 {
     "test":  "X4",
     "stimulus":  "VSD Sim: Man start at OpSpd 50 while the field drive is tripped",
-    "started":  "2026-12-30T21:57:52",
+    "started":  "2027-01-01T12:13:18",
     "samples":  [
                     {
-                        "t":  12.01,
+                        "t":  11.36,
                         "label":  "X4a simulated running after 1 s (1 s, 0.9 .. 1.3 at scale 1), Out held 0, DrvOk taken as 1 (no fault), Spd 50 = SpdRef (50), Status bit 5",
                         "TstVsd.Out":  false,
                         "TstVsd.Running":  true,
@@ -20,11 +20,11 @@
                         "TstVsdRig.SpdFb":  0,
                         "TstVsdRig.dRamp":  -1,
                         "TstVsdRig.RefMax":  100,
-                        "TstVsdRig.dFltHook":  0.1,
-                        "TstVsdRig.Clock":  12334.43
+                        "TstVsdRig.dFltHook":  0.091,
+                        "TstVsdRig.Clock":  16547.805
                     },
                     {
-                        "t":  12.8,
+                        "t":  12.24,
                         "label":  "X4b counters frozen",
                         "TstVsd.Out":  false,
                         "TstVsd.Running":  true,
@@ -40,11 +40,11 @@
                         "TstVsdRig.SpdFb":  0,
                         "TstVsdRig.dRamp":  -1,
                         "TstVsdRig.RefMax":  100,
-                        "TstVsdRig.dFltHook":  0.1,
-                        "TstVsdRig.Clock":  12335.248
+                        "TstVsdRig.dFltHook":  0.091,
+                        "TstVsdRig.Clock":  16548.832
                     },
                     {
-                        "t":  14.72,
+                        "t":  14.52,
                         "label":  "X4c stopped: Spd 0 (0)",
                         "TstVsd.Out":  false,
                         "TstVsd.Running":  false,
@@ -60,23 +60,23 @@
                         "TstVsdRig.SpdFb":  0,
                         "TstVsdRig.dRamp":  -1,
                         "TstVsdRig.RefMax":  100,
-                        "TstVsdRig.dFltHook":  0.1,
-                        "TstVsdRig.Clock":  12337.173
+                        "TstVsdRig.dFltHook":  0.091,
+                        "TstVsdRig.Clock":  16550.975
                     }
                 ],
     "checks":  [
                    {
-                       "t":  12.72,
+                       "t":  12.12,
                        "check":  "X4a simulated running after 1 s (1 s, 0.9 .. 1.3 at scale 1), Out held 0, DrvOk taken as 1 (no fault), Spd 50 = SpdRef (50), Status bit 5",
                        "pass":  true
                    },
                    {
-                       "t":  13.56,
+                       "t":  13.2,
                        "check":  "X4b counters frozen",
                        "pass":  true
                    },
                    {
-                       "t":  15.39,
+                       "t":  15.22,
                        "check":  "X4c stopped: Spd 0 (0)",
                        "pass":  true
                    }

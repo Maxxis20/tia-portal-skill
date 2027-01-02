@@ -1,0 +1,117 @@
+{
+ "test": "L2d",
+ "what": "with the relay on, TrkVal (the tuner's output that the controller reads) written before EVERY statement of a call: seen only between the tuner's end and the controller's start, and gone in the next call",
+ "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
+ "pass": true,
+ "checks": [
+  {
+   "check": "TrkVal := nan: places where the valve leaves the relay's levels",
+   "expected": "0 to 0",
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := nan: these places are one piece",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := nan: still outside one or two calls later",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := inf: places where the valve leaves the relay's levels",
+   "expected": "0 to 0",
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := inf: these places are one piece",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := inf: still outside one or two calls later",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := 1e+11: places where the valve leaves the relay's levels",
+   "expected": "0 to 100",
+   "got": 61,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := 1e+11: these places are one piece",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := 1e+11: still outside one or two calls later",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := -1e+11: places where the valve leaves the relay's levels",
+   "expected": "0 to 100",
+   "got": 61,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := -1e+11: these places are one piece",
+   "expected": true,
+   "got": true,
+   "ok": true
+  },
+  {
+   "check": "TrkVal := -1e+11: still outside one or two calls later",
+   "expected": 0,
+   "got": 0,
+   "ok": true
+  }
+ ],
+ "notes": {
+  "nan": [
+   0,
+   [],
+   [],
+   12744
+  ],
+  "inf": [
+   0,
+   [],
+   [],
+   12744
+  ],
+  "1e+11": [
+   61,
+   [
+    1789
+   ],
+   [
+    1849
+   ],
+   12744
+  ],
+  "-1e+11": [
+   61,
+   [
+    1789
+   ],
+   [
+    1849
+   ],
+   12744
+  ]
+ },
+ "warnings": [],
+ "data": {},
+ "wall_s": 5.4
+}

@@ -1,8 +1,8 @@
-dh-ex2, the version shipped here (fingerprint c7ca54aa by scripts/srcid.py), offline, test_lessons.py as shipped
+dh-ex2, the version shipped here (fingerprint c7ca54aa by scripts/srcid.py), offline, test_lessons.py as shipped. Made again on 2027-01-02 with scripts/sclsim.py as shipped, which counts the time of RUNTIME as measured on the simulated CPU: four lines changed in the last digits; offline-before.txt is of the simulator before
 PASS  filter 900 s at 1 ms, 40 to 50, after 900 s: 46.321, wanted 46.3212 +- 0.02
-PASS  delay 3600 s at 1 ms, comes after: 3600, wanted 3600 +- 2
-PASS  delay 20000 s at 1 ms, comes after: 20000, wanted 20000 +- 2
-PASS  PI, integral time 3600 s at 1 ms, output after 3600 s: 50.007, wanted 50 +- 0.1
+PASS  delay 3600 s at 1 ms, comes after: 3601, wanted 3600 +- 2
+PASS  delay 20000 s at 1 ms, comes after: 20001, wanted 20000 +- 2
+PASS  PI, integral time 3600 s at 1 ms, output after 3600 s: 50, wanted 50 +- 0.1
 PASS  FB_Filter: 1104 writes between the 46 statements of a cycle, wrong afterwards: none
 PASS  FB_Delay: 240 writes between the 20 statements of a cycle, wrong afterwards: none
 PASS  FB_PI: 1280 writes between the 40 statements of a cycle, wrong afterwards: none
@@ -27,7 +27,7 @@ PASS  TE2A out of range for 2 s, loop moving: TV2 off the twin, %: 1.2552, wante
 PASS  TE2A out of range for 2 s, loop moving: fault: 0, wanted 0 +- 0
 PASS  TE2A out of range for 10 s, loop moving: fault: 1, wanted 1 +- 0
 PASS  filter, its time no number for one call, input 40 to 90: 40, wanted 40 +- 0.1
-PASS  PI, integral time no number for one call, output: 5.0375, wanted 5.0375 +- 0.1
+PASS  PI, integral time no number for one call, output: 4.9958, wanted 4.99583 +- 0.1
 PASS  PI, error 5, one sample 60 off, output beside the plain law: 74.021, wanted 73.75 +- 0.3
 PASS  PI, error 5, one sample -60 off, output beside the plain law: 73.521, wanted 73.75 +- 0.3
 PASS  PI, error -5, one sample 60 off, output beside the plain law: 46.479, wanted 46.25 +- 0.3

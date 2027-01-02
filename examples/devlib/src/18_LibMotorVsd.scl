@@ -1,4 +1,4 @@
-// Device library 1.3, stage 5: VSD motor (variable speed drive), one direction.
+// Device library 2.0.0, stage 5: VSD motor (variable speed drive), one direction.
 // Same contract as LibMotor (every LibMotor pin, same name, same meaning, same logic: modes, interlocks with
 // first-out, faults 1..4, start limit with a ring of 32, retentive counters, restart, Sim, Status, OpAck, ParLim),
 // so one can be swapped for the other; plus the speed: request AutoSpd (Auto) or OpSpd (Man, Local), clamped
@@ -12,7 +12,7 @@
 // Not a safety function: SafIlk1..4 are the image of a hardwired or safety-controller trip (STO).
 FUNCTION_BLOCK "LibMotorVsd"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   AutoCmd : Bool := FALSE;     // program's run request
   RunFb : Bool;                // run feedback (contactor auxiliary contact)
@@ -114,6 +114,8 @@ VAR RETAIN
 END_VAR
 VAR
   mem : LReal;                 // RUNTIME memory
+  stepA : LReal;               // s, the last two steps (LibStep)
+  stepB : LReal;
   started : Bool;              // FALSE in the first cycle after a CPU start or a download
   locOld : Bool;               // LocStart of the last cycle (start on its rising edge)
   cmd : Bool;                  // commanded run state (Out without the Sim hold)
@@ -138,6 +140,9 @@ VAR
 END_VAR
 VAR_TEMP
   dtS : LReal;
+  gap : Bool;                  // calls are missing before this one
+  least : Real;
+  usual : LReal;               // s, the block's own step
   dtR : Real;
   fbx : Bool;
   ovlx : Bool;
@@ -228,7 +233,7 @@ BEGIN
   #xSt1 := #stT[1];
   // ---- cycle time ----
   #dtS := RUNTIME(#mem);
-  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;   // first call: nonsense from RUNTIME; a spoiled time memory
+  #gap := "LibStep"(Secs := #dtS, A := #stepA, B := #stepB, Usual => #usual);
   #dtR := LREAL_TO_REAL(#dtS);
   IF "LibFixL"(D := #xSt1, V := #xClk) THEN #fx := "LibFixL"(D := 0.0, V := #xClk); END_IF;    // from the last start: waits longer, never shorter
   #xClk := #xClk + #dtS;
@@ -300,7 +305,8 @@ BEGIN
   #xSpdSp := #xSpK;
 
   #tFb := MAX(IN1 := #xFbTime, IN2 := 0.1);  #tLs := MAX(IN1 := #xFbLoss, IN2 := 0.1);  #win := LIMIT(MN := 0.1, IN := #xStartWin, MX := 1.0E6);
-  #ParLim := #xFbTime < 0.1 OR #xFbLoss < 0.1 OR #xStartWin < 0.1 OR #xStartWin > 1.0E6 OR #xMaintHrs < 0.0 OR #xMaintStarts < 0 OR #xMaxStarts > 32 OR #xMaxStarts < 0 OR #xSpdMin < 0.0 OR #xSpdMax < #xSpdMin OR #xRampUp < 0.0 OR #xRampDn < 0.0;
+  #least := LREAL_TO_REAL(MAX(IN1 := 0.1, IN2 := 0.95 * #usual));            // a time below the block's own step cannot be kept
+  #ParLim := #xFbTime < #least OR #xFbLoss < #least OR #xStartWin < #least OR #xStartWin > 1.0E6 OR #xMaintHrs < 0.0 OR #xMaintStarts < 0 OR #xMaxStarts > 32 OR #xMaxStarts < 0 OR #xSpdMin < 0.0 OR #xSpdMax < #xSpdMin OR #xRampUp < 0.0 OR #xRampDn < 0.0;
   IF #xTNum > 0.0 THEN #ParLim := TRUE; END_IF;
   #maxSt := LIMIT(MN := 0, IN := #xMaxStarts, MX := 32);
   #spdLo := MAX(IN1 := #xSpdMin, IN2 := 0.0);                 // one direction: never below 0
@@ -400,7 +406,7 @@ BEGIN
         #Fault := TRUE;  #FaultCode := 1;  #unack := TRUE;
       END_IF;
     ELSE
-      #xTLoss := #xTLoss + #dtS;
+      IF #xTLoss > 0.0 THEN #xTLoss := #xTLoss + #dtS; ELSE #xTLoss := 1.0E-9; END_IF;
       IF #xTLoss >= #tLs AND NOT #Fault THEN
         #Fault := TRUE;  #FaultCode := 3;  #unack := TRUE;
       END_IF;
@@ -408,7 +414,7 @@ BEGIN
   ELSE
     #fbOk := FALSE;  #xTStart := 0.0;  #xTLoss := 0.0;
     IF #fbx THEN
-      #xTStop := #xTStop + #dtS;
+      IF #xTStop > 0.0 THEN #xTStop := #xTStop + #dtS; ELSE #xTStop := 1.0E-9; END_IF;
       IF #xTStop >= #tFb AND NOT #Fault THEN
         #Fault := TRUE;  #FaultCode := 2;  #unack := TRUE;
       END_IF;

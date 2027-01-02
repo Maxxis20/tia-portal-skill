@@ -1,4 +1,4 @@
-// Device library 1.3, stage 5: control valve with position feedback (positioner, spring return to FailPos).
+// Device library 2.0.0, stage 5: control valve with position feedback (positioner, spring return to FailPos).
 // The position request comes from AutoPos (Auto, e.g. a PID Out) or OpPos (Man); PosRef is the reference in
 // effect, Out the analog output to the positioner (= PosRef; held at FailPos while Sim, like LibValve's Out 0).
 // Priority: interlock Ilk1..4 (1 = healthy) or Fault: PosRef = FailPos at once (no rate limit); Man; Auto.
@@ -19,7 +19,7 @@
 // comes back from its copy, else from the feedback.
 FUNCTION_BLOCK "LibValvePos"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   AutoPos : Real := 0.0;       // %, program's position request (Auto)
   PosFb : Real;                // %, position feedback
@@ -69,6 +69,8 @@ VAR RETAIN
 END_VAR
 VAR
   mem : LReal;
+  stepA : LReal;               // s, the last two steps (LibStep)
+  stepB : LReal;
   started : Bool;              // FALSE in the first cycle after a CPU start or a download
   modeOld : Int := -1;
   tDev : LReal;                 // s, deviation without a break
@@ -81,6 +83,8 @@ VAR
 END_VAR
 VAR_TEMP
   dtS : LReal;
+  gap : Bool;                  // calls are missing before this one
+  usual : LReal;               // s, the block's own step
   dtR : Real;
   posx : Real;
   ilkOk : Bool;
@@ -121,7 +125,7 @@ BEGIN
   #xPosK := #posK;
   #xTNum := #tNum;
   #dtS := RUNTIME(#mem);
-  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+  #gap := "LibStep"(Secs := #dtS, A := #stepA, B := #stepB, Usual => #usual);
   #dtR := LREAL_TO_REAL(#dtS);
 
   // ---- first cycle after a CPU start: restore the latches and what an operator set (not after a download) ----
@@ -211,7 +215,7 @@ BEGIN
 
   // ---- supervision: position against the reference of the last cycle ----
   IF ABS(#posx - #xPosRef) > #devx OR #fbBad THEN
-    #xTDev := #xTDev + #dtS;
+    IF #xTDev > 0.0 THEN #xTDev := #xTDev + #dtS; ELSE #xTDev := 1.0E-9; END_IF;
     IF #xTDev >= #xDevTime AND NOT #Fault THEN
       #Fault := TRUE;  #FaultCode := 1;  #unack := TRUE;
     END_IF;

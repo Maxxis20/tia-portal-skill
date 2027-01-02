@@ -22,7 +22,7 @@
   {
    "check": "dead transmitter and broken wire: low float alarm (priority 1)",
    "expected": "within 35 min",
-   "got": 1808.0,
+   "got": 5.0,
    "ok": true
   },
   {
@@ -34,5 +34,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 5.3
+ "wall_s": 5.0
 }

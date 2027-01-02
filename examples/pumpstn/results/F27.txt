@@ -1,14 +1,19 @@
 test F27 capacity-baseline
 stimulus: capacity baseline written with 9000, 110, 9 and 0.2 l/s (nominal 34.7): thrown away at once and measured again; 38 l/s is a baseline and stays
-started: 2026-12-31T02:59:30
-model time: 122463.894 .. 122568.324 s (span 104.4 s = 0.03 h, model day 1)
+started: 2027-01-01T20:28:12
+model time: 122459.748 .. 122714.089 s (span 254.3 s = 0.07 h, model day 1)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 1 s (model), clock 122460.8 s (tod 36060.8 s), S1 level 0.9243 m, inflow 12 l/s, S1 pumps 0/0/0, S2 0.9879 m, S3 0.5981 m, pumps not ready: , 
-PASS 9000 l/s written: baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
-PASS 110 l/s written: baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
-PASS 9 l/s written: baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
-PASS 0.2 l/s written: baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
-PASS 38 l/s written: baseline in use 38, readings counted 12, capacity % 91.8421, alarm or warning False
+     home: idle after 0 s, rested after 0 s (model), clock 122456.6 s (tod 36056.6 s), S1 level 0.9242 m, inflow 12 l/s, S1 pumps 0/0/0, S2 0.9804 m, S3 0.7027 m, pumps not ready: , 
+PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+PASS 9000 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+PASS 110 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+PASS 9 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+PASS 0.2 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+PASS 38 l/s written in place of 34.9 (tries 1): baseline in use 38, readings counted 12, capacity % 91.8421, alarm or warning False
 
-verdict: PASS (5 of 5 checks passed)
+verdict: PASS (10 of 10 checks passed)

@@ -13,7 +13,7 @@
   {
    "check": "Stop, scale good: booked minus vessel, kg",
    "expected": "-1.6 to 1.6",
-   "got": -0.44556,
+   "got": -0.43966,
    "ok": true
   },
   {
@@ -31,7 +31,7 @@
   {
    "check": "Stop, scale good: tank minus booked use, kg",
    "expected": "-3 to 3",
-   "got": 0.44728,
+   "got": 0.44167,
    "ok": true
   },
   {
@@ -43,7 +43,7 @@
   {
    "check": "Stop, cable broken: booked minus vessel, kg",
    "expected": "-1.6 to 1.6",
-   "got": 0.38365,
+   "got": 0.40718,
    "ok": true
   },
   {
@@ -73,7 +73,7 @@
   {
    "check": "Stop, step of 40 kg: booked minus vessel, kg",
    "expected": "-1.6 to 1.6",
-   "got": 0.39668,
+   "got": 0.40272,
    "ok": true
   },
   {
@@ -103,7 +103,7 @@
   {
    "check": "Abort, scale good: booked minus vessel, kg",
    "expected": "-1.6 to 1.6",
-   "got": -0.44556,
+   "got": -0.43966,
    "ok": true
   },
   {
@@ -121,7 +121,7 @@
   {
    "check": "Abort, scale good: tank minus booked use, kg",
    "expected": "-3 to 3",
-   "got": 0.44728,
+   "got": 0.44167,
    "ok": true
   },
   {
@@ -133,7 +133,7 @@
   {
    "check": "Abort, cable broken: booked minus vessel, kg",
    "expected": "-1.6 to 1.6",
-   "got": 0.38365,
+   "got": 0.40718,
    "ok": true
   },
   {
@@ -163,7 +163,7 @@
   {
    "check": "Abort, step of 40 kg: booked minus vessel, kg",
    "expected": "-1.6 to 1.6",
-   "got": 0.39668,
+   "got": 0.40272,
    "ok": true
   },
   {
@@ -207,5 +207,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 7.1
+ "wall_s": 13.5
 }

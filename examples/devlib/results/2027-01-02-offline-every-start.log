@@ -1,0 +1,37 @@
+Every state in which the controller begins or sees the value again, load 4 %, fault of 20 calls: version 1.3 (as published, fingerprint 6aef9431) and 2.0.0 (the sources shipped here, fingerprint b88d2548), by scripts/srcid.py, beside a plain PID law. 2027-01-02, OFFLINE (scripts/sclsim.py), not a CPU. The bench is not shipped. Below each command the output of its script, unchanged.
+Worse = peak more than 0.02 % or sum more than 0.5 % s above 1.3. Rows with TWO wrong readings in a row: not run on these sources (0 loops).
+These limits (no loop worse) were set before the first version of 2.0.0 and are NOT met; what it costs is in the README, by the coarser measure of the other records.
+
+
+$ python3 loop_rows.py <1.3> --no-two
+6048 loops
+C2   nothing wrong, any state: worse than 1.3                    3024 loops: limit broken  571; better than 1.3 in 355
+       restart into a fault              120, worst (1.0, 'tank', (4.0, 60.0), 10.0, 'filter 2 s', 0, -1.0): peak 16.59 / 1.3 16.45 / plain 15.75 %, sum 1559.4 / 1547.0 / 1523.8 % s
+       fault, output held                  6, worst (1.0, 'tank', (4.0, 60.0), 10.0, 'filter 2 s', 0, 1.0): peak 0.81 / 1.3 0.75 / plain 0.94 %, sum 60.2 / 73.5 / 94.2 % s
+       fault, safe value                  15, worst (1.0, 'tank', (4.0, 60.0), 10.0, 'filter 2 s', 0, -1.0): peak 3.99 / 1.3 3.77 / plain 4.38 %, sum 211.4 / 292.1 / 418.4 % s
+       fault in Man                      106, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 0, 1.0): peak 2.05 / 1.3 1.87 / plain 2.01 %, sum 669.9 / 612.4 / 659.4 % s
+       Man to Auto, fault 1 call ago      60, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 0, 1.0): peak 2.02 / 1.3 1.92 / plain 2.01 %, sum 661.4 / 629.9 / 659.4 % s
+       Man to Auto, fault 2 calls ago    106, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 0, 1.0): peak 2.01 / 1.3 1.91 / plain 2.01 %, sum 656.5 / 624.2 / 659.4 % s
+       fault while tracking              106, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 0, 1.0): peak 2.05 / 1.3 1.87 / plain 2.01 %, sum 669.9 / 612.4 / 659.4 % s
+       pause in Auto                       4, worst (0.5, 'tank', (1.0, 300.0), 10.0, 'filter 0 s', 0, 1.0): peak 1.76 / 1.3 1.76 / plain 1.76 %, sum 308.1 / 307.0 / 307.0 % s
+       pause in Man                       24, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 0, 1.0): peak 1.90 / 1.3 1.89 / plain 2.01 %, sum 622.9 / 618.5 / 659.4 % s
+       pause while tracking               24, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 0, 1.0): peak 1.90 / 1.3 1.89 / plain 2.01 %, sum 622.9 / 618.5 / 659.4 % s
+C3   one wrong, behind LibAnalog: worse than 1.3                 2016 loops: limit broken  589; better than 1.3 in 193
+       restart into a fault              106, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 1, -1.0): peak 29.81 / 1.3 29.49 / plain 41.88 %, sum 9800.0 / 9693.3 / 13687.6 % s
+       fault, output held                  6, worst (1.0, 'tank', (4.0, 60.0), 10.0, 'filter 2 s', 1, 1.0): peak 0.83 / 1.3 0.76 / plain 18.14 %, sum 60.1 / 74.7 / 1894.1 % s
+       fault, safe value                  45, worst (1.0, 'tank', (4.0, 60.0), 10.0, 'filter 2 s', 1, -1.0): peak 4.02 / 1.3 3.77 / plain 21.11 %, sum 211.2 / 296.0 / 2218.2 % s
+       fault in Man                      106, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 1, 1.0): peak 2.07 / 1.3 1.88 / plain 15.21 %, sum 678.0 / 615.6 / 4945.3 % s
+       Man to Auto, fault 1 call ago      60, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 1, 1.0): peak 2.05 / 1.3 1.93 / plain 15.21 %, sum 669.6 / 633.1 / 4945.3 % s
+       Man to Auto, fault 2 calls ago    108, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 1, 1.0): peak 2.02 / 1.3 1.91 / plain 15.21 %, sum 659.8 / 624.1 / 4945.3 % s
+       fault while tracking              106, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 1, 1.0): peak 2.07 / 1.3 1.88 / plain 15.21 %, sum 678.0 / 615.6 / 4945.3 % s
+       pause in Auto                       4, worst (0.5, 'tank', (1.0, 300.0), 10.0, 'filter 0 s', 1, 1.0): peak 1.76 / 1.3 1.76 / plain 2.16 %, sum 308.2 / 306.9 / 317.3 % s
+       pause in Man                       24, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 1, 1.0): peak 1.91 / 1.3 1.90 / plain 15.21 %, sum 626.2 / 621.7 / 4945.3 % s
+       pause while tracking               24, worst (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 1, 1.0): peak 1.91 / 1.3 1.90 / plain 15.21 %, sum 626.2 / 621.7 / 4945.3 % s
+C3b  two wrong, behind LibAnalog: worse than 1.3 (shown)            0 loops: limit broken    0; better than 1.3 in 0
+C4   alone, one wrong: worse than 1.3 AND the plain law          1008 loops: limit broken   11; better than 1.3 in 197
+       restart into a fault               11, worst (1.0, 'integrating', (1.0, 300.0), 10.0, 'alone', 1, 1.0): peak 10.82 / 1.3 10.77 / plain 10.77 %, sum 3593.0 / 3476.4 / 3476.4 % s
+       worse, largest share of the sum, 11 loops: ('restart into a fault', 0.1, 'integrating', (1.0, 300.0), 10.0, 'alone', 1, 1.0): peak 2.56 / 1.3 1.98 %, sum 58.5 / 1.3 34.9 % s (+68 %)
+       worse, largest peak, 11 loops: ('restart into a fault', 0.1, 'tank', (1.0, 300.0), 10.0, 'alone', 1, 1.0): peak 6.14 / 1.3 5.32 %, sum 167.2 / 1.3 109.1 % s (+53 %)
+       better and nowhere worse, largest share, 196 loops: ('fault, output held', 0.5, 'integrating', (4.0, 60.0), 10.0, 'alone', 1, -1.0): peak 1.86 / 1.3 15.54 %, sum 145.8 / 1.3 2103.8 % s (-93 %)
+       better and nowhere worse, peak, 196 loops: ('fault, safe value', 1.0, 'integrating', (1.0, 300.0), 0.0, 'alone', 1, -1.0): peak 8.14 / 1.3 25.75 %, sum 2688.0 / 1.3 7794.4 % s (-66 %)
+C4   alone, two wrong: worse than 1.3 AND the plain law             0 loops: limit broken    0; better than 1.3 in 0

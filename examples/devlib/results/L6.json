@@ -1,0 +1,153 @@
+{
+    "test":  "L6",
+    "stimulus":  "RelRig: LibPid behind a bad signal; error 3 when it came, 10 behind it, Kp 2: 14 % were missed and come in with Ti / 10 = 6 s",
+    "started":  "2027-01-01T11:59:28",
+    "samples":  [
+                    {
+                        "t":  18.78,
+                        "label":  "L6a ran to the end, step 161 (161)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  20.2,
+                        "label":  "L6 output held: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 54.915 / 64.969 % (wanted +-0.2: 50.29 / 50.28 / 54.92 / 64.97)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  20.53,
+                        "label":  "L6 safe value: output before, in the call that takes over, 2 and 10 s later: 50.29 / 30 / 34.634 / 44.689 % (wanted +-0.2: 50.29 / 30 / 34.64 / 44.69)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  21.14,
+                        "label":  "L6 Man in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 50.947 / 53.613 % (wanted +-0.2: 50.29 / 50.28 / 50.95 / 53.61)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  21.44,
+                        "label":  "L6 tracking in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 40 / 40.666 / 43.333 % (wanted +-0.2: 50.29 / 40 / 40.67 / 43.33)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  21.76,
+                        "label":  "L6 not called for 1 s in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 54.915 / 64.969 % (wanted +-0.2: 50.29 / 50.28 / 54.92 / 64.97)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  22.15,
+                        "label":  "L6 a second fault 0.3 s behind the first: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 53.399 / 64.229 % (wanted +-0.2: 50.29 / 50.28 / 53.4 / 64.23)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  22.46,
+                        "label":  "L6 Ti 0, output held: output before, in the call that takes over, 2 and 10 s later: 50 / 50 / 54.615 / 62.105 % (wanted +-0.2: 50 / 50 / 54.62 / 62.11)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  22.79,
+                        "label":  "L6 no number written into e2 in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 54.915 / 64.969 % (wanted +-0.2: 50.29 / 50.28 / 54.92 / 64.97)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  23.12,
+                        "label":  "L6 1E11 written into rest while it comes in: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 54.914 / 64.969 % (wanted +-0.2: 50.29 / 50.28 / 54.92 / 64.97)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  23.5,
+                        "label":  "L6 -50 written into e1 in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 54.915 / 64.969 % (wanted +-0.2: 50.29 / 50.28 / 54.92 / 64.97)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  23.82,
+                        "label":  "L6 another source of Pv in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 50.947 / 53.613 % (wanted +-0.2: 50.29 / 50.28 / 50.95 / 53.61)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    },
+                    {
+                        "t":  24.17,
+                        "label":  "L6 bad from the first call on: output before, in the call that takes over, 2 and 10 s later: 0 / 0 / 0.666 / 3.333 % (wanted +-0.2: 0 / 0 / 0.67 / 3.33)",
+                        "RelRig.Done":  true,
+                        "RelRig.Tick":  161
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  19.3,
+                       "check":  "L6a ran to the end, step 161 (161)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  20.34,
+                       "check":  "L6 output held: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 54.915 / 64.969 % (wanted +-0.2: 50.29 / 50.28 / 54.92 / 64.97)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  20.64,
+                       "check":  "L6 safe value: output before, in the call that takes over, 2 and 10 s later: 50.29 / 30 / 34.634 / 44.689 % (wanted +-0.2: 50.29 / 30 / 34.64 / 44.69)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  21.25,
+                       "check":  "L6 Man in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 50.947 / 53.613 % (wanted +-0.2: 50.29 / 50.28 / 50.95 / 53.61)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  21.56,
+                       "check":  "L6 tracking in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 40 / 40.666 / 43.333 % (wanted +-0.2: 50.29 / 40 / 40.67 / 43.33)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  21.93,
+                       "check":  "L6 not called for 1 s in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 54.915 / 64.969 % (wanted +-0.2: 50.29 / 50.28 / 54.92 / 64.97)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  22.27,
+                       "check":  "L6 a second fault 0.3 s behind the first: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 53.399 / 64.229 % (wanted +-0.2: 50.29 / 50.28 / 53.4 / 64.23)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  22.59,
+                       "check":  "L6 Ti 0, output held: output before, in the call that takes over, 2 and 10 s later: 50 / 50 / 54.615 / 62.105 % (wanted +-0.2: 50 / 50 / 54.62 / 62.11)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  22.92,
+                       "check":  "L6 no number written into e2 in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 54.915 / 64.969 % (wanted +-0.2: 50.29 / 50.28 / 54.92 / 64.97)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  23.29,
+                       "check":  "L6 1E11 written into rest while it comes in: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 54.914 / 64.969 % (wanted +-0.2: 50.29 / 50.28 / 54.92 / 64.97)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  23.63,
+                       "check":  "L6 -50 written into e1 in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 54.915 / 64.969 % (wanted +-0.2: 50.29 / 50.28 / 54.92 / 64.97)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  23.95,
+                       "check":  "L6 another source of Pv in the fault: output before, in the call that takes over, 2 and 10 s later: 50.29 / 50.28 / 50.947 / 53.613 % (wanted +-0.2: 50.29 / 50.28 / 50.95 / 53.61)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  24.3,
+                       "check":  "L6 bad from the first call on: output before, in the call that takes over, 2 and 10 s later: 0 / 0 / 0.666 / 3.333 % (wanted +-0.2: 0 / 0 / 0.67 / 3.33)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

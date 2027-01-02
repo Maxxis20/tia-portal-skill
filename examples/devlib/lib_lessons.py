@@ -231,11 +231,13 @@ def slow_time():
 
 def slow_sums():
     c = Check()
-    s = rig("LibAnalog", {"Raw": 12.0, "FiltT": 900.0}, 0.001)
-    s.cycle(10)
+    # until 1.3 this row had FiltT 900 s, 10 calls before the step and 50.632 after 900 s. Changed because the block changed: 2.0.0 takes 60 s at
+    # most and gives the plain mean until FiltT is over (the old row gives 51.0 on it)
+    s = rig("LibAnalog", {"Raw": 12.0, "FiltT": 60.0}, 0.001)
+    s.run(61)
     s["D.Raw"] = 12.16                                                          # + 1 %
-    s.run(900)
-    c.near("LibAnalog FiltT 900 s, step 1 %, after 900 s", s["D.Pv"], 50 + 1 - math.exp(-1), 0.005)
+    s.run(60)
+    c.near("LibAnalog FiltT 60 s, step 1 %, after 60 s", s["D.Pv"], 50 + 1 - math.exp(-1), 0.005)
     s = rig("LibPid", {"OpMode": 2, "Pv": 50.0, "Kp": 1.0, "Ti": 3600.0, "SpRate": 0.0, "Dir": False}, 0.001)
     s["D.OpOut"] = 0.0
     s["D.TrkOn"], s["D.TrkVal"], s["D.Pv"] = True, 50.0, 49.9                   # e = 0.1 %
@@ -583,7 +585,7 @@ def open_inputs():
     s.cycle(20)
     s["T01.SetLevel"], s["Demo.PlantRun"] = 50.0, True
     s.run(300)
-    free = r"\.(Op[A-Z]\w*|AckIn|Sim|Supp)$|^(Tst\w+|Unit|Law\w+|Vote\w+|Start\w+|Ev\w+)\."      # the operator's, the faceplate's; the test bench
+    free = r"\.(Op[A-Z]\w*|AckIn|Sim|Supp)$|^(Tst\w+|Unit|Law\w+|Vote\w+|Start\w+|Ev\w+|Step\w+|RelRig)\."      # the operator's, the faceplate's; the test bench
     n, bad = s.stay(skip=free)
     c.want("demo plant: BOOL inputs that keep one write from outside, of %d" % n, n > 60 and not bad, bad[:20])
     s["P01.LocRem"] = False
@@ -621,12 +623,14 @@ def wrong_switch():
 
 # ---- A15 ---------------------------------------------------------------------------------------------------------------
 # kind of 23_rig_start.scl: (what, % of output off the twin that is right: plain law, LibPid, behind LibAnalog without filter, with FiltT 2 s), for a wrong value too high.
-# 9.4: the filter goes on from the value it held while the process moved 5; published 1.2 has the same 9.4 to 9.9 (checked offline against 1.2). LibPid alone does not wait after a fault: -20 as in 1.2.
+# 9.4 after a PAUSE: the filter goes on from the value it held while the process moved 5; 1.2 has the same 9.4 to 9.9 (checked offline against 1.2). After a FAULT it was 9.4 as well up to 1.3; CHANGED to 0 with 2.0.0, whose filter begins anew there. LibPid alone does not wait after a fault: -20 as in 1.2.
+# After a fault, CHANGED with 2.0.0: the P action missed in it comes in with Ti / 10, here 10 s (up to 1.3 it never came, wanted 0, -20, -20 in the column LibPid and 0 behind LibAnalog).
+# 10 s behind the start, missed Kp x 5 = 10 %: 10 x (1 - exp(-1)) = 6.32, behind BadDly after 9.5 s 6.13; the wrong first one 10 too high: -20 + 30 x 0.632 = -1.04, and with the value not moved -20 + 20 x 0.632 = -7.36.
 START = [("Man to Auto, nothing wrong", 0, 0, 0, 0), ("Man to Auto, wrong in the call that starts", -20, 0, 0, 0), ("Man to Auto, wrong one call before", 0, 0, 0, 0),
-         ("Man to Auto, wrong in both (limit of LibPid alone)", -20, -20, 0, 0), ("end of tracking, wrong in the call that starts", -20, 0, 0, 0), ("bad 2 s, value moved", 0, 0, 0, 9.4),
-         ("bad 2 s, value moved, first good one wrong", -20, -20, 0, 9.4), ("last value before bad wrong", 20, 0, 0, 0), ("first call of a CPU start wrong", -20, 0, 0, 0),
+         ("Man to Auto, wrong in both (limit of LibPid alone)", -20, -20, 0, 0), ("end of tracking, wrong in the call that starts", -20, 0, 0, 0), ("bad 2 s, value moved", 0, 6.32, 6.13, 6.13),
+         ("bad 2 s, value moved, first good one wrong", -20, -1.04, 6.13, 6.13), ("last value before bad wrong", 20, 0, 0, 0), ("first call of a CPU start wrong", -20, 0, 0, 0),
          ("not called 5 s in Man, value moved", 0, 0, 0, 9.4), ("the same, first value after it wrong", -20, 0, 0, 9.4), ("not called 5 s in Auto, value moved", 0, 0, 0, 0),
-         ("bad 2 s, set value + 1 in the second good call (price)", 0, 0, 2, 2), ("value moves 0.5 per s through the start (price)", 0, 0.1, 0.2, 1.5), ("wrong before and after bad", 0, -20, 0, 0),
+         ("bad 2 s, set value + 1 in the second good call (price)", 0, 0, 2, 2), ("value moves 0.5 per s through the start (price)", 0, 0.1, 0.2, 1.5), ("wrong before and after bad", 0, -7.36, 0, 0),
          ("Sim switched off in the call that starts", 0, 0, 0, 0)]
 
 
@@ -695,6 +699,14 @@ def every():
         n, sn, o, so = (s["EveryRig.%s[%d]" % (a, i)] for a in ("MaxN", "SumN", "MaxO", "SumO"))
         if k == 6:
             c.want("case %d, true step at Man to Auto: at most Kp x step" % i, n <= 10.5, n)
+            continue
+        if k in (2, 3, 4, 5, 9, 10) and j % 2:       # CHANGED with 2.0.0: after a fault the filter of 1.2 creeps from the old value and is no reference; at most Kp x the 5 that the value moved
+            c.want("case %d (kind %d): filter begun anew, at most Kp x the movement beside the creeping 1.2" % (i, k), n <= 10.5, n)
+            continue
+        if k in (2, 3, 4, 5):                        # CHANGED with 2.0.0 (was: at most 0.5, and not worse than 1.2): the missed P action, Kp x 5 = 10 %, comes in with 10 s; the last call is 9.8 and 25.2 s behind the start
+            c.near("case %d (kind %d): the missed P action and nothing else" % (i, k), n, 10.0 * (1.0 - math.exp(-(0.98 if j < 2 else 2.52))), 0.1)
+            if k in (3, 5):
+                c.want("case %d: the rig sees the wrong reading in 1.2" % i, o >= 15.0, o)
             continue
         c.want("case %d (kind %d): not worse than 1.2" % (i, k), n <= o + 0.5 and sn <= 1.05 * so + 5.0, (n, sn, o, so))
         c.want("case %d (kind %d): largest in any call" % (i, k), n <= (0.5 if k <= 7 else 10.5), n)

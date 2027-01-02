@@ -1,4 +1,4 @@
-// Device library 1.3: numbers that are none. A client (HMI, OPC UA) can write NaN, infinity or 3E38 into any published
+// Device library 2.0.0: numbers that are none. A client (HMI, OPC UA) can write NaN, infinity or 3E38 into any published
 // Real, set value or memory. A comparison with NaN is false on this CPU, so the test always asks for the GOOD case.
 //
 // NOTE 1, every block of the library: a client's write can land between two statements of a block (communication runs at
@@ -11,7 +11,7 @@
 // Returns TRUE when V had to be replaced (the caller writes the pin and shows it: Status bit 10).
 FUNCTION "LibKeep" : Bool
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   D : Real;
 END_VAR
@@ -38,7 +38,7 @@ END_FUNCTION
 // LibFix, LibFixL: V is the copy of a block's memory; spoiled, it starts again from D. TRUE = it was spoiled.
 FUNCTION "LibFix" : Bool
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   D : Real;
 END_VAR
@@ -52,7 +52,7 @@ END_FUNCTION
 
 FUNCTION "LibFixL" : Bool
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   D : LReal;
 END_VAR
@@ -68,7 +68,7 @@ END_FUNCTION
 // LReal: in single precision a time stands still (0.001 s added to 16384 s gives 16384 s).
 FUNCTION "LibFixT" : Bool
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_IN_OUT
   V : LReal;
 END_VAR
@@ -80,7 +80,7 @@ END_FUNCTION
 // LibMid: the middle one of three values. One wild value among them does not count.
 FUNCTION "LibMid" : LReal
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   A : LReal;
   B : LReal;
@@ -90,25 +90,47 @@ BEGIN
   #LibMid := MAX(IN1 := MIN(IN1 := #A, IN2 := #B), IN2 := MIN(IN1 := MAX(IN1 := #A, IN2 := #B), IN2 := #C));
 END_FUNCTION
 
-// LibPause: TRUE when the block was not called for a while, Secs = the time since its last call as RUNTIME gives it: above 1 s, or
-// above three times the longest of the last calls + 0.2 s. What the block remembers of its measurement is then old.
-// Old follows the longest cycle and halves itself with each call: cycles of very different length are no pause for ever.
-FUNCTION "LibPause" : Bool
+// LibStep: the seconds of this call that count, from what RUNTIME gave, and TRUE when calls are missing before it (a pause).
+// The usual step is the shorter one of the last two (A, B: memory of the block). A pause is a step above 3.5 usual ones, never one of up to
+// 0.05 s, always one above 30 s; it counts the true time, but at most the usual step or 1 s, whichever is longer: late, never early.
+// So a block may be called every 0.01 to 30 s. The first call after a start counts 0 s, the second at most 1 s: no usual step is known yet.
+// A long time written by a client into A or B hides no pause; a short one makes at most two calls a pause too many.
+// Usual: for ParLim only, the shorter one of this step and the one before.
+FUNCTION "LibStep" : Bool
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
-VAR_INPUT
-  Secs : LReal;
+VERSION : 2.0
+VAR_OUTPUT
+  Usual : LReal;
 END_VAR
 VAR_IN_OUT
-  Old : LReal;
+  Secs : LReal;
+  A : LReal;
+  B : LReal;
+END_VAR
+VAR_TEMP
+  s : LReal;
+  a1 : LReal;
+  b1 : LReal;
+  u : LReal;
 END_VAR
 BEGIN
-  IF NOT (#Old >= 0.0 AND #Old <= 1.0) THEN #Old := 0.0; END_IF;
-  IF NOT (#Secs >= 0.0 AND #Secs <= 1.0) THEN
-    #LibPause := TRUE;
-    #Old := 0.5 * #Old;
-  ELSE
-    #LibPause := #Secs > 3.0 * #Old + 0.2;
-    #Old := MAX(IN1 := #Secs, IN2 := 0.5 * #Old);
+  #s := #Secs;  #a1 := #A;  #b1 := #B;
+  #LibStep := FALSE;
+  IF NOT (#s >= 0.0 AND #s <= 1.0E15) THEN #s := 0.0; END_IF;
+  IF NOT (#a1 >= 0.0 AND #a1 <= 30.0) THEN #a1 := 0.0; END_IF;
+  IF NOT (#b1 >= 0.0 AND #b1 <= 30.0) THEN #b1 := 0.0; END_IF;
+  #u := MIN(IN1 := #a1, IN2 := #b1);
+  IF #u <= 0.0 THEN #u := MAX(IN1 := #a1, IN2 := #b1); END_IF;
+  #b1 := #a1;
+  #a1 := MIN(IN1 := #s, IN2 := 30.0);
+  IF #u <= 0.0 THEN
+    #s := MIN(IN1 := #s, IN2 := 1.0);
+  ELSIF #s > 30.0 OR (#s > 0.05 AND #s > 3.5 * #u + 0.0005) THEN
+    #LibStep := TRUE;
+    #s := MIN(IN1 := #s, IN2 := MAX(IN1 := #u, IN2 := 1.0));
   END_IF;
+  #A := #a1;  #B := #b1;  #Secs := #s;
+  #u := MIN(IN1 := #a1, IN2 := #b1);
+  IF #u <= 0.0 THEN #u := MAX(IN1 := #a1, IN2 := #b1); END_IF;
+  #Usual := #u;
 END_FUNCTION

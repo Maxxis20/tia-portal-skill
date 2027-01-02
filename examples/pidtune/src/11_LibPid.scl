@@ -1,5 +1,5 @@
 // COPY of ../devlib/src/16_LibPid.scl by make_src.py - change it there.
-// Device library 1.3, PID: positional, error in % of the PV span, output 0..100 %. Own SCL algorithm (not
+// Device library 2.0.0, PID: positional, error in % of the PV span, output 0..100 %. Own SCL algorithm (not
 // PID_Compact): this block has its own formula, mode priority, bumpless rules, conditional integration,
 // set value ramp and cascade, and the tests check the integral itself (P3) - PID_Compact has no cascade set value input
 // with set value hand-over, no ramp in EU/min, its own anti-windup, and its I part is not settable.
@@ -20,12 +20,13 @@
 // AFTER A FAULT (PvBad gone) IT DOES NOT WAIT: it begins at once from Pv as it is. LibAnalog in front keeps one wrong reading out of Pv; without
 // LibAnalog there is no protection against one wrong first reading after a fault. Waiting cost the loop more than that at slow calls.
 // An output that is held through a bad Pv (BadAct 0) is the middle one of the last three: the last value before a sensor fails is often wild.
-// A block that was not called for a while (LibPause) forgets its old values of Pv: a controller that begins after it waits for three new
+// The derivative stands still for two calls after a fault and after a pause and starts again from the middle one of three.
+// A block that was not called for a while (a pause, LibStep) forgets its old values of Pv: a controller that begins after it waits for three new
 // ones. One that was in Auto or Cas goes on at once with Pv as it is: only LibAnalog in front keeps one wrong value away from it there.
 // Priority: TrkOn (TrkVal) > Forced (bad PV in Auto / Cas, BadAct) > Man (OpOut) > Cas (SpExt) > Auto (OpSp).
 FUNCTION_BLOCK "LibPid"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   Pv : Real;                   // process value, EU
   PvBad : Bool := FALSE;       // its quality
@@ -80,6 +81,8 @@ VAR RETAIN
 END_VAR
 VAR
   mem : LReal;
+  stepA : LReal;               // s, the last two steps (LibStep)
+  stepB : LReal;
   started : Bool;
   spAcc : LReal;               // ramped set value, EU
   iAcc : LReal;
@@ -99,8 +102,21 @@ VAR
   nGood : Int;                 // good values of Pv in a row, 3 = three or more
   out1 : Real;                 // the outputs of the two calls before outK, %
   out2 : Real;
-  dtOld : LReal;               // s, memory of LibPause
+  dFilt2 : LReal;              // dFilt and pvOld twice more, as the integral: one written from outside counts for nothing
+  dFilt3 : LReal;
+  pvOld2 : LReal;
+  pvOld3 : LReal;
+  nDer : Int;                  // good calls still to come before the derivative goes on after a pause or a fault
+  nDer2 : Int;
+  gapOld : Bool;               // the last call came after a pause
+  gapOld2 : Bool;
   altOld : Bool;               // PvAlt of the last call
+  e1 : LReal;                  // the errors of the last three calls in Auto or Cas, % of span; in a fault all three the error when it came. The middle
+  e2 : LReal;                  // one counts: one written from outside does nothing. 1E11 = there is none
+  e3 : LReal;
+  rest : LReal;                // what is still to come in of the P action missed in a fault, %; three times, the middle one counts
+  rest2 : LReal;
+  rest3 : LReal;
 END_VAR
 VAR_TEMP
   dtS : LReal;
@@ -167,9 +183,21 @@ VAR_TEMP
   xNGood : Int;
   xOut1 : Real;
   xOut2 : Real;
-  xDtOld : LReal;
+  xNDer : Int;
+  mid3 : Bool;                 // the derivative starts again in this call
+  gap : Bool;                  // calls are missing before this one
+  late : Bool;
+  usual : LReal;
   pvM : LReal;                 // the middle one of the last three values of Pv, % of span
   begins : Bool;               // the integral is set in this call
+  xE1 : LReal;
+  xE2 : LReal;
+  xE3 : LReal;
+  eFlt : LReal;                // the error when the fault came, %
+  xRest : LReal;
+  xRest2 : LReal;
+  xRest3 : LReal;
+  part : LReal;
   xTDev : LReal;
   xOut : Real;
   xSp : Real;
@@ -200,7 +228,9 @@ BEGIN
   #xSpAcc := #spAcc;
   #xIAcc := #iAcc;
   #xDFilt := #dFilt;
+  IF #xDFilt <> #dFilt2 AND #dFilt2 = #dFilt3 THEN #xDFilt := #dFilt2; END_IF;
   #xPvOld := #pvOld;
+  IF #xPvOld <> #pvOld2 AND #pvOld2 = #pvOld3 THEN #xPvOld := #pvOld2; END_IF;
   #xOutK := #outK;
   #xTNum := #tNum;
   #xTDev := #tDev;
@@ -209,7 +239,6 @@ BEGIN
   #xNGood := #nGood;
   #xOut1 := #out1;
   #xOut2 := #out2;
-  #xDtOld := #dtOld;
   #bn := FALSE;
   #xSpLo := #SpLo;
   IF "LibKeep"(D := 10.0, V := #xSpLo, K := #rPar[5]) THEN #SpLo := #xSpLo;  #bn := TRUE; END_IF;
@@ -271,6 +300,15 @@ BEGIN
   #fx := "LibFixL"(D := REAL_TO_LREAL(#xSp), V := #xSpAcc);
   #fx := "LibFixL"(D := 0.0, V := #xDFilt);
   #fx := "LibFixT"(V := #xTDev);
+  #xE1 := #e1;  #xE2 := #e2;  #xE3 := #e3;
+  #fx := "LibFixL"(D := 0.0, V := #xE3);
+  #fx := "LibFixL"(D := #xE3, V := #xE2);
+  #fx := "LibFixL"(D := #xE2, V := #xE1);
+  #xRest := #rest;  #xRest2 := #rest2;  #xRest3 := #rest3;
+  #fx := "LibFixL"(D := 0.0, V := #xRest3);
+  #fx := "LibFixL"(D := #xRest3, V := #xRest2);
+  #fx := "LibFixL"(D := #xRest2, V := #xRest);
+  #xRest := "LibMid"(A := #xRest, B := #xRest2, C := #xRest3);
   IF NOT (#xTNum <= 60.0 AND #xTNum >= -60.0) THEN #xTNum := 60.0; END_IF;
   #ParLim := #xOutLo > #xOutHi OR #xSpLo > #xSpHi OR #xPvHi <= #xPvLo OR #xTi < 0.0 OR #xTd < 0.0 OR #xSpRate < 0.0 OR #xDevDly < 0.0
              OR #xKp < 0.0 OR #xDevLim < 0.0 OR #xSafeOut < 0.0 OR #xSafeOut > 100.0 OR #xOutLo < -100.0 OR #xOutHi > 100.0;
@@ -280,12 +318,19 @@ BEGIN
   #oLo := LIMIT(MN := -100.0, IN := REAL_TO_LREAL(#xOutLo), MX := 100.0);
   IF #oLo > #oHi THEN #oLo := #oHi; END_IF;
   #dtS := RUNTIME(#mem);
-  #fx := "LibPause"(Secs := #dtS, Old := #xDtOld);
+  #gap := "LibStep"(Secs := #dtS, A := #stepA, B := #stepB, Usual => #usual);
+  #late := #gap AND #gapOld AND #gapOld2;        // a block that is called every 30 s and slower: each of its calls is a pause, and still it has to work
+  #gapOld := #gap;  #gapOld2 := #gap;
+  #gap := #gap AND NOT #late;
+  // behind a pause and behind a fault one wrong value must not become the start of the derivative: it stands still for two good calls and starts
+  // from the middle one of three in the third
+  #xNDer := MAX(IN1 := LIMIT(MN := 0, IN := #nDer, MX := 3), IN2 := LIMIT(MN := 0, IN := #nDer2, MX := 3));
+  IF #gap OR #pvBadN THEN #xNDer := 3; END_IF;
+  IF #xNDer > 0 AND NOT #pvBadN THEN #xNDer := #xNDer - 1;  #mid3 := #xNDer = 0; ELSE #mid3 := FALSE; END_IF;
   IF #pvBadN THEN #xNGood := 0;                  // good values in a row, this one counted
-  ELSIF (#fx AND #modeOld <> 6) OR #xPvAlt <> #altOld OR NOT #started THEN #xNGood := 1;     // 6: it waits already, else a cycle above 1 s never begins
+  ELSIF (#gap AND #modeOld <> 6) OR #xPvAlt <> #altOld OR NOT #started THEN #xNGood := 1;     // 6: it waits already
   ELSE #xNGood := LIMIT(MN := 0, IN := #xNGood, MX := 2) + 1;
   END_IF;
-  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;   // also a spoiled time memory
   IF #bn THEN #xTNum := 60.0; ELSIF #xTNum > 0.0 THEN #xTNum := #xTNum - LREAL_TO_REAL(#dtS); END_IF;
   IF #xTNum > 0.0 THEN #ParLim := TRUE; END_IF;
   #span := REAL_TO_LREAL(#xPvHi - #xPvLo);
@@ -348,7 +393,10 @@ BEGIN
   #spPct := (#xSpAcc - #xPvLo) / #span * 100.0;
   #ev := #sgn * (#pvPct - #spPct);
   #fx := "LibFixL"(D := #pvPct, V := #xPvOld);
-  IF #started AND #dtS > 0.0 AND #xTd > 0.0 AND NOT #pvBadN THEN
+  IF #mid3 THEN #xPvOld := #pvM; END_IF;
+  IF #started AND #xTd > 0.0 AND #xNDer > 0 AND NOT #pvBadN THEN
+    ;                                            // it stands still
+  ELSIF #started AND #dtS > 0.0 AND #xTd > 0.0 AND NOT #pvBadN THEN
     #dRaw := -1.0 * #xKp * #xTd * #sgn * (#pvPct - #xPvOld) / #dtS;    // D, so that Out = Kp e + I - D
     #tf := #xTd / 10.0;
     #xDFilt := #xDFilt + (#dRaw - #xDFilt) * #dtS / (#tf + #dtS);
@@ -358,6 +406,18 @@ BEGIN
   // a step of the PV by the whole span gives 1000 x Kp; more than twice that somebody has written
   IF ABS(#xDFilt) > 2000.0 * #xKp THEN #xDFilt := 0.0; END_IF;
   IF NOT #pvBadN THEN #xPvOld := #pvPct; END_IF;
+
+  // ---- the P action missed in a fault: the error when the fault came ----
+  // none after a start into the fault, after Man or tracking in it and when Pv comes from elsewhere; kept over a pause in the calls
+  #eFlt := "LibMid"(A := #xE1, B := #xE2, C := #xE3);
+  IF #xPvAlt <> #altOld OR (#modeOld <> 2 AND #modeOld <> 3 AND #modeOld <> 5) THEN #eFlt := 1.0E11; END_IF;
+  #xRest := LIMIT(MN := -100.0 * #xKp, IN := #xRest, MX := 100.0 * #xKp);
+  IF #mNew <> 2 AND #mNew <> 3 THEN
+    IF #mNew <> 5 THEN #eFlt := 1.0E11;
+    ELSIF #xKp > 0.0 AND #modeOld <> 5 THEN #eFlt := #eFlt - #xRest / #xKp;      // a second fault: the rest not in the output yet is carried over
+    END_IF;
+    #xE1 := #eFlt;  #xE2 := #eFlt;  #xE3 := #eFlt;  #xRest := 0.0;
+  END_IF;
 
   // ---- output ----
   #outN := LIMIT(MN := MIN(IN1 := 0.0, IN2 := #oLo), IN := REAL_TO_LREAL(#xOut), MX := 100.0);     // a held output stays in its range
@@ -389,11 +449,28 @@ BEGIN
         END_IF;
         // from inside the limits: else the output waits at the limit until the integral has made up the gap
         #xIAcc := LIMIT(MN := #oLo, IN := REAL_TO_LREAL(#xOut), MX := #oHi) - #xKp * #ev;
+        #xRest := 0.0;
+        IF #modeOld = 5 AND ABS(#eFlt) <= 1.0E10 THEN   // what the error has grown by in the fault, never more than the error and never against it
+          IF #ev > 0.0 THEN #xRest := #xKp * LIMIT(MN := 0.0, IN := #ev - #eFlt, MX := #ev);
+          ELSE #xRest := #xKp * LIMIT(MN := #ev, IN := #ev - #eFlt, MX := 0.0);
+          END_IF;
+        END_IF;
+        #xE2 := #ev;  #xE3 := #ev;
       ELSIF #xTi > 0.0 THEN                        // conditional integration (anti-windup)
         IF NOT ((REAL_TO_LREAL(#xOut) >= #oHi AND #ev > 0.0) OR (REAL_TO_LREAL(#xOut) <= #oLo AND #ev < 0.0)) THEN
           #xIAcc := #xIAcc + #xKp * #dtS / #xTi * #ev;
         END_IF;
       END_IF;
+      IF NOT #begins THEN
+        IF #xRest <> 0.0 THEN                      // it comes in through the integral with Ti / 10, 5 to 10 s, also at a limit
+          #part := #xRest;
+          IF ABS(#xRest) > 0.001 THEN #part := #xRest * (1.0 - EXP(-1.0 * #dtS / LIMIT(MN := 5.0, IN := REAL_TO_LREAL(#xTi) / 10.0, MX := 10.0))); END_IF;
+          #xIAcc := #xIAcc + #part;  #xRest := #xRest - #part;
+        END_IF;
+        #xE3 := #xE2;  #xE2 := #xE1;
+        IF #xPvAlt <> #altOld THEN #xE2 := #ev;  #xE3 := #ev; END_IF;
+      END_IF;
+      #xE1 := #ev;
       #pd := #xKp * #ev - #xDFilt;
       #outU := #pd + #xIAcc;
       #outN := LIMIT(MN := #oLo, IN := #outU, MX := #oHi);
@@ -413,7 +490,7 @@ BEGIN
 
   // ---- deviation alarm ----
   IF (#mNew = 2 OR #mNew = 3) AND ABS(#xErr) > #xDevLim THEN
-    #xTDev := #xTDev + #dtS;
+    IF #xTDev > 0.0 THEN #xTDev := #xTDev + #dtS; ELSE #xTDev := 1.0E-9; END_IF;
     IF #xTDev >= #xDevDly THEN #AlmDev := TRUE; END_IF;
   ELSE
     #xTDev := 0.0;
@@ -453,8 +530,15 @@ BEGIN
   #nGood := #xNGood;
   #out1 := #xOut1;
   #out2 := #xOut2;
-  #dtOld := #xDtOld;
+  #dFilt2 := #xDFilt;
+  #dFilt3 := #xDFilt;
+  #pvOld2 := #xPvOld;
+  #pvOld3 := #xPvOld;
+  #nDer := #xNDer;
+  #nDer2 := #xNDer;
   #altOld := #xPvAlt;
+  #e1 := #xE1;  #e2 := #xE2;  #e3 := #xE3;
+  #rest := #xRest;  #rest2 := #xRest;  #rest3 := #xRest;
   #Out := #xOut;
   #Sp := #xSp;
   #Err := #xErr;

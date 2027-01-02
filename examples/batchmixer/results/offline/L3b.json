@@ -11,7 +11,7 @@
    "ok": true
   },
   {
-   "check": "HOLD before each of 27128 statements: lost at",
+   "check": "HOLD before each of 28470 statements: lost at",
    "expected": [
     true,
     []
@@ -29,7 +29,7 @@
    "ok": true
   },
   {
-   "check": "ACK before each of 27030 statements: lost at",
+   "check": "ACK before each of 28372 statements: lost at",
    "expected": [
     true,
     []
@@ -47,7 +47,7 @@
    "ok": true
   },
   {
-   "check": "ACCEPT before each of 27078 statements: lost at",
+   "check": "ACCEPT before each of 28406 statements: lost at",
    "expected": [
     true,
     []
@@ -61,5 +61,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 10.8
+ "wall_s": 31.3
 }

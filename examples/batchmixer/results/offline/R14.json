@@ -5,7 +5,7 @@
  "pass": true,
  "checks": [
   {
-   "check": "dose A: 16504 writes, the program stopped at",
+   "check": "dose A: 16800 writes, the program stopped at",
    "expected": [],
    "got": [],
    "ok": true
@@ -18,5 +18,5 @@
   "FB_Recipes:246: conversion out of range, 18 x",
   "FB_WtHold:517: conversion out of range, 18 x"
  ],
- "wall_s": 3.4
+ "wall_s": 4.5
 }

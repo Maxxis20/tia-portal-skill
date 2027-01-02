@@ -30,10 +30,10 @@
   }
  ],
  "notes": {
-  "T1 half swing / hysteresis": 1.0581,
+  "T1 half swing / hysteresis": 1.0579,
   "T2 half swing / hysteresis": 1.0167
  },
  "warnings": [],
  "data": {},
- "wall_s": 0.7
+ "wall_s": 0.5
 }

@@ -1,0 +1,14 @@
+A client writes TWO of the three copies of a memory of LibPid in one go, closed loop with the process at its set value: 2.0.0 (the sources shipped here, fingerprint b88d2548 by scripts/srcid.py). 2027-01-02, OFFLINE (scripts/sclsim.py), not a CPU. The bench is not shipped. Below each command the output of its script, unchanged.
+20 200 calls of 0.5 s; 10 000 s and more = until the end of the run.
+
+
+$ python3 two_writes.py
+rest and rest2 := 1e+11: output off by more than 1 % for 165 to 10018 s (longest: tank, Kp 2 Ti 0, 1 s behind a fault of 30 s; Ti there and tau are not its measure), process off by up to 50.0 EU
+rest and rest2 := -1e+11: output off by more than 1 % for 165 to 10018 s (longest: tank, Kp 2 Ti 0, 1 s behind a fault of 30 s; Ti there and tau are not its measure), process off by up to 50.0 EU
+rest and rest2 := 50: output off by more than 1 % for 65 to 10018 s (longest: tank, Kp 2 Ti 0, 1 s behind a fault of 30 s; Ti there and tau are not its measure), process off by up to 39.0 EU
+e1 and e2 := 1e+11: output off by more than 1 % for 0 to 18 s (longest: tank, Kp 4 Ti 60, 1 s behind a fault of 30 s; Ti there and tau are not its measure), process off by up to 0.0 EU
+e1 and e2 := -1e+11: output off by more than 1 % for 0 to 18 s (longest: tank, Kp 4 Ti 60, 1 s behind a fault of 30 s; Ti there and tau are not its measure), process off by up to 0.0 EU
+e1 and e2 := 50: output off by more than 1 % for 0 to 18 s (longest: tank, Kp 4 Ti 60, 1 s behind a fault of 30 s; Ti there and tau are not its measure), process off by up to 0.0 EU
+iAcc and iAcc2 := 1e+11: output off by more than 1 % for 10000 to 10018 s (longest: tank, Kp 4 Ti 60, 1 s behind a fault of 30 s; Ti there and tau are not its measure), process off by up to 50.0 EU
+iAcc and iAcc2 := -1e+11: output off by more than 1 % for 10000 to 10018 s (longest: tank, Kp 4 Ti 60, 1 s behind a fault of 30 s; Ti there and tau are not its measure), process off by up to 50.0 EU
+iAcc and iAcc2 := 50: output off by more than 1 % for 0 to 18 s (longest: tank, Kp 4 Ti 60, 1 s behind a fault of 30 s; Ti there and tau are not its measure), process off by up to 0.0 EU

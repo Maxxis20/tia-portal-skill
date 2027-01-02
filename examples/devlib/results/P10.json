@@ -1,10 +1,10 @@
 {
     "test":  "P10",
     "stimulus":  "LawRig: 32 cases beside the plain law; the measurement jumps 0.3 s before the integral is set, later one bad sample, both made in the CPU",
-    "started":  "2026-12-30T21:55:46",
+    "started":  "2027-01-01T12:10:37",
     "samples":  [
                     {
-                        "t":  635.02,
+                        "t":  635.94,
                         "label":  "P10a ran to the end: 32 cases (32), 32 jumps (32), 32 bad samples (32), 8 writes into the integral (8)",
                         "LawRig.Case":  32,
                         "LawRig.Jumps":  32,
@@ -14,10 +14,10 @@
                         "LawRig.BadSample":  0,
                         "LawRig.WorstJump":  0,
                         "LawRig.WorstSample":  0,
-                        "LawRig.WorstCase":  18
+                        "LawRig.WorstCase":  30
                     },
                     {
-                        "t":  635.7,
+                        "t":  636.4,
                         "label":  "P10b after the jump: 0 cases wrong, worst 0 % (0.5)",
                         "LawRig.Case":  32,
                         "LawRig.Jumps":  32,
@@ -27,11 +27,11 @@
                         "LawRig.BadSample":  0,
                         "LawRig.WorstJump":  0,
                         "LawRig.WorstSample":  0,
-                        "LawRig.WorstCase":  18
+                        "LawRig.WorstCase":  30
                     },
                     {
-                        "t":  636.4,
-                        "label":  "P10c after one bad sample: 0 cases wrong, worst 0 % (0.5), case 18",
+                        "t":  636.95,
+                        "label":  "P10c after one bad sample: 0 cases wrong, worst 0 % (0.5), case 30",
                         "LawRig.Case":  32,
                         "LawRig.Jumps":  32,
                         "LawRig.Samples":  32,
@@ -40,23 +40,23 @@
                         "LawRig.BadSample":  0,
                         "LawRig.WorstJump":  0,
                         "LawRig.WorstSample":  0,
-                        "LawRig.WorstCase":  18
+                        "LawRig.WorstCase":  30
                     }
                 ],
     "checks":  [
                    {
-                       "t":  635.55,
+                       "t":  636.31,
                        "check":  "P10a ran to the end: 32 cases (32), 32 jumps (32), 32 bad samples (32), 8 writes into the integral (8)",
                        "pass":  true
                    },
                    {
-                       "t":  636.24,
+                       "t":  636.8,
                        "check":  "P10b after the jump: 0 cases wrong, worst 0 % (0.5)",
                        "pass":  true
                    },
                    {
-                       "t":  636.93,
-                       "check":  "P10c after one bad sample: 0 cases wrong, worst 0 % (0.5), case 18",
+                       "t":  637.3,
+                       "check":  "P10c after one bad sample: 0 cases wrong, worst 0 % (0.5), case 30",
                        "pass":  true
                    }
                ],

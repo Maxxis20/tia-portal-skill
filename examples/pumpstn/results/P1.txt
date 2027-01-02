@@ -1,17 +1,17 @@
 test P1 one-pump-levels
 stimulus: dry-weather inflow (diurnal curve from 10:00), two pump cycles on Station 1; the level at each switch point read on the model truth with Warp 0.5 near it
-started: 2026-12-31T02:59:33
-model time: 208867.035 .. 210204 s (span 1337 s = 0.37 h, model day 2)
+started: 2027-01-01T20:28:19
+model time: 208866.034 .. 210203.253 s (span 1337.2 s = 0.37 h, model day 2)
 warp: 10, 0.5 model s per CPU s, x sim-speed 20
 
-     home: idle after 1 s, rested after 86.7 s (model), clock 208864 s (tod 36064 s), S1 level 0.7785 m, inflow 13.9819 l/s, S1 pumps 0/0/0, S2 0.6457 m, S3 0.8484 m, pumps not ready: , 
-PASS two pump cycles in 1327.9 s of model time (loop: done)
-PASS start P1 at 1.201..1.201 m (t 224.1..224.1 s): start at 1.20 +- 0.02 m
-PASS start P2 at 1.201..1.201 m (t 943.5..943.5 s): start at 1.20 +- 0.02 m
-PASS stop P1 at 0.599..0.599 m (t 615.5..615.6 s): stop at 0.60 +- 0.02 m
-PASS stop P2 at 0.599..0.599 m (t 1326.7..1326.8 s): stop at 0.60 +- 0.02 m
+     home: idle after 1 s, rested after 7.1 s (model), clock 208862.9 s (tod 36062.9 s), S1 level 0.7783 m, inflow 13.9822 l/s, S1 pumps 0/0/0, S2 1.0011 m, S3 0.6078 m, pumps not ready: , 
+PASS two pump cycles in 1328.1 s of model time (loop: done)
+PASS start P1 at 1.201..1.201 m (t 224.1..224.2 s): start at 1.20 +- 0.02 m
+PASS start P2 at 1.201..1.201 m (t 943.7..943.7 s): start at 1.20 +- 0.02 m
+PASS stop P1 at 0.599..0.600 m (t 615.8..615.9 s): stop at 0.60 +- 0.02 m
+PASS stop P2 at 0.599..0.599 m (t 1326.9..1327 s): stop at 0.60 +- 0.02 m
 PASS one pump: at most 1 running at a time
-PASS shared VSD speed never below n_min 83.997 %: lowest 83.997 % in 767 samples with a pump running
+PASS shared VSD speed never below n_min 83.997 %: lowest 83.997 % in 743 samples with a pump running
 PASS drive speed feedback never below n_min (from 15 s after a start; the 0 -> 100 % ramp of 10 s excluded): lowest 83.997 %
      n_min 83.997 % from Q_min 21.9911 l/s (0.7 m/s in a 0.20 m main) at the 0.60 m stop level, plus 2 %: the program gives 82.0 + 2 = 84.0 %; the task says 'about 82 %' (read there as before the margin)
 

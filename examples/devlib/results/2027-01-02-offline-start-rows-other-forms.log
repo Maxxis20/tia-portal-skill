@@ -1,0 +1,23 @@
+Which form fails which row of test P13 (the rig of the CPU test, src/23_rig_start.scl): 2.0.0 (the sources shipped here, b88d2548), L1 (2.0.0 without the missed P action, 32019786) and 1.3 (6aef9431). 2027-01-02, OFFLINE (scripts/sclsim.py), not a CPU. The bench is not shipped. Below each command the output of its script, unchanged.
+OLD rule: fixed wanted numbers; NEW rule: the numbers for the seconds the rig measured; calls of 0.1046 s are the lateness seen on the simulated CPU.
+
+
+$ python3 p13_bite.py 2.0.0=<src> L1=<src> 1.3=<src>
+2.0.0, calls of 0.1 s: OLD rule fails rows none; NEW rule fails rows none
+2.0.0, calls of 0.1046 s: OLD rule fails rows [6, 14]; NEW rule fails rows none
+L1 (nothing comes in), calls of 0.1 s: OLD rule fails rows [5, 6, 14]; NEW rule fails rows [5, 6, 14]
+     row 5, bad 2 s, value moved: 0.00 / -0.00 / -0.01 / -0.01 in 10.00 s (new wanted, signs turned: 0.00 / 6.32 / 6.13 / 6.13)
+     row 6, bad 2 s, value moved, first good one wrong: -20.00 / -20.00 / -0.01 / -0.01 in 10.00 s (new wanted, signs turned: -20.00 / -1.04 / 6.13 / 6.13)
+     row 14, wrong before and after bad: 0.00 / -20.00 / -0.00 / -0.00 in 10.00 s (new wanted, signs turned: 0.00 / -7.36 / 0.00 / 0.00)
+L1 (nothing comes in), calls of 0.1046 s: OLD rule fails rows [5, 6, 14]; NEW rule fails rows [5, 6, 14]
+     row 5, bad 2 s, value moved: 0.00 / -0.00 / -0.01 / -0.01 in 10.46 s (new wanted, signs turned: 0.00 / 6.49 / 6.31 / 6.31)
+     row 6, bad 2 s, value moved, first good one wrong: -20.00 / -20.00 / -0.01 / -0.01 in 10.46 s (new wanted, signs turned: -20.00 / -0.54 / 6.31 / 6.31)
+     row 14, wrong before and after bad: 0.00 / -20.00 / -0.00 / -0.00 in 10.46 s (new wanted, signs turned: 0.00 / -7.03 / 0.00 / 0.00)
+1.3, calls of 0.1 s: OLD rule fails rows [5, 6, 14]; NEW rule fails rows [5, 6, 14]
+     row 5, bad 2 s, value moved: 0.00 / -0.00 / -0.01 / 9.41 in 10.00 s (new wanted, signs turned: 0.00 / 6.32 / 6.13 / 6.13)
+     row 6, bad 2 s, value moved, first good one wrong: -20.00 / -20.00 / -0.01 / 9.41 in 10.00 s (new wanted, signs turned: -20.00 / -1.04 / 6.13 / 6.13)
+     row 14, wrong before and after bad: 0.00 / -20.00 / -0.00 / -0.00 in 10.00 s (new wanted, signs turned: 0.00 / -7.36 / 0.00 / 0.00)
+1.3, calls of 0.1046 s: OLD rule fails rows [5, 6, 14]; NEW rule fails rows [5, 6, 14]
+     row 5, bad 2 s, value moved: 0.00 / -0.00 / -0.01 / 9.40 in 10.46 s (new wanted, signs turned: 0.00 / 6.49 / 6.31 / 6.31)
+     row 6, bad 2 s, value moved, first good one wrong: -20.00 / -20.00 / -0.01 / 9.40 in 10.46 s (new wanted, signs turned: -20.00 / -0.54 / 6.31 / 6.31)
+     row 14, wrong before and after bad: 0.00 / -20.00 / -0.00 / -0.00 in 10.46 s (new wanted, signs turned: 0.00 / -7.03 / 0.00 / 0.00)

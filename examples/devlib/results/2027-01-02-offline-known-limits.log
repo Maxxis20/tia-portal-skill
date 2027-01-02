@@ -1,0 +1,25 @@
+Known limits of LibAnalog, shown, not judged: version 1.3 (as published, fingerprint 6aef9431) and 2.0.0 (the sources shipped here, fingerprint b88d2548), by scripts/srcid.py. 2027-01-02, OFFLINE (scripts/sclsim.py), not a CPU. The bench is not shipped. Below each command the output of its script, unchanged.
+The same rows were run on 2027-01-01 on sources with the fingerprint 480522bc, whose library blocks differ from these in one comment of 16_LibPid.scl: every line the same, to the last digit.
+
+
+$ python3 limit_rows.py <1.3>
+1.3: bad in every 2. call for 5 min after a fault, BadDly 0, FiltT 0, 0.1 s: Bad FALSE in 0 of 3000 calls, last Pv 50.0 (process 80, before the fault 50)
+1.3: bad in every 3. call for 5 min after a fault, BadDly 0, FiltT 0, 0.1 s: Bad FALSE in 1000 of 3000 calls, last Pv 80.0 (process 80, before the fault 50)
+1.3: bad in every 4. call for 5 min after a fault, BadDly 0, FiltT 0, 0.1 s: Bad FALSE in 1500 of 3000 calls, last Pv 80.0 (process 80, before the fault 50)
+1.3: bad in every 5. call for 5 min after a fault, BadDly 0, FiltT 0, 0.1 s: Bad FALSE in 1800 of 3000 calls, last Pv 80.0 (process 80, before the fault 50)
+1.3: noise 2 EU (standard deviation), FiltT 2, process moved by 0: Pv off at the release, largest of 40 0.7 EU, mean 0.3; largest in the first 10 s 1.1
+1.3: noise 2 EU (standard deviation), FiltT 2, process moved by 30: Pv off at the release, largest of 40 29.3 EU, mean 28.6; largest in the first 10 s 29.3
+1.3: noise 2 EU (standard deviation), FiltT 10, process moved by 0: Pv off at the release, largest of 40 0.3 EU, mean 0.1; largest in the first 10 s 0.5
+1.3: noise 2 EU (standard deviation), FiltT 10, process moved by 30: Pv off at the release, largest of 40 30.1 EU, mean 29.8; largest in the first 10 s 30.1
+1.3: noise 2 EU (standard deviation), FiltT 60, process moved by 0: Pv off at the release, largest of 40 0.5 EU, mean 0.1; largest in the first 10 s 0.5
+1.3: noise 2 EU (standard deviation), FiltT 60, process moved by 30: Pv off at the release, largest of 40 30.3 EU, mean 30.0; largest in the first 10 s 30.3
+2.0.0: bad in every 2. call for 5 min after a fault, BadDly 0, FiltT 0, 0.1 s: Bad FALSE in 0 of 3000 calls, last Pv 50.0 (process 80, before the fault 50)
+2.0.0: bad in every 3. call for 5 min after a fault, BadDly 0, FiltT 0, 0.1 s: Bad FALSE in 0 of 3000 calls, last Pv 50.0 (process 80, before the fault 50)
+2.0.0: bad in every 4. call for 5 min after a fault, BadDly 0, FiltT 0, 0.1 s: Bad FALSE in 750 of 3000 calls, last Pv 80.0 (process 80, before the fault 50)
+2.0.0: bad in every 5. call for 5 min after a fault, BadDly 0, FiltT 0, 0.1 s: Bad FALSE in 1200 of 3000 calls, last Pv 80.0 (process 80, before the fault 50)
+2.0.0: noise 2 EU (standard deviation), FiltT 2, process moved by 0: Pv off at the release, largest of 40 2.8 EU, mean 1.1; largest in the first 10 s 2.8
+2.0.0: noise 2 EU (standard deviation), FiltT 2, process moved by 30: Pv off at the release, largest of 40 2.8 EU, mean 1.1; largest in the first 10 s 2.8
+2.0.0: noise 2 EU (standard deviation), FiltT 10, process moved by 0: Pv off at the release, largest of 40 2.8 EU, mean 1.1; largest in the first 10 s 2.8
+2.0.0: noise 2 EU (standard deviation), FiltT 10, process moved by 30: Pv off at the release, largest of 40 2.8 EU, mean 1.1; largest in the first 10 s 2.8
+2.0.0: noise 2 EU (standard deviation), FiltT 60, process moved by 0: Pv off at the release, largest of 40 2.8 EU, mean 1.1; largest in the first 10 s 2.8
+2.0.0: noise 2 EU (standard deviation), FiltT 60, process moved by 30: Pv off at the release, largest of 40 2.8 EU, mean 1.1; largest in the first 10 s 2.8

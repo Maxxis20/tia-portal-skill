@@ -1,10 +1,10 @@
 {
     "test":  "P13",
     "stimulus":  "StartRig: one wrong value, 10 too high and too low, at the start of LibPid, before and after a bad signal, after a CPU start and after 5 s without a call; alone and behind LibAnalog, beside the plain law and a twin that sees no wrong value; all in the CPU",
-    "started":  "2026-12-30T21:50:03",
+    "started":  "2027-01-01T12:03:01",
     "samples":  [
                     {
-                        "t":  960.05,
+                        "t":  959.59,
                         "label":  "P13a ran to the end: last case 63 (63), calls with a wrong value 44 (44), with a bad signal 400 (400), left out 680 (680)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
@@ -12,7 +12,7 @@
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  961.36,
+                        "t":  960.88,
                         "label":  "P13 Man to Auto, nothing wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / 0 / 0 / 0; -10: 0 / 0 / 0 / 0 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
@@ -20,7 +20,7 @@
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  961.91,
+                        "t":  961.6,
                         "label":  "P13 Man to Auto, wrong in the call that starts: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / 0 / 0 / 0; -10: 20 / 0 / 0 / 0 (wanted +-0.3: -20 / 0 / 0 / 0, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
@@ -28,7 +28,7 @@
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  962.44,
+                        "t":  962.32,
                         "label":  "P13 Man to Auto, wrong one call before: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / 0 / 0 / 0; -10: 0 / 0 / 0 / 0 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
@@ -36,7 +36,7 @@
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  963.1,
+                        "t":  963.11,
                         "label":  "P13 Man to Auto, wrong in both (limit of LibPid alone): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / -20 / 0.002 / 0.016; -10: 20 / 20 / -0.002 / -0.016 (wanted +-0.3: -20 / -20 / 0 / 0, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
@@ -44,7 +44,7 @@
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  963.68,
+                        "t":  963.86,
                         "label":  "P13 end of tracking, wrong in the call that starts: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / 0 / 0 / 0; -10: 20 / 0 / 0 / 0 (wanted +-0.3: -20 / 0 / 0 / 0, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
@@ -52,88 +52,88 @@
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  964.25,
-                        "label":  "P13 bad 2 s, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.001 / -0.006 / 9.406; -10: 0 / 0.001 / 0.006 / -9.413 (wanted +-0.3: 0 / 0 / 0 / 9.4, signs turned for -10)",
+                        "t":  965.09,
+                        "label":  "P13 bad 2 s, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / 6.378 / 6.185 / 6.174; -10: 0 / -6.363 / -6.169 / -6.181 (wanted +-0.3: 0 / 6.32 / 6.13 / 6.13, signs turned for -10; for the seconds measured 10.16 s: 0 / 6.38 / 6.19 / 6.18; 10.12 s: 0 / 6.36 / 6.18 / 6.19;)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  964.91,
-                        "label":  "P13 bad 2 s, value moved, first good one wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / -20.001 / -0.006 / 9.393; -10: 20 / 20.001 / 0.006 / -9.415 (wanted +-0.3: -20 / -20 / 0 / 9.4, signs turned for -10)",
+                        "t":  966.07,
+                        "label":  "P13 bad 2 s, value moved, first good one wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / -0.867 / 6.184 / 6.175; -10: 20 / 0.882 / -6.179 / -6.175 (wanted +-0.3: -20 / -1.04 / 6.13 / 6.13, signs turned for -10; for the seconds measured 10.15 s: -20 / -0.87 / 6.19 / 6.18; 10.14 s: -20 / -0.88 / 6.19 / 6.18;)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  965.41,
-                        "label":  "P13 last value before bad wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 20.002 / -0.001 / -0.002 / -0.002; -10: -20.002 / 0.001 / 0.002 / 0.002 (wanted +-0.3: 20 / 0 / 0 / 0, signs turned for -10)",
+                        "t":  966.97,
+                        "label":  "P13 last value before bad wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 20.002 / -0.001 / -0.001 / -0.001; -10: -20.002 / 0.001 / 0.001 / 0.001 (wanted +-0.3: 20 / 0 / 0 / 0, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  965.96,
-                        "label":  "P13 first call of a CPU start wrong (made by the rig): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20.018 / -0.019 / -0.019 / -0.019; -10: 20.018 / 0.019 / 0.019 / 0.019 (wanted +-0.3: -20 / 0 / 0 / 0, signs turned for -10)",
+                        "t":  967.63,
+                        "label":  "P13 first call of a CPU start wrong (made by the rig): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20.018 / -0.02 / -0.02 / -0.019; -10: 20.018 / 0.019 / 0.019 / 0.019 (wanted +-0.3: -20 / 0 / 0 / 0, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  966.47,
-                        "label":  "P13 not called 5 s in Man, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.003 / -0.003 / 9.428; -10: 0 / 0.003 / 0.003 / -9.419 (wanted +-0.3: 0 / 0 / 0 / 9.4, signs turned for -10)",
+                        "t":  968.32,
+                        "label":  "P13 not called 5 s in Man, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.003 / -0.003 / 9.41; -10: 0 / 0.003 / 0.003 / -9.42 (wanted +-0.3: 0 / 0 / 0 / 9.4, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  967.1,
-                        "label":  "P13 the same, first value after it wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / -0.003 / -0.003 / 9.423; -10: 20 / 0.003 / 0.003 / -9.427 (wanted +-0.3: -20 / 0 / 0 / 9.4, signs turned for -10)",
+                        "t":  969.09,
+                        "label":  "P13 the same, first value after it wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / -0.003 / -0.003 / 9.419; -10: 20 / 0.003 / 0.003 / -9.428 (wanted +-0.3: -20 / 0 / 0 / 9.4, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  967.64,
-                        "label":  "P13 not called 5 s in Auto, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -0.063 / -0.065 / -0.065 / -0.144; -10: 0.063 / 0.065 / 0.065 / 0.144 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
+                        "t":  969.77,
+                        "label":  "P13 not called 5 s in Auto, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -0.063 / -0.048 / -0.056 / -0.135; -10: 0.063 / 0.048 / 0.056 / 0.135 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  968.21,
-                        "label":  "P13 bad 2 s, set value + 1 in the second good call (price): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.001 / 1.999 / 1.999; -10: 0 / 0.001 / -1.999 / -1.999 (wanted +-0.3: 0 / 0 / 2 / 2, signs turned for -10)",
+                        "t":  970.44,
+                        "label":  "P13 bad 2 s, set value + 1 in the second good call (price): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.001 / 2 / 2; -10: 0 / 0.001 / -2.001 / -2 (wanted +-0.3: 0 / 0 / 2 / 2, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  968.76,
-                        "label":  "P13 value moves 0.5 per s through the start (price): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / 0.1 / 0.2 / 1.549; -10: 0 / -0.1 / -0.2 / -1.546 (wanted +-0.3: 0 / 0.1 / 0.2 / 1.5, signs turned for -10)",
+                        "t":  971.1,
+                        "label":  "P13 value moves 0.5 per s through the start (price): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / 0.1 / 0.2 / 1.382; -10: 0 / -0.1 / -0.2 / -1.376 (wanted +-0.3: 0 / 0.1 / 0.2 / 1.5, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  969.29,
-                        "label":  "P13 wrong before and after bad: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0.002 / -20.001 / -0.002 / -0.002; -10: -0.002 / 20.001 / 0.002 / 0.002 (wanted +-0.3: 0 / -20 / 0 / 0, signs turned for -10)",
+                        "t":  971.82,
+                        "label":  "P13 wrong before and after bad: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0.002 / -7.264 / -0.001 / -0.001; -10: -0.002 / 7.265 / 0.001 / 0.001 (wanted +-0.3: 0 / -7.36 / 0 / 0, signs turned for -10; for the seconds measured 10.13 s: 0 / -7.26 / 0 / 0; 10.13 s: 0 / -7.26 / 0 / 0;)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
                         "StartRig.Pauses":  680
                     },
                     {
-                        "t":  969.86,
-                        "label":  "P13 Sim switched off in the call that starts: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.003 / -0.003 / -0.002; -10: 0 / 0.002 / 0.002 / 0.002 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
+                        "t":  972.71,
+                        "label":  "P13 Sim switched off in the call that starts: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.002 / -0.002 / -0.002; -10: 0 / 0.002 / 0.002 / 0.002 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
                         "StartRig.Case":  63,
                         "StartRig.Wrongs":  44,
                         "StartRig.Bads":  400,
@@ -142,88 +142,88 @@
                 ],
     "checks":  [
                    {
-                       "t":  960.35,
+                       "t":  959.85,
                        "check":  "P13a ran to the end: last case 63 (63), calls with a wrong value 44 (44), with a bad signal 400 (400), left out 680 (680)",
                        "pass":  true
                    },
                    {
-                       "t":  961.65,
+                       "t":  961.14,
                        "check":  "P13 Man to Auto, nothing wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / 0 / 0 / 0; -10: 0 / 0 / 0 / 0 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
                        "pass":  true
                    },
                    {
-                       "t":  962.14,
+                       "t":  961.87,
                        "check":  "P13 Man to Auto, wrong in the call that starts: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / 0 / 0 / 0; -10: 20 / 0 / 0 / 0 (wanted +-0.3: -20 / 0 / 0 / 0, signs turned for -10)",
                        "pass":  true
                    },
                    {
-                       "t":  962.78,
+                       "t":  962.63,
                        "check":  "P13 Man to Auto, wrong one call before: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / 0 / 0 / 0; -10: 0 / 0 / 0 / 0 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
                        "pass":  true
                    },
                    {
-                       "t":  963.39,
+                       "t":  963.42,
                        "check":  "P13 Man to Auto, wrong in both (limit of LibPid alone): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / -20 / 0.002 / 0.016; -10: 20 / 20 / -0.002 / -0.016 (wanted +-0.3: -20 / -20 / 0 / 0, signs turned for -10)",
                        "pass":  true
                    },
                    {
-                       "t":  963.94,
+                       "t":  964.11,
                        "check":  "P13 end of tracking, wrong in the call that starts: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / 0 / 0 / 0; -10: 20 / 0 / 0 / 0 (wanted +-0.3: -20 / 0 / 0 / 0, signs turned for -10)",
                        "pass":  true
                    },
                    {
-                       "t":  964.57,
-                       "check":  "P13 bad 2 s, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.001 / -0.006 / 9.406; -10: 0 / 0.001 / 0.006 / -9.413 (wanted +-0.3: 0 / 0 / 0 / 9.4, signs turned for -10)",
+                       "t":  965.53,
+                       "check":  "P13 bad 2 s, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / 6.378 / 6.185 / 6.174; -10: 0 / -6.363 / -6.169 / -6.181 (wanted +-0.3: 0 / 6.32 / 6.13 / 6.13, signs turned for -10; for the seconds measured 10.16 s: 0 / 6.38 / 6.19 / 6.18; 10.12 s: 0 / 6.36 / 6.18 / 6.19;)",
                        "pass":  true
                    },
                    {
-                       "t":  965.16,
-                       "check":  "P13 bad 2 s, value moved, first good one wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / -20.001 / -0.006 / 9.393; -10: 20 / 20.001 / 0.006 / -9.415 (wanted +-0.3: -20 / -20 / 0 / 9.4, signs turned for -10)",
+                       "t":  966.51,
+                       "check":  "P13 bad 2 s, value moved, first good one wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / -0.867 / 6.184 / 6.175; -10: 20 / 0.882 / -6.179 / -6.175 (wanted +-0.3: -20 / -1.04 / 6.13 / 6.13, signs turned for -10; for the seconds measured 10.15 s: -20 / -0.87 / 6.19 / 6.18; 10.14 s: -20 / -0.88 / 6.19 / 6.18;)",
                        "pass":  true
                    },
                    {
-                       "t":  965.66,
-                       "check":  "P13 last value before bad wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 20.002 / -0.001 / -0.002 / -0.002; -10: -20.002 / 0.001 / 0.002 / 0.002 (wanted +-0.3: 20 / 0 / 0 / 0, signs turned for -10)",
-                       "pass":  true
-                   },
-                   {
-                       "t":  966.19,
-                       "check":  "P13 first call of a CPU start wrong (made by the rig): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20.018 / -0.019 / -0.019 / -0.019; -10: 20.018 / 0.019 / 0.019 / 0.019 (wanted +-0.3: -20 / 0 / 0 / 0, signs turned for -10)",
-                       "pass":  true
-                   },
-                   {
-                       "t":  966.8,
-                       "check":  "P13 not called 5 s in Man, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.003 / -0.003 / 9.428; -10: 0 / 0.003 / 0.003 / -9.419 (wanted +-0.3: 0 / 0 / 0 / 9.4, signs turned for -10)",
-                       "pass":  true
-                   },
-                   {
-                       "t":  967.36,
-                       "check":  "P13 the same, first value after it wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / -0.003 / -0.003 / 9.423; -10: 20 / 0.003 / 0.003 / -9.427 (wanted +-0.3: -20 / 0 / 0 / 9.4, signs turned for -10)",
+                       "t":  967.25,
+                       "check":  "P13 last value before bad wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 20.002 / -0.001 / -0.001 / -0.001; -10: -20.002 / 0.001 / 0.001 / 0.001 (wanted +-0.3: 20 / 0 / 0 / 0, signs turned for -10)",
                        "pass":  true
                    },
                    {
                        "t":  967.9,
-                       "check":  "P13 not called 5 s in Auto, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -0.063 / -0.065 / -0.065 / -0.144; -10: 0.063 / 0.065 / 0.065 / 0.144 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
+                       "check":  "P13 first call of a CPU start wrong (made by the rig): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20.018 / -0.02 / -0.02 / -0.019; -10: 20.018 / 0.019 / 0.019 / 0.019 (wanted +-0.3: -20 / 0 / 0 / 0, signs turned for -10)",
                        "pass":  true
                    },
                    {
-                       "t":  968.46,
-                       "check":  "P13 bad 2 s, set value + 1 in the second good call (price): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.001 / 1.999 / 1.999; -10: 0 / 0.001 / -1.999 / -1.999 (wanted +-0.3: 0 / 0 / 2 / 2, signs turned for -10)",
+                       "t":  968.65,
+                       "check":  "P13 not called 5 s in Man, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.003 / -0.003 / 9.41; -10: 0 / 0.003 / 0.003 / -9.42 (wanted +-0.3: 0 / 0 / 0 / 9.4, signs turned for -10)",
                        "pass":  true
                    },
                    {
-                       "t":  969.03,
-                       "check":  "P13 value moves 0.5 per s through the start (price): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / 0.1 / 0.2 / 1.549; -10: 0 / -0.1 / -0.2 / -1.546 (wanted +-0.3: 0 / 0.1 / 0.2 / 1.5, signs turned for -10)",
+                       "t":  969.35,
+                       "check":  "P13 the same, first value after it wrong: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -20 / -0.003 / -0.003 / 9.419; -10: 20 / 0.003 / 0.003 / -9.428 (wanted +-0.3: -20 / 0 / 0 / 9.4, signs turned for -10)",
                        "pass":  true
                    },
                    {
-                       "t":  969.56,
-                       "check":  "P13 wrong before and after bad: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0.002 / -20.001 / -0.002 / -0.002; -10: -0.002 / 20.001 / 0.002 / 0.002 (wanted +-0.3: 0 / -20 / 0 / 0, signs turned for -10)",
+                       "t":  970.03,
+                       "check":  "P13 not called 5 s in Auto, value moved: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: -0.063 / -0.048 / -0.056 / -0.135; -10: 0.063 / 0.048 / 0.056 / 0.135 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
                        "pass":  true
                    },
                    {
-                       "t":  970.18,
-                       "check":  "P13 Sim switched off in the call that starts: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.003 / -0.003 / -0.002; -10: 0 / 0.002 / 0.002 / 0.002 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
+                       "t":  970.7,
+                       "check":  "P13 bad 2 s, set value + 1 in the second good call (price): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.001 / 2 / 2; -10: 0 / 0.001 / -2.001 / -2 (wanted +-0.3: 0 / 0 / 2 / 2, signs turned for -10)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  971.36,
+                       "check":  "P13 value moves 0.5 per s through the start (price): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / 0.1 / 0.2 / 1.382; -10: 0 / -0.1 / -0.2 / -1.376 (wanted +-0.3: 0 / 0.1 / 0.2 / 1.5, signs turned for -10)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  972.14,
+                       "check":  "P13 wrong before and after bad: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0.002 / -7.264 / -0.001 / -0.001; -10: -0.002 / 7.265 / 0.001 / 0.001 (wanted +-0.3: 0 / -7.36 / 0 / 0, signs turned for -10; for the seconds measured 10.13 s: 0 / -7.26 / 0 / 0; 10.13 s: 0 / -7.26 / 0 / 0;)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  973.03,
+                       "check":  "P13 Sim switched off in the call that starts: off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: 0 / -0.002 / -0.002 / -0.002; -10: 0 / 0.002 / 0.002 / 0.002 (wanted +-0.3: 0 / 0 / 0 / 0, signs turned for -10)",
                        "pass":  true
                    }
                ],

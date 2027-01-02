@@ -1,0 +1,110 @@
+{
+    "test":  "L3",
+    "stimulus":  "StepRig: LibPid every 2 and 5 s beside the plain law; one number written into pvOld or dFilt, beside version 1.2 in the same CPU",
+    "started":  "2027-01-01T12:00:09",
+    "samples":  [
+                    {
+                        "t":  0.48,
+                        "label":  "L3a LibPid every 2 s, Td 10: at most 0.001 % from the plain law (0.1), whose output moved by 6.533 % (above 3: the rig sees something)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  0.78,
+                        "label":  "L3a LibPid every 5 s, Td 10: at most 0.001 % from the plain law (0.1), whose output moved by 8.467 % (above 3: the rig sees something)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  1.49,
+                        "label":  "L3b pvOld := 95, Td 10: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 37 calls, 50 %",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  1.75,
+                        "label":  "L3b pvOld := 95, Td 30: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 107 calls, 50 %",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  2.02,
+                        "label":  "L3b pvOld := 5, Td 10: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 37 calls, 50 %",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  2.25,
+                        "label":  "L3b pvOld := 5, Td 30: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 107 calls, 50 %",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  2.45,
+                        "label":  "L3b dFilt := 95, Td 10: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 6 calls, 50 %",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  2.68,
+                        "label":  "L3b dFilt := 95, Td 30: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 19 calls, 50 %",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  2.9,
+                        "label":  "L3b dFilt := 5, Td 10: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 0 calls, 4.537 %",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  3.15,
+                        "label":  "L3b dFilt := 5, Td 30: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 0 calls, 4.835 %",
+                        "StepRig.Done":  true
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  0.56,
+                       "check":  "L3a LibPid every 2 s, Td 10: at most 0.001 % from the plain law (0.1), whose output moved by 6.533 % (above 3: the rig sees something)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  0.88,
+                       "check":  "L3a LibPid every 5 s, Td 10: at most 0.001 % from the plain law (0.1), whose output moved by 8.467 % (above 3: the rig sees something)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  1.57,
+                       "check":  "L3b pvOld := 95, Td 10: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 37 calls, 50 %",
+                       "pass":  true
+                   },
+                   {
+                       "t":  1.86,
+                       "check":  "L3b pvOld := 95, Td 30: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 107 calls, 50 %",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2.09,
+                       "check":  "L3b pvOld := 5, Td 10: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 37 calls, 50 %",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2.32,
+                       "check":  "L3b pvOld := 5, Td 30: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 107 calls, 50 %",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2.54,
+                       "check":  "L3b dFilt := 95, Td 10: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 6 calls, 50 %",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2.76,
+                       "check":  "L3b dFilt := 95, Td 30: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 19 calls, 50 %",
+                       "pass":  true
+                   },
+                   {
+                       "t":  2.99,
+                       "check":  "L3b dFilt := 5, Td 10: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 0 calls, 4.537 %",
+                       "pass":  true
+                   },
+                   {
+                       "t":  3.22,
+                       "check":  "L3b dFilt := 5, Td 30: output at a limit in 0 calls (at most 1), moved by 0 %; version 1.2: 0 calls, 4.835 %",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

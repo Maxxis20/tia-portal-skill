@@ -7,13 +7,13 @@
   {
    "check": "hold at 150 kg: kg by hand",
    "expected": "29 to 34",
-   "got": 31.717,
+   "got": 31.718,
    "ok": true
   },
   {
    "check": "hold at 150 kg: by hand minus taken from the tank meanwhile, kg",
    "expected": "-0.9 to 0.9",
-   "got": -0.12794,
+   "got": -0.12892,
    "ok": true
   },
   {
@@ -49,13 +49,13 @@
   {
    "check": "while it still falls: kg by hand",
    "expected": "29 to 34",
-   "got": 31.516,
+   "got": 31.509,
    "ok": true
   },
   {
    "check": "while it still falls: by hand minus taken from the tank meanwhile, kg",
    "expected": "-0.9 to 0.9",
-   "got": -0.40509,
+   "got": -0.41142,
    "ok": true
   },
   {
@@ -91,13 +91,13 @@
   {
    "check": "hold 1 s after START: kg by hand",
    "expected": "29 to 34",
-   "got": 31.662,
+   "got": 31.661,
    "ok": true
   },
   {
    "check": "hold 1 s after START: by hand minus taken from the tank meanwhile, kg",
    "expected": "-0.9 to 0.9",
-   "got": -0.12855,
+   "got": -0.1339,
    "ok": true
   },
   {
@@ -127,7 +127,7 @@
   {
    "check": "hold 1 s after START: taken from the tank, kg",
    "expected": "298 to 302",
-   "got": 300.74,
+   "got": 300.75,
    "ok": true
   },
   {
@@ -145,5 +145,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 4.5
+ "wall_s": 8.2
 }

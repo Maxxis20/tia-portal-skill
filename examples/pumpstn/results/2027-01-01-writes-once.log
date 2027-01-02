@@ -1,0 +1,49 @@
+Writes of test F26 into what FB_Pump keeps, repeated on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2027-01-01. Two programs: aeda95c6 (library 1.3, as published), 04c154a3 (library 2.0.0).
+Baseline 34.9, mean 34.9 and number 32760 written into each of the three pumps, none running; read 0.5 s of the CPU's time later. The function that did it is at the end.
+
+######## library 1.3
+writes of F26, blocks 13
+fingerprint of the sources (scripts/srcid.py): aeda95c6
+ONCPU yes: project ps13_f26, state Online, 99 objects compared with the CPU, different: 0 ; 16 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder aeda95c6
+time scale 20
+test.ps1 loaded: PsP1 PsP2 PsP3 PsS1 PsS2 PsS3 PsS8 PsS9 PsS11 PsN1 PsN2 (one command each); PsS4/S5/S6/S7/S10/N3: ...Start, PsPoll until done, ...Check; results to C:\pumpstn\results
+fault tests loaded: PfR1 PfR1b PfR8c PfR8cOne PfR8d PfR15 PfF24 PfF22 PfF22g PfF22b; PfR10bStart q, PfR10cStart k q with PsPoll and ...Check
+=== PsF26x '13' 200 $false
+F26X 13, each write once, as in F26: 600 pumps written; held 579; base 0 and number 0: 12; base held, number 0: 9; other 0; starts 0 0 0 -> 0 0 0
+ALIVE yes: G.Ticks 17330 -> 17431, CPU 2027-01-01T17:10:47, Run, scale 20
+=== PsF26x '13' 60 $true
+F26X 13, each write repeated until it stayed: 180 pumps written; held 180; base 0 and number 0: 0; base held, number 0: 0; other 0; starts 0 0 0 -> 0 0 0
+ALIVE yes: G.Ticks 29137 -> 29239, CPU 2027-01-01T17:30:21, Run, scale 20
+ALLDONE
+
+######## library 2.0.0
+writes of F26, blocks 20
+fingerprint of the sources (scripts/srcid.py): 04c154a3
+ONCPU yes: project pumpstn_l5b, state Online, 99 objects compared with the CPU, different: 0 ; 16 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 04c154a3
+time scale 20
+test.ps1 loaded: PsP1 PsP2 PsP3 PsS1 PsS2 PsS3 PsS8 PsS9 PsS11 PsN1 PsN2 (one command each); PsS4/S5/S6/S7/S10/N3: ...Start, PsPoll until done, ...Check; results to C:\pumpstn\results
+fault tests loaded: PfR1 PfR1b PfR8c PfR8cOne PfR8d PfR15 PfF24 PfF22 PfF22g PfF22b; PfR10bStart q, PfR10cStart k q with PsPoll and ...Check
+=== PsF26x '20' 200 $false
+F26X 20, each write once, as in F26: 600 pumps written; held 582; base 0 and number 0: 13; base held, number 0: 5; other 0; starts 433 407 391 -> 433 407 391
+ALIVE yes: G.Ticks 791183 -> 791284, CPU 2027-01-02T13:24:43, Run, scale 20
+=== PsF26x '20' 60 $true
+F26X 20, each write repeated until it stayed: 180 pumps written; held 180; base 0 and number 0: 0; base held, number 0: 0; other 0; starts 433 407 391 -> 433 407 391
+ALIVE yes: G.Ticks 802852 -> 802954, CPU 2027-01-02T13:44:05, Run, scale 20
+ALLDONE
+
+######## the function (uses test.ps1 and test_faults.ps1)
+# lab: the three writes of PfF26 (test_faults.ps1) repeated, no pump running. What stays 0.5 s of CPU time later?
+function PsF26x([string]$n, [int]$trials, [bool]$sure){
+  [void](PfHome -lvl 0.9 -warp 10 -inq 0)
+  $c = @{ held = 0; baseLost = 0; nLost = 0; other = 0 }; $odd = New-Object System.Collections.ArrayList; $s0 = @(1..3 | % { PsRdD "S1P$_.Starts" })
+  for($t = 1; $t -le $trials; $t++){
+    foreach($p in 1..3){ PsWrSure "S1P$p.CapBase" 0 $false; PsWrSure "S1P$p.CapN" 0 }
+    if($sure){ foreach($p in 1..3){ PsWrSure "S1P$p.CapBase" 34.9 $false; PsWrSure "S1P$p.CapMean" 34.9 $false; PsWrSure "S1P$p.CapN" 32760 }; SimSleep 1 }
+    else { foreach($p in 1..3){ PsWrF "S1P$p.CapBase" 34.9; PsWrF "S1P$p.CapMean" 34.9; PsWrI "S1P$p.CapN" 32760 }; SimSleep 0.5 }
+    foreach($p in 1..3){ $b = PsRdF "S1P$p.CapBase"; $k = PsRdI "S1P$p.CapN"
+      if([Math]::Abs($b - 34.9) -lt 0.01 -and $k -eq 32760){ $c.held++ } elseif($b -eq 0 -and $k -eq 0){ $c.baseLost++ } elseif([Math]::Abs($b - 34.9) -lt 0.01 -and $k -eq 0){ $c.nLost++ }
+      else { $c.other++; if($odd.Count -lt 5){ [void]$odd.Add("trial $t P$($p): base $b n $k") } } } }
+  $s1 = @(1..3 | % { PsRdD "S1P$_.Starts" })
+  foreach($p in 1..3){ PsWrSure "S1P$p.CapBase" 0 $false; PsWrSure "S1P$p.CapN" 0 }
+  "F26X $n, each write $(if($sure){'repeated until it stayed'}else{'once, as in F26'}): $($trials * 3) pumps written; held $($c.held); base 0 and number 0: $($c.baseLost); base held, number 0: $($c.nLost); other $($c.other); starts $($s0 -join ' ') -> $($s1 -join ' ')"
+  $odd | % { "F26X $n   $_" } }

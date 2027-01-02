@@ -5,7 +5,7 @@
  "pass": true,
  "checks": [
   {
-   "check": "21460 writes into 666 numbers, 46 of them indices by name; stops",
+   "check": "21580 writes into 681 numbers, 46 of them indices by name; stops",
    "expected": [],
    "got": [],
    "ok": true
@@ -13,7 +13,7 @@
  ],
  "notes": [],
  "warnings": [
-  "FB_Station:1130: integer overflow, 397 x"
+  "FB_Station:1130: integer overflow, 406 x"
  ],
- "wall_s": 5.2
+ "wall_s": 8.6
 }

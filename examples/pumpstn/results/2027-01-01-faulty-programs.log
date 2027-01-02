@@ -1,0 +1,62 @@
+S6, F26 and F27 as changed on programs with a fault put in on purpose, PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2027-01-01. A test that is worth something FAILS here (f26right is the right program).
+biteoff: inflow estimate 20 % too much while no pump runs. biterun: the meter's part of it 20 % too much. f26bite: the number of readings without its bound, the baseline not checked (F26 stopped the CPU, F27 was run alone on a fresh load). f26back: the block puts its own kept number back at each call.
+
+biteoff: FAIL inflow estimate in steady samples (no pump start / stop and no speed phase change in the 120 s window + 5 s): 57 of 569 within 10 % or 0.5 l/s of the model; largest error 1.709 l/s (10.02 vs 8.31 l/s); not judged because a pump or the speed changed between the reads: 1 (at most 6)
+biteoff:      all samples with InflowOk (also inside the 120 s after a pump start / stop, where the regression window spans the change): 378 of 955 within tolerance
+biteoff:      out of tolerance (steady): 10.0 vs 8.3 l/s at tod 80818 s, pumps none
+biteoff:      out of tolerance (steady): 10.0 vs 8.3 l/s at tod 80840 s, pumps none
+biteoff:      out of tolerance (steady): 10.0 vs 8.3 l/s at tod 80863 s, pumps none
+biteoff:      out of tolerance (steady): 10.0 vs 8.3 l/s at tod 80885 s, pumps none
+biteoff:      out of tolerance (steady): 10.0 vs 8.3 l/s at tod 80907 s, pumps none
+biteoff:      out of tolerance (steady): 10.0 vs 8.3 l/s at tod 80932 s, pumps none
+biteoff: verdict S6: FAIL (1 of 5) -> C:\pumpstn\results\S6.txt
+biterun: FAIL inflow estimate in steady samples (no pump start / stop and no speed phase change in the 120 s window + 5 s): 488 of 550 within 10 % or 0.5 l/s of the model; largest error 7.131 l/s (15.29 vs 8.16 l/s); not judged because a pump or the speed changed between the reads: 0 (at most 6)
+biterun:      all samples with InflowOk (also inside the 120 s after a pump start / stop, where the regression window spans the change): 520 of 941 within tolerance
+biterun:      out of tolerance (steady): 13.3 vs 8.5 l/s at tod 80487 s, pumps P2
+biterun:      out of tolerance (steady): 13.2 vs 8.5 l/s at tod 80509 s, pumps P2
+biterun:      out of tolerance (steady): 13.2 vs 8.4 l/s at tod 80532 s, pumps P2
+biterun:      out of tolerance (steady): 15.3 vs 8.2 l/s at tod 81224 s, pumps P3
+biterun:      out of tolerance (steady): 15.0 vs 8.1 l/s at tod 81247 s, pumps P3
+biterun:      out of tolerance (steady): 12.5 vs 7.8 l/s at tod 82029 s, pumps P1
+biterun: verdict S6: FAIL (1 of 5) -> C:\pumpstn\results\S6.txt
+f26right: PASS baseline, mean and number of the three pumps written until it stayed, tries 1 1 1 1 1 1 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 9 of 9)
+f26right: PASS numbers 32760 32760 32760 at the start; after 19431 s and 10 10 10 starts (10 or more): 30001 30001 30001 (1 to 32766), CPU Run
+f26right: verdict F26: PASS -> C:\pumpstn\results\F26.txt
+f26right: PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26right: PASS 9000 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+f26right: PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26right: PASS 110 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+f26right: PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26right: PASS 9 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+f26right: PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26right: PASS 0.2 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+f26right: PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26right: PASS 38 l/s written in place of 34.9 (tries 1): baseline in use 38, readings counted 12, capacity % 91.8421, alarm or warning False
+f26right: verdict F27: PASS -> C:\pumpstn\results\F27.txt
+f26bite: PASS baseline, mean and number of the three pumps written until it stayed, tries 1 1 1 1 1 1 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 9 of 9)
+f26bite: FAIL numbers 32760 32760 32760 at the start; after 14067.3 s and 8 7 7 starts (10 or more): 32767 32767 32767 (1 to 32766), CPU Stop
+f26bite: verdict F26: FAIL (1 of 2) -> C:\pumpstn\results\F26.txt
+f26back: FAIL baseline, mean and number of the three pumps written until it stayed, tries 1 1 0 1 1 0 1 1 0 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 9 of 9)
+f26back: verdict F26: FAIL (1 of 1) -> C:\pumpstn\results\F26.txt
+f26back: FAIL 34.9 l/s and 12 readings written until it stayed, tries 1 1 0 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26back: PASS 9000 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+f26back: FAIL 34.9 l/s and 12 readings written until it stayed, tries 1 1 0 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26back: PASS 110 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+f26back: FAIL 34.9 l/s and 12 readings written until it stayed, tries 1 1 0 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26back: PASS 9 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+f26back: FAIL 34.9 l/s and 12 readings written until it stayed, tries 1 1 0 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26back: PASS 0.2 l/s written in place of 34.9 (tries 1): baseline in use 0, readings counted 0, capacity % 100, alarm or warning False
+f26back: FAIL 34.9 l/s and 12 readings written until it stayed, tries 1 1 0 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26back: FAIL 38 l/s written in place of 34.9 (tries 1): baseline in use 38, readings counted 0, capacity % 91.8421, alarm or warning False
+f26back: verdict F27: FAIL (6 of 10) -> C:\pumpstn\results\F27.txt
+f26bite: PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26bite: FAIL 9000 l/s written in place of 34.9 (tries 1): baseline in use 9000, readings counted 12, capacity % 0.3878, alarm or warning True
+f26bite: PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26bite: FAIL 110 l/s written in place of 34.9 (tries 1): baseline in use 110, readings counted 12, capacity % 31.7273, alarm or warning True
+f26bite: PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26bite: FAIL 9 l/s written in place of 34.9 (tries 1): baseline in use 9, readings counted 12, capacity % 387.7778, alarm or warning False
+f26bite: PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26bite: FAIL 0.2 l/s written in place of 34.9 (tries 1): baseline in use 0.2, readings counted 12, capacity % 17450, alarm or warning False
+f26bite: PASS 34.9 l/s and 12 readings written until it stayed, tries 1 1 1 (1 to 3 each, 0 = it did not stay; written again 0, at most 3; numbers 3 of 3)
+f26bite: PASS 38 l/s written in place of 34.9 (tries 1): baseline in use 38, readings counted 12, capacity % 91.8421, alarm or warning False
+f26bite: verdict F27: FAIL (4 of 10) -> C:\pumpstn\results\F27.txt

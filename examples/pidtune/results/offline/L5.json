@@ -103,97 +103,97 @@
  ],
  "notes": {
   "PID_A.Kp, error +5": {
-   "statements": 12280,
+   "statements": 12706,
    "lost": 0,
-   "output moves more than twice the least at": 89,
+   "output moves more than twice the least at": 91,
    "at most, %": 20.023792266845703
   },
   "PID_A.Kp, error -5": {
-   "statements": 12280,
+   "statements": 12706,
    "lost": 0,
-   "output moves more than twice the least at": 89,
+   "output moves more than twice the least at": 91,
    "at most, %": 20.026208877563477
   },
   "PID_A.Ti, error +5": {
-   "statements": 12280,
+   "statements": 12706,
    "lost": 0,
    "output moves more than twice the least at": 0,
    "at most, %": 0.024997711181640625
   },
   "PID_A.Ti, error -5": {
-   "statements": 12280,
+   "statements": 12706,
    "lost": 0,
    "output moves more than twice the least at": 0,
    "at most, %": 0.02500152587890625
   },
   "PID_A.Td, error +5": {
-   "statements": 12280,
+   "statements": 12706,
    "lost": 0,
    "output moves more than twice the least at": 0,
    "at most, %": 0.024997711181640625
   },
   "PID_A.Td, error -5": {
-   "statements": 12280,
+   "statements": 12706,
    "lost": 0,
    "output moves more than twice the least at": 0,
    "at most, %": 0.02500152587890625
   },
   "PID_C.Kp, error +5": {
-   "statements": 12280,
+   "statements": 12706,
    "lost": 0,
-   "output moves more than twice the least at": 89,
+   "output moves more than twice the least at": 91,
    "at most, %": 20.026208877563477
   },
   "PID_C.Kp, error -5": {
-   "statements": 12280,
+   "statements": 12706,
    "lost": 0,
-   "output moves more than twice the least at": 89,
+   "output moves more than twice the least at": 91,
    "at most, %": 20.023792266845703
   },
   "DH.DHW_PID_P, error +5": {
-   "statements": 12278,
+   "statements": 12704,
    "lost": 0,
    "output moves more than twice the least at": 0,
-   "at most, %": 9.243648529052734
+   "at most, %": 9.24393081665039
   },
   "DH.DHW_PID_P, error -5": {
-   "statements": 12278,
+   "statements": 12704,
    "lost": 0,
    "output moves more than twice the least at": 0,
-   "at most, %": 7.645238876342773
+   "at most, %": 7.644956588745117
   },
   "DH.DHW_PID_I, error +5": {
-   "statements": 12278,
+   "statements": 12704,
    "lost": 0,
    "output moves more than twice the least at": 0,
-   "at most, %": 0.08545303344726562
+   "at most, %": 0.08545684814453125
   },
   "DH.DHW_PID_I, error -5": {
-   "statements": 12278,
+   "statements": 12704,
    "lost": 0,
    "output moves more than twice the least at": 0,
-   "at most, %": 0.11174774169921875
+   "at most, %": 0.11175155639648438
   },
   "DH.HEAT_PID_P, error +5": {
-   "statements": 12278,
+   "statements": 12704,
    "lost": 0,
    "output moves more than twice the least at": 0,
    "at most, %": 6.346317291259766
   },
   "DH.HEAT_PID_P, error -5": {
-   "statements": 12278,
+   "statements": 12704,
    "lost": 0,
    "output moves more than twice the least at": 0,
    "at most, %": 5.053682327270508
   },
   "DH.HEAT_PID_I, error +5": {
-   "statements": 12278,
+   "statements": 12704,
    "lost": 0,
    "output moves more than twice the least at": 0,
    "at most, %": 0.09489059448242188
   },
   "DH.HEAT_PID_I, error -5": {
-   "statements": 12278,
+   "statements": 12704,
    "lost": 0,
    "output moves more than twice the least at": 0,
    "at most, %": 0.07556343078613281
@@ -201,5 +201,5 @@
  },
  "warnings": [],
  "data": {},
- "wall_s": 22.1
+ "wall_s": 47.6
 }

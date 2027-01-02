@@ -1,11 +1,11 @@
 {
     "test":  "R1",
     "stimulus":  "CPU STOP -\u003e RUN: latched trip, first-out, start history, operator mode and counters kept (brief: Restart)",
-    "started":  "2026-12-30T21:58:54",
+    "started":  "2027-01-01T12:15:06",
     "samples":  [
                     {
-                        "t":  631.29,
-                        "label":  "R1a before the stop: Tripped, FirstOut 1, StartInh with 576.396 s to wait, Man",
+                        "t":  631.35,
+                        "label":  "R1a before the stop: Tripped, FirstOut 1, StartInh with 575.799 s to wait, Man",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
                         "TstMotor.Fault":  false,
@@ -13,19 +13,19 @@
                         "TstMotor.Tripped":  true,
                         "TstMotor.FirstOut":  1,
                         "TstMotor.StartInh":  true,
-                        "TstMotor.StartWait":  575.892,
+                        "TstMotor.StartWait":  575.187,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.118,
+                        "TstMotor.RunHrs":  0.14,
                         "TstMotor.Starts":  45,
-                        "TstMotor.RunHrsSvc":  0.035,
+                        "TstMotor.RunHrsSvc":  0.036,
                         "TstMotor.StartsSvc":  39,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  14170.734,
+                        "TstMotorRig.Clock":  19326.688,
                         "TstMotor.OpMode":  1
                     },
                     {
-                        "t":  658.78,
-                        "label":  "R1b after STOP -\u003e RUN, no reset: Tripped True, FirstOut 1, OpMode 1 (1), start limit still holds (576.396 -\u003e 572.345 s: only CPU run time counts, the waits around the restart are about 100 s of it at scale 20), RunHrs 0.118 -\u003e 0.118, Starts 45 -\u003e 45, off",
+                        "t":  658.96,
+                        "label":  "R1b after STOP -\u003e RUN, no reset: Tripped True, FirstOut 1, OpMode 1 (1), start limit still holds (575.799 -\u003e 571.536 s: only CPU run time counts, the waits around the restart are about 100 s of it at scale 20), RunHrs 0.14 -\u003e 0.14, Starts 45 -\u003e 45, off",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
                         "TstMotor.Fault":  false,
@@ -33,18 +33,18 @@
                         "TstMotor.Tripped":  true,
                         "TstMotor.FirstOut":  1,
                         "TstMotor.StartInh":  true,
-                        "TstMotor.StartWait":  571.529,
+                        "TstMotor.StartWait":  570.822,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.118,
+                        "TstMotor.RunHrs":  0.14,
                         "TstMotor.Starts":  45,
-                        "TstMotor.RunHrsSvc":  0.035,
+                        "TstMotor.RunHrsSvc":  0.036,
                         "TstMotor.StartsSvc":  39,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  4.157,
+                        "TstMotorRig.Clock":  3.755,
                         "TstMotor.OpMode":  1
                     },
                     {
-                        "t":  662.21,
+                        "t":  662.74,
                         "label":  "R1c reset after the restart clears the trip, no start (Man)",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -53,30 +53,30 @@
                         "TstMotor.Tripped":  false,
                         "TstMotor.FirstOut":  0,
                         "TstMotor.StartInh":  true,
-                        "TstMotor.StartWait":  568.083,
+                        "TstMotor.StartWait":  566.967,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.118,
+                        "TstMotor.RunHrs":  0.14,
                         "TstMotor.Starts":  45,
-                        "TstMotor.RunHrsSvc":  0.035,
+                        "TstMotor.RunHrsSvc":  0.036,
                         "TstMotor.StartsSvc":  39,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  7.607,
+                        "TstMotorRig.Clock":  7.614,
                         "TstMotor.OpMode":  1
                     }
                 ],
     "checks":  [
                    {
-                       "t":  632.09,
-                       "check":  "R1a before the stop: Tripped, FirstOut 1, StartInh with 576.396 s to wait, Man",
+                       "t":  632.29,
+                       "check":  "R1a before the stop: Tripped, FirstOut 1, StartInh with 575.799 s to wait, Man",
                        "pass":  true
                    },
                    {
-                       "t":  659.58,
-                       "check":  "R1b after STOP -\u003e RUN, no reset: Tripped True, FirstOut 1, OpMode 1 (1), start limit still holds (576.396 -\u003e 572.345 s: only CPU run time counts, the waits around the restart are about 100 s of it at scale 20), RunHrs 0.118 -\u003e 0.118, Starts 45 -\u003e 45, off",
+                       "t":  659.7,
+                       "check":  "R1b after STOP -\u003e RUN, no reset: Tripped True, FirstOut 1, OpMode 1 (1), start limit still holds (575.799 -\u003e 571.536 s: only CPU run time counts, the waits around the restart are about 100 s of it at scale 20), RunHrs 0.14 -\u003e 0.14, Starts 45 -\u003e 45, off",
                        "pass":  true
                    },
                    {
-                       "t":  662.97,
+                       "t":  663.48,
                        "check":  "R1c reset after the restart clears the trip, no start (Man)",
                        "pass":  true
                    }

@@ -1,11 +1,11 @@
 {
     "test":  "Y2",
     "stimulus":  "Auto 40 %, positioner stuck, AutoPos 80: deviation fault after DevTime 15 s",
-    "started":  "2026-12-30T21:58:01",
+    "started":  "2027-01-01T12:13:39",
     "samples":  [
                     {
-                        "t":  24.05,
-                        "label":  "Y2a FaultCode 1 (1) 15.096 s after the deviation began (15 +-0.1, + 1 cycle), PosRef to FailPos 0, Status bits 1 and 6",
+                        "t":  25.03,
+                        "label":  "Y2a FaultCode 1 (1) 15.197 s after the deviation began (15 +-0.1, + 1 cycle), PosRef to FailPos 0, Status bits 1 and 6",
                         "TstVpos.AutoPos":  80,
                         "TstVpos.OpPos":  0,
                         "TstVpos.PosRef":  0,
@@ -19,13 +19,13 @@
                         "TstVpos.Status":  323,
                         "TstVposRig.PosFb":  40,
                         "TstVposRig.dReach":  -1,
-                        "TstVposRig.dFltDev":  15.096,
+                        "TstVposRig.dFltDev":  15.197,
                         "TstVposRig.dRefIlk":  -1,
                         "TstVposRig.dThr":  0,
                         "TstVposRig.MaxStep":  80
                     },
                     {
-                        "t":  27.71,
+                        "t":  27.65,
                         "label":  "Y2b reset with the stem stuck at 40 % (not at FailPos): fault stays",
                         "TstVpos.AutoPos":  80,
                         "TstVpos.OpPos":  0,
@@ -40,14 +40,14 @@
                         "TstVpos.Status":  259,
                         "TstVposRig.PosFb":  40,
                         "TstVposRig.dReach":  -1,
-                        "TstVposRig.dFltDev":  15.096,
+                        "TstVposRig.dFltDev":  15.197,
                         "TstVposRig.dRefIlk":  -1,
                         "TstVposRig.dThr":  0,
                         "TstVposRig.MaxStep":  80
                     },
                     {
-                        "t":  34.61,
-                        "label":  "Y2c stem free, at FailPos, reset: cleared, Auto follows 80 again (3.9 s)",
+                        "t":  35.46,
+                        "label":  "Y2c stem free, at FailPos, reset: cleared, Auto follows 80 again (3.4 s)",
                         "TstVpos.AutoPos":  80,
                         "TstVpos.OpPos":  0,
                         "TstVpos.PosRef":  80,
@@ -60,27 +60,27 @@
                         "TstVpos.Track":  false,
                         "TstVpos.Status":  1,
                         "TstVposRig.PosFb":  80,
-                        "TstVposRig.dReach":  3.94,
-                        "TstVposRig.dFltDev":  15.096,
+                        "TstVposRig.dReach":  3.949,
+                        "TstVposRig.dFltDev":  15.197,
                         "TstVposRig.dRefIlk":  -1,
-                        "TstVposRig.dThr":  3.232,
+                        "TstVposRig.dThr":  3.242,
                         "TstVposRig.MaxStep":  80
                     }
                 ],
     "checks":  [
                    {
-                       "t":  24.69,
-                       "check":  "Y2a FaultCode 1 (1) 15.096 s after the deviation began (15 +-0.1, + 1 cycle), PosRef to FailPos 0, Status bits 1 and 6",
+                       "t":  25.7,
+                       "check":  "Y2a FaultCode 1 (1) 15.197 s after the deviation began (15 +-0.1, + 1 cycle), PosRef to FailPos 0, Status bits 1 and 6",
                        "pass":  true
                    },
                    {
-                       "t":  28.25,
+                       "t":  28.33,
                        "check":  "Y2b reset with the stem stuck at 40 % (not at FailPos): fault stays",
                        "pass":  true
                    },
                    {
-                       "t":  35.14,
-                       "check":  "Y2c stem free, at FailPos, reset: cleared, Auto follows 80 again (3.9 s)",
+                       "t":  36.1,
+                       "check":  "Y2c stem free, at FailPos, reset: cleared, Auto follows 80 again (3.4 s)",
                        "pass":  true
                    }
                ],

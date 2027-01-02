@@ -138,11 +138,24 @@ function PfR10cCheck { $j = $global:PsJob
   PsSave }
 
 # the run feedback of the pump in control missing for one tick, 0.5 s, 2 s (F24 of faults.py)
+# A client's write into the state a block keeps can be lost: the block copies its state at the start of the call and writes it back at the end.
+# PfKeep writes until the value stays, at most $PfTries times; the tries go into the record. 0 = it did not stay: the test FAILS (a block that takes the value back)
+$global:PfTries = 3
+function PfKeep([string]$k, [double]$v, [bool]$int = $false){
+  for($n = 1; $n -le $PfTries; $n++){ if($int){ PsWrI $k $v } else { PsWrF $k $v }; SimSleep 0.5
+    if([Math]::Abs($(if($int){ PsRdI $k } else { PsRdF $k }) - $v) -lt 0.001){ return $n } }
+  0 }
+# one write in about 60 is lost here (time scale 20, library 1.3 and 2.0.0 alike), so more than 3 writes again in one line is a FAIL too
+function PfStayed([string]$what, [int]$want, [int[]]$n){ $more = ($n | % { [Math]::Max($_ - 1, 0) } | Measure-Object -Sum).Sum
+  PsCheck "$what written until it stayed, tries $($n -join ' ') (1 to $PfTries each, 0 = it did not stay; written again $more, at most 3; numbers $($n.Count) of $want)" ($n.Count -eq $want -and @($n | ? { $_ -lt 1 }).Count -eq 0 -and $more -le 3) }
+
 # F26 of faults.py: the number of capacity readings is an index into an array. Before: 32767 + 1 = -32768, and the CPU stops
+# changed 2027-01-01: each number is written until it stays (one of the three read back 0: results/2027-01-01_2-lib-2.0.0-cpu.log); the limits are as before
 function PfF26 {
   $h = PfHome -lvl 0.9 -warp 10 -inq 12
   [void](PsBegin 'F26' 'capacity-counter' 'number of capacity readings written with 32760 in all three pumps, then normal running'); PsNote $h
-  foreach($p in 1..3){ PsWrF "S1P$p.CapBase" 34.9; PsWrF "S1P$p.CapMean" 34.9; PsWrI "S1P$p.CapN" 32760 }; SimSleep 0.5
+  $w = @(); foreach($p in 1..3){ $w += PfKeep "S1P$p.CapBase" 34.9; $w += PfKeep "S1P$p.CapMean" 34.9; $w += PfKeep "S1P$p.CapN" 32760 $true }
+  PfStayed 'baseline, mean and number of the three pumps' 9 $w; if($w.Count -ne 9 -or $w -contains 0){ PsSave; return }
   $n0 = @(1..3 | % { PsRdI "S1P$_.CapN" }); $global:PfS0 = @(1..3 | % { PsRdD "S1P$_.Starts" })
   $t = PsWaitM { "$($sim.OperatingState)" -ne 'Run' -or @(1..3 | ? { (PsRdD "S1P$_.Starts") - $PfS0[$_ - 1] -ge 10 }).Count -eq 3 } 60000
   $st = "$($sim.OperatingState)"; $n = @(1..3 | % { PsRdI "S1P$_.CapN" }); $k = @(1..3 | % { (PsRdD "S1P$_.Starts") - $PfS0[$_ - 1] })
@@ -151,12 +164,15 @@ function PfF26 {
   PsSave }
 
 # F27 of faults.py: a capacity baseline that is a number, but far from the pump
+# changed 2027-01-01: starts from a right baseline that is seen to stay (34.9, 12 readings); before, a lost write of a wrong one looked like one thrown away
 function PfF27 {
   $h = PfHome -lvl 0.9 -warp 10 -inq 12
   [void](PsBegin 'F27' 'capacity-baseline' 'capacity baseline written with 9000, 110, 9 and 0.2 l/s (nominal 34.7): thrown away at once and measured again; 38 l/s is a baseline and stays'); PsNote $h
-  foreach($x in 9000, 110, 9, 0.2, 38){ PsWrF 'S1P2.CapMean' 34.9; PsWrI 'S1P2.CapN' 12; PsWrF 'S1P2.CapBase' $x; SimSleep 1
-    $b = PsRdF 'S1P2.CapBase'; $a = (PsRdB 'S1P2.Alm[5]') -or (PsRdB 'S1P2.Alm[6]'); $keep = $x -eq 38
-    PsCheck "$x l/s written: baseline in use $b, readings counted $(PsRdI 'S1P2.CapN'), capacity % $(PsRdF 'S1P2.CapPct'), alarm or warning $a" ($(if($keep){ [Math]::Abs($b - 38) -lt 0.1 } else { $b -eq 0 -or ($b -gt 25 -and $b -lt 45) }) -and -not $a) }
+  foreach($x in 9000, 110, 9, 0.2, 38){ $keep = $x -eq 38; $n = 0
+    $w = @((PfKeep 'S1P2.CapBase' 34.9), (PfKeep 'S1P2.CapMean' 34.9), (PfKeep 'S1P2.CapN' 12 $true)); PfStayed "34.9 l/s and 12 readings" 3 $w
+    do { PsWrF 'S1P2.CapBase' $x; $n++; SimSleep 1; $b = PsRdF 'S1P2.CapBase' } while([Math]::Abs($b - 34.9) -lt 0.1 -and $n -lt $PfTries)
+    $k = PsRdI 'S1P2.CapN'; $a = (PsRdB 'S1P2.Alm[5]') -or (PsRdB 'S1P2.Alm[6]')
+    PsCheck "$x l/s written in place of 34.9 (tries $n): baseline in use $b, readings counted $k, capacity % $(PsRdF 'S1P2.CapPct'), alarm or warning $a" ($(if($keep){ [Math]::Abs($b - 38) -lt 0.1 -and $k -eq 12 } else { $b -eq 0 -and $k -eq 0 }) -and -not $a) }
   PsWrF 'S1P2.CapBase' 0; PsSave }
 
 function PfF24 {

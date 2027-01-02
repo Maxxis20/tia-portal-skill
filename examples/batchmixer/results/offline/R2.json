@@ -7,7 +7,7 @@
   {
    "check": "nothing: reported minus vessel at the end of the dose, kg",
    "expected": "-1.1 to 1.1",
-   "got": -0.042206,
+   "got": -0.039635,
    "ok": true
   },
   {
@@ -19,7 +19,7 @@
   {
    "check": "by hand: reported minus vessel at the end of the dose, kg",
    "expected": "-1.1 to 1.1",
-   "got": 0.022781,
+   "got": 0.011513,
    "ok": true
   },
   {
@@ -43,7 +43,7 @@
   {
    "check": "In: reported minus vessel at the end of the dose, kg",
    "expected": "-1.1 to 1.1",
-   "got": -0.04789,
+   "got": -0.056686,
    "ok": true
   },
   {
@@ -67,7 +67,7 @@
   {
    "check": "Off, not accepted again: the dose goes on to its target, kg",
    "expected": "517 to 523",
-   "got": 520.72,
+   "got": 520.76,
    "ok": true
   },
   {
@@ -79,5 +79,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 12.3
+ "wall_s": 24.6
 }

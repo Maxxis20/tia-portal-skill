@@ -1,10 +1,10 @@
 test R10b_40 dead-transmitter-and-low-float
 stimulus: inflow 40 l/s, transmitter dead, the low float never makes; one model day, before it 3 h with the two pumps holding the well
-started: 2026-12-31T03:48:42
-model time: 4701661.974 .. 4799181.562 s (span 97519.6 s = 27.09 h, model day 54)
+started: 2027-01-01T21:19:20
+model time: 4701660.149 .. 4799951.796 s (span 98291.6 s = 27.3 h, model day 54)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 176.5 s (model), clock 4701659 s (tod 36059 s), S1 level 0.8809 m, inflow 40 l/s, S1 pumps 0/0/0, S2 0.6877 m, S3 0.7566 m, pumps not ready: , S1 float backup ended by a forced low float
+     home: idle after 73.7 s, rested after 175.9 s (model), clock 4701657.1 s (tod 36057.1 s), S1 level 0.8814 m, inflow 40 l/s, S1 pumps 0/0/0, S2 0.6794 m, S3 0.8128 m, pumps not ready: , 
 PASS after 3 h at 40 l/s: 2 pumps (2), dry stops 0 (0)
 PASS overflow 0 m3 (0), pumps locked by dry-run faults: 0 (0)
 PASS dry stops 36 for 35 emptyings (one each is the design, never more)

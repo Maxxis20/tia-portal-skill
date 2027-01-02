@@ -1,17 +1,17 @@
 test S6 inflow-estimate-day-totals
 stimulus: 4 h of dry weather from 22:00 (diurnal inflow), Warp 10 (1 s model step: the 5 s samples of the regression stay 5 s apart); inflow estimate against the model, daily totals at midnight
-started: 2026-12-31T03:08:19
-model time: 1202464.198 .. 1217226.961 s (span 14762.8 s = 4.1 h, model day 13)
+started: 2027-01-01T20:37:53
+model time: 1202465.048 .. 1217881.902 s (span 15416.9 s = 4.28 h, model day 13)
 warp: 10, 1 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 136.5 s (model), clock 1202460.1 s (tod 79260.1 s), S1 level 0.9194 m, inflow 8.9745 l/s, S1 pumps 0/0/0, S2 0.6711 m, S3 0.6472 m, pumps not ready: , 
-PASS inflow estimate in steady samples (no pump start / stop and no speed phase change in the 120 s window + 5 s): 593 of 593 within 10 % or 0.5 l/s of the model; largest error 0.167 l/s (3.79 vs 3.96 l/s)
-     all samples with InflowOk (also inside the 120 s after a pump start / stop, where the regression window spans the change): 980 of 993 within tolerance
-     last read before midnight 0.9 s before it, first after 1.8 s after it (2.7 s apart, at most 0.13 m3 pumped between)
+     home: idle after 0 s, rested after 133.9 s (model), clock 1202462 s (tod 79263 s), S1 level 0.9183 m, inflow 8.9738 l/s, S1 pumps 0/0/0, S2 0.6644 m, S3 0.6669 m, pumps not ready: , 
+PASS inflow estimate in steady samples (no pump start / stop and no speed phase change in the 120 s window + 5 s): 549 of 549 within 10 % or 0.5 l/s of the model; largest error 0.152 l/s (4.57 vs 4.72 l/s); not judged because a pump or the speed changed between the reads: 2 (at most 6)
+     all samples with InflowOk (also inside the 120 s after a pump start / stop, where the regression window spans the change): 945 of 952 within tolerance
+     last read before midnight 0.7 s before it, first after 0.7 s after it (1.4 s apart, at most 0.074 m3 pumped between)
 PASS day rolled: day 13 -> 14
-PASS m3: today 1427.6499 before midnight -> yesterday 1427.6499 (difference 0 within 0 .. 0.13), today restarted at 0
-PASS kWh: today 159.3263 -> yesterday 159.3263, today restarted at 0; kWh/m3 yesterday 0.1116
-PASS inflow m3: today 1236.4629 -> yesterday 1236.4668; starts: today 111 -> yesterday 111 (+0..1), today 0; run hours today 0
-     pumped 22:00 .. 24:00 by the meter 55.659 m3, model truth since 22:00 55.655 m3 (read just after midnight)
+PASS m3: today 1570.9948 before midnight -> yesterday 1570.9948 (difference 0 within 0 .. 0.074), today restarted at 0
+PASS kWh: today 173.0688 -> yesterday 173.0688, today restarted at 0; kWh/m3 yesterday 0.1102
+PASS inflow m3: today 1376.088 -> yesterday 1376.0912; starts: today 120 -> yesterday 120 (+0..1), today 0; run hours today 0
+     pumped 22:00 .. 24:00 by the meter 55.652 m3, model truth since 22:00 55.653 m3 (read just after midnight)
 
 verdict: PASS (5 of 5 checks passed)

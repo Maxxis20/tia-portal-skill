@@ -1,17 +1,17 @@
 test N3 chain-storm-day
 stimulus: storm on Station 1 at 02:00, one model day of the chain (diurnal inflow everywhere), Warp 10; balance of each station from its own measurements
-started: 2026-12-31T03:21:33
-model time: 1994340.072 .. 2081193.229 s (span 86853.2 s = 24.13 h, model day 23)
+started: 2027-01-01T20:51:28
+model time: 1994340.919 .. 2081823.899 s (span 87483 s = 24.3 h, model day 23)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 1 s, rested after 55.2 s (model), clock 1994337 s (tod 7137 s), S1 level 0.9057 m, inflow 3.5172 l/s, S1 pumps 0/0/0, S2 0.5998 m, S3 0.8763 m, pumps not ready: , 
-PASS Station 1 balance from its own measurements: inflow estimate 1152.4 m3 = pumped (meter) 1152 + overflow (logged) 0 + change in the well -0.577 m3 = 1151.5 m3: 0.1 % (within 5 %)
-     Station 1 model truth: in 1151.5 m3, pumped 1152.1, overflow 0, change -0.679 (difference 0.089 m3)
-PASS Station 2 never overflowed: highest true level 1.224 m (< 2.70), model overflow 0 m3, events 0
-PASS Station 2 balance from its own measurements: inflow estimate 1857 m3 = pumped (meter) 1851.4 + overflow (logged) 0 + change in the well 6.025 m3 = 1857.4 m3: 0 % (within 5 %)
-     Station 2 model truth: in 1857.5 m3, pumped 1851.3, overflow 0, change 6.134 (difference 0.016 m3)
-PASS Station 3 never overflowed: highest true level 1.311 m (< 2.70), model overflow 0 m3, events 0
-PASS Station 3 balance from its own measurements: inflow estimate 2377.6 m3 = pumped (meter) 2379.3 + overflow (logged) 0 + change in the well 1.649 m3 = 2381 m3: -0.1 % (within 5 %)
-     Station 3 model truth: in 2380.3 m3, pumped 2379.3, overflow 0, change 1.727 (difference -0.711 m3)
+     home: idle after 0 s, rested after 1 s (model), clock 1994337.9 s (tod 7137.9 s), S1 level 0.9076 m, inflow 3.517 l/s, S1 pumps 0/0/0, S2 0.9418 m, S3 0.6785 m, pumps not ready: , 
+PASS Station 1 balance from its own measurements: inflow estimate 1154.2 m3 = pumped (meter) 1155.9 + overflow (logged) 0 + change in the well -2.303 m3 = 1153.6 m3: 0.1 % (within 5 %)
+     Station 1 model truth: in 1153.7 m3, pumped 1155.9, overflow 0, change -2.3 (difference 0.048 m3)
+PASS Station 2 never overflowed: highest true level 1.236 m (< 2.70), model overflow 0 m3, events 0
+PASS Station 2 balance from its own measurements: inflow estimate 1864.3 m3 = pumped (meter) 1864.4 + overflow (logged) 0 + change in the well -1.447 m3 = 1862.9 m3: 0.1 % (within 5 %)
+     Station 2 model truth: in 1862.9 m3, pumped 1864.3, overflow 0, change -1.519 (difference 0.081 m3)
+PASS Station 3 never overflowed: highest true level 1.41 m (< 2.70), model overflow 0 m3, events 0
+PASS Station 3 balance from its own measurements: inflow estimate 2389.3 m3 = pumped (meter) 2388 + overflow (logged) 0 + change in the well 6.566 m3 = 2394.6 m3: -0.2 % (within 5 %)
+     Station 3 model truth: in 2394.7 m3, pumped 2388.2, overflow 0, change 6.514 (difference -0.004 m3)
 
 verdict: PASS (5 of 5 checks passed)

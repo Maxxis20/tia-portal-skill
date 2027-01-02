@@ -1,46 +1,46 @@
 {
     "test":  "BAD_Pid",
     "stimulus":  "no number, infinity, 3E38 into every Real pin and memory",
-    "started":  "2026-12-30T22:02:50",
+    "started":  "2027-01-01T12:19:10",
     "samples":  [
                     {
-                        "t":  569.87,
-                        "label":  "Pid, 192 of 192 writes: outputs kept, value repaired, nothing left (0 wrong)",
+                        "t":  761.2,
+                        "label":  "Pid, 236 of 236 writes: outputs kept, value repaired, nothing left (0 wrong)",
                         "TstPid.Sp":  50,
                         "TstPid.Out":  40
                     },
                     {
-                        "t":  575.94,
+                        "t":  766.63,
                         "label":  "A4d Pv = NaN: Forced True, Out 0 = SafeOut 0",
                         "TstPid.Sp":  50,
                         "TstPid.Out":  0
                     },
                     {
-                        "t":  578.03,
+                        "t":  768.75,
                         "label":  "A4d Pv back at 50: Out 0 is a number within 0..100",
                         "TstPid.Sp":  50,
                         "TstPid.Out":  0
                     },
                     {
-                        "t":  584.11,
+                        "t":  775.41,
                         "label":  "A4d Pv = Infinity: Forced True, Out 0 = SafeOut 0",
                         "TstPid.Sp":  50,
                         "TstPid.Out":  0
                     },
                     {
-                        "t":  585.58,
+                        "t":  777.51,
                         "label":  "A4d Pv back at 50: Out 0 is a number within 0..100",
                         "TstPid.Sp":  50,
                         "TstPid.Out":  0
                     },
                     {
-                        "t":  592.54,
+                        "t":  782.26,
                         "label":  "A4d Pv = 3E+38: Forced True, Out 0 = SafeOut 0",
                         "TstPid.Sp":  50,
                         "TstPid.Out":  0
                     },
                     {
-                        "t":  594.61,
+                        "t":  784.39,
                         "label":  "A4d Pv back at 50: Out 0 is a number within 0..100",
                         "TstPid.Sp":  50,
                         "TstPid.Out":  0
@@ -48,37 +48,37 @@
                 ],
     "checks":  [
                    {
-                       "t":  569.96,
-                       "check":  "Pid, 192 of 192 writes: outputs kept, value repaired, nothing left (0 wrong)",
+                       "t":  761.27,
+                       "check":  "Pid, 236 of 236 writes: outputs kept, value repaired, nothing left (0 wrong)",
                        "pass":  true
                    },
                    {
-                       "t":  576.02,
+                       "t":  766.71,
                        "check":  "A4d Pv = NaN: Forced True, Out 0 = SafeOut 0",
                        "pass":  true
                    },
                    {
-                       "t":  578.13,
+                       "t":  768.82,
                        "check":  "A4d Pv back at 50: Out 0 is a number within 0..100",
                        "pass":  true
                    },
                    {
-                       "t":  584.2,
+                       "t":  775.49,
                        "check":  "A4d Pv = Infinity: Forced True, Out 0 = SafeOut 0",
                        "pass":  true
                    },
                    {
-                       "t":  585.68,
+                       "t":  777.6,
                        "check":  "A4d Pv back at 50: Out 0 is a number within 0..100",
                        "pass":  true
                    },
                    {
-                       "t":  592.64,
+                       "t":  782.33,
                        "check":  "A4d Pv = 3E+38: Forced True, Out 0 = SafeOut 0",
                        "pass":  true
                    },
                    {
-                       "t":  594.69,
+                       "t":  784.47,
                        "check":  "A4d Pv back at 50: Out 0 is a number within 0..100",
                        "pass":  true
                    }

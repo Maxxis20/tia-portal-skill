@@ -581,7 +581,7 @@ function PsS6Start {
   [void](PsBegin 'S6' 'inflow-estimate-day-totals' '4 h of dry weather from 22:00 (diurnal inflow), Warp 10 (1 s model step: the 5 s samples of the regression stay 5 s apart); inflow estimate against the model, daily totals at midnight')
   PsNote $h
   PsWrB 'S1W.ResetTotals' $true
-  $global:PsJob = @{ id = 'S6'; t0 = (PsClk); done = $false; status = ''; pm = -1; lastChg = (PsClk); all = 0; allIn = 0; st = 0; stIn = 0; stMax = 0.0; stMaxTxt = '';
+  $global:PsJob = @{ id = 'S6'; mv = 0; t0 = (PsClk); done = $false; status = ''; pm = -1; lastChg = (PsClk); all = 0; allIn = 0; st = 0; stIn = 0; stMax = 0.0; stMaxTxt = '';
                      bad = (New-Object System.Collections.ArrayList); pre = $null; post = $null; v0 = (PsRdF 'S1.VolToday');
                      body = {
     $j = $global:PsJob
@@ -590,9 +590,13 @@ function PsS6Start {
     if($m -ne $j.pm){ $j.lastChg = $global:PsNow; $j.pm = $m }
     if(PsRdB 'S1.InflowOk'){
       $est = PsRdF 'S1.Inflow'; $tru = (PsRdF 'S1W.Qin') + (PsRdF 'S1W.Qstorm') + (PsRdF 'S1W.Qup')
+      # CHANGED 2027-01-01 after a failed run: the pumps and the speed time are read again behind the estimate. A pump that starts or stops between the reads
+      # (3 to 4 s of model time) makes a transient, and the sample counted as steady: not judged as steady, counted. The limit is as before
+      $moved = ((PsRdI 'S1.Tlm.RunMask') -ne $m) -or ((PsRdD 'S1.SpdSec') -lt 125)
       $err = [Math]::Abs($est - $tru); $in = $err -le [Math]::Max(0.1 * $tru, 0.5)
       $j.all++; if($in){ $j.allIn++ }
-      if(($global:PsNow - $j.lastChg) -ge 125 -and (PsRdD 'S1.SpdSec') -ge 125){
+      if(($global:PsNow - $j.lastChg) -ge 125 -and (PsRdD 'S1.SpdSec') -ge 125 -and $moved){ $j.mv++ }
+      elseif(($global:PsNow - $j.lastChg) -ge 125 -and (PsRdD 'S1.SpdSec') -ge 125){
         $j.st++
         if($in){ $j.stIn++ } elseif($j.bad.Count -lt 6){ [void]$j.bad.Add(('{0:0.0} vs {1:0.0} l/s at tod {2:0} s, pumps {3}' -f $est, $tru, $tod, (PsMaskTxt $m))) }
         if($err -gt $j.stMax){ $j.stMax = $err; $j.stMaxTxt = ('{0:0.00} vs {1:0.00} l/s' -f $est, $tru) } } }
@@ -605,7 +609,7 @@ function PsS6Start {
   'started: call PsPoll until done, then PsS6Check' }
 function PsS6Check {
   $j = $global:PsJob
-  PsCheck "inflow estimate in steady samples (no pump start / stop and no speed phase change in the 120 s window + 5 s): $($j.stIn) of $($j.st) within 10 % or 0.5 l/s of the model; largest error $(PsR3 $j.stMax) l/s ($($j.stMaxTxt))" ($j.done -and $j.st -ge 30 -and $j.stIn -eq $j.st)
+  PsCheck "inflow estimate in steady samples (no pump start / stop and no speed phase change in the 120 s window + 5 s): $($j.stIn) of $($j.st) within 10 % or 0.5 l/s of the model; largest error $(PsR3 $j.stMax) l/s ($($j.stMaxTxt)); not judged because a pump or the speed changed between the reads: $($j.mv) (at most 6)" ($j.done -and $j.st -ge 30 -and $j.stIn -eq $j.st -and $j.mv -le 6)
   PsNote "all samples with InflowOk (also inside the 120 s after a pump start / stop, where the regression window spans the change): $($j.allIn) of $($j.all) within tolerance"
   foreach($b in $j.bad){ PsNote "out of tolerance (steady): $b" }
   $pre = $j.pre; $post = $j.post

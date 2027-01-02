@@ -1,10 +1,10 @@
 {
     "test":  "M8",
     "stimulus":  "permissive blocks a start (Man, Auto) but never stops; LocStop; start limit on local starts",
-    "started":  "2026-12-30T21:52:36",
+    "started":  "2027-01-01T12:06:02",
     "samples":  [
                     {
-                        "t":  7.36,
+                        "t":  7.06,
                         "label":  "M8a Man, Perm2 0: OpStart refused",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -15,15 +15,15 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.087,
+                        "TstMotor.RunHrs":  0.108,
                         "TstMotor.Starts":  8,
-                        "TstMotor.RunHrsSvc":  0.005,
+                        "TstMotor.RunHrsSvc":  0.004,
                         "TstMotor.StartsSvc":  2,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6193.92
+                        "TstMotorRig.Clock":  8022.734
                     },
                     {
-                        "t":  11.66,
+                        "t":  11.71,
                         "label":  "M8b Auto, AutoCmd 1, Perm2 0: no start",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -34,16 +34,16 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  2,
-                        "TstMotor.RunHrs":  0.087,
+                        "TstMotor.RunHrs":  0.108,
                         "TstMotor.Starts":  8,
-                        "TstMotor.RunHrsSvc":  0.005,
+                        "TstMotor.RunHrsSvc":  0.004,
                         "TstMotor.StartsSvc":  2,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6198.174
+                        "TstMotorRig.Clock":  8027.383
                     },
                     {
-                        "t":  17.38,
-                        "label":  "M8c Perm2 1: starts (1 s); Perm2 0 while running: runs on, FirstOut 0 (0)",
+                        "t":  17.44,
+                        "label":  "M8c Perm2 1: starts (1.1 s); Perm2 0 while running: runs on, FirstOut 0 (0)",
                         "TstMotor.Out":  true,
                         "TstMotor.Running":  true,
                         "TstMotor.Fault":  false,
@@ -53,16 +53,16 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  2,
-                        "TstMotor.RunHrs":  0.089,
+                        "TstMotor.RunHrs":  0.11,
                         "TstMotor.Starts":  9,
                         "TstMotor.RunHrsSvc":  0.006,
                         "TstMotor.StartsSvc":  3,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6204.06
+                        "TstMotorRig.Clock":  8033.364
                     },
                     {
-                        "t":  88.12,
-                        "label":  "M8d Local start (1.8 s); LocStop pressed: Out False (off within 0.3 s), released: stays off",
+                        "t":  86.6,
+                        "label":  "M8d Local start (1.2 s); LocStop pressed: Out False (off within 0.3 s), released: stays off",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
                         "TstMotor.Fault":  false,
@@ -72,16 +72,16 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  3,
-                        "TstMotor.RunHrs":  0.09,
+                        "TstMotor.RunHrs":  0.11,
                         "TstMotor.Starts":  10,
-                        "TstMotor.RunHrsSvc":  0.007,
+                        "TstMotor.RunHrsSvc":  0.006,
                         "TstMotor.StartsSvc":  4,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6276.132
+                        "TstMotorRig.Clock":  8103.845
                     },
                     {
-                        "t":  98.71,
-                        "label":  "M8e start limit 2 per 60 s in Local: 2nd start True, 3rd refused (Out False), StartInh, wait 43.687 s",
+                        "t":  95.7,
+                        "label":  "M8e start limit 2 per 60 s in Local: 2nd start True, 3rd refused (Out False), StartInh, wait 45.829 s",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
                         "TstMotor.Fault":  false,
@@ -89,40 +89,40 @@
                         "TstMotor.Tripped":  false,
                         "TstMotor.FirstOut":  0,
                         "TstMotor.StartInh":  true,
-                        "TstMotor.StartWait":  42.955,
+                        "TstMotor.StartWait":  45.419,
                         "TstMotor.Mode":  3,
-                        "TstMotor.RunHrs":  0.09,
+                        "TstMotor.RunHrs":  0.111,
                         "TstMotor.Starts":  11,
-                        "TstMotor.RunHrsSvc":  0.008,
+                        "TstMotor.RunHrsSvc":  0.007,
                         "TstMotor.StartsSvc":  5,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6287.111
+                        "TstMotorRig.Clock":  8113.16
                     }
                 ],
     "checks":  [
                    {
-                       "t":  8.25,
+                       "t":  7.76,
                        "check":  "M8a Man, Perm2 0: OpStart refused",
                        "pass":  true
                    },
                    {
-                       "t":  12.41,
+                       "t":  12.38,
                        "check":  "M8b Auto, AutoCmd 1, Perm2 0: no start",
                        "pass":  true
                    },
                    {
-                       "t":  18.21,
-                       "check":  "M8c Perm2 1: starts (1 s); Perm2 0 while running: runs on, FirstOut 0 (0)",
+                       "t":  18.22,
+                       "check":  "M8c Perm2 1: starts (1.1 s); Perm2 0 while running: runs on, FirstOut 0 (0)",
                        "pass":  true
                    },
                    {
-                       "t":  88.92,
-                       "check":  "M8d Local start (1.8 s); LocStop pressed: Out False (off within 0.3 s), released: stays off",
+                       "t":  87.28,
+                       "check":  "M8d Local start (1.2 s); LocStop pressed: Out False (off within 0.3 s), released: stays off",
                        "pass":  true
                    },
                    {
-                       "t":  99.69,
-                       "check":  "M8e start limit 2 per 60 s in Local: 2nd start True, 3rd refused (Out False), StartInh, wait 43.687 s",
+                       "t":  96.4,
+                       "check":  "M8e start limit 2 per 60 s in Local: 2nd start True, 3rd refused (Out False), StartInh, wait 45.829 s",
                        "pass":  true
                    }
                ],

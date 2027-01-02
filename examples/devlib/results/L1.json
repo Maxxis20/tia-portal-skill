@@ -1,0 +1,131 @@
+{
+    "test":  "L1",
+    "stimulus":  "StepRig: what the blocks count of the time between two calls, tasks of 0.1 to 5 s from the first call on, and behind gaps of 0.3 to 31 s",
+    "started":  "2027-01-01T11:59:40",
+    "samples":  [
+                    {
+                        "t":  330.12,
+                        "label":  "L1a ran to the end, 3300 cycles (3300)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    },
+                    {
+                        "t":  332.22,
+                        "label":  "L1b LibTotal every 0.1 s, calls 1 to 6: counted 0 / 0.102 / 0.102 / 0.101 / 0.102 / 0.1 s of 0.101 / 0.102 / 0.102 / 0.101 / 0.102 / 0.1 s gone (first 0, second at most 1, then all, +-0.01)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    },
+                    {
+                        "t":  332.86,
+                        "label":  "L1b LibTotal every 0.5 s, calls 1 to 6: counted 0 / 0.503 / 0.507 / 0.508 / 0.509 / 0.509 s of 0.508 / 0.503 / 0.507 / 0.508 / 0.509 / 0.509 s gone (first 0, second at most 1, then all, +-0.01)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    },
+                    {
+                        "t":  333.42,
+                        "label":  "L1b LibTotal every 1 s, calls 1 to 6: counted 0 / 1 / 1.019 / 1.014 / 1.01 / 1.02 s of 1.012 / 1.016 / 1.019 / 1.014 / 1.01 / 1.02 s gone (first 0, second at most 1, then all, +-0.01)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    },
+                    {
+                        "t":  334.01,
+                        "label":  "L1b LibTotal every 2 s, calls 1 to 6: counted 0 / 1 / 2.03 / 2.027 / 2.025 / 2.026 s of 2.027 / 2.033 / 2.03 / 2.026 / 2.025 / 2.026 s gone (first 0, second at most 1, then all, +-0.01)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    },
+                    {
+                        "t":  334.62,
+                        "label":  "L1b LibTotal every 5 s, calls 1 to 6: counted 0 / 1 / 5.054 / 5.056 / 5.073 / 5.058 s of 5.07 / 5.071 / 5.054 / 5.056 / 5.073 / 5.058 s gone (first 0, second at most 1, then all, +-0.01)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    },
+                    {
+                        "t":  335.12,
+                        "label":  "L1c every 0.1 s, then a gap of 0.304 s: counted 0.304 s (all up to 1.0, +-0.01), the next call 0.102 s (0.1)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    },
+                    {
+                        "t":  335.41,
+                        "label":  "L1c every 0.1 s, then a gap of 0.612 s: counted 0.612 s (all up to 1.0, +-0.01), the next call 0.102 s (0.1)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    },
+                    {
+                        "t":  335.71,
+                        "label":  "L1c every 0.1 s, then a gap of 1.111 s: counted 1 s (all up to 1.0, +-0.01), the next call 0.107 s (0.1)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    },
+                    {
+                        "t":  335.99,
+                        "label":  "L1c every 0.1 s, then a gap of 5.065 s: counted 1 s (all up to 1.0, +-0.01), the next call 0.102 s (0.1)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    },
+                    {
+                        "t":  336.28,
+                        "label":  "L1c every 0.1 s, then a gap of 31.404 s: counted 1 s (all up to 1.0, +-0.01), the next call 0.105 s (0.1)",
+                        "StepRig.Done":  true,
+                        "StepRig.Tick":  3300
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  330.4,
+                       "check":  "L1a ran to the end, 3300 cycles (3300)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  332.38,
+                       "check":  "L1b LibTotal every 0.1 s, calls 1 to 6: counted 0 / 0.102 / 0.102 / 0.101 / 0.102 / 0.1 s of 0.101 / 0.102 / 0.102 / 0.101 / 0.102 / 0.1 s gone (first 0, second at most 1, then all, +-0.01)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  333.02,
+                       "check":  "L1b LibTotal every 0.5 s, calls 1 to 6: counted 0 / 0.503 / 0.507 / 0.508 / 0.509 / 0.509 s of 0.508 / 0.503 / 0.507 / 0.508 / 0.509 / 0.509 s gone (first 0, second at most 1, then all, +-0.01)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  333.58,
+                       "check":  "L1b LibTotal every 1 s, calls 1 to 6: counted 0 / 1 / 1.019 / 1.014 / 1.01 / 1.02 s of 1.012 / 1.016 / 1.019 / 1.014 / 1.01 / 1.02 s gone (first 0, second at most 1, then all, +-0.01)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  334.17,
+                       "check":  "L1b LibTotal every 2 s, calls 1 to 6: counted 0 / 1 / 2.03 / 2.027 / 2.025 / 2.026 s of 2.027 / 2.033 / 2.03 / 2.026 / 2.025 / 2.026 s gone (first 0, second at most 1, then all, +-0.01)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  334.77,
+                       "check":  "L1b LibTotal every 5 s, calls 1 to 6: counted 0 / 1 / 5.054 / 5.056 / 5.073 / 5.058 s of 5.07 / 5.071 / 5.054 / 5.056 / 5.073 / 5.058 s gone (first 0, second at most 1, then all, +-0.01)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  335.29,
+                       "check":  "L1c every 0.1 s, then a gap of 0.304 s: counted 0.304 s (all up to 1.0, +-0.01), the next call 0.102 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  335.58,
+                       "check":  "L1c every 0.1 s, then a gap of 0.612 s: counted 0.612 s (all up to 1.0, +-0.01), the next call 0.102 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  335.88,
+                       "check":  "L1c every 0.1 s, then a gap of 1.111 s: counted 1 s (all up to 1.0, +-0.01), the next call 0.107 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  336.15,
+                       "check":  "L1c every 0.1 s, then a gap of 5.065 s: counted 1 s (all up to 1.0, +-0.01), the next call 0.102 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  336.45,
+                       "check":  "L1c every 0.1 s, then a gap of 31.404 s: counted 1 s (all up to 1.0, +-0.01), the next call 0.105 s (0.1)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

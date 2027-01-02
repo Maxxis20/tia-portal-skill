@@ -5,7 +5,7 @@
  "pass": true,
  "checks": [
   {
-   "check": "DoseA.Tgt and its copies, 27128 statements: wrong one cycle later",
+   "check": "DoseA.Tgt and its copies, 28470 statements: wrong one cycle later",
    "expected": [
     true,
     0,
@@ -19,7 +19,7 @@
    "ok": true
   },
   {
-   "check": "Proc.Rc.S[1].V[1] and its copies, 27128 statements: wrong one cycle later",
+   "check": "Proc.Rc.S[1].V[1] and its copies, 28470 statements: wrong one cycle later",
    "expected": [
     true,
     0,
@@ -33,7 +33,7 @@
    "ok": true
   },
   {
-   "check": "Proc.shP[1,1] and its copies, 27128 statements: wrong one cycle later",
+   "check": "Proc.shP[1,1] and its copies, 28470 statements: wrong one cycle later",
    "expected": [
     true,
     0,
@@ -49,5 +49,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 13.2
+ "wall_s": 55.4
 }

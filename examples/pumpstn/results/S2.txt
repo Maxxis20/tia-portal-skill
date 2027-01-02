@@ -1,14 +1,14 @@
 test S2 alternation
 stimulus: inflow 15 l/s: 12 station starts in rotation mode; then 3 in run-hours mode (S1.AltHours); then 4 with a drive fault on Pump02
-started: 2026-12-31T03:01:09
-model time: 554471.007 .. 566683.583 s (span 12212.6 s = 3.39 h, model day 6)
+started: 2027-01-01T20:30:10
+model time: 554475.822 .. 566688.821 s (span 12213 s = 3.39 h, model day 6)
 warp: 20 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 124.5 s (model), clock 554465 s (tod 36067 s), S1 level 0.7488 m, inflow 15 l/s, S1 pumps 0/0/0, S2 0.695 m, S3 0.6994 m, pumps not ready: , 
+     home: idle after 0 s, rested after 138.6 s (model), clock 554469.8 s (tod 36071.8 s), S1 level 0.7485 m, inflow 15 l/s, S1 pumps 0/0/0, S2 0.7026 m, S3 0.6808 m, pumps not ready: , 
 PASS rotation: duty pumps of 12 station starts 1-2-3-1-2-3-1-2-3-1-2-3 (expected 1-2-3-1-2-3-1-2-3-1-2-3; loop: done, 19 stops)
-     hours mode: started P3; before it run hours 2.603 / 2.539 / 0.972 h, start ready True / True / True -> fewest hours among the ready: P3
-     hours mode: started P3; before it run hours 2.603 / 2.539 / 1.036 h, start ready True / True / True -> fewest hours among the ready: P3
-     hours mode: started P3; before it run hours 2.603 / 2.539 / 1.101 h, start ready True / True / True -> fewest hours among the ready: P3
+     hours mode: started P3; before it run hours 2.935 / 2.977 / 1.04 h, start ready True / True / True -> fewest hours among the ready: P3
+     hours mode: started P3; before it run hours 2.935 / 2.977 / 1.105 h, start ready True / True / True -> fewest hours among the ready: P3
+     hours mode: started P3; before it run hours 2.935 / 2.977 / 1.169 h, start ready True / True / True -> fewest hours among the ready: P3
 PASS run-hours mode: each of 3 starts (3) chose the ready pump with the fewest run hours
 PASS drive fault on Pump02 (PState 2, 2 fault): duty pumps of 4 starts 1-3-1-3 (4, alternating 1 / 3), Pump02 starts 0 (0)
 

@@ -5,7 +5,7 @@
  "pass": true,
  "checks": [
   {
-   "check": "89120 writes into 668 numbers, 28 of them indices by name; stops",
+   "check": "89304 writes into 691 numbers, 28 of them indices by name; stops",
    "expected": [],
    "got": [],
    "ok": true
@@ -14,7 +14,7 @@
  "notes": {},
  "warnings": [
   "FB_Plant:510: integer overflow, 4 x",
-  "FB_Proc:471: integer overflow, 4 x"
+  "FB_Proc:471: integer overflow, 3 x"
  ],
- "wall_s": 6.6
+ "wall_s": 21.5
 }

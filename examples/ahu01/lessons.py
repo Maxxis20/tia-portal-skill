@@ -133,7 +133,9 @@ def A4():
     for k in range(steps):
         s["AHU.SQ_ALARM"], s["AHU.RESET_CMD"] = False, False
         s.cycle(2); s["AHU.AL_STEP"] = 3
-        s.cycle_write("AHU.RESET_CMD", True, k); s.cycle(3)
+        while s.cycle_write("AHU.RESET_CMD", True, k) <= k:                  # 100 ms not over in this call: it ended before this place, nothing was written
+            pass
+        s.cycle(3)
         if s["AHU.AL_STEP"] != 0:
             bad.append("Reset at place %d of %d is lost" % (k, steps))
     return steps, bad

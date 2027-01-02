@@ -1,11 +1,11 @@
 {
  "test": "L2",
- "what": "the same with the relay on: the valve never leaves the two levels of the relay (or the level of before), and a test that ends gives it back",
+ "what": "the same with the relay on: the valve never leaves the two levels of the relay (or the level of before), and a test that ends gives it back; TrkVal, which the controller reads, is in L2d",
  "bench": "offline (sclsim.py), not a CPU; cycle 0.1 s",
  "pass": true,
  "checks": [
   {
-   "check": "7200 writes into 150 values, at 12316 statements of the cycle: wrong",
+   "check": "7152 writes into 149 values, at 12744 statements of the cycle: wrong",
    "expected": [],
    "got": [],
    "ok": true
@@ -14,5 +14,5 @@
  "notes": {},
  "warnings": [],
  "data": {},
- "wall_s": 1.0
+ "wall_s": 1.4
 }

@@ -1,11 +1,11 @@
-// Device library 1.3, VALVE: on / off, single solenoid with spring return, two limit switches; Man / Auto.
+// Device library 2.0.0, VALVE: on / off, single solenoid with spring return, two limit switches; Man / Auto.
 // Out energised = away from FailPos. Interlocks and Fault drive it to FailPos; they do not latch the command
 // in Auto (Auto follows AutoCmd again), in Man the command falls to FailPos and waits for the operator.
 // Numbers that are none (NaN, infinity, beyond 1E12): a set value goes back to its last good number, ParLim for 60 s;
 // the timers start again from 0.
 FUNCTION_BLOCK "LibValve"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   AutoCmd : Bool := FALSE;     // 1 = open request
   ZSO : Bool;                  // open limit switch
@@ -50,6 +50,8 @@ VAR RETAIN
 END_VAR
 VAR
   mem : LReal;
+  stepA : LReal;               // s, the last two steps (LibStep)
+  stepB : LReal;
   started : Bool;              // FALSE in the first cycle after a CPU start or a download
   openCmd : Bool;              // logical command, 1 = open
   manOpen : Bool;
@@ -70,6 +72,8 @@ VAR
 END_VAR
 VAR_TEMP
   dtS : LReal;
+  gap : Bool;                  // calls are missing before this one
+  usual : LReal;               // s, the block's own step
   dtR : Real;
   opO : Bool;                  // OpOpen, OpClose, OpMode as they were read
   opC : Bool;
@@ -106,7 +110,7 @@ BEGIN
   #xSimT := #simT;
   #xTNum := #tNum;
   #dtS := RUNTIME(#mem);
-  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+  #gap := "LibStep"(Secs := #dtS, A := #stepA, B := #stepB, Usual => #usual);
   #dtR := LREAL_TO_REAL(#dtS);
   IF NOT #started THEN                         // first cycle: restore (not after a download: rInit FALSE)
     IF #rInit THEN
@@ -132,7 +136,7 @@ BEGIN
   #fx := "LibFixT"(V := #xTBoth);
   #fx := "LibFixT"(V := #xTLost);
   #fx := "LibFixT"(V := #xSimT);
-  #ParLim := #xTravTime < 0.1 OR #xTNum > 0.0;
+  #ParLim := #xTravTime < 0.1 OR REAL_TO_LREAL(#xTravTime) < 0.95 * #usual OR #xTNum > 0.0;
   #trav := MAX(IN1 := #xTravTime, IN2 := 0.1);
 
   // ---- field side ----
@@ -199,13 +203,13 @@ BEGIN
       IF #openCmd THEN #FaultCode := 1; ELSE #FaultCode := 2; END_IF;
     END_IF;
   ELSE
-    #xTLost := #xTLost + #dtS;
+    IF #xTLost > 0.0 THEN #xTLost := #xTLost + #dtS; ELSE #xTLost := 1.0E-9; END_IF;
     IF #xTLost >= 2.0 AND NOT #Fault THEN
       #Fault := TRUE;  #FaultCode := 4;  #unack := TRUE;
     END_IF;
   END_IF;
   IF #zo AND #zc THEN
-    #xTBoth := #xTBoth + #dtS;
+    IF #xTBoth > 0.0 THEN #xTBoth := #xTBoth + #dtS; ELSE #xTBoth := 1.0E-9; END_IF;
     IF #xTBoth >= 1.0 AND NOT #Fault THEN
       #Fault := TRUE;  #FaultCode := 3;  #unack := TRUE;
     END_IF;

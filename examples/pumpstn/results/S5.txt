@@ -1,16 +1,16 @@
 test S5 storm-overflow
 stimulus: storm on Station 1 (+45 l/s: 20 min up, 60 min hold, 60 min down) on the diurnal inflow from 10:00; overflow log against the model truth
-started: 2026-12-31T03:04:26
-model time: 1072871.4 .. 1080326.906 s (span 7455.5 s = 2.07 h, model day 12)
+started: 2027-01-01T20:33:42
+model time: 1072863.867 .. 1080923.207 s (span 8059.3 s = 2.24 h, model day 12)
 warp: 10, 1 model s per CPU s, x sim-speed 20
 
-     home: idle after 1 s, rested after 97 s (model), clock 1072866.2 s (tod 36067.2 s), S1 level 0.9304 m, inflow 13.981 l/s, S1 pumps 0/0/0, S2 0.7097 m, S3 0.5895 m, pumps not ready: , 
-PASS storm mode at true level 2.3478 m, 313.1 s after all three pumps first ran (5 min rising with all running above 1.80 m)
-PASS storm mode: all three pumps at 100 % in 1857 of 1857 samples; storm alarm True
-     highest true level 2.7348 m; overflow alarm seen True
+     home: idle after 0 s, rested after 130.6 s (model), clock 1072860.8 s (tod 36060.8 s), S1 level 0.9284 m, inflow 13.9828 l/s, S1 pumps 0/0/0, S2 0.6817 m, S3 0.7403 m, pumps not ready: , 
+PASS storm mode at true level 2.3295 m, 290.7 s after all three pumps first ran (5 min rising with all running above 1.80 m)
+PASS storm mode: all three pumps at 100 % in 2566 of 2566 samples; storm alarm True
+     highest true level 2.7349 m; overflow alarm seen True
 PASS overflow logged: 1 event(s)
-PASS start logged 1720.9 s, model (water over the crest) 1719.7..1720 s: off by at most 1.2 s (<= 60)
-PASS end logged 5727.8 s, model 5752.6..5752.9 s: off by at most 25.1 s (<= 60; the sensor sits 2 mm above the crest)
-PASS volume logged 40.837 m3 against the model 40.837 m3: 0 % (within 20 %); duration 4006.9 s; flagged 'no level' False (False)
+PASS start logged 1721 s, model (water over the crest) 1719.8..1720 s: off by at most 1.2 s (<= 60)
+PASS end logged 5727.8 s, model 5752.9..5753.1 s: off by at most 25.3 s (<= 60; the sensor sits 2 mm above the crest)
+PASS volume logged 40.841 m3 against the model 40.842 m3: 0 % (within 20 %); duration 4006.8 s; flagged 'no level' False (False)
 
 verdict: PASS (6 of 6 checks passed)

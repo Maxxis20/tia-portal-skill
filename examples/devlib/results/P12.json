@@ -1,10 +1,10 @@
 {
     "test":  "P12",
     "stimulus":  "VoteRig, second table: two copies of the integral written with no number, infinity or 1E13 in one write, the third is good; in three situations, beside a twin without the write; all in the CPU",
-    "started":  "2026-12-30T21:51:49",
+    "started":  "2027-01-01T12:04:54",
     "samples":  [
                     {
-                        "t":  379.72,
+                        "t":  378.05,
                         "label":  "P12a ran to the end: 27 cases (27), 27 writes (27), of them 9 no number (9), 9 infinity (9)",
                         "VoteRig.Case":  27,
                         "VoteRig.Writes":  27,
@@ -13,11 +13,11 @@
                         "VoteRig.AtLimit":  18,
                         "VoteRig.Free":  27,
                         "VoteRig.BadCases":  0,
-                        "VoteRig.Worst":  0.185,
-                        "VoteRig.WorstCase":  4
+                        "VoteRig.Worst":  0.032,
+                        "VoteRig.WorstCase":  22
                     },
                     {
-                        "t":  380.44,
+                        "t":  378.66,
                         "label":  "P12b the output was at its limit at the write in 18 cases (18), free at the end in 27 (27)",
                         "VoteRig.Case":  27,
                         "VoteRig.Writes":  27,
@@ -26,12 +26,12 @@
                         "VoteRig.AtLimit":  18,
                         "VoteRig.Free":  27,
                         "VoteRig.BadCases":  0,
-                        "VoteRig.Worst":  0.185,
-                        "VoteRig.WorstCase":  4
+                        "VoteRig.Worst":  0.032,
+                        "VoteRig.WorstCase":  22
                     },
                     {
-                        "t":  381.98,
-                        "label":  "P12c off the twin: 0 cases above 0.5 %, worst 0.185 % (case 4); output staying at its limit 0.185 %, free 0.014 %, at its limit and jump to a free one 0.023 %",
+                        "t":  380.46,
+                        "label":  "P12c off the twin: 0 cases above 0.5 %, worst 0.032 % (case 22); output staying at its limit 0.024 %, free 0.013 %, at its limit and jump to a free one 0.032 %; run again because the two blocks had counted different times: 0 (at most 3)",
                         "VoteRig.Case":  27,
                         "VoteRig.Writes":  27,
                         "VoteRig.NoNum":  9,
@@ -39,24 +39,24 @@
                         "VoteRig.AtLimit":  18,
                         "VoteRig.Free":  27,
                         "VoteRig.BadCases":  0,
-                        "VoteRig.Worst":  0.185,
-                        "VoteRig.WorstCase":  4
+                        "VoteRig.Worst":  0.032,
+                        "VoteRig.WorstCase":  22
                     }
                 ],
     "checks":  [
                    {
-                       "t":  380.31,
+                       "t":  378.55,
                        "check":  "P12a ran to the end: 27 cases (27), 27 writes (27), of them 9 no number (9), 9 infinity (9)",
                        "pass":  true
                    },
                    {
-                       "t":  380.84,
+                       "t":  379.11,
                        "check":  "P12b the output was at its limit at the write in 18 cases (18), free at the end in 27 (27)",
                        "pass":  true
                    },
                    {
-                       "t":  382.41,
-                       "check":  "P12c off the twin: 0 cases above 0.5 %, worst 0.185 % (case 4); output staying at its limit 0.185 %, free 0.014 %, at its limit and jump to a free one 0.023 %",
+                       "t":  380.96,
+                       "check":  "P12c off the twin: 0 cases above 0.5 %, worst 0.032 % (case 22); output staying at its limit 0.024 %, free 0.013 %, at its limit and jump to a free one 0.032 %; run again because the two blocks had counted different times: 0 (at most 3)",
                        "pass":  true
                    }
                ],

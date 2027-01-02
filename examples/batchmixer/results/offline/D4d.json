@@ -62,50 +62,50 @@
  "notes": {
   "restart, 300 kg, reads 75 degC for 0.1 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
    0.0056038,
-   75.61,
+   75.609,
    0.0050049
   ],
   "restart, 300 kg, reads 75 degC for 2 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
    0.038925,
-   75.625,
+   75.624,
    0.03167
   ],
   "restart, 300 kg, reads 75 degC for 10 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
    0.31543,
-   75.694,
+   75.693,
    0.165
   ],
   "restart, 300 kg, +10 K for 0.1 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
    0.0056038,
-   75.61,
+   75.609,
    0.0050049
   ],
   "restart, 300 kg, +10 K for 2 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
    0.044235,
-   75.625,
+   75.624,
    0.03167
   ],
   "restart, 300 kg, +10 K for 10 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
    0.32118,
-   75.694,
+   75.693,
    0.165
   ],
   "restart, 300 kg, -10 K for 0.1 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
    0.0056076,
-   75.61,
+   75.609,
    0.0050049
   ],
   "restart, 300 kg, -10 K for 2 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
    0.07901,
-   75.605,
+   75.604,
    0.0029984
   ],
   "restart, 300 kg, -10 K for 10 s: vessel off the twin K, hottest degC (twin 75.6), set value off K": [
    0.40343,
-   75.605,
-   0.0029984
+   75.604,
+   0.0046654
   ]
  },
  "warnings": [],
- "wall_s": 51.7
+ "wall_s": 34.2
 }

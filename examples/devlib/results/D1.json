@@ -1,16 +1,16 @@
 {
     "test":  "D1",
     "stimulus":  "tank empty, plant run",
-    "started":  "2026-12-30T21:56:31",
+    "started":  "2027-01-01T12:11:33",
     "samples":  [
                     {
-                        "t":  10.17,
+                        "t":  12.18,
                         "label":  "D1a start: level 0 %, LL, XV01 closed by its interlock, LIC01 tracking 0 % (Status bit 8)",
                         "T01.LevelPct":  0,
                         "T01.Qin":  0,
                         "T01.Qout":  0,
                         "T01.FcvPos":  0,
-                        "LT01.Pv":  0.671,
+                        "LT01.Pv":  0.191,
                         "LT01.Bad":  false,
                         "LT01.H":  false,
                         "LT01.HH":  false,
@@ -30,9 +30,9 @@
                         "T01.dSafe":  -1
                     },
                     {
-                        "t":  603.62,
-                        "label":  "D1b level within 50 +-2 % from 471.7 s for 120 s (limit 900 s), highest 57.372 % (\u003c= 60), FCV01 71.729 % (about 71)",
-                        "T01.LevelPct":  50.311,
+                        "t":  605.3,
+                        "label":  "D1b level within 50 +-2 % from 471.2 s for 120 s (limit 900 s), highest 57.372 % (\u003c= 60), FCV01 71.728 % (about 71)",
+                        "T01.LevelPct":  50.31,
                         "T01.Qin":  4,
                         "T01.Qout":  4.07,
                         "T01.FcvPos":  71.726,
@@ -47,24 +47,24 @@
                         "P01.FirstOut":  0,
                         "P01.Fault":  false,
                         "XV01.Opened":  true,
-                        "LIC01.Out":  71.719,
+                        "LIC01.Out":  71.72,
                         "LIC01.Sp":  50,
                         "LIC01.Mode":  2,
                         "LIC01.Forced":  false,
                         "T01.LvlMax":  57.372,
-                        "T01.StepMax":  0.169,
+                        "T01.StepMax":  0.163,
                         "T01.dSafe":  -1
                     }
                 ],
     "checks":  [
                    {
-                       "t":  11.38,
+                       "t":  13.12,
                        "check":  "D1a start: level 0 %, LL, XV01 closed by its interlock, LIC01 tracking 0 % (Status bit 8)",
                        "pass":  true
                    },
                    {
-                       "t":  604.68,
-                       "check":  "D1b level within 50 +-2 % from 471.7 s for 120 s (limit 900 s), highest 57.372 % (\u003c= 60), FCV01 71.729 % (about 71)",
+                       "t":  606.22,
+                       "check":  "D1b level within 50 +-2 % from 471.2 s for 120 s (limit 900 s), highest 57.372 % (\u003c= 60), FCV01 71.728 % (about 71)",
                        "pass":  true
                    }
                ],

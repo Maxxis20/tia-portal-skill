@@ -39,13 +39,17 @@ If you run one of those, take this one. F26 offline, `PfF26` on the simulated CP
 <!-- status:start -->
 ## Status
 
-TIA Portal V21, S7-PLCSIM Advanced (CPU 1511-1 PN) at 20 times real time, 2026-12-31, one state of the sources (aeda95c6 by `scripts/srcid.py`): the 17 tests of the task, the fault tests that can be driven from outside and the check of the inputs, in ONE run on one load: **130 of 130 checks (`results/2026-12-31-cpu.log`)**.
+TIA Portal V21, S7-PLCSIM Advanced (CPU 1511-1 PN) at 20 times real time, 2027-01-01, with device library 2.0.0, one state of the sources (04c154a3 by `scripts/srcid.py`): the 17 tests of the task, the fault tests that can be driven from outside and the check of the inputs, in ONE run on one load: **136 of 136 checks (`results/2027-01-01_4-lib-2.0.0-cpu.log`)**.
+It is the fourth whole run with this version, and **three tests were changed on the way** (S6, F26, F27; why, what was shown and what not: items 11 and 12 under "History"). The program is the same in all four.
 **This run loaded the program only, with no page; the pages were not built or opened with this program.** They were last walked through on 2026-12-12, on the program of that day.
 The records in `results/*.txt` are of this run, without a fingerprint of their own (tables under "Fault tests" and "Tests").
 
 Earlier runs, kept in `results/`:
+- `2027-01-01-lib-2.0.0-cpu.log`, the same program: 129 of 130, S6 failed; `2027-01-01_2-lib-2.0.0-cpu.log`: 129 of 130, F26 failed. Both are faults of the tests (items 11 and 12).
+- `2027-01-01_3-lib-2.0.0-void-F26-F27.log`, the same program: 129 of 136, all 7 failures in F26 and F27. **Void for these two:** the first change to them was itself wrong (a function's name taken twice, so the numbers were not written as the test says). Five lines of F26 and F27 in it say PASS and count as little, one of them on an empty list: 124 real passes, all in the other tests, none of which failed.
+- `2026-12-31-cpu.log`, the program with library 1.3 (aeda95c6): 130 of 130.
 - `2026-12-30-cpu.log`, the sources before (ebc12640): 126 of 132 lines. The 6 failures were faults of the tests S2, S5, N1 and S10; corrected, these four passed on a second load, 18 of 18 (`2026-12-30_2-rerun.log`). S2 and S5 could not write a note before the test was open, which printed one FAIL line more in each (so 132 lines there and 130 now); N1 read the message counter before it had cut the link; in S10 a command got lost, and the run went on into a second week that was not sampled (317 h and 13 pump-downs in place of 168 h and 7). A fourth change to the tests: the home step before each test now also clears the plant faults of `test_faults.ps1`; left standing (the rising main 3.5 times as stiff) they spoiled S2 in a run that is not shipped.
-- `2026-12-30_3-cpu-incomplete-test-list.log`, the sources of today: 17 FAIL lines, no verdict on the program. The list of commands had left out most of the waiting steps (`PsPoll`), so long tests were checked before they had ended.
+- `2026-12-30_3-cpu-incomplete-test-list.log`, the sources of 2026-12-31: 17 FAIL lines, no verdict on the program. The list of commands had left out most of the waiting steps (`PsPoll`), so long tests were checked before they had ended.
 <!-- status:end -->
 
 ## Files
@@ -54,7 +58,7 @@ Earlier runs, kept in `results/`:
 |---|---|
 | `stations.json` | the stations (well, inflow, rising main, pump curve, generator, downstream), the type set values, alarm texts / priorities / delays / operator actions |
 | `make_src.py` | generates `src/80_unit.scl` (all instance data blocks and the call chain) and `src/90_main.scl`; computes each pump's nominal flow and current from the curves |
-| `src/08_LibFix.scl`, `14_LibAnalog.scl`, `16_LibPid.scl`, `18_LibMotorVsd.scl` | the skill's device library 1.3 (`examples/devlib`), copied unchanged |
+| `src/08_LibFix.scl`, `14_LibAnalog.scl`, `16_LibPid.scl`, `18_LibMotorVsd.scl` | the skill's device library 2.0.0 (`examples/devlib`), copied unchanged |
 | `src/30_g.scl` | types `PumpSt`, `PumpCmd`, `OvfRec`, `TlmRec`; the time base `"G"`; the overview's telemetry block `"Net"` |
 | `src/36_FB_Well.scl` | `FB_Well`: plant model of one station with every test input |
 | `src/40_Seq_Rag.graph` .. `48_Seq_Float.graph` | the five GRAPH sequences (text form of the skill, turned into GRAPH XML at import) |
@@ -135,7 +139,7 @@ sequences, each a GRAPH instance per station called right after it:
 ## Time base
 
 **Do not move the call into a slow task** (by reading): the gate counts at most 0.5 s per call, so called less often than that all times of the program run slow, and above 1 s between two calls it stands
-still without a message. The library blocks have the same 1 s limit ([devlib](../devlib/README.md), "Known fault").
+still without a message. The library blocks count up to 30 s between two calls since version 2.0.0 ([devlib](../devlib/README.md), "What 2.0.0 changes"); the limit here is the one of this program.
 
 `"G".Dts` = CPU seconds of the 100 ms tick x `"G".Warp` (1..120, buttons x1 / x10 / x60 on the pages). The model and
 every timer of the program use it. The tests also run the simulated CPU at 20x (`tia.sh sim-speed 20`): Warp 10 =
@@ -228,9 +232,9 @@ driven from outside also runs on the simulated CPU (`test_faults.ps1`), on the s
 | R8d: a pump that pulls the supply down at each start | kept out after 2 dips, alarm 1, still out after a restart of the CPU, until the operator's reset |
 | R15: a dead transmitter for 900 s and 5400 s that comes back | believed again, no "frozen" |
 | F24 | above |
-| F26: `CapN` := 32760 in all three pumps, then ten starts each | **numbers stay in 1 to 32766**: 30001 in all three after ten starts each, CPU in Run |
-| F27: `CapBase` := 9000, 110, 9, 0.2 and 38 l/s | **the four wrong ones are thrown away** (baseline 0 on the CPU, measuring starts again; the new one, 25 to 45 l/s, was seen offline only, capacity 100 %, no alarm); 38 l/s stays: capacity 91.8 % |
-| F22: every number of the program that the CPU serves in the 13 data blocks of station 1, pump 1 and the clock (1172 of the 4776 tags served there), written out of any range: 3717 writes | the CPU ran on after each. Not written: the 2879 Bool and 6 String of these blocks. In the run of 2026-12-30 one step of the preparation gave up (`S1.leadOld not writable`: the duty pump was not set to Pump01; the test prints that and does not count it as a failure); on 2026-12-31 it did not |
+| F26: `CapN` := 32760 in all three pumps, then ten starts each | **numbers stay in 1 to 32766**: 30001 in all three after ten starts each, CPU in Run. A single write of such a number can be lost, see item 12 under "History" |
+| F27: `CapBase` := 9000, 110, 9, 0.2 and 38 l/s | **the four wrong ones are thrown away** (baseline 0 and no readings on the CPU, measuring starts again; the new one, 25 to 45 l/s, was seen offline only, capacity 100 %, no alarm); 38 l/s stays: capacity 91.8 % |
+| F22: every number of the program that the CPU serves in the 13 data blocks of station 1, pump 1 and the clock (1193 of the 4801 tags served there), written out of any range: 3785 writes | the CPU ran on after each. Not written: the 2883 Bool and 6 String of these blocks. In the run of 2026-12-30 one step of the preparation gave up (`S1.leadOld not writable`: the duty pump was not set to Pump01; the test prints that and does not count it as a failure); on 2026-12-31 and 2027-01-01 it did not |
 | F22g: the 499 writes into the numbers TIA keeps in the data of ONE chart (`S1_Sup`), through the simulator's interface, which passes by the write protection | **the CPU stopped 18 times, only on `RT_DATA.MAX_SACT` and `RT_DATA.OFFSETS`.** By the attribute no client can write them in this build (not measured here); whoever can (an older build, the engineering tool) stops the CPU |
 | F22b: duty pump written with -1 and 32767, telemetry number with 0 and 5 | the pumps come, the telemetry goes on |
 | R10b: float backup, transmitter dead AND a low float that never makes, inflow 8 l/s | one dry stop per emptying, 34 for 34, by design: running dry is then the only sign of an empty well. No pump locked, no overflow, alarm 16 |
@@ -283,23 +287,23 @@ writes `results/<id>.txt` with every PASS / FAIL line and its numbers; `fill_res
 <!-- results:start -->
 | Test | Stimulus: pass (task) | Verdict | Checks | Telling lines (from the result file) | Model time | Run |
 |---|---|---|---|---|---|---|
-| P1 | One pump, dry-weather inflow: starts 1.20 +- 0.02 m, stops 0.60 +- 0.02 m, speed never below n_min | PASS | 8 / 8 | start P1 at 1.201..1.201 m (t 224.1..224.1 s): start at 1.20 +- 0.02 m<br>start P2 at 1.201..1.201 m (t 943.5..943.5 s): start at 1.20 +- 0.02 m | 0.37 h (Warp 10, 0.5) | 2026-12-31 02:59 |
-| P2 | Rag r = 1.0 sticky: 3 anti-ragging cycles in 30 min, then "blocked", next pump within 30 s | PASS | 5 / 5 | every cycle reversed: 3 reverse steps seen (3); speed / reverse samples 8.0733%/True 14.2664%/True ...<br>next pump P2 runs 0.3926 s after the block (Pump01 SeqSec 1 s in Blocked - P2 RunSec 0.6074 s; <= 30 s) ... | 0.12 h (Warp 2) | 2026-12-31 03:00 |
-| P3 | Thermal trip: stop at once, lockout after the 3rd in 24 h; seal leak: warning only | PASS | 9 / 9 | trip 1 while running (ran after 5.1 s): first reads 0.8 s after the trip: run feedback False, run command ...<br>auto reset 899.9..920.3 s after the contact cleared (15 min = 900 s, +- 5 s) | 0.86 h (Warp 10, 2, 1) | 2026-12-31 03:00 |
-| S1 | Inflow 38 l/s: duty 1.20, assist 1.50 (10 s stagger), never three pumps | PASS | 5 / 5 | duty start at 1.20 +- 0.02 m: start P1 at 1.203..1.203 m (t 20.8..20.9 s)<br>assist start at 1.50 +- 0.02 m: add P2 at 1.500..1.500 m (t 719.7..719.7 s) (loop: done) | 0.7 h (Warp 10, 0.5) | 2026-12-31 03:00 |
-| S2 | 12 cycles: duty 1-2-3-1..; hours mode picks the lowest hours; faulted pump skipped | PASS | 3 / 3 | rotation: duty pumps of 12 station starts 1-2-3-1-2-3-1-2-3-1-2-3 (expected 1-2-3-1-2-3-1-2-3-1-2-3; loop ...<br>drive fault on Pump02 (PState 2, 2 fault): duty pumps of 4 starts 1-3-1-3 (4, alternating 1 / 3), Pump02 ... | 3.39 h (Warp 20) | 2026-12-31 03:01 |
-| S3 | Start limit 1/h: 4th station start withheld until 2.10 m | PASS | 5 / 5 | three station starts by three pumps 1-2-3 at about 1.20 m: 1.18 / 1.21 / 1.19 m<br>4th start (loop: done): start P1 at 2.101..2.101 m (t 2706.6..2706.7 s): withheld until 2.10 m (first read ... | 1.61 h (Warp 10, 60, 0.5) | 2026-12-31 03:01 |
-| S4 | Transmitter 3.0 mA, later frozen at 1.0 m: fault in 10 s / by the high float; 2 h in 0.30..2.40 m | PASS | 4 / 4 | a) 2 h on the float backup: true level 0.3 .. 2.3119 m in 4462 samples (task 0.30 .. 2.40; the low float ...<br>b) 2 h after the fault: true level 0.2999 .. 2.3105 m in 4373 samples (0.30 .. 2.40 as in a), 4 pump starts | 4.43 h (Warp 10, 0.5, 1) | 2026-12-31 03:05 |
-| S5 | Storm: storm mode; overflow start / end within 60 s, volume within 20 % of the model | PASS | 6 / 6 | start logged 1720.9 s, model (water over the crest) 1719.7..1720 s: off by at most 1.2 s (<= 60)<br>end logged 5727.8 s, model 5752.6..5752.9 s: off by at most 25.1 s (<= 60; the sensor sits 2 mm above the ... | 2.07 h (Warp 10, 1) | 2026-12-31 03:04 |
-| S6 | 4 h dry weather: inflow estimate within 10 % or 0.5 l/s; daily totals at midnight | PASS | 5 / 5 | inflow estimate in steady samples (no pump start / stop and no speed phase change in the 120 s window + 5 s) ...<br>inflow m3: today 1236.4629 -> yesterday 1236.4668; starts: today 111 -> yesterday 111 (+0..1), today 0; run ... | 4.1 h (Warp 10, 1) | 2026-12-31 03:08 |
-| S7 | Rag r = 0.4 on Pump02 after its baseline: capacity warning within 10 starts, no anti-ragging | PASS | 3 / 3 | baseline from the first 10 measurements: CapBase 34.989 l/s (nominal 34.74 l/s: one pump alone at 100 %)<br>capacity warning at Pump02 start 8 after the rag (within 10), after 8 measurements with the rag, CapPct ... | 10.78 h (Warp 10) | 2026-12-31 03:09 |
-| S8 | Mains failure at 1.0 m, back after 20 min: stop; max 1 on generator after 60 s; staggered restart | PASS | 5 / 5 | first pump (P3) on the generator 120.4 s after the loss (>= 120 = generator ready at 60 s + 60 s stable ...<br>staggered restart after the return (loop: done): P1 at 60.3 s, P2 at 90.6 s (first >= 60 s: 60 s stable mains ... | 0.37 h (Warp 10, 1) | 2026-12-31 03:02 |
-| S9 | 03:00: pump-down to 0.35 +- 0.03 m or stop on current, within 180 s | PASS | 5 / 5 | pump-down started at 03:00: step Start at 10800.7 s of the day (10800 .. 10830; loop: done)<br>lowest true level 0.3481 m (not below 0.32), pump P1 at 100 % (100 %) from 12 s after its start | 0.06 h (Warp 2, 0.5) | 2026-12-31 03:03 |
-| S10 | 7 days at x60: VSD flush every 6 h of low-speed running; kWh/m3 0.08..0.14 | PASS | 3 / 3 | flushes 5 for 34.7 h of VSD running below 90 % (sampled, incl. 1.8 h at the start): one per 6 h = 5 (+- 1) ...<br>specific energy 0.0977 kWh/m3 (0.08 .. 0.14) from 604.8302 kWh / 6188.4927 m3 | 168.54 h (Warp 60) | 2026-12-31 03:13 |
-| S11 | High float with the transmitter at 1.0 m: float backup starts a pump, contradiction alarm | PASS | 4 / 4 | float backup started P1 0.2 s after the high float (backup step after 0.1 s; loop: done)<br>backup pump at full speed: 100 % (100) | 0.04 h (Warp 1) | 2026-12-31 03:03 |
-| N1 | Link of Station 1 cut 30 min: same levels, stale + alarm within 180 s plus one call, back within 60 s | PASS | 6 / 6 | same levels as without the cut: every start at 1.20 +- 0.02 m, every stop at 0.60 +- 0.02 m (events above)<br>communication-loss alarm (station alarm 10) between 151.4 and 151.6 s after the cut (<= 180) | 0.51 h (Warp 10, 0.5, 1) | 2026-12-31 03:03 |
-| N2 | Station 2 forced to 2.20 m: Station 1 holds (start 1.80) within 60 s, normal past its own 2.10 | PASS | 5 / 5 | Station 1 holds 33 s after Station 2 was forced to 2.20 m (<= 60; 30 s high-level alarm delay at Station 2 + ...<br>duty start under the hold at 1.80 +- 0.02 m: start P1 at 1.803..1.803 m (t 287..287.1 s) | 0.29 h (Warp 1, 10, 0.5) | 2026-12-31 03:04 |
-| N3 | Storm at 02:00 on Station 1, one day: Stations 2 and 3 never overflow; each balances within 5 % | PASS | 5 / 5 | Station 1 balance from its own measurements: inflow estimate 1152.4 m3 = pumped (meter) 1152 + overflow ...<br>Station 3 balance from its own measurements: inflow estimate 2377.6 m3 = pumped (meter) 2379.3 + overflow ... | 24.13 h (Warp 10) | 2026-12-31 03:21 |
+| P1 | One pump, dry-weather inflow: starts 1.20 +- 0.02 m, stops 0.60 +- 0.02 m, speed never below n_min | PASS | 8 / 8 | start P1 at 1.201..1.201 m (t 224.1..224.2 s): start at 1.20 +- 0.02 m<br>start P2 at 1.201..1.201 m (t 943.7..943.7 s): start at 1.20 +- 0.02 m | 0.37 h (Warp 10, 0.5) | 2027-01-01 20:28 |
+| P2 | Rag r = 1.0 sticky: 3 anti-ragging cycles in 30 min, then "blocked", next pump within 30 s | PASS | 5 / 5 | every cycle reversed: 3 reverse steps seen (3); speed / reverse samples 6.1744%/True 10.276%/True ...<br>next pump P2 runs 0.5928 s after the block (Pump01 SeqSec 1 s in Blocked - P2 RunSec 0.4072 s; <= 30 s) ... | 0.12 h (Warp 2) | 2027-01-01 20:28 |
+| P3 | Thermal trip: stop at once, lockout after the 3rd in 24 h; seal leak: warning only | PASS | 9 / 9 | trip 1 while running (ran after 5.1 s): first reads 0.6 s after the trip: run feedback False, run command ...<br>auto reset 900..900.1 s after the contact cleared (15 min = 900 s, +- 5 s) | 0.85 h (Warp 10, 2, 1) | 2027-01-01 20:29 |
+| S1 | Inflow 38 l/s: duty 1.20, assist 1.50 (10 s stagger), never three pumps | PASS | 5 / 5 | duty start at 1.20 +- 0.02 m: start P1 at 1.203..1.203 m (t 20.7..20.8 s)<br>assist start at 1.50 +- 0.02 m: add P2 at 1.500..1.500 m (t 732.5..732.5 s) (loop: done) | 0.71 h (Warp 10, 0.5) | 2027-01-01 20:29 |
+| S2 | 12 cycles: duty 1-2-3-1..; hours mode picks the lowest hours; faulted pump skipped | PASS | 3 / 3 | rotation: duty pumps of 12 station starts 1-2-3-1-2-3-1-2-3-1-2-3 (expected 1-2-3-1-2-3-1-2-3-1-2-3; loop ...<br>drive fault on Pump02 (PState 2, 2 fault): duty pumps of 4 starts 1-3-1-3 (4, alternating 1 / 3), Pump02 ... | 3.39 h (Warp 20) | 2027-01-01 20:30 |
+| S3 | Start limit 1/h: 4th station start withheld until 2.10 m | PASS | 5 / 5 | three station starts by three pumps 1-2-3 at about 1.20 m: 1.19 / 1.18 / 1.20 m<br>4th start (loop: done): start P1 at 2.101..2.101 m (t 2707.8..2707.9 s): withheld until 2.10 m (first read ... | 1.53 h (Warp 10, 60, 0.5) | 2027-01-01 20:30 |
+| S4 | Transmitter 3.0 mA, later frozen at 1.0 m: fault in 10 s / by the high float; 2 h in 0.30..2.40 m | PASS | 4 / 4 | a) 2 h on the float backup: true level 0.2999 .. 2.3119 m in 5364 samples (task 0.30 .. 2.40; the low float ...<br>b) 2 h after the fault: true level 0.2999 .. 2.3107 m in 5036 samples (0.30 .. 2.40 as in a), 4 pump starts | 4.55 h (Warp 10, 0.5, 1) | 2027-01-01 20:34 |
+| S5 | Storm: storm mode; overflow start / end within 60 s, volume within 20 % of the model | PASS | 6 / 6 | start logged 1721 s, model (water over the crest) 1719.8..1720 s: off by at most 1.2 s (<= 60)<br>end logged 5727.8 s, model 5752.9..5753.1 s: off by at most 25.3 s (<= 60; the sensor sits 2 mm above the ... | 2.24 h (Warp 10, 1) | 2027-01-01 20:33 |
+| S6 | 4 h dry weather: inflow estimate within 10 % or 0.5 l/s; daily totals at midnight | PASS | 5 / 5 | inflow estimate in steady samples (no pump start / stop and no speed phase change in the 120 s window + 5 s) ...<br>inflow m3: today 1376.088 -> yesterday 1376.0912; starts: today 120 -> yesterday 120 (+0..1), today 0; run ... | 4.28 h (Warp 10, 1) | 2027-01-01 20:37 |
+| S7 | Rag r = 0.4 on Pump02 after its baseline: capacity warning within 10 starts, no anti-ragging | PASS | 3 / 3 | baseline from the first 10 measurements: CapBase 34.9719 l/s (nominal 34.74 l/s: one pump alone at 100 %)<br>capacity warning at Pump02 start 8 after the rag (within 10), after 8 measurements with the rag, CapPct ... | 10.96 h (Warp 10) | 2027-01-01 20:39 |
+| S8 | Mains failure at 1.0 m, back after 20 min: stop; max 1 on generator after 60 s; staggered restart | PASS | 5 / 5 | first pump (P3) on the generator 120.2 s after the loss (>= 120 = generator ready at 60 s + 60 s stable ...<br>staggered restart after the return (loop: done): P1 at 60.3 s, P2 at 90.5 s (first >= 60 s: 60 s stable mains ... | 0.37 h (Warp 10, 1) | 2027-01-01 20:31 |
+| S9 | 03:00: pump-down to 0.35 +- 0.03 m or stop on current, within 180 s | PASS | 5 / 5 | pump-down started at 03:00: step Start at 10800.4 s of the day (10800 .. 10830; loop: done)<br>lowest true level 0.348 m (not below 0.32), pump P1 at 100 % (100 %) from 12 s after its start | 0.06 h (Warp 2, 0.5) | 2027-01-01 20:32 |
+| S10 | 7 days at x60: VSD flush every 6 h of low-speed running; kWh/m3 0.08..0.14 | PASS | 3 / 3 | flushes 6 for 36 h of VSD running below 90 % (sampled, incl. 2.8 h at the start): one per 6 h = 5 (+- 1) ...<br>specific energy 0.0977 kWh/m3 (0.08 .. 0.14) from 611.059 kWh / 6252.7061 m3 | 169.89 h (Warp 60) | 2027-01-01 20:42 |
+| S11 | High float with the transmitter at 1.0 m: float backup starts a pump, contradiction alarm | PASS | 4 / 4 | float backup started P1 0.2 s after the high float (backup step after 0.1 s; loop: done)<br>backup pump at full speed: 100 % (100) | 0.04 h (Warp 1) | 2027-01-01 20:32 |
+| N1 | Link of Station 1 cut 30 min: same levels, stale + alarm within 180 s plus one call, back within 60 s | PASS | 6 / 6 | same levels as without the cut: every start at 1.20 +- 0.02 m, every stop at 0.60 +- 0.02 m (events above)<br>communication-loss alarm (station alarm 10) between 157.5 and 157.6 s after the cut (<= 180) | 0.51 h (Warp 10, 0.5, 1) | 2027-01-01 20:32 |
+| N2 | Station 2 forced to 2.20 m: Station 1 holds (start 1.80) within 60 s, normal past its own 2.10 | PASS | 5 / 5 | Station 1 holds 32.8 s after Station 2 was forced to 2.20 m (<= 60; 30 s high-level alarm delay at Station 2 ...<br>duty start under the hold at 1.80 +- 0.02 m: start P1 at 1.802..1.803 m (t 288..288.1 s) | 0.29 h (Warp 1, 10, 0.5) | 2027-01-01 20:33 |
+| N3 | Storm at 02:00 on Station 1, one day: Stations 2 and 3 never overflow; each balances within 5 % | PASS | 5 / 5 | Station 1 balance from its own measurements: inflow estimate 1154.2 m3 = pumped (meter) 1155.9 + overflow ...<br>Station 2 balance from its own measurements: inflow estimate 1864.3 m3 = pumped (meter) 1864.4 + overflow ... | 24.3 h (Warp 10) | 2027-01-01 20:51 |
 <!-- results:end -->
 
 ### History (what the tests found)
@@ -329,6 +333,31 @@ Program faults the tests found, fixed, and the tests rerun:
 10. Seen on the alarm page after the chain tests: Station 3 Pump02 "dry run fault" (three dry-run stops) at a low
     level with the fixed pump running beside it: the same shut-off as in 8, below the duty start. The low-current
     check now also needs the pump to run alone; S4, S9 and N3 reran after it.
+
+11. S6 on 2027-01-01, with library 2.0.0: one of 573 steady samples was 0.705 l/s off (5.49 against 4.79, limit 0.5, "pumps none"), so the
+    run had one FAIL (`results/2027-01-01-lib-2.0.0-cpu.log`, kept). **It is the test:** it read which pumps run, and the estimate 3 to 4 s of model
+    time later; a pump that starts between the two makes a transient count as steady. Shown with eight runs of S6 on the blocks
+    before (library 1.3) and eight on these, with the pumps read a second time behind the estimate: one sample out of tolerance, on the
+    blocks BEFORE, 0.721 l/s, no pump at the first read and pump 3 at the second; the largest error of all samples without such a change was
+    0.253 l/s (1.3) and 0.225 (2.0.0), of 8 821 samples. **Not shown:** the second read of the failed sample itself, for that run
+    did not keep one; the cause rests on the sample of the same size. The S6 published before this version has the single read and can fail in this way:
+    1 of 8 runs on 1.3, 0 of 8 on 2.0.0, and 2 of 23 with the failed run and six older ones.
+    S6 now reads the pumps again, does not judge a sample with a change and counts it: 0 to 2 were seen in a run, more than 6 is a FAIL. The
+    limit is as before. It still finds a wrong estimate: with a part of the estimate made 20 % too large in the program, pumps off or pumps
+    running, it failed with 512 of 569 and 62 of 550 samples out (`results/2027-01-01-faulty-programs.log`). The sixteen runs: `results/2027-01-01-s6-twice-read.log`.
+12. F26 on 2027-01-01, with library 2.0.0: 32760 written into `CapN` of the three pumps, and one read back 0, so the next whole run had one FAIL
+    (`results/2027-01-01_2-lib-2.0.0-cpu.log`, kept). **It is the test, and a property of this program that a client should know: a single write into a
+    number the program itself keeps can be lost.** `FB_Pump` copies what it keeps at the start of its call and writes it back at the end; what a
+    client writes in between is gone, without an error. Counted with `CapBase`, `CapMean` and `CapN` written once into a pump, 600 times with
+    each version: **21 of 600 not held with library 1.3 (the version published before), 18 of 600 with 2.0.0**, the same within chance. In 12 and 13 of them the write of
+    `CapBase` was lost (the program then clears `CapN`, as designed), in 9 and 5 that of `CapN`. Written again until the value stayed: 180 of
+    180 held in both (`results/2027-01-01-writes-once.log`). So **write, read back after the next call, and write again if it is not there.** These counts belong to
+    the simulated CPU at 20 times real time and to the simulator's interface; on a real CPU, or with an OPC UA or HMI client, the rate was not
+    measured. The inputs of `FB_Pump` (set values, `MaxStarts`, `OpReset`) are not copied back in this way. Not shown: which of the writes was lost in the failed run.
+    F26 and F27 now write until the value stays, at most 3 times, and print the tries; a value that does not stay is a FAIL. F27 had the same
+    gap the other way round: a wrong baseline whose write was lost looked like one thrown away.
+    Both fail on a program that puts its own number back at each call; without the bound of the number F26 fails (the CPU stopped at 32767), without the
+    check of the baseline F27 fails on all four wrong ones (`results/2027-01-01-faulty-programs.log`). In the run of 136 one write of `CapN` was lost again and the second held.
 
 Test script faults (reads that straddled a program tick, a stale time-of-day in the midnight read) were fixed in
 `test.ps1` without changing a pass limit; four faults found by reading the program while writing the tests (flush cut

@@ -1,0 +1,20 @@
+{
+    "test":  "L2",
+    "stimulus":  "StepRig: 48 rows of readings around a fault, 21 of them with a write of a client into one or two memories: in which good call Bad goes, and whether the wrong value (80 in place of 50 %) gets out",
+    "started":  "2027-01-01T12:00:03",
+    "samples":  [
+                    {
+                        "t":  3.73,
+                        "label":  "L2 48 of 48 rows as the rule says (good call in which Bad goes . good call with the wrong value out): 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 6.0 6.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 6.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 2.0 4.0 4.0 3.0 3.0 3.0 3.0 3.0 3.0 0.0 0.0 0.0 0.0 3.0",
+                        "StepRig.Done":  true
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  3.81,
+                       "check":  "L2 48 of 48 rows as the rule says (good call in which Bad goes . good call with the wrong value out): 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 6.0 6.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 6.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 2.0 4.0 4.0 3.0 3.0 3.0 3.0 3.0 3.0 0.0 0.0 0.0 0.0 3.0",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

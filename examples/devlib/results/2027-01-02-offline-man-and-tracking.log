@@ -1,0 +1,11 @@
+The fault falls into Man or tracking and the controller begins after it: version 1.3 (as published, fingerprint 6aef9431) and 2.0.0 (the sources shipped here, fingerprint b88d2548), by scripts/srcid.py, beside a plain PID law. 2027-01-02, OFFLINE (scripts/sclsim.py), not a CPU. The bench is not shipped. Below each command the output of its script, unchanged.
+Fault 30 s, load -15 or +15 % from 8 calls before its end; 'alone' = LibPid without LibAnalog; worse = distance from the set value added up over 400 calls more than 5 EU s and 5 % above 1.3; the loop in brackets: calls s, process, (Kp, Ti), Td, filter, wrong readings, sign of the load.
+
+
+$ python3 man_fault.py <1.3>
+fault in Man, alone, 72 loops: mean sum 2.0.0 709, 1.3 709, plain 701 | worse in 0 | most +0 (117 against 117, plain 117): (0.1, 'tank', (2.0, 120.0), 0.0, 'alone', 0, 1.0) | peak most +0.00 (4.18 against 4.18): (0.1, 'tank', (2.0, 120.0), 0.0, 'alone', 0, 1.0)
+fault in Man, filter 0 s, 72 loops: mean sum 2.0.0 710, 1.3 703, plain 701 | worse in 0 | most +33 (2509 against 2476, plain 2473): (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 0 s', 0, 1.0) | peak most +0.17 (3.75 against 3.57): (1.0, 'tank', (4.0, 60.0), 10.0, 'filter 0 s', 0, 1.0)
+fault in Man, filter 2 s, 72 loops: mean sum 2.0.0 713, 1.3 663, plain 701 | worse in 38 | most +216 (2512 against 2296, plain 2473): (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 0, 1.0) | peak most +0.95 (3.77 against 2.81): (1.0, 'tank', (4.0, 60.0), 10.0, 'filter 2 s', 0, 1.0)
+fault while tracking, alone, 72 loops: mean sum 2.0.0 709, 1.3 709, plain 701 | worse in 0 | most +0 (117 against 117, plain 117): (0.1, 'tank', (2.0, 120.0), 0.0, 'alone', 0, 1.0) | peak most +0.00 (4.18 against 4.18): (0.1, 'tank', (2.0, 120.0), 0.0, 'alone', 0, 1.0)
+fault while tracking, filter 0 s, 72 loops: mean sum 2.0.0 710, 1.3 703, plain 701 | worse in 0 | most +33 (2509 against 2476, plain 2473): (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 0 s', 0, 1.0) | peak most +0.17 (3.75 against 3.57): (1.0, 'tank', (4.0, 60.0), 10.0, 'filter 0 s', 0, 1.0)
+fault while tracking, filter 2 s, 72 loops: mean sum 2.0.0 713, 1.3 663, plain 701 | worse in 38 | most +216 (2512 against 2296, plain 2473): (1.0, 'tank', (1.0, 300.0), 10.0, 'filter 2 s', 0, 1.0) | peak most +0.95 (3.77 against 2.81): (1.0, 'tank', (4.0, 60.0), 10.0, 'filter 2 s', 0, 1.0)

@@ -7,72 +7,72 @@
   {
    "check": "cool, 800 kg, +10 K for 0.1 s: vessel off the twin, K",
    "expected": "0 to 0.5",
-   "got": 0.003479,
+   "got": 0.0034714,
    "ok": true
   },
   {
    "check": "cool, 800 kg, +10 K for 2 s: vessel off the twin, K",
    "expected": "0 to 0.5",
-   "got": 0.041199,
+   "got": 0.041222,
    "ok": true
   },
   {
    "check": "cool, 800 kg, +10 K for 10 s: vessel off the twin, K",
    "expected": "0 to 2.5",
-   "got": 0.20959,
+   "got": 0.20971,
    "ok": true
   },
   {
    "check": "cool, 800 kg, +3 K for 0.1 s: vessel off the twin, K",
    "expected": "0 to 0.5",
-   "got": 0.003479,
+   "got": 0.0034714,
    "ok": true
   },
   {
    "check": "cool, 800 kg, +3 K for 2 s: vessel off the twin, K",
    "expected": "0 to 0.5",
-   "got": 0.026199,
+   "got": 0.026169,
    "ok": true
   },
   {
    "check": "cool, 800 kg, +3 K for 10 s: vessel off the twin, K",
    "expected": "0 to 2.5",
-   "got": 0.13345,
+   "got": 0.13333,
    "ok": true
   }
  ],
  "notes": {
   "cool, 800 kg, +10 K for 0.1 s: vessel off the twin K, hottest degC (twin 74.9), set value off K": [
-   0.003479,
-   74.853,
+   0.0034714,
+   74.851,
    0.0025024
   ],
   "cool, 800 kg, +10 K for 2 s: vessel off the twin K, hottest degC (twin 74.9), set value off K": [
-   0.041199,
-   74.852,
-   0.00087738
+   0.041222,
+   74.85,
+   0.00088501
   ],
   "cool, 800 kg, +10 K for 10 s: vessel off the twin K, hottest degC (twin 74.9), set value off K": [
-   0.20959,
-   74.835,
-   0.00087738
+   0.20971,
+   74.833,
+   0.001709
   ],
   "cool, 800 kg, +3 K for 0.1 s: vessel off the twin K, hottest degC (twin 74.9), set value off K": [
-   0.003479,
-   74.853,
+   0.0034714,
+   74.851,
    0.0025024
   ],
   "cool, 800 kg, +3 K for 2 s: vessel off the twin K, hottest degC (twin 74.9), set value off K": [
-   0.026199,
-   74.852,
-   0.00079346
+   0.026169,
+   74.85,
+   0.00078583
   ],
   "cool, 800 kg, +3 K for 10 s: vessel off the twin K, hottest degC (twin 74.9), set value off K": [
-   0.13345,
-   74.842,
-   0.0049591
+   0.13333,
+   74.84,
+   0.0049515
   ]
  },
  "warnings": [],
- "wall_s": 38.2
+ "wall_s": 27.5
 }

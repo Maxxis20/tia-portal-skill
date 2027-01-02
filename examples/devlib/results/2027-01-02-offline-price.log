@@ -1,0 +1,392 @@
+What 2.0.0 costs and gives behind a sensor fault, in closed loops: version 1.3 (as published, fingerprint 6aef9431) and 2.0.0 (the sources shipped here, fingerprint b88d2548), by scripts/srcid.py. 2027-01-02, OFFLINE (scripts/sclsim.py), not a CPU. The bench is not shipped. Below each command the output of its script, unchanged.
+The same rows were run on 2027-01-01 on sources with the fingerprint 480522bc, whose library blocks differ from these in one comment of 16_LibPid.scl: every line the same, to the last digit.
+L1 = a form that was not taken (fingerprint 32019786): nothing of the missed P action comes in. 'Fade from 1 s' = a form that was not taken (fingerprint bc41ea0a): the missed part comes in with Ti / 10, 1 to 10 s. Plain = a PID law with right readings. An EU is 1 % of the span.
+
+
+$ python3 built_rows.py <1.3> <L1>            # BadDly 0.5 s, SafeOut 30 %
+2.0.0 as built beside 1.3, offline. 'worse' = distance from the set value added up over 300 s more than 5 %% and 5 EU s above 1.3; step = largest step of the output in the first 20 s less that of the plain law in the same loop
+
+## right 3456 loops
+set value 60, fault 30 s, output held, load stays | 288 loops | mean sum 2.0.0 1172, 1.3 1660, L1 1840, plain 1798 | worse in 69, most +1796 (2871 against 1075): output held, 0.1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 10, load +15 from its middle, stays, set value 60, fault 30 s | peak most +7.69: output held, 1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 10, load +15 from its middle, stays, set value 60, fault 30 s | step above plain: 2.0.0 11.7, 1.3 23.0, L1 0.3; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, stays, set value 60, fault 30 s
+set value 60, fault 30 s, output held, load gone | 288 loops | mean sum 2.0.0 672, 1.3 1417, L1 1421, plain 1444 | worse in 5, most +207 (1178 against 972): output held, 0.1 s, integrating, Kp 2 Ti 120, Td 10, FiltT 10, load -15 from 10 s before the fault, gone, set value 60, fault 30 s | peak most +0.34: output held, 1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 0, load +15 from 10 s before the fault, gone, set value 60, fault 30 s | step above plain: 2.0.0 12.0, 1.3 25.7, L1 0.8; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, gone, set value 60, fault 30 s
+set value 60, fault 30 s, safe value, load stays | 288 loops | mean sum 2.0.0 2102, 1.3 3435, L1 4023, plain 4063 | worse in 0, most +1 (608 against 607): safe value, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 10, load +15 from its middle, stays, set value 60, fault 30 s | peak most +1.61: safe value, 0.1 s, integrating, Kp 2 Ti 120, Td 10, FiltT 2, load -15 from its middle, stays, set value 60, fault 30 s | step above plain: 2.0.0 19.3, 1.3 60.2, L1 0.1; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from 10 s before the fault, stays, set value 60, fault 30 s
+set value 60, fault 30 s, safe value, load gone | 288 loops | mean sum 2.0.0 2061, 1.3 3430, L1 4023, plain 4063 | worse in 0, most -60 (792 against 852): safe value, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 10, load -15 from its middle, gone, set value 60, fault 30 s | peak most +1.36: safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 2, load -15 from its middle, gone, set value 60, fault 30 s | step above plain: 2.0.0 19.3, 1.3 66.1, L1 0.0; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, gone, set value 60, fault 30 s
+set value kept, fault 30 s, output held, load stays | 288 loops | mean sum 2.0.0 1112, 1.3 1326, L1 1651, plain 1561 | worse in 6, most +31 (206 against 174): output held, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 10, load -15 from 10 s before the fault, stays, set value kept, fault 30 s | peak most +0.83: output held, 0.1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 10, load +15 from 10 s before the fault, stays, set value kept, fault 30 s | step above plain: 2.0.0 5.6, 1.3 23.0, L1 0.2; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, stays, set value kept, fault 30 s
+set value kept, fault 30 s, output held, load gone | 288 loops | mean sum 2.0.0 267, 1.3 307, L1 522, plain 462 | worse in 190, most +296 (791 against 495): output held, 1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 2, load +15 from 10 s before the fault, gone, set value kept, fault 30 s | peak most +0.20: output held, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 10, load -15 from 10 s before the fault, gone, set value kept, fault 30 s | step above plain: 2.0.0 5.1, 1.3 25.7, L1 0.1; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, gone, set value kept, fault 30 s
+set value kept, fault 30 s, safe value, load stays | 288 loops | mean sum 2.0.0 1606, 1.3 2015, L1 2603, plain 2620 | worse in 58, most +396 (934 against 538): safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 2, load +15 from 10 s before the fault, stays, set value kept, fault 30 s | peak most +2.67: safe value, 0.1 s, integrating, Kp 2 Ti 120, Td 10, FiltT 2, load -15 from its middle, stays, set value kept, fault 30 s | step above plain: 2.0.0 13.1, 1.3 60.9, L1 0.1; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from 10 s before the fault, stays, set value kept, fault 30 s
+set value kept, fault 30 s, safe value, load gone | 288 loops | mean sum 2.0.0 1612, 1.3 2013, L1 2603, plain 2620 | worse in 39, most +395 (3739 against 3344): safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 2, load +15 from 10 s before the fault, gone, set value kept, fault 30 s | peak most +2.06: safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 2, load -15 from its middle, gone, set value kept, fault 30 s | step above plain: 2.0.0 13.1, 1.3 66.8, L1 0.0; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, gone, set value kept, fault 30 s
+set value moved, fault 30 s, output held, load stays | 288 loops | mean sum 2.0.0 848, 1.3 596, L1 864, plain 810 | worse in 170, most +1841 (2687 against 846): output held, 0.1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 10, load -15 from 10 s before the fault, stays, set value moved, fault 30 s | peak most +7.86: output held, 0.1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 10, load -15 from 10 s before the fault, stays, set value moved, fault 30 s | step above plain: 2.0.0 0.4, 1.3 23.0, L1 0.1; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from its middle, stays, set value moved, fault 30 s
+set value moved, fault 30 s, output held, load gone | 288 loops | mean sum 2.0.0 258, 1.3 569, L1 267, plain 292 | worse in 2, most +33 (482 against 448): output held, 1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 0, load -15 from 10 s before the fault, gone, set value moved, fault 30 s | peak most +0.14: output held, 1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 0, load -15 from 10 s before the fault, gone, set value moved, fault 30 s | step above plain: 2.0.0 0.3, 1.3 25.7, L1 0.1; output held, 1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 0, load -15 from 10 s before the fault, gone, set value moved, fault 30 s
+set value moved, fault 30 s, safe value, load stays | 288 loops | mean sum 2.0.0 1246, 1.3 851, L1 1271, plain 1235 | worse in 148, most +4024 (6581 against 2557): safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 10, load -15 from 10 s before the fault, stays, set value moved, fault 30 s | peak most +15.75: safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 10, load -15 from 10 s before the fault, stays, set value moved, fault 30 s | step above plain: 2.0.0 0.9, 1.3 61.8, L1 0.1; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from its middle, stays, set value moved, fault 30 s
+set value moved, fault 30 s, safe value, load gone | 288 loops | mean sum 2.0.0 1242, 1.3 980, L1 1274, plain 1236 | worse in 142, most +3845 (3945 against 101): safe value, 1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 10, load -15 from 10 s before the fault, gone, set value moved, fault 30 s | peak most +15.27: safe value, 1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 10, load -15 from 10 s before the fault, gone, set value moved, fault 30 s | step above plain: 2.0.0 0.5, 1.3 67.7, L1 0.1; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load +15 from its middle, gone, set value moved, fault 30 s
+of these, safe value 30 % near what the load needs (load +15 from before the fault): worse in 80 of 144
+
+## length 2304 loops
+set value kept, fault 2 s, output held, load stays | 288 loops | mean sum 2.0.0 1070, 1.3 1101, L1 1170, plain 1098 | worse in 0, most +27 (2563 against 2536): output held, 0.1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 2, load -15 from 10 s before the fault, stays, set value kept, fault 2 s | peak most +0.27: output held, 1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 10, load -15 from 10 s before the fault, stays, set value kept, fault 2 s | step above plain: 2.0.0 1.7, 1.3 1.8, L1 0.1; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, stays, set value kept, fault 2 s
+set value kept, fault 2 s, output held, load gone | 288 loops | mean sum 2.0.0 79, 1.3 74, L1 83, plain 82 | worse in 116, most +71 (414 against 344): output held, 1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 0, load -15 from 10 s before the fault, gone, set value kept, fault 2 s | peak most +0.04: output held, 1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 2, load -15 from 10 s before the fault, gone, set value kept, fault 2 s | step above plain: 2.0.0 0.7, 1.3 1.7, L1 0.1; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, gone, set value kept, fault 2 s
+set value kept, fault 2 s, safe value, load stays | 288 loops | mean sum 2.0.0 1477, 1.3 1513, L1 1556, plain 1544 | worse in 37, most +57 (567 against 510): safe value, 1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 2, load +15 from 10 s before the fault, stays, set value kept, fault 2 s | peak most +0.36: safe value, 1 s, integrating, Kp 2 Ti 120, Td 0, FiltT 10, load +15 from 10 s before the fault, stays, set value kept, fault 2 s | step above plain: 2.0.0 1.1, 1.3 0.6, L1 0.1; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from 10 s before the fault, stays, set value kept, fault 2 s
+set value kept, fault 2 s, safe value, load gone | 288 loops | mean sum 2.0.0 1467, 1.3 1502, L1 1540, plain 1533 | worse in 4, most +26 (3614 against 3589): safe value, 1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 10, load +15 from 10 s before the fault, gone, set value kept, fault 2 s | peak most +0.17: safe value, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 2, load -15 from 10 s before the fault, gone, set value kept, fault 2 s | step above plain: 2.0.0 1.1, 1.3 2.4, L1 0.0; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, gone, set value kept, fault 2 s
+set value kept, fault 300 s, output held, load stays | 288 loops | mean sum 2.0.0 1843, 1.3 2955, L1 4554, plain 4511 | worse in 30, most +241 (2360 against 2119): output held, 0.1 s, integrating, Kp 2 Ti 120, Td 10, FiltT 2, load +15 from its middle, stays, set value kept, fault 300 s | peak most +1.99: output held, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 10, load +15 from 10 s before the fault, stays, set value kept, fault 300 s | step above plain: 2.0.0 30.5, 1.3 48.6, L1 0.4; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, stays, set value kept, fault 300 s
+set value kept, fault 300 s, output held, load gone | 288 loops | mean sum 2.0.0 1416, 1.3 2013, L1 3453, plain 3434 | worse in 162, most +893 (3630 against 2737): output held, 1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 10, load -15 from 10 s before the fault, gone, set value kept, fault 300 s | peak most +1.98: output held, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 10, load +15 from 10 s before the fault, gone, set value kept, fault 300 s | step above plain: 2.0.0 31.4, 1.3 49.9, L1 1.4; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 10, load -15 from 10 s before the fault, gone, set value kept, fault 300 s
+set value kept, fault 300 s, safe value, load stays | 288 loops | mean sum 2.0.0 2319, 1.3 3405, L1 5057, plain 5131 | worse in 50, most +1116 (2896 against 1780): safe value, 1 s, integrating, Kp 2 Ti 120, Td 10, FiltT 10, load +15 from its middle, stays, set value kept, fault 300 s | peak most +0.05: safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 2, load +15 from 10 s before the fault, stays, set value kept, fault 300 s | step above plain: 2.0.0 30.7, 1.3 69.8, L1 0.2; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from its middle, stays, set value kept, fault 300 s
+set value kept, fault 300 s, safe value, load gone | 288 loops | mean sum 2.0.0 2173, 1.3 3381, L1 5167, plain 5241 | worse in 38, most +504 (2707 against 2203): safe value, 0.1 s, integrating, Kp 2 Ti 120, Td 10, FiltT 2, load -15 from its middle, gone, set value kept, fault 300 s | peak most +1.38: safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 2, load +15 from 10 s before the fault, gone, set value kept, fault 300 s | step above plain: 2.0.0 30.7, 1.3 69.8, L1 0.6; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from its middle, gone, set value kept, fault 300 s
+
+## wrong 3456 loops
+set value kept, fault 30 s, one wrong reading, Td 0, output held, load stays | 432 loops | mean sum 2.0.0 1125, 1.3 1301, L1 1571, plain 1556 | worse in 0, most +28 (2938 against 2910): output held, 1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 0, load -15 from its middle, stays, set value kept, fault 30 s, reading +30 wrong in the release call -1 | peak most +1.08: output held, 1 s, integrating, Kp 2 Ti 120, Td 0, FiltT 0, load +15 from its middle, stays, set value kept, fault 30 s, reading -30 wrong in the release call -1 | step above plain: 2.0.0 4.4, 1.3 18.0, L1 1.2; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from its middle, stays, set value kept, fault 30 s, reading -30 wrong in the release call
+set value kept, fault 30 s, one wrong reading, Td 10, output held, load stays | 432 loops | mean sum 2.0.0 1133, 1.3 1301, L1 1576, plain 1561 | worse in 2, most +56 (2935 against 2879): output held, 1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 0, load +15 from its middle, stays, set value kept, fault 30 s, reading -30 wrong in the release call -1 | peak most +1.27: output held, 1 s, integrating, Kp 2 Ti 120, Td 10, FiltT 0, load -15 from its middle, stays, set value kept, fault 30 s, reading +30 wrong in the release call -1 | step above plain: 2.0.0 9.7, 1.3 46.3, L1 7.2; output held, 1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 0, load -15 from its middle, stays, set value kept, fault 30 s, reading +30 wrong in the release call
+set value kept, fault 30 s, one wrong reading, Td 0, output held, load gone | 432 loops | mean sum 2.0.0 169, 1.3 243, L1 441, plain 453 | worse in 270, most +66 (224 against 158): output held, 0.1 s, integrating, Kp 2 Ti 120, Td 0, FiltT 2, load -15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call -1 | peak most +0.00: output held, 0.1 s, tank, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call -1 | step above plain: 2.0.0 2.8, 1.3 18.0, L1 0.2; output held, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call -1
+set value kept, fault 30 s, one wrong reading, Td 10, output held, load gone | 432 loops | mean sum 2.0.0 197, 1.3 239, L1 450, plain 462 | worse in 274, most +120 (272 against 152): output held, 0.1 s, integrating, Kp 2 Ti 120, Td 10, FiltT 2, load +15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call -1 | peak most +0.00: output held, 0.1 s, tank, Kp 4 Ti 60, Td 10, FiltT 0, load -15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call -1 | step above plain: 2.0.0 2.8, 1.3 49.9, L1 1.3; output held, 1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 0, load -15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call +1
+set value kept, fault 30 s, one wrong reading, Td 0, safe value, load stays | 432 loops | mean sum 2.0.0 1550, 1.3 1965, L1 2591, plain 2611 | worse in 16, most +85 (7012 against 6927): safe value, 1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 0, load -15 from its middle, stays, set value kept, fault 30 s, reading +30 wrong in the release call -1 | peak most +2.93: safe value, 1 s, integrating, Kp 2 Ti 120, Td 0, FiltT 0, load -15 from its middle, stays, set value kept, fault 30 s, reading +30 wrong in the release call -1 | step above plain: 2.0.0 13.4, 1.3 64.4, L1 2.9; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from its middle, stays, set value kept, fault 30 s, reading -30 wrong in the release call
+set value kept, fault 30 s, one wrong reading, Td 10, safe value, load stays | 432 loops | mean sum 2.0.0 1591, 1.3 1972, L1 2608, plain 2629 | worse in 58, most +153 (7042 against 6889): safe value, 1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 0, load -15 from its middle, stays, set value kept, fault 30 s, reading +30 wrong in the release call -1 | peak most +2.70: safe value, 0.1 s, integrating, Kp 2 Ti 120, Td 10, FiltT 2, load -15 from its middle, stays, set value kept, fault 30 s, reading -30 wrong in the release call -1 | step above plain: 2.0.0 25.4, 1.3 69.5, L1 16.9; safe value, 1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 0, load -15 from its middle, stays, set value kept, fault 30 s, reading +30 wrong in the release call
+set value kept, fault 30 s, one wrong reading, Td 0, safe value, load gone | 432 loops | mean sum 2.0.0 1546, 1.3 1963, L1 2591, plain 2611 | worse in 2, most +98 (415 against 318): safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call -1 | peak most +2.00: safe value, 1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 0, load -15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call -1 | step above plain: 2.0.0 11.8, 1.3 64.4, L1 1.6; safe value, 1 s, integrating, Kp 4 Ti 60, Td 0, FiltT 0, load -15 from its middle, gone, set value kept, fault 30 s, reading -30 wrong in the release call
+set value kept, fault 30 s, one wrong reading, Td 10, safe value, load gone | 432 loops | mean sum 2.0.0 1585, 1.3 1971, L1 2608, plain 2629 | worse in 23, most +171 (534 against 364): safe value, 1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 10, load -15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call -1 | peak most +2.40: safe value, 1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 2, load -15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call -1 | step above plain: 2.0.0 18.0, 1.3 68.1, L1 9.6; safe value, 1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 0, load -15 from its middle, gone, set value kept, fault 30 s, reading +30 wrong in the release call
+
+## noise 1152 loops
+set value kept, fault 30 s, output held, load stays | 288 loops | mean sum 2.0.0 1117, 1.3 1324, L1 1648, plain 1561 | worse in 7, most +38 (206 against 168): output held, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 10, load -15 from 10 s before the fault, stays, set value kept, fault 30 s, noise 0.5 | peak most +0.98: output held, 0.1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 10, load -15 from 10 s before the fault, stays, set value kept, fault 30 s, noise 0.5 | step above plain: 2.0.0 52.0, 1.3 52.0, L1 52.1; output held, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 0, load +15 from 10 s before the fault, stays, set value kept, fault 30 s, noise 0.5
+set value kept, fault 30 s, output held, load gone | 288 loops | mean sum 2.0.0 272, 1.3 315, L1 528, plain 462 | worse in 188, most +334 (850 against 516): output held, 1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 2, load -15 from 10 s before the fault, gone, set value kept, fault 30 s, noise 0.5 | peak most +0.50: output held, 1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 2, load +15 from 10 s before the fault, gone, set value kept, fault 30 s, noise 0.5 | step above plain: 2.0.0 53.0, 1.3 52.0, L1 52.1; output held, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 0, load -15 from its middle, gone, set value kept, fault 30 s, noise 0.5
+set value kept, fault 30 s, safe value, load stays | 288 loops | mean sum 2.0.0 1620, 1.3 2032, L1 2627, plain 2620 | worse in 57, most +376 (937 against 561): safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 2, load +15 from 10 s before the fault, stays, set value kept, fault 30 s, noise 0.5 | peak most +2.87: safe value, 0.1 s, integrating, Kp 2 Ti 120, Td 10, FiltT 2, load -15 from its middle, stays, set value kept, fault 30 s, noise 0.5 | step above plain: 2.0.0 52.6, 1.3 60.9, L1 51.6; safe value, 0.1 s, integrating, Kp 4 Ti 60, Td 10, FiltT 0, load +15 from its middle, stays, set value kept, fault 30 s, noise 0.5
+set value kept, fault 30 s, safe value, load gone | 288 loops | mean sum 2.0.0 1624, 1.3 2030, L1 2619, plain 2620 | worse in 43, most +375 (3741 against 3367): safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 0, FiltT 2, load +15 from 10 s before the fault, gone, set value kept, fault 30 s, noise 0.5 | peak most +2.05: safe value, 0.1 s, integrating, Kp 1 Ti 300, Td 10, FiltT 2, load -15 from its middle, gone, set value kept, fault 30 s, noise 0.5 | step above plain: 2.0.0 52.1, 1.3 66.8, L1 50.6; safe value, 0.1 s, tank, Kp 4 Ti 60, Td 10, FiltT 0, load -15 from 10 s before the fault, gone, set value kept, fault 30 s, noise 0.5
+
+
+$ python3 fade_rows.py <1.3> ; python3 fade_short.py      # Ti 5 to 60 s, SafeOut 0, 30, 100 %, BadDly 0.5 s; lower limit of the time in which the missed part comes in 1, 2, 3, 5 s: 5 s is what 2.0.0 has
+loops with a step more than 1 % larger than in 1.3 in the SAME loop | sum worse than 1.3 in | mean sum | most above 1.3 | peak most above 1.3 ; forms: 1 s / 2 s / 3 s / 5 s / 1 s, 5 calls / 2 s, 5 calls / 3 s, 5 calls / 5 s, 5 calls
+FiltT 0, calls 0.1 s, all, 768: 374/330/264/180/374/330/264/180 | 60/68/76/80/60/68/76/80 | 902/907/915/930/902/907/915/930 (1.3 1246) | +83/+83/+83/+83/+83/+83/+83/+83 | +0.16/+0.16/+0.16/+0.16/+0.16/+0.16/+0.16/+0.16
+   Ti 5, 192: 120/98/76/48/120/98/76/48 | 12/14/20/20/12/14/20/20 | 620/630/638/651/620/630/638/651 (1.3 697) | +18/+24/+29/+39/+18/+24/+29/+39 | +0.06/+0.06/+0.06/+0.06/+0.06/+0.06/+0.06/+0.06
+      largest step 1.3 8: 22/16/13/11/22/16/13/11
+   Ti 10, 192: 120/98/76/48/120/98/76/48 | 16/22/22/24/16/22/22/24 | 725/738/749/770/725/738/749/770 (1.3 887) | +23/+29/+36/+48/+23/+29/+36/+48 | +0.11/+0.11/+0.11/+0.11/+0.11/+0.11/+0.11/+0.11
+      largest step 1.3 7: 20/14/12/10/20/14/12/10
+   Ti 20, 192: 98/98/76/48/98/98/76/48 | 18/18/20/22/18/18/20/22 | 866/866/878/902/866/866/878/902 (1.3 1166) | +28/+28/+35/+48/+28/+28/+35/+48 | +0.14/+0.14/+0.14/+0.14/+0.14/+0.14/+0.14/+0.14
+      largest step 1.3 6: 13/13/11/9/13/13/11/9
+   Ti 60, 192: 36/36/36/36/36/36/36/36 | 14/14/14/14/14/14/14/14 | 1395/1395/1395/1395/1395/1395/1395/1395 (1.3 2232) | +83/+83/+83/+83/+83/+83/+83/+83 | +0.16/+0.16/+0.16/+0.16/+0.16/+0.16/+0.16/+0.16
+      largest step 1.3 6: 8/8/8/8/8/8/8/8
+FiltT 0, calls 1 s, all, 768: 649/637/608/559/559/559/559/559 | 42/48/54/60/60/60/60/60 | 958/963/971/985/985/985/985/985 (1.3 1279) | +94/+94/+94/+94/+94/+94/+94/+94 | +0.21/+0.25/+0.27/+0.37/+0.37/+0.37/+0.37/+0.37
+   Ti 5, 192: 165/160/148/131/131/131/131/131 | 0/4/8/8/8/8/8/8 | 702/710/718/731/731/731/731/731 (1.3 758) | +18/+24/+30/+41/+41/+41/+41/+41 | +0.21/+0.25/+0.27/+0.37/+0.37/+0.37/+0.37/+0.37
+      largest step 1.3 64: 100/100/83/67/67/67/67/67
+   Ti 10, 192: 173/166/158/140/140/140/140/140 | 10/12/14/18/18/18/18/18 | 791/802/813/834/834/834/834/834 (1.3 928) | +26/+32/+39/+51/+51/+51/+51/+51 | +0.08/+0.08/+0.16/+0.32/+0.32/+0.32/+0.32/+0.32
+      largest step 1.3 48: 100/84/67/52/52/52/52/52
+   Ti 20, 192: 168/168/159/145/145/145/145/145 | 18/18/18/20/20/20/20/20 | 916/916/928/952/952/952/952/952 (1.3 1189) | +36/+36/+43/+56/+56/+56/+56/+56 | +0.09/+0.09/+0.09/+0.11/+0.11/+0.11/+0.11/+0.11
+      largest step 1.3 40: 76/76/58/58/58/58/58/58
+   Ti 60, 192: 143/143/143/143/143/143/143/143 | 14/14/14/14/14/14/14/14 | 1424/1424/1424/1424/1424/1424/1424/1424 (1.3 2242) | +94/+94/+94/+94/+94/+94/+94/+94 | +0.04/+0.04/+0.04/+0.04/+0.04/+0.04/+0.04/+0.04
+      largest step 1.3 34: 55/55/55/55/55/55/55/55
+FiltT 2, calls 0.1 s, all, 768: 110/40/0/0/110/40/0/0 | 270/278/312/412/270/278/312/412 | 938/944/952/968/938/944/952/968 (1.3 929) | +191/+219/+246/+301/+191/+219/+246/+301 | +3.99/+3.99/+3.99/+4.56/+3.99/+3.99/+3.99/+4.56
+   Ti 5, 192: 54/24/0/0/54/24/0/0 | 60/62/73/96/60/62/73/96 | 728/738/746/760/728/738/746/760 (1.3 723) | +182/+199/+214/+231/+182/+199/+214/+231 | +1.87/+2.15/+2.39/+2.74/+1.87/+2.15/+2.39/+2.74
+      largest step 1.3 74: 19/13/11/9/19/13/11/9
+   Ti 10, 192: 52/12/0/0/52/12/0/0 | 72/78/86/127/72/78/86/127 | 774/788/800/823/774/788/800/823 (1.3 768) | +191/+219/+246/+301/+191/+219/+246/+301 | +1.63/+2.12/+2.58/+3.24/+1.63/+2.12/+2.58/+3.24
+      largest step 1.3 74: 18/11/9/7/18/11/9/7
+   Ti 20, 192: 4/4/0/0/4/4/0/0 | 75/75/90/126/75/75/90/126 | 877/877/890/916/877/877/890/916 (1.3 861) | +164/+164/+194/+281/+164/+164/+194/+281 | +3.08/+3.08/+3.64/+4.56/+3.08/+3.08/+3.64/+4.56
+      largest step 1.3 74: 11/11/8/6/11/11/8/6
+   Ti 60, 192: 0/0/0/0/0/0/0/0 | 63/63/63/63/63/63/63/63 | 1372/1372/1372/1372/1372/1372/1372/1372 (1.3 1366) | +153/+153/+153/+153/+153/+153/+153/+153 | +3.99/+3.99/+3.99/+3.99/+3.99/+3.99/+3.99/+3.99
+      largest step 1.3 74: 5/5/5/5/5/5/5/5
+FiltT 2, calls 1 s, all, 768: 241/222/160/13/13/13/13/13 | 168/184/204/276/276/276/276/276 | 995/1000/1008/1024/1024/1024/1024/1024 (1.3 1084) | +150/+150/+171/+216/+216/+216/+216/+216 | +2.01/+2.01/+2.31/+2.92/+2.92/+2.92/+2.92/+2.92
+   Ti 5, 192: 78/70/60/13/13/13/13/13 | 42/48/56/81/81/81/81/81 | 807/815/825/838/838/838/838/838 (1.3 809) | +100/+138/+171/+216/+216/+216/+216/+216 | +0.97/+1.35/+1.66/+2.00/+2.00/+2.00/+2.00/+2.00
+      largest step 1.3 100: 100/97/80/64/64/64/64/64
+   Ti 10, 192: 85/74/54/0/0/0/0/0 | 44/54/60/88/88/88/88/88 | 837/850/861/884/884/884/884/884 (1.3 860) | +95/+105/+131/+184/+184/+184/+184/+184 | +1.32/+1.89/+2.31/+2.92/+2.92/+2.92/+2.92/+2.92
+      largest step 1.3 100: 100/81/64/54/54/54/54/54
+   Ti 20, 192: 78/78/46/0/0/0/0/0 | 39/39/45/64/64/64/64/64 | 928/928/940/966/966/966/966/966 (1.3 988) | +89/+89/+97/+137/+137/+137/+137/+137 | +1.07/+1.07/+1.44/+2.16/+2.16/+2.16/+2.16/+2.16
+      largest step 1.3 100: 73/73/55/52/52/52/52/52
+   Ti 60, 192: 0/0/0/0/0/0/0/0 | 43/43/43/43/43/43/43/43 | 1407/1407/1407/1407/1407/1407/1407/1407 (1.3 1678) | +150/+150/+150/+150/+150/+150/+150/+150 | +2.01/+2.01/+2.01/+2.01/+2.01/+2.01/+2.01/+2.01
+      largest step 1.3 100: 43/43/43/43/43/43/43/43
+
+
+$ python3 wrong_fade.py <1.3> <fade from 1 s>      # ONE wrong reading behind the fault
+2688 loops in each form, Kp 4. Largest step of the output, %, second to last good call of 20 s: 1.3 / fade from 1 s / fade from 5 s / plain law with right readings; then the loops with a step more than 1 % larger than 1.3, 1 s / 5 s
+calls 0.1 s, Ti 5, Td 0, FiltT 0: none wrong 2 / 8 / 3 / 2, 16 / 2 of 16; one wrong 2 / 8 / 3 / 2, 96 / 12 of 96
+calls 0.1 s, Ti 5, Td 0, FiltT 2: none wrong 3 / 8 / 3 / 2, 12 / 0 of 16; one wrong 3 / 8 / 3 / 2, 72 / 0 of 96
+calls 0.1 s, Ti 5, Td 10, FiltT 0: none wrong 4 / 10 / 5 / 4, 16 / 2 of 16; one wrong 7 / 13 / 8 / 4, 80 / 10 of 96
+calls 0.1 s, Ti 5, Td 10, FiltT 2: none wrong 31 / 8 / 4 / 4, 0 / 0 of 16; one wrong 32 / 9 / 5 / 4, 0 / 0 of 96
+calls 0.1 s, Ti 10, Td 0, FiltT 0: none wrong 1 / 7 / 2 / 1, 16 / 2 of 16; one wrong 1 / 8 / 3 / 1, 96 / 12 of 96
+calls 0.1 s, Ti 10, Td 0, FiltT 2: none wrong 3 / 7 / 2 / 1, 12 / 0 of 16; one wrong 3 / 7 / 2 / 1, 72 / 0 of 96
+calls 0.1 s, Ti 10, Td 10, FiltT 0: none wrong 3 / 9 / 5 / 3, 16 / 2 of 16; one wrong 6 / 12 / 8 / 3, 80 / 10 of 96
+calls 0.1 s, Ti 10, Td 10, FiltT 2: none wrong 31 / 8 / 3 / 3, 0 / 0 of 16; one wrong 32 / 9 / 4 / 3, 0 / 0 of 96
+calls 0.1 s, Ti 20, Td 0, FiltT 0: none wrong 1 / 4 / 2 / 1, 6 / 2 of 16; one wrong 1 / 4 / 2 / 1, 36 / 12 of 96
+calls 0.1 s, Ti 20, Td 0, FiltT 2: none wrong 3 / 4 / 2 / 1, 0 / 0 of 16; one wrong 3 / 4 / 2 / 1, 0 / 0 of 96
+calls 0.1 s, Ti 20, Td 10, FiltT 0: none wrong 3 / 6 / 4 / 3, 6 / 2 of 16; one wrong 6 / 9 / 7 / 3, 28 / 10 of 96
+calls 0.1 s, Ti 20, Td 10, FiltT 2: none wrong 31 / 5 / 3 / 3, 0 / 0 of 16; one wrong 31 / 6 / 4 / 3, 0 / 0 of 96
+calls 1 s, Ti 5, Td 0, FiltT 0: none wrong 17 / 60 / 29 / 17, 16 / 16 of 16; one wrong 70 / 64 / 33 / 17, 80 / 80 of 96
+calls 1 s, Ti 5, Td 0, FiltT 2: none wrong 26 / 58 / 27 / 17, 16 / 3 of 16; one wrong 32 / 61 / 29 / 17, 96 / 16 of 96
+calls 1 s, Ti 5, Td 10, FiltT 0: none wrong 31 / 60 / 41 / 31, 16 / 16 of 16; one wrong 70 / 64 / 42 / 31, 78 / 62 of 96
+calls 1 s, Ti 5, Td 10, FiltT 2: none wrong 70 / 58 / 35 / 31, 0 / 0 of 16; one wrong 70 / 61 / 41 / 31, 0 / 0 of 96
+calls 1 s, Ti 10, Td 0, FiltT 0: none wrong 10 / 53 / 22 / 10, 16 / 16 of 16; one wrong 70 / 56 / 25 / 10, 80 / 80 of 96
+calls 1 s, Ti 10, Td 0, FiltT 2: none wrong 21 / 51 / 20 / 10, 16 / 0 of 16; one wrong 29 / 53 / 22 / 10, 96 / 0 of 96
+calls 1 s, Ti 10, Td 10, FiltT 0: none wrong 24 / 53 / 34 / 24, 16 / 16 of 16; one wrong 70 / 56 / 48 / 24, 78 / 62 of 96
+calls 1 s, Ti 10, Td 10, FiltT 2: none wrong 70 / 51 / 28 / 24, 0 / 0 of 16; one wrong 70 / 53 / 34 / 24, 0 / 0 of 96
+calls 1 s, Ti 20, Td 0, FiltT 0: none wrong 6 / 33 / 19 / 6, 16 / 16 of 16; one wrong 70 / 36 / 22 / 6, 80 / 80 of 96
+calls 1 s, Ti 20, Td 0, FiltT 2: none wrong 19 / 31 / 17 / 6, 16 / 0 of 16; one wrong 28 / 33 / 18 / 6, 90 / 0 of 96
+calls 1 s, Ti 20, Td 10, FiltT 0: none wrong 20 / 37 / 31 / 20, 16 / 16 of 16; one wrong 70 / 38 / 47 / 20, 73 / 56 of 96
+calls 1 s, Ti 20, Td 10, FiltT 2: none wrong 70 / 31 / 24 / 20, 0 / 0 of 16; one wrong 70 / 36 / 30 / 20, 0 / 0 of 96
+
+
+$ python3 why_up.py <fade from 1 s>      # the one state in which 5 s step further than 1 s
+largest step: {'1 s': ((37.96841049194336, 5), ('safe value', 'integrating', -15.0, False, (0, 1))), '5 s': ((47.0357780456543, 5), ('safe value', 'integrating', -15.0, False, (0, 1)))}
+
+fade from 1 s, calls of 1 s, Kp 4, Ti 20, Td 10, FiltT 0: safe value, integrating, load -15, stays, reading +30 EU wrong in good call 3
+good call | process | reading | Pv | P | I | D | output | step = P + I + D
+ 1 | 33.6 | 33.6 | 50.0 | -0.0 | 50.0 | -0.0 | 30.0 | +0.0 = +0.0 +0.0 +0.0
+ 2 | 32.9 | 32.9 | 50.0 | -0.0 | 50.0 | -0.0 | 30.0 | +0.0 = +0.0 +0.0 +0.0
+ 3 | 32.2 | 62.2 | 33.6 | 65.6 | -35.6 | -0.0 | 30.0 | +0.0 = +65.6 -85.6 +0.0
+ 4 | 31.5 | 31.5 | 32.9 | 68.4 | -6.4 | -0.0 | 62.0 | +32.0 = +2.8 +29.2 +0.0
+ 5 | 31.4 | 31.4 | 31.5 | 74.0 | 13.0 | 28.0 | 100.0 | +38.0 = +5.6 +19.4 +28.0
+ 6 | 32.1 | 32.1 | 31.5 | 74.0 | 22.5 | 14.0 | 100.0 | +0.0 = +0.0 +9.5 -14.0
+ 7 | 32.8 | 32.8 | 32.1 | 71.4 | 28.2 | -5.8 | 93.9 | -6.1 = -2.6 +5.8 -19.8
+ 8 | 33.4 | 33.4 | 32.8 | 68.6 | 35.2 | -16.9 | 86.9 | -7.0 = -2.8 +6.9 -11.1
+ 9 | 33.9 | 33.9 | 33.4 | 66.3 | 40.6 | -20.0 | 86.9 | +0.0 = -2.3 +5.4 -3.1
+10 | 34.3 | 34.3 | 33.9 | 64.6 | 45.1 | -18.8 | 90.9 | +4.0 = -1.8 +4.5 +1.2
+11 | 34.8 | 34.8 | 34.3 | 62.8 | 49.0 | -18.2 | 93.7 | +2.8 = -1.8 +3.9 +0.6
+
+fade from 5 s, calls of 1 s, Kp 4, Ti 20, Td 10, FiltT 0: safe value, integrating, load -15, stays, reading +30 EU wrong in good call 3
+good call | process | reading | Pv | P | I | D | output | step = P + I + D
+ 1 | 33.6 | 33.6 | 50.0 | -0.0 | 50.0 | -0.0 | 30.0 | +0.0 = +0.0 +0.0 +0.0
+ 2 | 32.9 | 32.9 | 50.0 | -0.0 | 50.0 | -0.0 | 30.0 | +0.0 = +0.0 +0.0 +0.0
+ 3 | 32.2 | 62.2 | 33.6 | 65.6 | -35.6 | -0.0 | 30.0 | +0.0 = +65.6 -85.6 +0.0
+ 4 | 31.5 | 31.5 | 32.9 | 68.4 | -20.3 | -0.0 | 48.1 | +18.1 = +2.8 +15.3 +0.0
+ 5 | 31.2 | 31.2 | 31.5 | 74.0 | -6.9 | 28.0 | 95.1 | +47.0 = +5.6 +13.4 +28.0
+ 6 | 31.8 | 31.8 | 31.5 | 74.0 | 4.8 | 14.0 | 92.8 | -2.3 = +0.0 +11.7 -14.0
+ 7 | 32.3 | 32.3 | 31.8 | 72.9 | 15.0 | 1.7 | 89.6 | -3.2 = -1.1 +10.2 -12.3
+ 8 | 32.8 | 32.8 | 32.3 | 70.7 | 23.9 | -10.3 | 84.3 | -5.3 = -2.2 +8.9 -12.0
+ 9 | 33.2 | 33.2 | 32.8 | 68.7 | 31.7 | -15.0 | 85.4 | +1.1 = -2.0 +7.8 -4.7
+10 | 33.6 | 33.6 | 33.2 | 67.2 | 38.6 | -15.2 | 90.6 | +5.2 = -1.5 +6.9 -0.2
+11 | 34.1 | 34.1 | 33.6 | 65.6 | 44.8 | -15.8 | 94.6 | +4.0 = -1.6 +6.2 -0.6
+
+
+$ python3 corner_rows.py <1.3> <L1> pause      # a pause in the calls during the fault; P5 = 2.0.0; BadDly 0.5 s, SafeOut 30 %, FiltT 2 s, Td 0
+pause: 1152 loops in each form; worse = sum more than 5 % and 5 EU s above 1.3; step = above that of the plain law in the same loop, %
+pause 5 s, set value 50, output held, load stays, 24 loops
+   1.3   sum mean   1157  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +1.4 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   1342  worse 24  most   +416 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +1.77  step -0.0 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15), larger than 1.3's in 0
+   P5    sum mean   1111  worse  0  most     -7 (output held, 0.1 s, tank, Kp 1 Ti 300, load -15)  peak more +0.29  step +0.9 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1318  worse 24  most   +377 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +1.53  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 50, output held, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   1120  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +0.3 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   1190  worse 18  most   +152 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.65  step -0.0 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15), larger than 1.3's in 0
+   P5    sum mean   1098  worse  0  most     -3 (output held, 0.1 s, tank, Kp 1 Ti 300, load -15)  peak more +0.03  step +0.2 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1165  worse 12  most   +112 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.42  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 50, output held, load gone, 24 loops
+   1.3   sum mean     75  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +1.8 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean    212  worse 24  most   +343 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.1 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean     79  worse 18  most    +33 (output held, 0.1 s, integrating, Kp 2 Ti 120, load -15)  peak more +0.00  step +1.2 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean    215  worse 24  most   +345 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 50, output held, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean     28  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +0.7 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean     78  worse 24  most   +116 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean     29  worse  8  most    +11 (output held, 0.1 s, integrating, Kp 2 Ti 120, load -15)  peak more +0.00  step +0.5 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean     79  worse 24  most   +116 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 50, safe value, load stays, 24 loops
+   1.3   sum mean   1615  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +8.1 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   2031  worse 24  most  +1453 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +6.15  step +2.1 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   1501  worse  0  most     -7 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more +0.87  step +5.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1116  worse 12  most  +1685 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +7.36  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 50, safe value, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   1570  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +6.1 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   1836  worse 24  most   +837 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +3.57  step +2.7 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   1485  worse  0  most     -9 (safe value, 0.1 s, tank, Kp 1 Ti 300, load +15)  peak more +0.50  step +4.5 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1103  worse 12  most  +1703 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +7.48  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 50, safe value, load gone, 24 loops
+   1.3   sum mean   1615  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +6.2 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   2031  worse 24  most  +1427 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +5.96  step +0.7 (safe value, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   P5    sum mean   1501  worse  0  most    -10 (safe value, 0.1 s, tank, Kp 1 Ti 300, load +15)  peak more +1.20  step +3.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean    164  worse  0  most   -172 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more -0.19  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 50, safe value, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean   1570  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +4.2 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   1836  worse 24  most   +817 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +3.46  step +0.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   P5    sum mean   1485  worse  0  most    -10 (safe value, 0.1 s, tank, Kp 1 Ti 300, load +15)  peak more +0.45  step +2.5 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean    109  worse  0  most   -227 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more -0.56  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 60, output held, load stays, 24 loops
+   1.3   sum mean   1589  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +1.4 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   1670  worse 13  most   +416 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +1.69  step -0.0 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15), larger than 1.3's in 0
+   P5    sum mean   1223  worse  6  most  +1706 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +4.42  step +7.0 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 9
+   plain sum mean   1665  worse 11  most   +386 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +1.43  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 60, output held, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   1586  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +0.3 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   L1    sum mean   1612  worse  3  most   +151 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.62  step +0.0 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   P5    sum mean   1232  worse  7  most  +1691 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +3.01  step +6.1 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 14
+   plain sum mean   1609  worse  4  most   +120 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.36  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 60, output held, load gone, 24 loops
+   1.3   sum mean   1421  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +1.8 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   1425  worse 11  most   +390 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.1 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean    594  worse  0  most   -257 (output held, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more +0.00  step +7.3 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 11
+   plain sum mean   1432  worse 11  most   +400 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 60, output held, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean   1426  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +0.7 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   1425  worse  3  most   +131 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean    594  worse  0  most   -294 (output held, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more +0.00  step +6.6 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 16
+   plain sum mean   1432  worse  5  most   +140 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 60, safe value, load stays, 24 loops
+   1.3   sum mean   3037  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +7.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   3457  worse 23  most  +1453 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +6.04  step +1.0 (safe value, 1 s, integrating, Kp 2 Ti 120, load -15), larger than 1.3's in 0
+   P5    sum mean   1942  worse  0  most   -334 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more -0.03  step +10.9 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 7
+   plain sum mean   1275  worse  0  most   -273 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more +0.07  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 1
+pause 5 s, set value 60, safe value, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   2995  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +4.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   3261  worse 22  most   +837 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +3.51  step +1.3 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   1919  worse  0  most   -347 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more -0.04  step +9.1 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 8
+   plain sum mean   1247  worse  0  most   -278 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more +0.07  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 2
+pause 5 s, set value 60, safe value, load gone, 24 loops
+   1.3   sum mean   3037  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +5.7 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   3457  worse 23  most  +1427 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +5.67  step +0.2 (safe value, 1 s, integrating, Kp 1 Ti 300, load +15), larger than 1.3's in 0
+   P5    sum mean   1903  worse  0  most   -509 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more +0.05  step +9.5 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 7
+   plain sum mean    648  worse  0  most   -588 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more -0.18  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 5 s, set value 60, safe value, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean   2995  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +2.4 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   3261  worse 20  most   +816 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +3.34  step +0.2 (safe value, 1 s, integrating, Kp 1 Ti 300, load +15), larger than 1.3's in 0
+   P5    sum mean   1880  worse  0  most   -575 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more -0.22  step +7.0 (safe value, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 8
+   plain sum mean    603  worse  0  most   -635 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more -0.46  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 50, output held, load stays, 24 loops
+   1.3   sum mean   1371  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +9.0 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   2105  worse 24  most  +1863 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +7.36  step -0.0 (output held, 0.1 s, tank, Kp 1 Ti 300, load -15), larger than 1.3's in 0
+   P5    sum mean   1178  worse  0  most    -22 (output held, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more +0.75  step +5.9 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   2090  worse 24  most  +1832 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +7.10  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 50, output held, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   1343  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +7.9 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   1974  worse 24  most  +1599 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +6.47  step -0.0 (output held, 0.1 s, tank, Kp 1 Ti 300, load -15), larger than 1.3's in 0
+   P5    sum mean   1163  worse  0  most    -21 (output held, 0.1 s, tank, Kp 1 Ti 300, load -15)  peak more +0.82  step +5.0 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1957  worse 24  most  +1566 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +6.22  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 50, output held, load gone, 24 loops
+   1.3   sum mean    349  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +9.5 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean    975  worse 24  most  +1617 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.2 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean    363  worse 18  most   +154 (output held, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.00  step +6.3 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean    986  worse 24  most  +1627 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 50, output held, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean    313  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +8.4 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean    861  worse 24  most  +1390 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.2 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean    320  worse 18  most   +132 (output held, 0.1 s, integrating, Kp 2 Ti 120, load -15)  peak more +0.00  step +5.5 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean    871  worse 24  most  +1397 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 50, safe value, load stays, 24 loops
+   1.3   sum mean   2211  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +39.1 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   3837  worse 24  most  +6008 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +10.21  step +4.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   1820  worse  3  most   +216 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +2.76  step +27.3 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1423  worse 11  most  +1445 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.10  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 50, safe value, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   2166  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +36.3 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   3708  worse 24  most  +5694 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +13.36  step +4.6 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   1777  worse  3  most   +205 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +2.92  step +24.9 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1378  worse 11  most  +1446 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.09  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 50, safe value, load gone, 24 loops
+   1.3   sum mean   2174  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +38.3 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   3900  worse 24  most  +6736 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +11.26  step +3.7 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   1761  worse  3  most   +170 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load -15)  peak more +1.50  step +26.4 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean    700  worse  0  most    -16 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.04  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 50, safe value, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean   2140  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +35.5 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   3746  worse 24  most  +6123 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +11.06  step +3.5 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   1724  worse  0  most    +53 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load -15)  peak more +1.36  step +24.2 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean    652  worse  0  most    -35 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.03  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 60, output held, load stays, 24 loops
+   1.3   sum mean   1673  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +9.0 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   L1    sum mean   2149  worse 17  most  +1863 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +7.93  step -0.0 (output held, 0.1 s, tank, Kp 1 Ti 300, load +15), larger than 1.3's in 0
+   P5    sum mean   1222  worse  6  most  +1751 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +7.45  step +12.1 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 2
+   plain sum mean   2138  worse 17  most  +1841 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +7.70  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 60, output held, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   1657  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +7.9 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   2042  worse 17  most  +1599 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +6.82  step -0.0 (output held, 0.1 s, tank, Kp 1 Ti 300, load +15), larger than 1.3's in 0
+   P5    sum mean   1211  worse  6  most  +1759 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +7.52  step +11.1 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 2
+   plain sum mean   2031  worse 17  most  +1574 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +6.60  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 60, output held, load gone, 24 loops
+   1.3   sum mean   1422  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +9.5 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   L1    sum mean   1446  worse 12  most  +1837 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.3 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean    605  worse  0  most   -111 (output held, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more +0.00  step +12.4 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 2
+   plain sum mean   1454  worse 12  most  +1856 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 60, output held, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean   1426  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +8.4 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   1425  worse 12  most  +1578 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.2 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean    598  worse  0  most   -112 (output held, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more +0.00  step +11.7 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 2
+   plain sum mean   1432  worse 12  most  +1595 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 60, safe value, load stays, 24 loops
+   1.3   sum mean   3645  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +39.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   5280  worse 24  most  +6192 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +10.21  step +5.4 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   2437  worse  0  most    -65 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more +1.80  step +34.1 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 2
+   plain sum mean   1745  worse  0  most    -54 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.10  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 60, safe value, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   3596  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +37.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   5144  worse 24  most  +5826 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +13.38  step +5.2 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   2375  worse  0  most    -69 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more +1.74  step +31.7 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 2
+   plain sum mean   1687  worse  0  most    -62 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.09  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 60, safe value, load gone, 24 loops
+   1.3   sum mean   3610  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +39.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   5326  worse 24  most  +6736 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +10.23  step +4.4 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   2252  worse  0  most   -362 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more +0.58  step +33.2 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 2
+   plain sum mean   1167  worse  0  most   -406 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more +0.04  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 60 s, set value 60, safe value, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean   3576  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +36.2 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   5171  worse 24  most  +6122 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +10.07  step +4.1 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   2213  worse  0  most   -375 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more +0.58  step +31.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 1
+   plain sum mean   1114  worse  0  most   -422 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load +15)  peak more +0.03  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 50, output held, load stays, 24 loops
+   1.3   sum mean   2559  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +46.5 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   4956  worse 24  most  +8422 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +0.0 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15), larger than 1.3's in 0
+   P5    sum mean   1937  worse  2  most    +22 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +30.7 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   plain sum mean   4980  worse 24  most  +8448 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 50, output held, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   2575  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +46.5 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   4956  worse 24  most  +8417 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +0.0 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15), larger than 1.3's in 0
+   P5    sum mean   1937  worse  2  most    +20 (output held, 0.1 s, tank, Kp 4 Ti 60, load +15)  peak more +0.00  step +30.7 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   plain sum mean   4980  worse 24  most  +8444 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 50, output held, load gone, 24 loops
+   1.3   sum mean   1534  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +46.5 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   3912  worse 24  most  +7724 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +0.6 (output held, 1 s, tank, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   P5    sum mean   1433  worse 14  most   +568 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +30.7 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   plain sum mean   3948  worse 24  most  +7768 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 50, output held, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean   1553  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +46.5 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   3918  worse 24  most  +7720 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +0.6 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   1435  worse 14  most   +563 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +30.7 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   plain sum mean   3954  worse 24  most  +7764 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 50, safe value, load stays, 24 loops
+   1.3   sum mean   2883  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +49.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   5438  worse 24  most  +8577 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +3.3 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   2378  worse  4  most   +781 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.00  step +34.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1902  worse  9  most  +1497 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +1.65  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 50, safe value, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   2900  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +49.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   5438  worse 24  most  +8572 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +3.3 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   2378  worse  4  most   +776 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.00  step +34.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1902  worse  9  most  +1492 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +1.64  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 50, safe value, load gone, 24 loops
+   1.3   sum mean   2828  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +49.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   5518  worse 24  most  +8123 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +2.43  step +3.3 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   2152  worse  0  most    -18 (safe value, 0.1 s, tank, Kp 1 Ti 300, load +15)  peak more +0.57  step +34.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1266  worse  0  most    -91 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 50, safe value, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean   2846  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +49.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   5518  worse 24  most  +8119 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +2.42  step +3.3 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   2152  worse  0  most    -19 (safe value, 0.1 s, tank, Kp 1 Ti 300, load +15)  peak more +0.56  step +34.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   plain sum mean   1266  worse  0  most    -92 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 60, output held, load stays, 24 loops
+   1.3   sum mean   2773  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +46.5 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   L1    sum mean   4968  worse 22  most  +8487 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, integrating, Kp 2 Ti 120, load -15), larger than 1.3's in 0
+   P5    sum mean   1982  worse  4  most  +1486 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +36.8 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 1
+   plain sum mean   4986  worse 22  most  +8522 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 60, output held, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   2789  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +46.5 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   L1    sum mean   4967  worse 22  most  +8482 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, integrating, Kp 2 Ti 120, load -15), larger than 1.3's in 0
+   P5    sum mean   1982  worse  3  most  +1482 (output held, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +36.8 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 1
+   plain sum mean   4986  worse 22  most  +8517 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 60, output held, load gone, 24 loops
+   1.3   sum mean   2211  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +46.5 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   L1    sum mean   4024  worse 18  most  +8775 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.6 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   1605  worse  2  most   +453 (output held, 1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.00  step +36.8 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 1
+   plain sum mean   4053  worse 18  most  +8828 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 60, output held, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean   2228  worse  0  most     +0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +46.5 (output held, 1 s, integrating, Kp 4 Ti 60, load +15), larger than 1.3's in 0
+   L1    sum mean   4026  worse 18  most  +8769 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.6 (output held, 1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   1606  worse  1  most   +413 (output held, 1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.00  step +36.8 (output held, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 1
+   plain sum mean   4056  worse 18  most  +8822 (output held, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +0.00  step +0.0 (output held, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 60, safe value, load stays, 24 loops
+   1.3   sum mean   4342  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +50.5 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   6915  worse 24  most  +8745 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +4.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   3035  worse  1  most   +208 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.00  step +40.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 1
+   plain sum mean   2352  worse  1  most   +238 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.00  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 60, safe value, load stays, the fault goes in the pause, 24 loops
+   1.3   sum mean   4364  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +50.5 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   6915  worse 24  most  +8739 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load +15)  peak more +0.00  step +4.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   3035  worse  1  most   +202 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.00  step +40.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 1
+   plain sum mean   2352  worse  1  most   +232 (safe value, 0.1 s, integrating, Kp 2 Ti 120, load +15)  peak more +0.00  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 60, safe value, load gone, 24 loops
+   1.3   sum mean   4315  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +50.5 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   6964  worse 24  most  +8246 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +2.06  step +4.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   2748  worse  0  most   -469 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more +0.11  step +40.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 1
+   plain sum mean   1796  worse  0  most   -493 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more +0.00  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+pause 600 s, set value 60, safe value, load gone, the fault goes in the pause, 24 loops
+   1.3   sum mean   4336  worse  0  most     +0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15)  peak more +0.00  step +50.5 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   L1    sum mean   6964  worse 24  most  +8241 (safe value, 0.1 s, integrating, Kp 1 Ti 300, load -15)  peak more +2.05  step +4.0 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 0
+   P5    sum mean   2748  worse  0  most   -475 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more +0.00  step +40.8 (safe value, 1 s, integrating, Kp 4 Ti 60, load -15), larger than 1.3's in 1
+   plain sum mean   1796  worse  0  most   -499 (safe value, 0.1 s, integrating, Kp 4 Ti 60, load -15)  peak more +0.00  step +0.0 (safe value, 0.1 s, tank, Kp 4 Ti 60, load -15), larger than 1.3's in 0

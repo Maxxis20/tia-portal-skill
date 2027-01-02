@@ -11,6 +11,8 @@
 #   tia.sh sim 'DlX6' 'DlY6' 'DlZ4'                optional, stage 5: restart (latches, operator values, totals) over STOP -> RUN
 #   tia.sh sim 'DlP14'                             the output in every call after a pause, a fault and a CPU start, beside version 1.2 in the same CPU
 #   tia.sh sim 'DlP13'                             the start rig: one wrong value at the start of the controller, LibPid alone and behind LibAnalog
+#   tia.sh sim 'DlL1' 'DlL2' 'DlL3' 'DlL4' 'DlL5'   version 2.0.0: time between calls, release of Bad, one write of a client; DlL1 first, it starts the rig
+#   tia.sh sim 'DlL6' 'DlL7'                       version 2.0.0: what LibPid and LibAnalog do when a bad signal ends (27_rig_release.scl)
 #   tia.sh sim 'DlEnd'                             shortened values restored, the result line
 # Each test writes results\<test>.json (stimulus, samples, checks, verdict) under $DlDir.
 param([string]$OutDir = 'C:\devlib\results')
@@ -531,35 +533,43 @@ function DlP11 { DlBegin 'P11' 'VoteRig: one write of no number, infinity, 1E13,
   DlCheck "P11a ran to the end: $(DlI 'VoteRig.Case') cases (75), $(DlI 'VoteRig.Writes') writes (75), of them $(DlI 'VoteRig.NoNum') no number (15), $(DlI 'VoteRig.Infin') infinity (15)" ((DlB 'VoteRig.Done') -and (DlI 'VoteRig.Case') -eq 75 -and (DlI 'VoteRig.Writes') -eq 75 -and (DlI 'VoteRig.NoNum') -eq 15 -and (DlI 'VoteRig.Infin') -eq 15)
   DlCheck "P11b the output was at its limit at the write in $(DlI 'VoteRig.AtLimit') cases (50), free at the end in $(DlI 'VoteRig.Free') (75)" ((DlI 'VoteRig.AtLimit') -eq 50 -and (DlI 'VoteRig.Free') -eq 75)
   $w = 0..2 | % { $s = $_; ($s * 25)..($s * 25 + 24) | % { DlF "VoteRig.DevC[$_]" } | Measure-Object -Maximum | % { $_.Maximum } }
-  DlCheck "P11c off the twin: $(DlI 'VoteRig.BadCases') cases above 0.5 %, worst $(DlF 'VoteRig.Worst') % (case $(DlI 'VoteRig.WorstCase')); output staying at its limit $($w[0]) %, free $($w[1]) %, at its limit and jump to a free one $($w[2]) %" ((DlI 'VoteRig.BadCases') -eq 0)
+  DlCheck "P11c off the twin: $(DlI 'VoteRig.BadCases') cases above 0.5 %, worst $(DlF 'VoteRig.Worst') % (case $(DlI 'VoteRig.WorstCase')); output staying at its limit $($w[0]) %, free $($w[1]) %, at its limit and jump to a free one $($w[2]) %; run again because the two blocks had counted different times: $(DlI 'VoteRig.Again') (at most 3)$(if((DlI 'VoteRig.Again') -gt 0){ ", the largest $(DlF 'VoteRig.AgainOff') % with $(DlF 'VoteRig.AgainMs') ms in case $(DlI 'VoteRig.AgainCase')" })" ((DlI 'VoteRig.BadCases') -eq 0 -and (DlI 'VoteRig.Again') -le 3)
   DlSave }
 
+# every case of the last run of VoteRig: deviation, %, and the change of the time between the two calls, ms (not a test)
+function DlVoteShow { "SHOWN VoteRig, case: % off the twin / ms: $((0..74 | % { "${_}: $([Math]::Round((DlF "VoteRig.DevC[$_]"), 3)) / $([Math]::Round((DlF "VoteRig.Skew[$_]"), 2))" }) -join '; ')" }
 function DlP12 { DlBegin 'P12' 'VoteRig, second table: two copies of the integral written with no number, infinity or 1E13 in one write, the third is good; in three situations, beside a twin without the write; all in the CPU' @('VoteRig.Case','VoteRig.Writes','VoteRig.NoNum','VoteRig.Infin','VoteRig.AtLimit','VoteRig.Free','VoteRig.BadCases','VoteRig.Worst','VoteRig.WorstCase')
   DlSetB 'VoteRig.Pairs' $true; DlSetB 'VoteRig.Run' $true; SimSleep 2; [void](SimWait { DlB 'VoteRig.Done' } 600 5)
   DlCheck "P12a ran to the end: $(DlI 'VoteRig.Case') cases (27), $(DlI 'VoteRig.Writes') writes (27), of them $(DlI 'VoteRig.NoNum') no number (9), $(DlI 'VoteRig.Infin') infinity (9)" ((DlB 'VoteRig.Done') -and (DlI 'VoteRig.Case') -eq 27 -and (DlI 'VoteRig.Writes') -eq 27 -and (DlI 'VoteRig.NoNum') -eq 9 -and (DlI 'VoteRig.Infin') -eq 9)
   DlCheck "P12b the output was at its limit at the write in $(DlI 'VoteRig.AtLimit') cases (18), free at the end in $(DlI 'VoteRig.Free') (27)" ((DlI 'VoteRig.AtLimit') -eq 18 -and (DlI 'VoteRig.Free') -eq 27)
   $w = 0..2 | % { $s = $_; ($s * 9)..($s * 9 + 8) | % { DlF "VoteRig.DevC[$_]" } | Measure-Object -Maximum | % { $_.Maximum } }
-  DlCheck "P12c off the twin: $(DlI 'VoteRig.BadCases') cases above 0.5 %, worst $(DlF 'VoteRig.Worst') % (case $(DlI 'VoteRig.WorstCase')); output staying at its limit $($w[0]) %, free $($w[1]) %, at its limit and jump to a free one $($w[2]) %" ((DlI 'VoteRig.BadCases') -eq 0)
+  DlCheck "P12c off the twin: $(DlI 'VoteRig.BadCases') cases above 0.5 %, worst $(DlF 'VoteRig.Worst') % (case $(DlI 'VoteRig.WorstCase')); output staying at its limit $($w[0]) %, free $($w[1]) %, at its limit and jump to a free one $($w[2]) %; run again because the two blocks had counted different times: $(DlI 'VoteRig.Again') (at most 3)$(if((DlI 'VoteRig.Again') -gt 0){ ", the largest $(DlF 'VoteRig.AgainOff') % with $(DlF 'VoteRig.AgainMs') ms in case $(DlI 'VoteRig.AgainCase')" })" ((DlI 'VoteRig.BadCases') -eq 0 -and (DlI 'VoteRig.Again') -le 3)
   DlSetB 'VoteRig.Pairs' $false
   DlSave }
 
 # kind: % of output off the twin that is right, for a wrong value too high: plain law, LibPid, behind LibAnalog without filter, with FiltT 2 s (the same table as START in lib_lessons.py)
 $global:DlStart = @(
   @('Man to Auto, nothing wrong',0,0,0,0), @('Man to Auto, wrong in the call that starts',-20,0,0,0), @('Man to Auto, wrong one call before',0,0,0,0), @('Man to Auto, wrong in both (limit of LibPid alone)',-20,-20,0,0),
-  @('end of tracking, wrong in the call that starts',-20,0,0,0), @('bad 2 s, value moved',0,0,0,9.4), @('bad 2 s, value moved, first good one wrong',-20,-20,0,9.4), @('last value before bad wrong',20,0,0,0),
+  @('end of tracking, wrong in the call that starts',-20,0,0,0), @('bad 2 s, value moved',0,6.32,6.13,6.13), @('bad 2 s, value moved, first good one wrong',-20,-1.04,6.13,6.13), @('last value before bad wrong',20,0,0,0),
   @('first call of a CPU start wrong (made by the rig)',-20,0,0,0), @('not called 5 s in Man, value moved',0,0,0,9.4), @('the same, first value after it wrong',-20,0,0,9.4), @('not called 5 s in Auto, value moved',0,0,0,0),
-  @('bad 2 s, set value + 1 in the second good call (price)',0,0,2,2), @('value moves 0.5 per s through the start (price)',0,0.1,0.2,1.5), @('wrong before and after bad',0,-20,0,0),
+  @('bad 2 s, set value + 1 in the second good call (price)',0,0,2,2), @('value moves 0.5 per s through the start (price)',0,0.1,0.2,1.5), @('wrong before and after bad',0,-7.36,0,0),
   @('Sim switched off in the call that starts',0,0,0,0))
 function DlP13 { DlBegin 'P13' 'StartRig: one wrong value, 10 too high and too low, at the start of LibPid, before and after a bad signal, after a CPU start and after 5 s without a call; alone and behind LibAnalog, beside the plain law and a twin that sees no wrong value; all in the CPU' @('StartRig.Case','StartRig.Wrongs','StartRig.Bads','StartRig.Pauses')
   DlSetB 'StartRig.Run' $true; SimSleep 2; [void](SimWait { DlB 'StartRig.Done' } 1500 5)
   DlCheck "P13a ran to the end: last case $(DlI 'StartRig.Case') (63), calls with a wrong value $(DlI 'StartRig.Wrongs') (44), with a bad signal $(DlI 'StartRig.Bads') (400), left out $(DlI 'StartRig.Pauses') (680)" ((DlB 'StartRig.Done') -and (DlI 'StartRig.Case') -eq 63 -and (DlI 'StartRig.Wrongs') -eq 44 -and (DlI 'StartRig.Bads') -eq 400 -and (DlI 'StartRig.Pauses') -eq 680)
   0..15 | % { $k = $_; $e = $DlStart[$k]
-    $g = @(); $ok = $true
+    $g = @(); $ok = $true; $sec = ''
     foreach($s in 0,1){ $f = 1 - 2 * $s; $i = 4 * $k + $s
       $v = @((DlF "StartRig.OffP[$i]"), (DlF "StartRig.Off1[$i]"), (DlF "StartRig.Off2[$i]"), (DlF "StartRig.Off2[$($i + 2)]"))
-      0..3 | % { if(-not (DlNear $v[$_] ($f * $e[$_ + 1]) 0.3)){ $ok = $false } }
+      $w = @($e[1], $e[2], $e[3], $e[4]); $t = (DlF "StartRig.Sec[$i]"), (DlF "StartRig.Sec[$($i + 2)]")
+      if($k -in 5,6,14){   # CHANGED 2027-01-01 after a run: the missed P action is still coming in (time constant 10 s), so the wanted number is that of the seconds the rig measured, not of 10.0 s; behind LibAnalog it begins BadDly = 0.5 s later. The limit of 0.3 stays
+        $a = 1 - [Math]::Exp(-$t[0] / 10)
+        if($k -eq 14){ $w[1] = -20 + 20 * $a } else { $w[1] = $(if($k -eq 6){ -20 + 30 * $a } else { 10 * $a }); $w[2] = 10 * (1 - [Math]::Exp(-($t[0] - 0.5) / 10)); $w[3] = 10 * (1 - [Math]::Exp(-($t[1] - 0.5) / 10)) }
+        $sec += " $([Math]::Round($t[0], 2)) s: $(($w | % { [Math]::Round($_, 2) }) -join ' / ');" }
+      if($t[0] -lt 9 -or $t[0] -gt 12 -or $t[1] -lt 9 -or $t[1] -gt 12){ $ok = $false; $sec += " read after $($t -join ' and ') s, not 9 to 12;" }
+      0..3 | % { if(-not (DlNear $v[$_] ($f * $w[$_]) 0.3)){ $ok = $false } }
       $g += ($v -join ' / ') }
-    DlCheck "P13 $($e[0]): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: $($g[0]); -10: $($g[1]) (wanted +-0.3: $($e[1]) / $($e[2]) / $($e[3]) / $($e[4]), signs turned for -10)" $ok }
+    DlCheck "P13 $($e[0]): off the right twin, plain law / LibPid / behind LibAnalog / with FiltT 2 s, %: +10: $($g[0]); -10: $($g[1]) (wanted +-0.3: $($e[1]) / $($e[2]) / $($e[3]) / $($e[4]), signs turned for -10$(if($sec){ '; for the seconds measured' + $sec }))" $ok }
   DlSave }
 
 # kinds of 25_rig_every.scl; the limits were fixed on 2026-12-30 before the first run on a CPU (README, "P14"); the same ones in lib_lessons.py, A16
@@ -573,6 +583,8 @@ function DlP14 { DlBegin 'P14' 'EveryRig: the output in every call after a pause
         $v = @((DlF "EveryRig.MaxN[$i]"), (DlF "EveryRig.SumN[$i]"), (DlF "EveryRig.MaxO[$i]"), (DlF "EveryRig.SumO[$i]"))
         0..3 | % { if($v[$_] -gt $m[$_]){ $m[$_] = $v[$_] } }
         if($k -eq 6){ if($v[0] -gt 10.5){ $ok = $false } }                                                        # the price: Kp x step
+        elseif($k -in 2,3,4,5,9,10 -and $j % 2){ if($v[0] -gt 10.5){ $ok = $false } }                            # 2.0.0: behind a fault the filter begins anew; 1.2 creeps from the old value and is no reference
+        elseif($k -in 2,3,4,5){ if(-not (DlNear $v[0] (6.25,9.19)[[int][Math]::Floor($j / 2)] 0.3)){ $ok = $false } }     # 2.0.0: the P action missed in the fault, 10 %, comes in with 10 s: 9.8 and 25.2 s behind the start
         else {
           if($v[0] -gt $v[2] + 0.5 -or $v[1] -gt 1.05 * $v[3] + 5.0){ $ok = $false }                              # not worse than 1.2, in any call and added up
           if($k -le 7 -and $v[0] -gt 0.5){ $ok = $false }                                                         # nothing of the wrong reading, nothing lost when all is right
@@ -932,6 +944,58 @@ function DlR2 { DlBegin 'R2' 'CPU STOP -> RUN for valve, analog, PID, and a moto
   DlPulse 'Unit.M1.OpReset'; DlSetI 'Unit.M1.OpMode' 0; DlSetI 'Unit.V1.OpMode' 2
   DlPulse 'TstValve.OpReset'; DlSetI 'TstValve.OpMode' 2; DlSetF 'TstValve.TravTime' 15; DlSetF 'TstAnalog.LimH' 80; DlSetB 'TstAnalog.Supp' $false
   DlSetI 'TstPid.OpMode' 1; DlSetF 'TstPid.OpSp' 50; DlSetF 'TstPid.Kp' 2
+  DlSave }
+
+# ================= version 2.0.0: 26_rig_step.scl. It runs ONCE after a CPU start (about 330 s of CPU time), DlL1 starts it =================
+# row of the rig: good call in which Bad goes . good call in which the wrong value stands with Bad FALSE (0 = never); from the rule, before the first run
+$global:DlRel = '3.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','6.0','6.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','6.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','3.0','2.0','4.0','4.0','3.0','3.0','3.0','3.0','3.0','3.0','0.0','0.0','0.0','0.0','3.0'
+function DlL1 { DlBegin 'L1' 'StepRig: what the blocks count of the time between two calls, tasks of 0.1 to 5 s from the first call on, and behind gaps of 0.3 to 31 s' @('StepRig.Done','StepRig.Tick')
+  if(DlB 'StepRig.Done'){ SimRestart 'Bench.Ticks'; SimSleep 1 }
+  DlSetB 'StepRig.Run' $true; [void](SimWait { DlB 'StepRig.Done' } 600 1)
+  DlCheck "L1a ran to the end, $(DlD 'StepRig.Tick') cycles (3300)" ((DlB 'StepRig.Done') -and (DlD 'StepRig.Tick') -eq 3300)
+  0..4 | % { $i = $_; $c = 0..5 | % { DlF "StepRig.Cnt[$(6 * $i + $_)]" }; $r = 0..5 | % { DlF "StepRig.Gone[$(6 * $i + $_)]" }
+    $ok = $c[0] -eq 0 -and (DlNear $c[1] ([Math]::Min($r[1], 1.0)) 0.01); 2..5 | % { if(-not (DlNear $c[$_] $r[$_] 0.01)){ $ok = $false } }
+    DlCheck "L1b LibTotal every $(('0.1','0.5','1','2','5')[$i]) s, calls 1 to 6: counted $($c -join ' / ') s of $($r -join ' / ') s gone (first 0, second at most 1, then all, +-0.01)" $ok }
+  0..4 | % { $g = DlF "StepRig.GRef[$_]"; $c = DlF "StepRig.GCnt[$_]"; $n = DlF "StepRig.GNxt[$_]"
+    DlCheck "L1c every 0.1 s, then a gap of $g s: counted $c s (all up to 1.0, +-0.01), the next call $n s (0.1)" ((DlNear $c ([Math]::Min($g, 1.0)) 0.01) -and (DlNear $n 0.1 0.02)) }
+  DlSave }
+function DlL2 { DlBegin 'L2' 'StepRig: 48 rows of readings around a fault, 21 of them with a write of a client into one or two memories: in which good call Bad goes, and whether the wrong value (80 in place of 50 %) gets out' @('StepRig.Done')
+  $b = @(); 1..48 | % { $g = "$(DlI "StepRig.Goes[$_]").$(DlI "StepRig.Wrong[$_]")"; if($g -ne $DlRel[$_ - 1]){ $b += "row ${_}: $g, wanted $($DlRel[$_ - 1])" } }
+  DlCheck "L2 $(48 - $b.Count) of 48 rows as the rule says (good call in which Bad goes . good call with the wrong value out): $(if($b.Count){ $b -join '; ' } else { $DlRel -join ' ' })" ((DlB 'StepRig.Done') -and $b.Count -eq 0)
+  DlSave }
+function DlL3 { DlBegin 'L3' 'StepRig: LibPid every 2 and 5 s beside the plain law; one number written into pvOld or dFilt, beside version 1.2 in the same CPU' @('StepRig.Done')
+  1..2 | % { DlCheck "L3a LibPid every $(('2','5')[$_ - 1]) s, Td 10: at most $(DlF "StepRig.LawD[$_]") % from the plain law (0.1), whose output moved by $(DlF "StepRig.LawM[$_]") % (above 3: the rig sees something)" ((DlB 'StepRig.Done') -and (DlF "StepRig.LawD[$_]") -le 0.1 -and (DlF "StepRig.LawM[$_]") -gt 3) }
+  0..7 | % { $n = DlI "StepRig.LimN[$_]"; $o = DlI "StepRig.LimO[$_]"; $w = "$(('pvOld','dFilt')[[int][Math]::Floor($_ / 4)]) := $(('95','5')[[int][Math]::Floor($_ / 2) % 2]), Td $(('10','30')[$_ % 2])"
+    DlCheck "L3b ${w}: output at a limit in $n calls (at most 1), moved by $(DlF "StepRig.MovN[$_]") %; version 1.2: $o calls, $(DlF "StepRig.MovO[$_]") %" ($n -le 1 -and ($_ -ge 6 -or $o -gt 1)) }
+  DlSave }
+function DlL5 { DlBegin 'L5' 'StepRig: the process goes from 50 to 80 % during a fault of 10 calls, one reading of 10 % in good call 1, 2, 3 or none; BadDly 0, FiltT 0' @('StepRig.Done')
+  0..3 | % { $g = DlI "StepRig.MvG[$_]"; $p = DlF "StepRig.MvP[$_]"
+    DlCheck "L5 wrong reading in good call $(('-','1','2','3')[$_]): Bad goes in good call $g (3) with Pv $p (80 +-0.1, not the 50 from before the fault)" ((DlB 'StepRig.Done') -and $g -eq 3 -and (DlNear $p 80 0.1)) }
+  DlSave }
+# the memory of RUNTIME is a 64-bit count (3.312E9 per s on this simulated CPU) in the place of an LReal: written as such
+# 27_rig_release.scl; the numbers are those of the rule in words (a model beside the offline check), not of the block: % in step 39 (before the fault), 60 (the call that takes over), 80 and 160
+$global:DlRelease = @(50.29,50.28,54.92,64.97),@(50.29,30.00,34.64,44.69),@(50.29,50.28,50.95,53.61),@(50.29,40.00,40.67,43.33),@(50.29,50.28,54.92,64.97),@(50.29,50.28,53.40,64.23),@(50.00,50.00,54.62,62.11),@(50.29,50.28,54.92,64.97),@(50.29,50.28,54.92,64.97),@(50.29,50.28,54.92,64.97),@(50.29,50.28,50.95,53.61),@(0.00,0.00,0.67,3.33)
+$global:DlRelWhat = 'output held','safe value','Man in the fault','tracking in the fault','not called for 1 s in the fault','a second fault 0.3 s behind the first','Ti 0, output held','no number written into e2 in the fault','1E11 written into rest while it comes in','-50 written into e1 in the fault','another source of Pv in the fault','bad from the first call on'
+function DlL6 { DlBegin 'L6' 'RelRig: LibPid behind a bad signal; error 3 when it came, 10 behind it, Kp 2: 14 % were missed and come in with Ti / 10 = 6 s' @('RelRig.Done','RelRig.Tick')
+  if(DlB 'RelRig.Done'){ SimRestart 'Bench.Ticks'; SimSleep 1 }
+  DlSetB 'RelRig.Run' $true; [void](SimWait { DlB 'RelRig.Done' } 120 1)
+  DlCheck "L6a ran to the end, step $(DlI 'RelRig.Tick') (161)" ((DlB 'RelRig.Done') -and (DlI 'RelRig.Tick') -eq 161)
+  0..11 | % { $i = $_; $v = @((DlF "RelRig.Before[$i]"), (DlF "RelRig.First[$i]"), (DlF "RelRig.Mid[$i]"), (DlF "RelRig.Last[$i]")); $ok = DlB 'RelRig.Done'
+    0..3 | % { if(-not (DlNear $v[$_] $DlRelease[$i][$_] 0.2)){ $ok = $false } }
+    DlCheck "L6 $($DlRelWhat[$i]): output before, in the call that takes over, 2 and 10 s later: $($v -join ' / ') % (wanted +-0.2: $($DlRelease[$i] -join ' / '))" $ok }
+  DlSave }
+function DlL7 { DlBegin 'L7' 'RelRig: LibAnalog, 50 % before a fault of 2 s and 80 % behind it; Sim on in it or before it, Bad or one copy of the wait written FALSE' @('RelRig.Done')
+  0..5 | % { $o = DlI "RelRig.Old[$_]"; $g = DlI "RelRig.Good[$_]"
+    DlCheck "L7 $(('nothing else','Sim on in the fault, off in good call 2','Sim on before the fault, off in good call 4','Bad := FALSE in the fault and in good call 2','wait := FALSE in good call 2','wait2 := FALSE in the fault')[$_]): a value from before the fault or of Sim shown as good in $o calls (0), good from step $g on (signal back in step 60)" ((DlB 'RelRig.Done') -and $o -eq 0 -and $g -ge 60) }
+  DlSave }
+function DlL4 { DlBegin 'L4' 'the memory of RUNTIME of a LibTotal called every 0.1 s, written once by a client' @('StepRig.Done')
+  function Put([string]$what, [scriptblock]$v){
+    DlSetF 'StepRig.GMin' 9999; DlSetF 'StepRig.GMax' 0
+    $old = [BitConverter]::DoubleToInt64Bits($sim.ReadDouble('StepRig.G.mem')); $sim.WriteDouble('StepRig.G.mem', [double](& $v $old)); SimSleep 2
+    $a = DlF 'StepRig.GMax'; $i = DlF 'StepRig.GMin'; DlSetF 'StepRig.GMin' 9999; DlSetF 'StepRig.GMax' 0; SimSleep 2
+    DlCheck "L4 $what`: one call counts $i to $a s (0 to 1.0), then again $(DlF 'StepRig.GMin') to $(DlF 'StepRig.GMax') s (0.1)" ((DlB 'StepRig.Done') -and $i -ge 0 -and $a -le 1.001 -and (DlNear (DlF 'StepRig.GMin') 0.1 0.03) -and (DlNear (DlF 'StepRig.GMax') 0.1 0.03)) }
+  foreach($x in 5, 40, 2147484, -5, -40){ Put "moved by $x s" { param($o) [BitConverter]::Int64BitsToDouble($o - [int64]($x * 3.312e9)) }.GetNewClosure() }
+  Put '0 written' { 0.0 }; Put '1.0 written' { 1.0 }; Put 'no number written' { [double]::NaN }
   DlSave }
 
 function DlEnd {

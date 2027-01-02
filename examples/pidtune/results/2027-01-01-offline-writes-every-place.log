@@ -1,4 +1,4 @@
-Sources by scripts/srcid.py: AFTER 589ddcf0 (shipped here, 2027-01-01), BEFORE 75106174 (published until 2026-12-31, its rows of 2026-12-31). OFFLINE (scripts/sclsim.py), not a CPU.
+Sources by scripts/srcid.py: AFTER 589ddcf0 (published 2027-01-01), BEFORE 75106174 (published until 2026-12-31, its rows of 2026-12-31). OFFLINE (scripts/sclsim.py), not a CPU.
 Test L5 of tests.py: one client's write of a new number past the page, before EVERY statement of one call, controller running, set value or load just moved so that there is an error.
 Lost = the number is not there two calls later. Output = largest move of the controller's output in these calls, among the writes that were not lost.
 AFTER: python3 tests.py L5. BEFORE: the same with PIDTUNE_SRC = the src folder of the version before.
@@ -40,3 +40,22 @@ L5: PASS
   DH.HEAT_PID_P, error -5      lost at    0 of 12278 places; output moves more than twice the least at  0 places, at most 5.05 %
   DH.HEAT_PID_I, error +5      lost at    0 of 12278 places; output moves more than twice the least at  0 places, at most 0.09 %
   DH.HEAT_PID_I, error -5      lost at    0 of 12278 places; output moves more than twice the least at  0 places, at most 0.08 %
+
+WITH LIBRARY 2.0.0 (sources c16ab409, shipped here; 2027-01-02, python3 tests.py L5)
+L5: PASS
+  PID_A.Kp, error +5           lost at    0 of 12706 places; output moves more than twice the least at 91 places, at most 20.02 %
+  PID_A.Kp, error -5           lost at    0 of 12706 places; output moves more than twice the least at 91 places, at most 20.03 %
+  PID_A.Ti, error +5           lost at    0 of 12706 places; output moves more than twice the least at  0 places, at most 0.02 %
+  PID_A.Ti, error -5           lost at    0 of 12706 places; output moves more than twice the least at  0 places, at most 0.03 %
+  PID_A.Td, error +5           lost at    0 of 12706 places; output moves more than twice the least at  0 places, at most 0.02 %
+  PID_A.Td, error -5           lost at    0 of 12706 places; output moves more than twice the least at  0 places, at most 0.03 %
+  PID_C.Kp, error +5           lost at    0 of 12706 places; output moves more than twice the least at 91 places, at most 20.03 %
+  PID_C.Kp, error -5           lost at    0 of 12706 places; output moves more than twice the least at 91 places, at most 20.02 %
+  DH.DHW_PID_P, error +5       lost at    0 of 12704 places; output moves more than twice the least at  0 places, at most 9.24 %
+  DH.DHW_PID_P, error -5       lost at    0 of 12704 places; output moves more than twice the least at  0 places, at most 7.64 %
+  DH.DHW_PID_I, error +5       lost at    0 of 12704 places; output moves more than twice the least at  0 places, at most 0.09 %
+  DH.DHW_PID_I, error -5       lost at    0 of 12704 places; output moves more than twice the least at  0 places, at most 0.11 %
+  DH.HEAT_PID_P, error +5      lost at    0 of 12704 places; output moves more than twice the least at  0 places, at most 6.35 %
+  DH.HEAT_PID_P, error -5      lost at    0 of 12704 places; output moves more than twice the least at  0 places, at most 5.05 %
+  DH.HEAT_PID_I, error +5      lost at    0 of 12704 places; output moves more than twice the least at  0 places, at most 0.09 %
+  DH.HEAT_PID_I, error -5      lost at    0 of 12704 places; output moves more than twice the least at  0 places, at most 0.08 %

@@ -10,6 +10,10 @@
 //   Case MOD 3:        good copy: iAcc3, iAcc2, iAcc
 //   Case / 3 MOD 3:    value: no number, infinity, 1E13
 //   Case / 9:          the situation, as above
+// The two blocks are called one after the other and each measures its own time. When the PC of the simulator stops between the two, they count different
+// times, and while the derivative part falls fast their outputs differ without any write: by at most 0.046 % for each ms of that difference, in
+// situation 2 0.093 % (offline, stops in any calls); 0.05 and 0.10 are used. So a case above 0.5 % is run again, three times at most, when the steps the blocks measured
+// themselves explain it (Skew x that number + 0.05). A case they do not explain, or one that is above 0.5 % every time, is a fault of the block.
 // The test sets Run; the rig ends by itself (Done).
 DATA_BLOCK "VotePid"
 { S7_Optimized_Access := 'TRUE' }
@@ -51,12 +55,24 @@ VAR_OUTPUT
   WorstCase : Int := -1;
   DevC : Array[0..74] of Real;  // % of each case
   Secs : Array[0..74] of Real; // s of each case with more than 0.5 %
+  Skew : Array[0..74] of Real; // ms: by how much the time VotePid has counted less that of VoteTwin moved within the case, from 0.5 s on
+  Again : Int;                 // cases run again
+  AgainOff : Real;             // the largest deviation of these, %, with its Skew, ms, and case
+  AgainMs : Real;
+  AgainCase : Int := -1;
 END_VAR
 VAR
   on : Bool;
   mem : LReal;
   t : LReal;                   // s in this case
   written : Bool;
+  run1 : LReal;
+  tries : Int;
+  cN : Int;
+  cI : Int;
+  cA : Int;
+  sLo : LReal;
+  sHi : LReal;
   big : Real := 3.0E38;
 END_VAR
 VAR_TEMP
@@ -65,6 +81,7 @@ VAR_TEMP
   x : LReal;
   y : Real;
   dev : LReal;
+  lim : LReal;
   place : Int;
   val : Int;
   sit : Int;
@@ -80,8 +97,8 @@ BEGIN
   END_IF;
   IF NOT #on THEN
     #on := TRUE;  #Done := FALSE;  #Case := 0;  #t := 0.0;  #written := FALSE;
-    #Writes := 0;  #NoNum := 0;  #Infin := 0;  #AtLimit := 0;  #Free := 0;  #BadCases := 0;  #Worst := 0.0;  #WorstCase := -1;
-    FOR #place := 0 TO 74 DO #DevC[#place] := 0.0;  #Secs[#place] := 0.0; END_FOR;
+    #Writes := 0;  #NoNum := 0;  #Infin := 0;  #AtLimit := 0;  #Free := 0;  #BadCases := 0;  #Worst := 0.0;  #WorstCase := -1;  #Again := 0;  #AgainOff := 0.0;  #AgainMs := 0.0;  #AgainCase := -1;  #tries := 0;  #run1 := 0.0;
+    FOR #place := 0 TO 74 DO #DevC[#place] := 0.0;  #Secs[#place] := 0.0;  #Skew[#place] := 0.0; END_FOR;
   END_IF;
   IF #Case < 0 OR #Case > 74 THEN #Case := 0; END_IF;
   IF #Pairs THEN
@@ -102,7 +119,7 @@ BEGIN
 
   // ---- one write, between two calls ----
   IF #t >= 1.3 AND NOT #written THEN
-    #written := TRUE;  #Writes := #Writes + 1;
+    #written := TRUE;  #cN := 0;  #cI := 0;  #cA := 0;
     #big := 3.0E38;
     #y := #big * #big;                           // more than a Real holds: infinity
     CASE #val OF
@@ -112,7 +129,7 @@ BEGIN
       3: #y := 1.0E11;
       ELSE #y := 0.0;
     END_CASE;
-    IF NOT (#y = #y) THEN #NoNum := #NoNum + 1; ELSIF #y > #big THEN #Infin := #Infin + 1; END_IF;
+    IF NOT (#y = #y) THEN #cN := 1; ELSIF #y > #big THEN #cI := 1; END_IF;
     #x := REAL_TO_LREAL(#y);
     CASE #place OF
       0: "VotePid".iAcc := #x;
@@ -124,11 +141,13 @@ BEGIN
       7: "VotePid".iAcc2 := #x;  "VotePid".iAcc3 := #x;
       ELSE "VotePid".outK := #y;
     END_CASE;
-    IF "VoteTwin".AtLim THEN #AtLimit := #AtLimit + 1; END_IF;
+    IF "VoteTwin".AtLim THEN #cA := 1; END_IF;
   END_IF;
   "VotePid"(OpMode := #md, OpOut := 40.0, Pv := 50.0 + #e);
   "VoteTwin"(OpMode := #md, OpOut := 40.0, Pv := 50.0 + #e);
 
+  #run1 := #run1 + "VotePid".stepA - "VoteTwin".stepA;
+  IF #t < 0.5 THEN #sLo := #run1;  #sHi := #run1; ELSE #sLo := MIN(IN1 := #sLo, IN2 := #run1);  #sHi := MAX(IN1 := #sHi, IN2 := #run1);  #Skew[#Case] := LREAL_TO_REAL((#sHi - #sLo) * 1000.0); END_IF;
   IF #written THEN
     #dev := ABS(REAL_TO_LREAL("VotePid".Out) - REAL_TO_LREAL("VoteTwin".Out));
     IF NOT (#dev <= 1000.0) THEN #dev := 1000.0; END_IF;
@@ -138,10 +157,18 @@ BEGIN
 
   // ---- end of the case ----
   IF #t >= 14.0 THEN
+    #t := 0.0;  #written := FALSE;  #run1 := 0.0;
+    IF #sit = 2 THEN #lim := 0.10; ELSE #lim := 0.05; END_IF;
+    IF #DevC[#Case] > 0.5 AND #tries < 3 AND REAL_TO_LREAL(#DevC[#Case]) <= #lim * REAL_TO_LREAL(#Skew[#Case]) + 0.05 THEN
+      #tries := #tries + 1;  #Again := #Again + 1;
+      IF #DevC[#Case] > #AgainOff THEN #AgainOff := #DevC[#Case];  #AgainMs := #Skew[#Case];  #AgainCase := #Case; END_IF;
+      #DevC[#Case] := 0.0;  #Secs[#Case] := 0.0;  #Skew[#Case] := 0.0;
+      RETURN;
+    END_IF;
+    #tries := 0;  #Writes := #Writes + 1;  #NoNum := #NoNum + #cN;  #Infin := #Infin + #cI;  #AtLimit := #AtLimit + #cA;
     IF NOT "VoteTwin".AtLim THEN #Free := #Free + 1; END_IF;
     IF #DevC[#Case] > 0.5 THEN #BadCases := #BadCases + 1; END_IF;
     IF #DevC[#Case] > #Worst THEN #Worst := #DevC[#Case];  #WorstCase := #Case; END_IF;
-    #t := 0.0;  #written := FALSE;
     #Case := #Case + 1;
     IF #Case > #last THEN #Done := TRUE;  #Run := FALSE; END_IF;
   END_IF;

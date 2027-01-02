@@ -1,0 +1,90 @@
+{
+    "test":  "L4",
+    "stimulus":  "the memory of RUNTIME of a LibTotal called every 0.1 s, written once by a client",
+    "started":  "2027-01-01T12:00:19",
+    "samples":  [
+                    {
+                        "t":  6.22,
+                        "label":  "L4 moved by 5 s: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.104 s (0.1)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  11.15,
+                        "label":  "L4 moved by 40 s: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.103 s (0.1)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  16.48,
+                        "label":  "L4 moved by 2147484 s: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.103 s (0.1)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  21.77,
+                        "label":  "L4 moved by -5 s: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.107 s (0.1)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  27.42,
+                        "label":  "L4 moved by -40 s: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.102 s (0.1)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  33.06,
+                        "label":  "L4 0 written: one call counts 0 to 0.103 s (0 to 1.0), then again 0.1 to 0.103 s (0.1)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  39.55,
+                        "label":  "L4 1.0 written: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.104 s (0.1)",
+                        "StepRig.Done":  true
+                    },
+                    {
+                        "t":  45.23,
+                        "label":  "L4 no number written: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.103 s (0.1)",
+                        "StepRig.Done":  true
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  6.31,
+                       "check":  "L4 moved by 5 s: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.104 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  11.22,
+                       "check":  "L4 moved by 40 s: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.103 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  16.56,
+                       "check":  "L4 moved by 2147484 s: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.103 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  21.85,
+                       "check":  "L4 moved by -5 s: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.107 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  27.49,
+                       "check":  "L4 moved by -40 s: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.102 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  33.13,
+                       "check":  "L4 0 written: one call counts 0 to 0.103 s (0 to 1.0), then again 0.1 to 0.103 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  39.62,
+                       "check":  "L4 1.0 written: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.104 s (0.1)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  45.3,
+                       "check":  "L4 no number written: one call counts 0.1 to 1 s (0 to 1.0), then again 0.1 to 0.103 s (0.1)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

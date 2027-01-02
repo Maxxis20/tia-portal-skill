@@ -1,10 +1,10 @@
 test R10c_3.5 main-partly-shut
 stimulus: friction of the main x 3.5, inflow 25 l/s, transmitter dead: backup on the floats, 8 h
-started: 2026-12-31T03:56:55
-model time: 4874465.88 .. 4903613.698 s (span 29147.8 s = 8.1 h, model day 56)
+started: 2027-01-01T21:27:37
+model time: 4874458.207 .. 4904230.605 s (span 29772.4 s = 8.27 h, model day 56)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 75 s, rested after 176.4 s (model), clock 4874461.8 s (tod 36062.8 s), S1 level 0.8541 m, inflow 25 l/s, S1 pumps 0/0/0, S2 0.6769 m, S3 0.85 m, pumps not ready: , 
+     home: idle after 0 s, rested after 0 s (model), clock 4874455.1 s (tod 36055.1 s), S1 level 0.8442 m, inflow 25 l/s, S1 pumps 0/0/0, S2 0.9788 m, S3 0.7125 m, pumps not ready: , 
 PASS dry-run alarms at the high float: 0 (0), pumps running 2 (2)
 
 verdict: PASS (1 of 1 checks passed)

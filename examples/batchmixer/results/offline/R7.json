@@ -33,7 +33,7 @@
   {
    "check": "A: booked by time and rate / really",
    "expected": "0.6 to 1.4",
-   "got": 1.2774,
+   "got": 1.2772,
    "ok": true
   },
   {
@@ -77,7 +77,7 @@
   {
    "check": "C: booked by time and rate / really",
    "expected": "0.6 to 1.4",
-   "got": 0.94533,
+   "got": 0.94541,
    "ok": true
   },
   {
@@ -107,5 +107,5 @@
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 4.3
+ "wall_s": 9.4
 }

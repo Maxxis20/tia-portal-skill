@@ -1,10 +1,10 @@
 {
     "test":  "M4",
     "stimulus":  "StartWin 120 s, MaxStarts 6, 7 starts within 60 s",
-    "started":  "2026-12-30T21:52:46",
+    "started":  "2027-01-01T12:06:19",
     "samples":  [
                     {
-                        "t":  164.1,
+                        "t":  166.61,
                         "label":  "M4a six starts done, StartInh True, Status bit 8",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -13,19 +13,19 @@
                         "TstMotor.Tripped":  false,
                         "TstMotor.FirstOut":  0,
                         "TstMotor.StartInh":  true,
-                        "TstMotor.StartWait":  84.023,
+                        "TstMotor.StartWait":  80.804,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.096,
+                        "TstMotor.RunHrs":  0.117,
                         "TstMotor.Starts":  19,
                         "TstMotor.RunHrsSvc":  0.013,
                         "TstMotor.StartsSvc":  13,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6549.214,
-                        "TstMotorRig.TOn":  6542.113
+                        "TstMotorRig.Clock":  8511.064,
+                        "TstMotorRig.TOn":  8505.781
                     },
                     {
-                        "t":  168.21,
-                        "label":  "M4b 7th refused 38.5 s after the 1st start (within 60): off, wait shown 80.473 s, first start 39.5 s ago (sum 120 +-0.5)",
+                        "t":  170.39,
+                        "label":  "M4b 7th refused 41.5 s after the 1st start (within 60): off, wait shown 77.457 s, first start 42.5 s ago (sum 120 +-0.5)",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
                         "TstMotor.Fault":  false,
@@ -33,19 +33,19 @@
                         "TstMotor.Tripped":  false,
                         "TstMotor.FirstOut":  0,
                         "TstMotor.StartInh":  true,
-                        "TstMotor.StartWait":  79.758,
+                        "TstMotor.StartWait":  76.95,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.096,
+                        "TstMotor.RunHrs":  0.117,
                         "TstMotor.Starts":  19,
                         "TstMotor.RunHrsSvc":  0.013,
                         "TstMotor.StartsSvc":  13,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6553.494,
-                        "TstMotorRig.TOn":  6542.113
+                        "TstMotorRig.Clock":  8514.811,
+                        "TstMotorRig.TOn":  8505.781
                     },
                     {
-                        "t":  248.73,
-                        "label":  "M4c accepted 120.9 s after the 1st start (120 .. 121.5)",
+                        "t":  247.37,
+                        "label":  "M4c accepted 120.3 s after the 1st start (120 .. 121.5)",
                         "TstMotor.Out":  true,
                         "TstMotor.Running":  true,
                         "TstMotor.Fault":  false,
@@ -53,31 +53,31 @@
                         "TstMotor.Tripped":  false,
                         "TstMotor.FirstOut":  0,
                         "TstMotor.StartInh":  true,
-                        "TstMotor.StartWait":  2.976,
+                        "TstMotor.StartWait":  6.722,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.096,
+                        "TstMotor.RunHrs":  0.117,
                         "TstMotor.Starts":  20,
                         "TstMotor.RunHrsSvc":  0.013,
                         "TstMotor.StartsSvc":  14,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6635.228,
-                        "TstMotorRig.TOn":  6633.593
+                        "TstMotorRig.Clock":  8593.429,
+                        "TstMotorRig.TOn":  8591.706
                     }
                 ],
     "checks":  [
                    {
-                       "t":  165.12,
+                       "t":  167.42,
                        "check":  "M4a six starts done, StartInh True, Status bit 8",
                        "pass":  true
                    },
                    {
-                       "t":  169.35,
-                       "check":  "M4b 7th refused 38.5 s after the 1st start (within 60): off, wait shown 80.473 s, first start 39.5 s ago (sum 120 +-0.5)",
+                       "t":  171.11,
+                       "check":  "M4b 7th refused 41.5 s after the 1st start (within 60): off, wait shown 77.457 s, first start 42.5 s ago (sum 120 +-0.5)",
                        "pass":  true
                    },
                    {
-                       "t":  249.49,
-                       "check":  "M4c accepted 120.9 s after the 1st start (120 .. 121.5)",
+                       "t":  248.17,
+                       "check":  "M4c accepted 120.3 s after the 1st start (120 .. 121.5)",
                        "pass":  true
                    }
                ],

@@ -81,11 +81,11 @@
   {
    "check": "STOP after it: tank minus booked use, kg",
    "expected": "-3 to 3",
-   "got": 0.0053711,
+   "got": 0.005127,
    "ok": true
   }
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 4.4
+ "wall_s": 8.5
 }

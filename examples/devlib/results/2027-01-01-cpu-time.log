@@ -1,0 +1,251 @@
+What the blocks take of the CPU's time, by RUNTIME of the SIMULATED CPU (S7-PLCSIM Advanced, CPU 1511-1 PN), time scale 1 while it was measured, 2027-01-01. The simulator runs on a PC: take the ratio, not the microseconds. Logs of the test program, unchanged, three rounds in turn.
+1.3: library blocks as published (6aef9431). 2.0.0: library blocks of 480522bc, which differ from those shipped here (b88d2548) in one comment of 16_LibPid.scl. The fingerprints in the logs are of the whole folder, with the load program, which stands at the end.
+First part: one call of all seven blocks. Second part: each block by itself.
+
+== all seven blocks, round 1, 1.3
+load 13 run 1
+fingerprint of the sources (scripts/srcid.py): 50c5b8aa
+ONCPU yes: project load13_e1, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 50c5b8aa
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD one call of all seven blocks: average 67.60 us, least 63.35, most 117.54, 1464 cycles of 200
+ALIVE yes: Load.Ticks 2716 -> 2753, CPU 2027-01-01T06:58:02, Run, scale 1
+ALLDONE
+
+== all seven blocks, round 1, 2.0.0
+load 20h run 1
+fingerprint of the sources (scripts/srcid.py): 3ee548fa
+ONCPU yes: project load20h_e1, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 3ee548fa
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD one call of all seven blocks: average 82.20 us, least 74.48, most 129.47, 1207 cycles of 200
+ALIVE yes: Load.Ticks 2281 -> 2313, CPU 2027-01-01T07:01:29, Run, scale 1
+ALLDONE
+
+== all seven blocks, round 2, 1.3
+load 13 run 2
+fingerprint of the sources (scripts/srcid.py): 50c5b8aa
+ONCPU yes: project load13_e2, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 50c5b8aa
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD one call of all seven blocks: average 67.90 us, least 63.21, most 118.33, 1457 cycles of 200
+ALIVE yes: Load.Ticks 2616 -> 2654, CPU 2027-01-01T07:05:18, Run, scale 1
+ALLDONE
+
+== all seven blocks, round 2, 2.0.0
+load 20h run 2
+fingerprint of the sources (scripts/srcid.py): 3ee548fa
+ONCPU yes: project load20h_e2, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 3ee548fa
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD one call of all seven blocks: average 78.35 us, least 73.60, most 252.34, 1265 cycles of 200
+ALIVE yes: Load.Ticks 2226 -> 2259, CPU 2027-01-01T07:08:47, Run, scale 1
+ALLDONE
+
+== all seven blocks, round 3, 1.3
+load 13 run 3
+fingerprint of the sources (scripts/srcid.py): 50c5b8aa
+ONCPU yes: project load13_e3, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 50c5b8aa
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD one call of all seven blocks: average 68.20 us, least 63.32, most 105.75, 1451 cycles of 200
+ALIVE yes: Load.Ticks 2628 -> 2665, CPU 2027-01-01T07:12:42, Run, scale 1
+ALLDONE
+
+== all seven blocks, round 3, 2.0.0
+load 20h run 3
+fingerprint of the sources (scripts/srcid.py): 3ee548fa
+ONCPU yes: project load20h_e3, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 3ee548fa
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD one call of all seven blocks: average 77.77 us, least 73.94, most 306.47, 1274 cycles of 200
+ALIVE yes: Load.Ticks 2411 -> 2444, CPU 2027-01-01T07:17:25, Run, scale 1
+ALLDONE
+
+== each block, round 1, 1.3
+load by blocks 13 run 1
+fingerprint of the sources (scripts/srcid.py): 67c76346
+ONCPU yes: project blk13_a1, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 67c76346
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD us per call, Motor Valve Analog Pid Total MotorVsd ValvePos Pid-with-fade: 10.09 / 2.14 / 8.44 / 12.28 / 2.20 / 13.09 / 4.03 / 0.00, 1892 cycles of 200
+ALIVE yes: Load.Ticks 3476 -> 3525, CPU 2027-01-01T07:47:34, Run, scale 1
+ALLDONE
+
+== each block, round 1, 2.0.0
+load by blocks 20h run 1
+fingerprint of the sources (scripts/srcid.py): 0f26f2d7
+ONCPU yes: project blk20h_a1, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 0f26f2d7
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD us per call, Motor Valve Analog Pid Total MotorVsd ValvePos Pid-with-fade: 11.38 / 2.76 / 10.79 / 16.86 / 2.73 / 14.47 / 4.80 / 17.37, 1224 cycles of 200
+ALIVE yes: Load.Ticks 2172 -> 2204, CPU 2027-01-01T07:55:43, Run, scale 1
+ALLDONE
+
+== each block, round 2, 1.3
+load by blocks 13 run 2
+fingerprint of the sources (scripts/srcid.py): 67c76346
+ONCPU yes: project blk13_a2, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 67c76346
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD us per call, Motor Valve Analog Pid Total MotorVsd ValvePos Pid-with-fade: 10.22 / 2.16 / 8.55 / 12.40 / 2.24 / 13.26 / 4.07 / 0.00, 1869 cycles of 200
+ALIVE yes: Load.Ticks 3328 -> 3376, CPU 2027-01-01T07:59:22, Run, scale 1
+ALLDONE
+
+== each block, round 2, 2.0.0
+load by blocks 20h run 2
+fingerprint of the sources (scripts/srcid.py): 0f26f2d7
+ONCPU yes: project blk20h_a2, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 0f26f2d7
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD us per call, Motor Valve Analog Pid Total MotorVsd ValvePos Pid-with-fade: 11.33 / 2.78 / 10.75 / 16.67 / 2.69 / 14.36 / 4.74 / 17.29, 1233 cycles of 200
+ALIVE yes: Load.Ticks 2316 -> 2348, CPU 2027-01-01T08:06:47, Run, scale 1
+ALLDONE
+
+== each block, round 3, 1.3
+load by blocks 13 run 3
+fingerprint of the sources (scripts/srcid.py): 67c76346
+ONCPU yes: project blk13_a3, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 67c76346
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD us per call, Motor Valve Analog Pid Total MotorVsd ValvePos Pid-with-fade: 10.07 / 2.12 / 8.37 / 12.22 / 2.19 / 13.01 / 4.02 / 0.00, 1905 cycles of 200
+ALIVE yes: Load.Ticks 3338 -> 3388, CPU 2027-01-01T08:10:38, Run, scale 1
+ALLDONE
+
+== each block, round 3, 2.0.0
+load by blocks 20h run 3
+fingerprint of the sources (scripts/srcid.py): 0f26f2d7
+ONCPU yes: project blk20h_a3, state Online, 20 objects compared with the CPU, different: 0 ; 9 source files, not as in the folder: 0 ; built in before and not in the folder: ; fingerprint of the folder 0f26f2d7
+time scale 20
+load test loaded
+=== LoadRun
+time scale 1
+LOAD us per call, Motor Valve Analog Pid Total MotorVsd ValvePos Pid-with-fade: 11.57 / 2.83 / 11.04 / 17.03 / 2.76 / 14.73 / 4.81 / 17.70, 1205 cycles of 200
+ALIVE yes: Load.Ticks 2183 -> 2213, CPU 2027-01-01T08:17:55, Run, scale 1
+ALLDONE
+
+== load program, all seven blocks
+FUNCTION_BLOCK "FB_Load"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_OUTPUT
+  Ticks : DInt; Us : Real; Most : Real; Least : Real := 1.0E9;
+END_VAR
+VAR
+  M : "LibMotor"; V : "LibValve"; A : "LibAnalog"; P : "LibPid"; T : "LibTotal"; S : "LibMotorVsd"; Q : "LibValvePos"; sum : LReal; n : DInt; mem : LReal;
+END_VAR
+VAR_TEMP i : Int; x : LReal; END_VAR
+BEGIN
+  #P.Td := 10.0; #P.OpMode := 2;
+  #x := RUNTIME(#mem);
+  FOR #i := 1 TO 200 DO
+    #M(OvlOk := TRUE); #V(ZSC := TRUE); #A(Raw := 12.0); #P(Pv := 50.0); #T(Flow := 1.0); #S(OvlOk := TRUE); #Q(PosFb := 0.0);
+  END_FOR;
+  #x := RUNTIME(#mem);
+  #Ticks := #Ticks + 1;
+  IF #Ticks > 20 THEN #n := #n + 1; #sum := #sum + #x; #Us := LREAL_TO_REAL(#sum / #n / 200.0 * 1.0E6);
+    #Most := MAX(IN1 := #Most, IN2 := LREAL_TO_REAL(#x / 200.0 * 1.0E6)); #Least := MIN(IN1 := #Least, IN2 := LREAL_TO_REAL(#x / 200.0 * 1.0E6)); END_IF;
+END_FUNCTION_BLOCK
+DATA_BLOCK "Load"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Load"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+{ S7_Optimized_Access := 'TRUE' }
+BEGIN
+  "Load"();
+END_ORGANIZATION_BLOCK
+
+== load program, each block
+// Time of ONE call of each library block, by RUNTIME, 200 calls of each in every cycle; 7 = LibPid while the missed P action comes in (only where the block has it)
+FUNCTION_BLOCK "FB_Load"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_OUTPUT
+  Ticks : DInt; n : DInt; Us : Array[0..7] of Real; sum : Array[0..7] of LReal;
+END_VAR
+VAR
+  M : "LibMotor"; V : "LibValve"; A : "LibAnalog"; P : "LibPid"; T : "LibTotal"; S : "LibMotorVsd"; Q : "LibValvePos"; R : "LibPid"; mem : LReal;
+END_VAR
+VAR_TEMP i : Int; x : LReal; one : Array[0..7] of LReal; END_VAR
+BEGIN
+  #P.Td := 10.0; #P.OpMode := 2; #R.Td := 10.0; #R.OpMode := 2;
+  #one[7] := 0.0;
+  #x := RUNTIME(#mem);
+  FOR #i := 1 TO 200 DO
+    #M(OvlOk := TRUE);
+  END_FOR;
+  #x := RUNTIME(#mem);  #one[0] := #x;
+  #x := RUNTIME(#mem);
+  FOR #i := 1 TO 200 DO
+    #V(ZSC := TRUE);
+  END_FOR;
+  #x := RUNTIME(#mem);  #one[1] := #x;
+  #x := RUNTIME(#mem);
+  FOR #i := 1 TO 200 DO
+    #A(Raw := 12.0);
+  END_FOR;
+  #x := RUNTIME(#mem);  #one[2] := #x;
+  #x := RUNTIME(#mem);
+  FOR #i := 1 TO 200 DO
+    #P(Pv := 50.0);
+  END_FOR;
+  #x := RUNTIME(#mem);  #one[3] := #x;
+  #x := RUNTIME(#mem);
+  FOR #i := 1 TO 200 DO
+    #T(Flow := 1.0);
+  END_FOR;
+  #x := RUNTIME(#mem);  #one[4] := #x;
+  #x := RUNTIME(#mem);
+  FOR #i := 1 TO 200 DO
+    #S(OvlOk := TRUE);
+  END_FOR;
+  #x := RUNTIME(#mem);  #one[5] := #x;
+  #x := RUNTIME(#mem);
+  FOR #i := 1 TO 200 DO
+    #Q(PosFb := 0.0);
+  END_FOR;
+  #x := RUNTIME(#mem);  #one[6] := #x;
+  #x := RUNTIME(#mem);
+  FOR #i := 1 TO 200 DO
+    #R(Pv := 50.0);  #R.rest := 10.0;  #R.rest2 := 10.0;  #R.rest3 := 10.0;  #R.iAcc := 50.0;  #R.iAcc2 := 50.0;  #R.iAcc3 := 50.0;
+  END_FOR;
+  #x := RUNTIME(#mem);  #one[7] := #x;
+  #Ticks := #Ticks + 1;
+  IF #Ticks > 20 THEN #n := #n + 1;
+    FOR #i := 0 TO 7 DO #sum[#i] := #sum[#i] + #one[#i]; #Us[#i] := LREAL_TO_REAL(#sum[#i] / #n / 200.0 * 1.0E6); END_FOR;
+  END_IF;
+END_FUNCTION_BLOCK
+DATA_BLOCK "Load"
+{ S7_Optimized_Access := 'TRUE' }
+"FB_Load"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+{ S7_Optimized_Access := 'TRUE' }
+BEGIN
+  "Load"();
+END_ORGANIZATION_BLOCK

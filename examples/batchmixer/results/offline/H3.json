@@ -23,7 +23,7 @@
   {
    "check": "In +15 kg: both weights shown, difference, kg",
    "expected": "14.4 to 15.6",
-   "got": 15.086,
+   "got": 15.096,
    "ok": true
   },
   {
@@ -35,13 +35,13 @@
   {
    "check": "In +15 kg: A in the vessel by the plant, kg",
    "expected": "517 to 523",
-   "got": 520.81,
+   "got": 520.86,
    "ok": true
   },
   {
    "check": "In +15 kg: reported: actual, kg",
    "expected": "517 to 523",
-   "got": 520.71,
+   "got": 520.74,
    "ok": true
   },
   {
@@ -59,19 +59,19 @@
   {
    "check": "In +15 kg: reported: difference of both weights, kg",
    "expected": "14.4 to 15.6",
-   "got": 15.077,
+   "got": 15.079,
    "ok": true
   },
   {
    "check": "In +15 kg: reported: added / off, kg",
    "expected": "14.4 to 15.6",
-   "got": 15.077,
+   "got": 15.079,
    "ok": true
   },
   {
    "check": "In +15 kg: taken from the tank against its drop, kg",
    "expected": "-3 to 3",
-   "got": 0.62976,
+   "got": 0.66461,
    "ok": true
   },
   {
@@ -93,7 +93,7 @@
   {
    "check": "Off +15 kg: both weights shown, difference, kg",
    "expected": "14.4 to 15.6",
-   "got": 15.086,
+   "got": 15.096,
    "ok": true
   },
   {
@@ -105,13 +105,13 @@
   {
    "check": "Off +15 kg: A in the vessel by the plant, kg",
    "expected": "517 to 523",
-   "got": 520.89,
+   "got": 520.92,
    "ok": true
   },
   {
    "check": "Off +15 kg: reported: actual, kg",
    "expected": "517 to 523",
-   "got": 520.73,
+   "got": 520.75,
    "ok": true
   },
   {
@@ -129,19 +129,19 @@
   {
    "check": "Off +15 kg: reported: difference of both weights, kg",
    "expected": "14.4 to 15.6",
-   "got": 15.077,
+   "got": 15.079,
    "ok": true
   },
   {
    "check": "Off +15 kg: reported: added / off, kg",
    "expected": "14.4 to 15.6",
-   "got": 15.077,
+   "got": 15.079,
    "ok": true
   },
   {
    "check": "Off +15 kg: taken from the tank against its drop, kg",
    "expected": "-3 to 3",
-   "got": 0.72974,
+   "got": 0.75488,
    "ok": true
   },
   {
@@ -163,7 +163,7 @@
   {
    "check": "Off -40 kg: both weights shown, difference, kg",
    "expected": "-40.6 to -39.4",
-   "got": -39.913,
+   "got": -39.903,
    "ok": true
   },
   {
@@ -175,13 +175,13 @@
   {
    "check": "Off -40 kg: A in the vessel by the plant, kg",
    "expected": "517 to 523",
-   "got": 520.93,
+   "got": 520.96,
    "ok": true
   },
   {
    "check": "Off -40 kg: reported: actual, kg",
    "expected": "517 to 523",
-   "got": 520.75,
+   "got": 520.77,
    "ok": true
   },
   {
@@ -199,23 +199,23 @@
   {
    "check": "Off -40 kg: reported: difference of both weights, kg",
    "expected": "-40.6 to -39.4",
-   "got": -39.898,
+   "got": -39.896,
    "ok": true
   },
   {
    "check": "Off -40 kg: reported: added / off, kg",
    "expected": "-40.6 to -39.4",
-   "got": -39.898,
+   "got": -39.896,
    "ok": true
   },
   {
    "check": "Off -40 kg: taken from the tank against its drop, kg",
    "expected": "-3 to 3",
-   "got": 0.74536,
+   "got": 0.76984,
    "ok": true
   }
  ],
  "notes": {},
  "warnings": [],
- "wall_s": 3.3
+ "wall_s": 6.4
 }

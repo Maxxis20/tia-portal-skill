@@ -11,7 +11,7 @@
    "ok": true
   },
   {
-   "check": "17328 writes in a cycle of 40902 statements: values that spread or stay, or a pump that stops",
+   "check": "17424 writes in a cycle of 41902 statements: values that spread or stay, or a pump that stops",
    "expected": "none",
    "got": [],
    "ok": true
@@ -19,5 +19,5 @@
  ],
  "notes": [],
  "warnings": [],
- "wall_s": 17.0
+ "wall_s": 28.0
 }

@@ -1,10 +1,10 @@
 {
     "test":  "P6",
     "stimulus":  "Ti 0 (no I) and Td: Pv 50 -\u003e 55 with Td 0, then with Td 10 s",
-    "started":  "2026-12-30T21:55:04",
+    "started":  "2027-01-01T12:09:41",
     "samples":  [
                     {
-                        "t":  37.87,
+                        "t":  37.06,
                         "label":  "P6a Ti 0, Td 0: Out 60 (60 = 50 + 2 x 5), highest 60, I 50 -\u003e 50 (fixed) after 30 s",
                         "TstPid.Pv":  55,
                         "TstPid.Sp":  50,
@@ -22,11 +22,11 @@
                         "TstPidRig.MaxOut":  60
                     },
                     {
-                        "t":  50.55,
+                        "t":  49.48,
                         "label":  "P6b Td 10 s: D on the PV kicks the output to 100 (well above 60), back within 0.5 of 60 after 5 s (D filter Td / 10 = 1 s)",
                         "TstPid.Pv":  55,
                         "TstPid.Sp":  50,
-                        "TstPid.Out":  60.208,
+                        "TstPid.Out":  60.228,
                         "TstPid.Mode":  2,
                         "TstPid.Err":  5,
                         "TstPid.Integ":  50,
@@ -36,18 +36,18 @@
                         "TstPidM.Out":  50,
                         "TstPidM.Mode":  2,
                         "TstPidRig.MaxStep":  50,
-                        "TstPidRig.dLeave":  0.91,
+                        "TstPidRig.dLeave":  0.909,
                         "TstPidRig.MaxOut":  100
                     }
                 ],
     "checks":  [
                    {
-                       "t":  38.48,
+                       "t":  37.52,
                        "check":  "P6a Ti 0, Td 0: Out 60 (60 = 50 + 2 x 5), highest 60, I 50 -\u003e 50 (fixed) after 30 s",
                        "pass":  true
                    },
                    {
-                       "t":  51.07,
+                       "t":  49.94,
                        "check":  "P6b Td 10 s: D on the PV kicks the output to 100 (well above 60), back within 0.5 of 60 after 5 s (D filter Td / 10 = 1 s)",
                        "pass":  true
                    }

@@ -44,35 +44,35 @@
  "notes": {
   "start, 800 kg, +10 K for 0.1 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
    0.0068531,
-   59.805,
+   59.803,
    0.0050011
   ],
   "start, 800 kg, +10 K for 2 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
    0.043623,
-   59.831,
+   59.83,
    0.03167
   ],
   "start, 800 kg, +10 K for 10 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
    0.23349,
-   59.964,
+   59.962,
    0.165
   ],
   "start, 800 kg, -10 K for 0.1 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
    0.0068531,
-   59.805,
+   59.803,
    0.0050011
   ],
   "start, 800 kg, -10 K for 2 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
    0.01959,
-   59.798,
+   59.797,
    0.001667
   ],
   "start, 800 kg, -10 K for 10 s: vessel off the twin K, hottest degC (twin 59.8), set value off K": [
    0.18536,
-   59.798,
-   0.001667
+   59.797,
+   0.003334
   ]
  },
  "warnings": [],
- "wall_s": 38.4
+ "wall_s": 27.5
 }

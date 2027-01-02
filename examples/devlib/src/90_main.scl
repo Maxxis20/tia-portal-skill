@@ -4,4 +4,6 @@ ORGANIZATION_BLOCK "Main"
 BEGIN
   "Bench"();
   "Demo"();
+  "StepRig"();                 // does nothing until Run (test L1)
+  "RelRig"();                  // the same (test L6)
 END_ORGANIZATION_BLOCK

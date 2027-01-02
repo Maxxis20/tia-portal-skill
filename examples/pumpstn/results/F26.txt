@@ -1,10 +1,11 @@
 test F26 capacity-counter
 stimulus: number of capacity readings written with 32760 in all three pumps, then normal running
-started: 2026-12-31T02:57:50
-model time: 36070.239 .. 55606.105 s (span 19535.9 s = 5.43 h, model day 0)
+started: 2027-01-01T20:26:28
+model time: 36072.547 .. 55612.355 s (span 19539.8 s = 5.43 h, model day 0)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 2 s, rested after 1 s (model), clock 36065.1 s (tod 36065.1 s), S1 level 0.9293 m, inflow 12 l/s, S1 pumps 0/0/0, S2 1.0245 m, S3 0.9794 m, pumps not ready: , 
-PASS numbers 32760 32760 32760 at the start; after 19500.3 s and 10 10 10 starts (10 or more): 30001 30001 30001 (1 to 32766), CPU Run
+     home: idle after 1 s, rested after 0 s (model), clock 36067.5 s (tod 36068.5 s), S1 level 0.9245 m, inflow 12 l/s, S1 pumps 0/0/0, S2 1.0207 m, S3 0.9768 m, pumps not ready: , 
+PASS baseline, mean and number of the three pumps written until it stayed, tries 1 1 1 1 1 2 1 1 1 (1 to 3 each, 0 = it did not stay; written again 1, at most 3; numbers 9 of 9)
+PASS numbers 32760 32760 32760 at the start; after 19419 s and 10 10 10 starts (10 or more): 30001 30001 30001 (1 to 32766), CPU Run
 
-verdict: PASS (1 of 1 checks passed)
+verdict: PASS (2 of 2 checks passed)

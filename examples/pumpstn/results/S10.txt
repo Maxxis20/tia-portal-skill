@@ -1,13 +1,13 @@
 test S10 week-flush-energy
 stimulus: 7 days of diurnal dry weather at Warp 60 (6 s model step): VSD flush after every 6 h of running below 90 %, specific energy
-started: 2026-12-31T03:13:05
-model time: 1332179.427 .. 1938906.881 s (span 606727.5 s = 168.54 h, model day 15)
+started: 2027-01-01T20:42:53
+model time: 1332153.673 .. 1943761.271 s (span 611607.6 s = 169.89 h, model day 15)
 warp: 60 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 0 s (model), clock 1332148.9 s (tod 36155 s), S1 level 1.0942 m, inflow 13.9553 l/s, S1 pumps 0/0/0, S2 1.0911 m, S3 1.0342 m, pumps not ready: , 
-PASS flushes 5 for 34.7 h of VSD running below 90 % (sampled, incl. 1.8 h at the start): one per 6 h = 5 (+- 1); flush steps seen 4
-PASS a flush on the next run after 6 h: largest FlushAccH 6.0759 h (<= 6.5: the next start comes within the half hour)
-PASS specific energy 0.0977 kWh/m3 (0.08 .. 0.14) from 604.8302 kWh / 6188.4927 m3
-     pump-downs 7 (7 expected), pump states 1/0/0, starts P1/P2/P3 317/304/303, overflow events 1
+     home: idle after 0 s, rested after 100.3 s (model), clock 1332135.1 s (tod 36135.1 s), S1 level 1.0704 m, inflow 13.9607 l/s, S1 pumps 0/0/0, S2 0.7715 m, S3 0.6042 m, pumps not ready: , 
+PASS flushes 6 for 36 h of VSD running below 90 % (sampled, incl. 2.8 h at the start): one per 6 h = 5 (+- 1); flush steps seen 5
+PASS a flush on the next run after 6 h: largest FlushAccH 6.09 h (<= 6.5: the next start comes within the half hour)
+PASS specific energy 0.0977 kWh/m3 (0.08 .. 0.14) from 611.059 kWh / 6252.7061 m3
+     pump-downs 7 (7 expected), pump states 1/0/0, starts P1/P2/P3 324/311/310, overflow events 1
 
 verdict: PASS (3 of 3 checks passed)

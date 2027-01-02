@@ -1,0 +1,300 @@
+// Rig of version 2.0.0: what the blocks do with the time between two calls, and when Bad goes after a fault. Runs once after a CPU start (Run).
+//  A  LibTotal at 1 per s, called every 0.1, 0.5, 1, 2 and 5 s: what calls 1 to 6 count, beside the time by the rig's own clock
+//  B  LibTotal every 0.1 s, then not called for 3, 6, 11, 50 and 310 cycles of 0.1 s
+//  C  48 LibAnalog, each with its own row of readings (out of range, right = 50 %, wrong = 80 %) and at most one write of a client: in which good call of the
+//     last part does Bad go, in which call stands the wrong value with Bad FALSE
+//  F  4 LibAnalog, BadDly 0, FiltT 0: 50 % before a fault of 10 calls, 80 % behind it; one reading of 10 % in good call 1, 2, 3 or none
+//  D  LibPid every 2 and 5 s beside the plain law
+//  E  one number written into pvOld or dFilt of LibPid, beside version 1.2: calls with the output at a limit
+FUNCTION_BLOCK "RigStep"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Run : Bool := FALSE;
+END_VAR
+VAR_OUTPUT
+  Done : Bool;
+  Tick : DInt;
+  Cnt : Array[0..29] of Real;  // A: s counted, 6 calls of each of the five
+  Gone : Array[0..29] of Real;  //    s gone by the clock of the rig
+  GCnt : Array[0..4] of Real;  // B: the call behind the gap
+  GRef : Array[0..4] of Real;
+  GNxt : Array[0..4] of Real;  //    the call after that
+  GMax : Real;                 //    after the end, while it goes on every 0.1 s: most and least counted in one call
+  GMin : Real := 9999.0;
+  Goes : Array[1..48] of Int;  // C: 0 = never
+  Wrong : Array[1..48] of Int; //    0 = none
+  MvG : Array[0..3] of Int;    // F: good call in which Bad goes
+  MvP : Array[0..3] of Real;   //    Pv in it
+  LawD : Array[1..2] of Real;  // D: largest difference from the plain law, %
+  LawM : Array[1..2] of Real;  //    largest movement of the plain law: the rig sees something
+  LimN : Array[0..7] of Int;   // E: calls at a limit, this library / version 1.2
+  LimO : Array[0..7] of Int;
+  MovN : Array[0..7] of Real;  //    largest distance from 50 %
+  MovO : Array[0..7] of Real;
+END_VAR
+VAR
+  T : Array[1..5] of "LibTotal";
+  G : "LibTotal";
+  A : Array[1..48] of "LibAnalog";
+  F : Array[0..3] of "LibAnalog";
+  P : Array[1..2] of "LibPid";
+  N : "LibPid";
+  O : "LibPid12";
+  mem : LReal;
+  acc : LReal;
+  clk : LReal;
+  tT : Array[1..5] of LReal;
+  tG : LReal;
+  kG : Int;
+  cG : Int;                    // calls since the last gap
+  sG : Int;                    // cycles of the gap left out
+  kP : Array[1..2] of DInt;
+  tP : Array[1..2] of LReal;
+  iP : Array[1..2] of LReal;
+  dP : Array[1..2] of LReal;
+  oP : Array[1..2] of LReal;
+END_VAR
+VAR_TEMP
+  dtS : LReal;
+  i : Int;
+  j : Int;
+  n1 : DInt;
+  per : DInt;
+  nG : Int;
+  mid : DInt;
+  nM : Int;
+  last : DInt;
+  nL : Int;
+  cut : Int;
+  wr : Int;
+  dly : Real;
+  ft : Real;
+  k : DInt;
+  z : DInt;
+  c : DInt;
+  x : LReal;
+  e : LReal;
+  s0 : LReal;
+  ev : Int;
+  kE : Int;
+END_VAR
+BEGIN
+  #dtS := RUNTIME(#mem);
+  IF #dtS < 0.0 OR #dtS > 1.0 THEN #dtS := 0.0; END_IF;
+  IF NOT #Run THEN RETURN; END_IF;
+  #clk := #clk + #dtS;
+  #acc := #acc + #dtS;
+  IF #acc < 0.1 THEN RETURN; END_IF;
+  #acc := 0.0;
+  IF #Done THEN                                            // B goes on alone: a client writes its memory of the time
+    #s0 := #G.totSum;
+    #G(Flow := 1.0, Cutoff := 0.0, Run := TRUE, PulseQty := 0.0);
+    #GMax := MAX(IN1 := #GMax, IN2 := LREAL_TO_REAL(#G.totSum - #s0));
+    #GMin := MIN(IN1 := #GMin, IN2 := LREAL_TO_REAL(#G.totSum - #s0));
+    RETURN;
+  END_IF;
+  #Tick := #Tick + 1;
+
+  // ---- A ----
+  FOR #i := 1 TO 5 DO
+    CASE #i OF 1: #per := 1; 2: #per := 5; 3: #per := 10; 4: #per := 20; 5: #per := 50; END_CASE;
+    IF #Tick MOD #per = 0 THEN
+      #s0 := #T[#i].totSum;
+      #T[#i](Flow := 1.0, Cutoff := 0.0, Run := TRUE, PulseQty := 0.0);
+      #n1 := #Tick / #per - 1;
+      IF #n1 <= 5 THEN
+        #j := 6 * (#i - 1) + DINT_TO_INT(#n1);
+        #Cnt[#j] := LREAL_TO_REAL(#T[#i].totSum - #s0);  #Gone[#j] := LREAL_TO_REAL(#clk - #tT[#i]);
+      END_IF;
+      #tT[#i] := #clk;
+    END_IF;
+  END_FOR;
+
+  // ---- B ----
+  IF #kG <= 5 THEN
+    CASE #kG OF 0: #ev := 3; 1: #ev := 6; 2: #ev := 11; 3: #ev := 50; 4: #ev := 310; ELSE #ev := 1; END_CASE;
+    IF #cG >= 10 AND #sG < #ev - 1 THEN
+      #sG := #sG + 1;
+    ELSE
+      #s0 := #G.totSum;
+      #G(Flow := 1.0, Cutoff := 0.0, Run := TRUE, PulseQty := 0.0);
+      IF #cG >= 10 AND #kG <= 4 THEN
+        #GCnt[#kG] := LREAL_TO_REAL(#G.totSum - #s0);  #GRef[#kG] := LREAL_TO_REAL(#clk - #tG);
+        #kG := #kG + 1;  #cG := 0;  #sG := 0;
+      ELSE
+        IF #cG = 0 AND #kG > 0 THEN #GNxt[#kG - 1] := LREAL_TO_REAL(#G.totSum - #s0); END_IF;
+        #cG := #cG + 1;
+      END_IF;
+      #tG := #clk;
+    END_IF;
+  END_IF;
+
+  // ---- C ----
+  FOR #i := 1 TO 48 DO
+    #nG := 0; #mid := 0; #nM := 0; #last := 0; #nL := 0; #cut := -1; #wr := 0; #per := 1; #dly := 0.0; #ft := 0.0;
+    CASE #i OF
+       1: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2730; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+       2: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2731; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+       3: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+       4: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2746; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+       5: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2794; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+       6: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 2.0;
+       7: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut := -1; #wr :=  0; #per := 10; #dly := 0.0; #ft := 0.0;
+       8: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut := -1; #wr :=  0; #per := 10; #dly := 0.0; #ft := 2.0;
+       9: #nG :=  0; #mid :=  0; #nM := 0; #last :=   43690; #nL :=  8; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.5; #ft := 0.0;
+      10: #nG :=  0; #mid :=  0; #nM := 0; #last :=   44714; #nL :=  8; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.5; #ft := 0.0;
+      11: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut := -1; #wr :=  0; #per := 10; #dly := 0.5; #ft := 0.0;
+      12: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2746; #nL :=  6; #cut := -1; #wr :=  0; #per := 10; #dly := 0.5; #ft := 0.0;
+      13: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2730; #nL :=  6; #cut := -1; #wr :=  0; #per :=  3; #dly := 0.5; #ft := 0.0;
+      14: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2746; #nL :=  6; #cut := -1; #wr :=  0; #per :=  3; #dly := 0.5; #ft := 0.0;
+      15: #nG := 20; #mid :=  0; #nM := 0; #last :=    2731; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+      16: #nG := 20; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+      17: #nG := 20; #mid :=  0; #nM := 0; #last :=    2731; #nL :=  6; #cut := -1; #wr :=  0; #per := 10; #dly := 0.0; #ft := 0.0;
+      18: #nG := 20; #mid :=  0; #nM := 0; #last :=   44714; #nL :=  8; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.5; #ft := 0.0;
+      19: #nG := 20; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut := -1; #wr :=  0; #per := 10; #dly := 0.5; #ft := 0.0;
+      20: #nG :=  0; #mid := 14; #nM := 2; #last :=    2730; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+      21: #nG :=  0; #mid := 14; #nM := 2; #last :=    2730; #nL :=  6; #cut := -1; #wr :=  0; #per := 10; #dly := 0.0; #ft := 2.0;
+      22: #nG :=  0; #mid :=  3; #nM := 1; #last :=    2730; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+      23: #nG :=  0; #mid :=  2; #nM := 1; #last :=    2734; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+      24: #nG :=  0; #mid := 46; #nM := 3; #last :=    2730; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+      25: #nG :=  0; #mid := 46; #nM := 3; #last :=    2731; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+      26: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  0; #wr :=  1; #per :=  1; #dly := 0.0; #ft := 0.0;
+      27: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  0; #wr :=  2; #per :=  1; #dly := 0.0; #ft := 0.0;
+      28: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  0; #wr :=  3; #per :=  1; #dly := 0.0; #ft := 0.0;
+      29: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  0; #wr :=  4; #per :=  1; #dly := 0.0; #ft := 0.0;
+      30: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  1; #wr :=  3; #per :=  1; #dly := 0.0; #ft := 0.0;
+      31: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  1; #wr :=  5; #per :=  1; #dly := 0.0; #ft := 0.0;
+      32: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  1; #wr :=  5; #per := 10; #dly := 0.5; #ft := 0.0;
+      33: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  0; #wr :=  1; #per := 10; #dly := 0.5; #ft := 0.0;
+      34: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  0; #wr :=  6; #per :=  1; #dly := 0.0; #ft := 0.0;
+      35: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  0; #wr :=  7; #per :=  1; #dly := 0.0; #ft := 0.0;
+      36: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2730; #nL :=  6; #cut :=  1; #wr :=  8; #per :=  1; #dly := 0.0; #ft := 0.0;
+      37: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2730; #nL :=  6; #cut :=  1; #wr :=  9; #per :=  1; #dly := 0.0; #ft := 0.0;
+      38: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2730; #nL :=  6; #cut :=  0; #wr :=  8; #per :=  1; #dly := 0.0; #ft := 0.0;
+      39: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2730; #nL :=  6; #cut :=  0; #wr := 10; #per :=  1; #dly := 0.0; #ft := 0.0;
+      40: #nG := 20; #mid :=  0; #nM := 0; #last :=    2730; #nL :=  6; #cut :=  0; #wr := 11; #per :=  1; #dly := 0.0; #ft := 0.0;
+      41: #nG := 20; #mid :=  0; #nM := 0; #last :=    2731; #nL :=  6; #cut :=  0; #wr := 12; #per :=  1; #dly := 0.0; #ft := 0.0;
+      42: #nG := 20; #mid :=  0; #nM := 0; #last :=    2734; #nL :=  6; #cut :=  0; #wr := 11; #per := 10; #dly := 0.5; #ft := 0.0;
+      43: #nG := 20; #mid :=  0; #nM := 0; #last :=    2731; #nL :=  6; #cut :=  0; #wr :=  8; #per :=  1; #dly := 0.0; #ft := 0.0;
+      44: #nG :=  0; #mid :=  0; #nM := 0; #last :=  681574; #nL := 10; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+      45: #nG :=  0; #mid :=  0; #nM := 0; #last :=  108186; #nL :=  9; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+      46: #nG :=  0; #mid :=  0; #nM := 0; #last :=  108190; #nL :=  9; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+      47: #nG :=  0; #mid :=  0; #nM := 0; #last :=     666; #nL :=  5; #cut := -1; #wr :=  0; #per := 10; #dly := 0.0; #ft := 0.0;
+      48: #nG :=  0; #mid :=  0; #nM := 0; #last :=    2666; #nL :=  6; #cut := -1; #wr :=  0; #per :=  1; #dly := 0.0; #ft := 0.0;
+    END_CASE;
+    #k := #Tick / #per - 1;                                // number of this call, from 0
+    IF #Tick MOD #per = 0 THEN
+      #c := 0;  #z := -1;
+      IF #k < #nG THEN #c := 2;
+      ELSIF #k < #nG + 10 THEN #c := 1;
+      ELSE
+        #k := #k - #nG - 10;
+        IF #nM > 0 AND #k < #nM THEN
+          #c := #mid;  FOR #j := 1 TO DINT_TO_INT(#k) DO #c := #c / 4; END_FOR;  #c := #c MOD 4;
+        ELSIF #nM > 0 AND #k < #nM + 10 THEN #c := 1;
+        ELSE
+          IF #nM > 0 THEN #k := #k - #nM - 10; END_IF;
+          IF #k < #nL THEN #c := #last;  FOR #j := 1 TO DINT_TO_INT(#k) DO #c := #c / 4; END_FOR;  #c := #c MOD 4;  #z := #k; END_IF;
+        END_IF;
+      END_IF;
+      IF #c > 0 THEN
+        IF #z >= 0 AND #z = #cut THEN                      // the client
+          CASE #wr OF
+            1: #A[#i].nMeas := 3;
+            2: #A[#i].nMeas2 := 3;
+            3: #A[#i].nGood := 3;
+            4: #A[#i].nGood2 := 3;
+            5: #A[#i].goodOld := TRUE;
+            6: #A[#i].nMeas := 3;  #A[#i].nMeas2 := 3;
+            7: #A[#i].nGood := 3;  #A[#i].nGood2 := 3;
+            8: #A[#i].nGood := 0;
+            9: #A[#i].nGood2 := 0;
+            10: #A[#i].nGood := -32768;
+            11: #A[#i].nMeas := 0;
+            12: #A[#i].nMeas2 := 0;
+          END_CASE;
+        END_IF;
+        #A[#i].BadDly := #dly;  #A[#i].FiltT := #ft;
+        CASE #c OF 1: #x := 0.0; 2: #x := 12.0; 3: #x := 16.8; END_CASE;
+        #A[#i](Raw := LREAL_TO_REAL(#x));
+        IF #z >= 0 AND #c > 1 THEN                         // good calls of the last part
+          #j := 1;                                         // which one: 1 + the good ones before it
+          #n1 := #last;
+          FOR #ev := 1 TO DINT_TO_INT(#z) DO IF #n1 MOD 4 > 1 THEN #j := #j + 1; END_IF; #n1 := #n1 / 4; END_FOR;
+          IF NOT #A[#i].Bad THEN
+            IF #Goes[#i] = 0 THEN #Goes[#i] := #j; END_IF;
+            IF ABS(#A[#i].Pv - 50.0) > 1.0 AND #Wrong[#i] = 0 THEN #Wrong[#i] := #j; END_IF;
+          END_IF;
+        END_IF;
+      END_IF;
+    END_IF;
+  END_FOR;
+
+  // ---- F ---- 20 good calls, 10 out of range, 8 good ones
+  IF #Tick <= 38 THEN
+    FOR #i := 0 TO 3 DO
+      IF #Tick <= 20 THEN #x := 12.0; ELSIF #Tick <= 30 THEN #x := 0.0; ELSIF #Tick = 30 + #i THEN #x := 5.6; ELSE #x := 16.8; END_IF;
+      #F[#i].BadDly := 0.0;  #F[#i].FiltT := 0.0;
+      #F[#i](Raw := LREAL_TO_REAL(#x));
+      IF #Tick > 30 AND NOT #F[#i].Bad AND #MvG[#i] = 0 THEN #MvG[#i] := DINT_TO_INT(#Tick - 30);  #MvP[#i] := #F[#i].Pv; END_IF;
+    END_FOR;
+  END_IF;
+
+  // ---- D ----
+  FOR #i := 1 TO 2 DO
+    IF #i = 1 THEN #per := 20; ELSE #per := 50; END_IF;
+    IF #Tick MOD #per = 0 THEN
+      #kP[#i] := #kP[#i] + 1;
+      #dtS := #clk - #tP[#i];  #tP[#i] := #clk;
+      #x := 50.0 + 3.0 * SIN(#clk / 40.0);
+      #P[#i].Kp := 2.0;  #P[#i].Ti := 120.0;  #P[#i].Td := 10.0;  #P[#i].SpRate := 0.0;  #P[#i].OpSp := 50.0;  #P[#i].OpOut := 50.0;
+      IF #kP[#i] <= 5 THEN #P[#i].OpMode := 1; ELSE #P[#i].OpMode := 2; END_IF;
+      #P[#i](Pv := LREAL_TO_REAL(#x), PvBad := FALSE, Dir := FALSE);
+      #x := REAL_TO_LREAL(#P[#i].Pv);                      // the same number
+      IF #kP[#i] = 6 THEN                                  // it begins from the middle one of the last three
+        #iP[#i] := 50.0 - 2.0 * REAL_TO_LREAL(#P[#i].Err);  #dP[#i] := 0.0;
+        #oP[#i] := #x;
+      ELSIF #kP[#i] > 6 THEN
+        #e := 50.0 - #x;
+        #iP[#i] := #iP[#i] + 2.0 * #dtS / 120.0 * #e;
+        #dP[#i] := #dP[#i] + (-20.0 * (#x - #oP[#i]) / #dtS - #dP[#i]) * #dtS / (1.0 + #dtS);
+        #oP[#i] := #x;
+        #e := LIMIT(MN := 0.0, IN := 2.0 * #e + #iP[#i] + #dP[#i], MX := 100.0);
+        IF #kP[#i] >= 25 THEN                              // the first D is from another old value: gone after some Td / 10
+          #LawD[#i] := MAX(IN1 := #LawD[#i], IN2 := LREAL_TO_REAL(ABS(#e - #P[#i].Out)));
+          #LawM[#i] := MAX(IN1 := #LawM[#i], IN2 := LREAL_TO_REAL(ABS(#e - 50.0)));
+        END_IF;
+      END_IF;
+    END_IF;
+  END_FOR;
+
+  // ---- E: every 400 cycles one write ----
+  #ev := DINT_TO_INT(#Tick / 400);
+  #kE := DINT_TO_INT(#Tick MOD 400);
+  IF #ev <= 7 THEN
+    IF #ev MOD 2 = 0 THEN #ft := 10.0; ELSE #ft := 30.0; END_IF;
+    #N.Kp := 4.0;  #N.Td := #ft;  #N.Ti := 0.0;  #N.SpRate := 0.0;  #N.OpSp := 50.0;  #N.OpOut := 50.0;
+    #O.Kp := 4.0;  #O.Td := #ft;  #O.Ti := 0.0;  #O.SpRate := 0.0;  #O.OpSp := 50.0;  #O.OpOut := 50.0;
+    IF #kE < 10 THEN #N.OpMode := 1;  #O.OpMode := 1; ELSE #N.OpMode := 2;  #O.OpMode := 2; END_IF;
+    IF #kE = 100 THEN
+      IF (#ev / 2) MOD 2 = 0 THEN #x := 95.0; ELSE #x := 5.0; END_IF;
+      IF #ev >= 4 THEN #N.dFilt := #x;  #O.dFilt := #x; ELSE #N.pvOld := #x;  #O.pvOld := #x; END_IF;
+    END_IF;
+    #N(Pv := 50.0, PvBad := FALSE, Dir := FALSE);
+    #O(Pv := 50.0, PvBad := FALSE, Dir := FALSE);
+    IF #kE >= 100 THEN
+      IF #N.Out >= 99.99 OR #N.Out <= 0.01 THEN #LimN[#ev] := #LimN[#ev] + 1; END_IF;
+      IF #O.Out >= 99.99 OR #O.Out <= 0.01 THEN #LimO[#ev] := #LimO[#ev] + 1; END_IF;
+      #MovN[#ev] := MAX(IN1 := #MovN[#ev], IN2 := ABS(#N.Out - 50.0));
+      #MovO[#ev] := MAX(IN1 := #MovO[#ev], IN2 := ABS(#O.Out - 50.0));
+    END_IF;
+  END_IF;
+  IF #Tick >= 3300 THEN #Done := TRUE; END_IF;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "StepRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigStep"
+BEGIN
+END_DATA_BLOCK

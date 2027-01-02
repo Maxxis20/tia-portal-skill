@@ -1355,13 +1355,13 @@ def ticks(b):
     return b.s.cycle_write(None, 0, -1)
 
 
-def sweep(b, dbs, want, places=20, part=0, of=1):
+def sweep(b, dbs, want, places=20, part=0, of=1, skip=()):
     """a client's write (no number, infinity, 1E11, -1E11) between two statements of the cycle, into every Real of dbs; want(b) names
     what is wrong after it, None = nothing; part, of: only every of-th value"""
     import random
     r, bad, writes = random.Random(5 + part), {}, 0
     steps, shot = ticks(b), Shot(b.s)
-    lv = [(n, t) for d in dbs for n, a, t, ret in b.s.leaves(d) if t in ("REAL", "LREAL") and not re.search(r"\.(mem|TrE|TrU|a)\b", n)][part::of]
+    lv = [(n, t) for d in dbs for n, a, t, ret in b.s.leaves(d) if t in ("REAL", "LREAL") and not re.search(r"\.(mem|TrE|TrU|a)\b", n) and n not in skip][part::of]
     for n, t in lv:
         for x in (NAN, INF, 1e11, -1e11):
             for k in range(places):
@@ -1420,7 +1420,7 @@ def L1c():
 
 
 def L2():
-    """the same with the relay on: the valve never leaves the two levels of the relay (or the level of before), and a test that ends gives it back"""
+    """the same with the relay on: the valve never leaves the two levels of the relay (or the level of before), and a test that ends gives it back; TrkVal, which the controller reads, is in L2d"""
     b = Bench("A", 0)
     b.s = Sim(SRC, dt=0.1, midwrite=True)
     b.run(60)
@@ -1436,7 +1436,7 @@ def L2():
                 return "valve %g %%, the relay has %g +- %g" % (u, o, d)
             b.s.cycle(1)
         return None
-    sweep(b, ("T_A", "Unit"), want, 12)
+    sweep(b, ("T_A", "Unit"), want, 12, skip=("T_A.TrkVal",))
     return b
 
 
@@ -1480,6 +1480,31 @@ def L2c():
             if got != (False, 20, False, 0.0):
                 bad.setdefault(n, "%s := %.3g before statement %d: running, reason, new result, valve off by = %s" % (n, x, at, got))
     b.check("test goes on or ends elsewhere", bad, {})
+    return b
+
+
+def L2d():
+    """with the relay on, TrkVal (the tuner's output that the controller reads) written before EVERY statement of a call: seen only between the tuner's end and the controller's start, and gone in the next call"""
+    b = Bench("A", 0)
+    b.s = Sim(SRC, dt=0.1, midwrite=True)
+    b.run(60)
+    b.relay(2)
+    o, d, steps, shot = b.g("Out0"), b.g("dzT"), ticks(b), Shot(b.s)
+    for x in (NAN, INF, 1e11, -1e11):
+        out, late = [], 0
+        for at in range(steps):
+            shot.back()
+            b.s.cycle_write("T_A.TrkVal", x, at)
+            for k in range(3):
+                u = b.pid("Out")
+                if not o - d - 0.6 <= u <= o + d + 0.6:
+                    out.append(at) if k == 0 else None
+                    late += k > 0
+                b.s.cycle(1)
+        b.check("TrkVal := %g: places where the valve leaves the relay's levels" % x, len(out), 0, 100 if abs(x) < 1e30 else 0)
+        b.check("TrkVal := %g: these places are one piece" % x, not out or out[-1] - out[0] + 1 == len(out), True)
+        b.check("TrkVal := %g: still outside one or two calls later" % x, late, 0)
+        b.notes["%g" % x] = [len(out), out[:1], out[-1:], steps]
     return b
 
 
@@ -1697,7 +1722,7 @@ def D5():
     return b
 
 
-TESTS = "C1 C2 T1 T2 T3 T4 T5 T5b T6 T7 T8 T9 T10 T11 T12 T13 T13a T14 G1 G2 G3 G4 G5 G6 G7 G8 G9 G10 G11 G12 G13 G14 G15 G17 G18 G19 X1 X2 X3 X4 X5 Y1 Y2 Y3 Y4 Y5 Y6 Y7 Y8 Y9 Y10 Y11 Y12 Z1 Z2 Z3 Z4 Z5 L1 L1b L1c L2 L2b L2c L3 L4 L5 D1 D2 D3 D4 D5 D6".split()
+TESTS = "C1 C2 T1 T2 T3 T4 T5 T5b T6 T7 T8 T9 T10 T11 T12 T13 T13a T14 G1 G2 G3 G4 G5 G6 G7 G8 G9 G10 G11 G12 G13 G14 G15 G17 G18 G19 X1 X2 X3 X4 X5 Y1 Y2 Y3 Y4 Y5 Y6 Y7 Y8 Y9 Y10 Y11 Y12 Z1 Z2 Z3 Z4 Z5 L1 L1b L1c L2 L2b L2c L2d L3 L4 L5 D1 D2 D3 D4 D5 D6".split()
 
 
 def D6():

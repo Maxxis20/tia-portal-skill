@@ -11,7 +11,7 @@
    "ok": true
   },
   {
-   "check": "11360 writes into 355 values, 27146 statements in a cycle: wrong",
+   "check": "11360 writes into 355 values, 28472 statements in a cycle: wrong",
    "expected": [],
    "got": [],
    "ok": true
@@ -21,5 +21,5 @@
   "wrong values": []
  },
  "warnings": [],
- "wall_s": 5.9
+ "wall_s": 14.9
 }

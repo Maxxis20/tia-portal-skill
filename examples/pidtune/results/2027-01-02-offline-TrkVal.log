@@ -1,0 +1,47 @@
+Why test L2 failed once the library was 2.0.0, and the tests L2 and L2d that replace it. 2027-01-02, OFFLINE (scripts/sclsim.py), not a CPU. Loop A with the relay on.
+L2 writes at 12 places per value and number, drawn by chance. With the other number of statements of 2.0.0 one draw (TrkVal := -1E11, before statement 1800) fell into the piece of the program between the end of the tuner, which writes TrkVal, and the call of the controller, which reads it.
+
+== The same four numbers (no number, infinity, 1E11, -1E11) before EVERY statement of one call, into the 148 values of T_A and Unit that L2 judges; listed: value, places at which the valve leaves the levels of the relay, (place, call, valve %) of the first and the last
+-- sources published until now, library 1.3 (589ddcf0)
+statements 12316 values 148 writes 7291072
+  T_A.TrkVal := 1e+11: 61 places, first (1789, 0, 100.0), last (1849, 0, 100.0)
+  T_A.TrkVal := -1e+11: 61 places, first (1789, 0, 0.0), last (1849, 0, 0.0)
+-- sources shipped here, library 2.0.0 (c16ab409)
+statements 12744 values 148 writes 7544448
+  T_A.TrkVal := 1e+11: 61 places, first (1789, 0, 100.0), last (1849, 0, 100.0)
+  T_A.TrkVal := -1e+11: 61 places, first (1789, 0, 0.0), last (1849, 0, 0.0)
+
+== The tests as changed, on the sources shipped here: 74 of 74 pass (results/offline/). On four builds with a fault built in:
+-- the tuner keeps a number beyond 150 in TrkVal
+L2 PASS  (1.9 s) the same with the relay on: the valve never leaves the two levels of the relay (or the level of before), and a test that ends gives it back; TrkVal, which the controller reads, is in L2d
+L2b PASS  (5.4 s) with the relay on, the value the tuner gives and the output limits, written far outside a percentage before every second statement: the valve never leaves the relay's levels
+L2d FAIL  (8.2 s) with the relay on, TrkVal (the tuner's output that the controller reads) written before EVERY statement of a call: seen only between the tuner's end and the controller's start, and gone in the next call
+   BAD TrkVal := 1e+11: places where the valve leaves the relay's levels: expected 0 to 100, got 254
+   BAD TrkVal := 1e+11: these places are one piece: expected True, got False
+   BAD TrkVal := 1e+11: still outside one or two calls later: expected 0, got 22296
+   BAD TrkVal := -1e+11: places where the valve leaves the relay's levels: expected 0 to 100, got 254
+   BAD TrkVal := -1e+11: these places are one piece: expected True, got False
+   BAD TrkVal := -1e+11: still outside one or two calls later: expected 0, got 22296
+2 of 3 pass
+-- the controller is called behind loop B: the piece is longer than the 100 statements allowed
+L2 PASS  (7.5 s) the same with the relay on: the valve never leaves the two levels of the relay (or the level of before), and a test that ends gives it back; TrkVal, which the controller reads, is in L2d
+L2b PASS  (9.4 s) with the relay on, the value the tuner gives and the output limits, written far outside a percentage before every second statement: the valve never leaves the relay's levels
+L2d FAIL  (11.7 s) with the relay on, TrkVal (the tuner's output that the controller reads) written before EVERY statement of a call: seen only between the tuner's end and the controller's start, and gone in the next call
+   BAD TrkVal := 1e+11: places where the valve leaves the relay's levels: expected 0 to 100, got 2495
+   BAD TrkVal := -1e+11: places where the valve leaves the relay's levels: expected 0 to 100, got 2495
+2 of 3 pass
+-- the tuner hands the value of the relay on without looking at it
+L2 FAIL  (7.8 s) the same with the relay on: the valve never leaves the two levels of the relay (or the level of before), and a test that ends gives it back; TrkVal, which the controller reads, is in L2d
+   BAD 7152 writes into 149 values, at 12744 statements of the cycle: wrong: expected [], got ['T_A.Core.Val := 1e+11: 1 times, first at 1674: valve 100 %, the relay has 50.0077 +- 10']
+L2b FAIL  (10.1 s) with the relay on, the value the tuner gives and the output limits, written far outside a percentage before every second statement: the valve never leaves the relay's levels
+   BAD valve outside 50.0077 +- 10 %: expected {}, got {'T_A.Core.Val := 1e+11': 'before statement 1502: valve 100 %', 'T_A.Core.Val := -1e+11': 'before statement 1502: valve 0 %'}
+L2d PASS  (12.1 s) with the relay on, TrkVal (the tuner's output that the controller reads) written before EVERY statement of a call: seen only between the tuner's end and the controller's start, and gone in the next call
+1 of 3 pass
+-- the tuner without its repair of the output of before the test (with L2c)
+L2 FAIL  (3.1 s) the same with the relay on: the valve never leaves the two levels of the relay (or the level of before), and a test that ends gives it back; TrkVal, which the controller reads, is in L2d
+   BAD 7152 writes into 149 values, at 12732 statements of the cycle: wrong: expected [], got ['T_A.Core.Out0 := 1e+11: 11 times, first at 7285: valve 100 %, the relay has 50.0077 +- 10', 'T_A.Core.Out0 := -1e+11: 11 times, first at 9949: valve 0 %, the relay has 50.0077 +- 10']
+L2b PASS  (9.9 s) with the relay on, the value the tuner gives and the output limits, written far outside a percentage before every second statement: the valve never leaves the relay's levels
+L2c FAIL  (4.3 s) a number that looks right written into what the relay rests on (output of before the test, hysteresis, relay height, each at every fourth statement of a cycle): the test ends with reason 20, no new result, the valve goes back to where it was
+   BAD test goes on or ends elsewhere: expected {}, got {'Out0': 'Out0 := 26 before statement 0: running, reason, new result, valve off by = (True, 0, False, -14.0)', 'out0K': 'out0K := 26 before statement 0: running, reason, new result, valve off by = (True, 0, False, 10.0)'}
+L2d PASS  (14.2 s) with the relay on, TrkVal (the tuner's output that the controller reads) written before EVERY statement of a call: seen only between the tuner's end and the controller's start, and gone in the next call
+2 of 4 pass

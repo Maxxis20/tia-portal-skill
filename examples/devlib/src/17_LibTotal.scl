@@ -1,4 +1,4 @@
-// Device library 1.3, stage 5: totaliser of a flow in units/s (e.g. l/s -> l).
+// Device library 2.0.0, stage 5: totaliser of a flow in units/s (e.g. l/s -> l).
 // Integrates the flow in effect over the block's own sample time (RUNTIME, LReal sums) while Run = 1:
 //   flow in effect = Flow (SimFlow while Sim); 0 below Cutoff (negative flow never counts); none while FlowBad (held).
 // Total: grand total, never reset; TotalDay: day / batch total, reset by OpReset; both retentive, like the motor's
@@ -13,7 +13,7 @@
 // Flow counts as bad; a spoiled total comes back from its copy (at most one cycle lost).
 FUNCTION_BLOCK "LibTotal"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   Flow : Real;                 // units/s
   FlowBad : Bool := FALSE;     // flow measurement bad: no integration (hold)
@@ -55,12 +55,16 @@ VAR RETAIN
 END_VAR
 VAR
   mem : LReal;
+  stepA : LReal;               // s, the last two steps (LibStep)
+  stepB : LReal;
   started : Bool;              // FALSE in the first cycle after a CPU start or a download
   badOld : Bool;
   tNum : Real;                 // s the sign for a number that was none still stays (ParLim)
 END_VAR
 VAR_TEMP
   dtS : LReal;
+  gap : Bool;                  // calls are missing before this one
+  usual : LReal;               // s, the block's own step
   fIn : Real;
   bad : Bool;
   cut : Bool;
@@ -91,7 +95,7 @@ VAR_TEMP
 END_VAR
 BEGIN
   #dtS := RUNTIME(#mem);
-  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;
+  #gap := "LibStep"(Secs := #dtS, A := #stepA, B := #stepB, Usual => #usual);
   #dtR := LREAL_TO_REAL(#dtS);
   IF NOT #started THEN
     IF #rInit THEN #Cutoff := #rCutoff;  #PulseQty := #rPulQty;

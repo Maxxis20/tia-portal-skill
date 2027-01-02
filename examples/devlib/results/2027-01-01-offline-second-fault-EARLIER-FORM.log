@@ -1,0 +1,92 @@
+NOT THE BLOCKS SHIPPED HERE. A second fault of 10 s right behind the first, run on 2027-01-01 on forms that were tried before 2.0.0 was built, beside 1.3 (6aef9431). OFFLINE (scripts/sclsim.py), not a CPU. The bench is not shipped. 2.0.0 itself was NOT run on these loops.
+The nearest form is the row 'L5s Ti/10' (fingerprint 25c7886b by scripts/srcid.py): the same rule in words (what was missed comes in through the integral, the rest is carried over a second fault). It differs from 2.0.0 in three things: the time in which the part comes in is Ti / 10, not below 1 s and without an upper limit (2.0.0: 5 to 10 s, so here 12 and 30 s with Ti 120 and 300);
+the error when the fault came is kept once, as the middle one of three values of Pv against the set value, not as the middle one of the errors of three calls; and LibAnalog has no mark of its own that it waits for three good readings. L1 = nothing comes in; L5c = the rest is not carried over; 2s = it comes in with 2 s.
+Kp / Ti 4 / 60, 2 / 120, 1 / 300, Td 0 and 10, FiltT 2 and 10, calls of 0.1 and 1 s, SafeOut 30 %, BadDly 0.5 s, load -15 and +15 % from the middle of the first fault, set value kept.
+
+
+$ python3 second_rows.py <1.3> <LibAnalog>      # output of 2027-01-01
+1152 loops in each form; second fault of 10 s, 1, 3, 10 s behind the release of the first; worse = sum more than 5 EU s and 5 % above 1.3
+output held, load stays, 1 s behind, 96 loops
+   1.3       sum mean  1297  worse  0  most    +0  peak more +0.00  step 40.5
+   L1        sum mean  2000  worse 96  most +2875  peak more +10.87  step 5.2
+   L5c 2s    sum mean  1580  worse 88  most +1827  peak more +6.84  step 8.7
+   L5s 2s    sum mean  1321  worse 24  most +1383  peak more +5.16  step 11.9
+   L5c Ti/10 sum mean  1680  worse 90  most +2274  peak more +8.80  step 7.2
+   L5s Ti/10 sum mean  1275  worse 24  most +1487  peak more +6.62  step 9.4
+output held, load stays, 3 s behind, 96 loops
+   1.3       sum mean  1185  worse  0  most    +0  peak more +0.00  step 16.3
+   L1        sum mean  1982  worse 96  most +2552  peak more +9.71  step 3.9
+   L5c 2s    sum mean  1320  worse 48  most +1214  peak more +4.58  step 2.1
+   L5s 2s    sum mean  1230  worse 40  most +1052  peak more +3.97  step 3.0
+   L5c Ti/10 sum mean  1599  worse 84  most +1888  peak more +7.43  step 2.3
+   L5s Ti/10 sum mean  1247  worse 40  most +1156  peak more +5.48  step 4.1
+output held, load stays, 10 s behind, 96 loops
+   1.3       sum mean  1263  worse  0  most    +0  peak more +0.00  step 8.4
+   L1        sum mean  1926  worse 96  most +2022  peak more +7.86  step 1.6
+   L5c 2s    sum mean  1178  worse 16  most  +255  peak more +0.95  step 1.8
+   L5s 2s    sum mean  1176  worse 16  most  +250  peak more +0.94  step 1.8
+   L5c Ti/10 sum mean  1439  worse 62  most +1005  peak more +4.53  step 1.4
+   L5s Ti/10 sum mean  1226  worse 24  most  +360  peak more +3.21  step 1.4
+output held, load gone, 1 s behind, 96 loops
+   1.3       sum mean   284  worse  0  most    +0  peak more +0.00  step 15.9
+   L1        sum mean   464  worse 84  most  +743  peak more +0.00  step 0.5
+   L5c 2s    sum mean   326  worse 60  most  +697  peak more +0.00  step 0.5
+   L5s 2s    sum mean   193  worse 22  most  +170  peak more +0.00  step 4.4
+   L5c Ti/10 sum mean   434  worse 80  most  +704  peak more +0.00  step 0.5
+   L5s Ti/10 sum mean   222  worse 44  most  +154  peak more +0.00  step 2.6
+output held, load gone, 3 s behind, 96 loops
+   1.3       sum mean   265  worse  0  most    +0  peak more +0.00  step 35.4
+   L1        sum mean   462  worse 86  most  +762  peak more +0.00  step 0.5
+   L5c 2s    sum mean   175  worse 30  most  +149  peak more +0.00  step 3.6
+   L5s 2s    sum mean   172  worse 30  most  +149  peak more +0.00  step 3.6
+   L5c Ti/10 sum mean   355  worse 52  most  +648  peak more +0.00  step 1.5
+   L5s Ti/10 sum mean   204  worse 30  most  +168  peak more +0.00  step 0.9
+output held, load gone, 10 s behind, 96 loops
+   1.3       sum mean   166  worse  0  most    +0  peak more +0.00  step 5.8
+   L1        sum mean   457  worse 96  most  +789  peak more +0.00  step 0.3
+   L5c 2s    sum mean   260  worse 78  most  +301  peak more +0.00  step 4.2
+   L5s 2s    sum mean   260  worse 78  most  +301  peak more +0.00  step 4.2
+   L5c Ti/10 sum mean   281  worse 74  most  +498  peak more +0.00  step 2.9
+   L5s Ti/10 sum mean   214  worse 64  most  +188  peak more +0.00  step 2.9
+safe value, load stays, 1 s behind, 96 loops
+   1.3       sum mean  2198  worse  0  most    +0  peak more +0.00  step 70.0
+   L1        sum mean  3230  worse 96  most +4350  peak more +16.63  step 12.4
+   L5c 2s    sum mean  2830  worse 96  most +2829  peak more +10.70  step 20.5
+   L5s 2s    sum mean  2229  worse 49  most +1206  peak more +4.53  step 32.9
+   L5c Ti/10 sum mean  2847  worse 96  most +2942  peak more +12.02  step 17.0
+   L5s Ti/10 sum mean  1912  worse  5  most   +83  peak more +4.96  step 24.5
+safe value, load stays, 3 s behind, 96 loops
+   1.3       sum mean  2458  worse  0  most    +0  peak more +0.00  step 67.0
+   L1        sum mean  3304  worse 96  most +4035  peak more +15.53  step 12.5
+   L5c 2s    sum mean  2868  worse 77  most +2366  peak more +9.02  step 18.8
+   L5s 2s    sum mean  2646  worse 53  most +1771  peak more +6.73  step 22.4
+   L5c Ti/10 sum mean  2899  worse 79  most +2523  peak more +10.61  step 16.6
+   L5s Ti/10 sum mean  2069  worse  3  most   +65  peak more +4.09  step 22.0
+safe value, load stays, 10 s behind, 96 loops
+   1.3       sum mean  2787  worse  0  most    +0  peak more +0.00  step 47.4
+   L1        sum mean  3514  worse 95  most +3311  peak more +12.03  step 12.5
+   L5c 2s    sum mean  2915  worse 53  most +1186  peak more +4.62  step 16.8
+   L5s 2s    sum mean  2910  worse 53  most +1168  peak more +4.55  step 16.9
+   L5c Ti/10 sum mean  3041  worse 70  most +1559  peak more +7.39  step 14.8
+   L5s Ti/10 sum mean  2507  worse 13  most  +207  peak more +4.92  step 16.5
+safe value, load gone, 1 s behind, 96 loops
+   1.3       sum mean  2189  worse  0  most    +0  peak more +0.00  step 70.0
+   L1        sum mean  3230  worse 96  most +3683  peak more +12.07  step 7.5
+   L5c 2s    sum mean  2830  worse 90  most +2812  peak more +8.78  step 12.0
+   L5s 2s    sum mean  2221  worse 40  most +1203  peak more +3.15  step 25.3
+   L5c Ti/10 sum mean  2847  worse 91  most +2879  peak more +9.66  step 10.1
+   L5s Ti/10 sum mean  1897  worse  2  most  +150  peak more +4.50  step 17.4
+safe value, load gone, 3 s behind, 96 loops
+   1.3       sum mean  2450  worse  0  most    +0  peak more +0.00  step 40.6
+   L1        sum mean  3306  worse 96  most +3295  peak more +11.68  step 7.6
+   L5c 2s    sum mean  2869  worse 74  most +2324  peak more +7.99  step 10.9
+   L5s 2s    sum mean  2645  worse 54  most +1735  peak more +5.83  step 13.7
+   L5c Ti/10 sum mean  2898  worse 76  most +2430  peak more +9.10  step 9.6
+   L5s Ti/10 sum mean  2060  worse  3  most  +122  peak more +4.27  step 14.8
+safe value, load gone, 10 s behind, 96 loops
+   1.3       sum mean  2784  worse  0  most    +0  peak more +0.00  step 28.7
+   L1        sum mean  3529  worse 95  most +2561  peak more +9.73  step 7.6
+   L5c 2s    sum mean  2920  worse 49  most +1162  peak more +4.34  step 9.9
+   L5s 2s    sum mean  2914  worse 48  most +1145  peak more +4.27  step 9.9
+   L5c Ti/10 sum mean  3045  worse 69  most +1470  peak more +6.44  step 8.6
+   L5s Ti/10 sum mean  2507  worse 12  most  +245  peak more +4.65  step 9.8

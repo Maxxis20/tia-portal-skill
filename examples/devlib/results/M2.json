@@ -1,11 +1,11 @@
 {
     "test":  "M2",
     "stimulus":  "Auto running; PrcIlk2 0, 0.5 s later SafIlk1 0; healed; reset",
-    "started":  "2026-12-30T21:52:13",
+    "started":  "2027-01-01T12:05:25",
     "samples":  [
                     {
-                        "t":  9.3,
-                        "label":  "M2a running after 1.1 s; off 0 s after PrcIlk2 (1 cycle), FirstOut 6 (6), Tripped",
+                        "t":  8.59,
+                        "label":  "M2a running after 1 s; off 0 s after PrcIlk2 (1 cycle), FirstOut 6 (6), Tripped",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
                         "TstMotor.Fault":  false,
@@ -20,10 +20,10 @@
                         "TstMotor.RunHrsSvc":  0.002,
                         "TstMotor.StartsSvc":  2,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  5731.115
+                        "TstMotorRig.Clock":  7275.209
                     },
                     {
-                        "t":  14.3,
+                        "t":  13.25,
                         "label":  "M2b healed: no start before reset, still Tripped, FirstOut kept",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -39,11 +39,11 @@
                         "TstMotor.RunHrsSvc":  0.002,
                         "TstMotor.StartsSvc":  2,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  5736.312
+                        "TstMotorRig.Clock":  7279.972
                     },
                     {
-                        "t":  16.5,
-                        "label":  "M2c reset in Auto: runs again after 0.9 s (reset = restart decision), FirstOut 0",
+                        "t":  15.13,
+                        "label":  "M2c reset in Auto: runs again after 1 s (reset = restart decision), FirstOut 0",
                         "TstMotor.Out":  true,
                         "TstMotor.Running":  true,
                         "TstMotor.Fault":  false,
@@ -58,23 +58,23 @@
                         "TstMotor.RunHrsSvc":  0.002,
                         "TstMotor.StartsSvc":  3,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  5739.061
+                        "TstMotorRig.Clock":  7281.896
                     }
                 ],
     "checks":  [
                    {
-                       "t":  10.31,
-                       "check":  "M2a running after 1.1 s; off 0 s after PrcIlk2 (1 cycle), FirstOut 6 (6), Tripped",
+                       "t":  9.27,
+                       "check":  "M2a running after 1 s; off 0 s after PrcIlk2 (1 cycle), FirstOut 6 (6), Tripped",
                        "pass":  true
                    },
                    {
-                       "t":  15.31,
+                       "t":  13.94,
                        "check":  "M2b healed: no start before reset, still Tripped, FirstOut kept",
                        "pass":  true
                    },
                    {
-                       "t":  18.04,
-                       "check":  "M2c reset in Auto: runs again after 0.9 s (reset = restart decision), FirstOut 0",
+                       "t":  15.8,
+                       "check":  "M2c reset in Auto: runs again after 1 s (reset = restart decision), FirstOut 0",
                        "pass":  true
                    }
                ],

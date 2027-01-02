@@ -1,16 +1,16 @@
 test S1 duty-assist
 stimulus: steady inflow 38 l/s (one pump gives about 35): duty at 1.20 m, assist at 1.50 m once the duty ran 60 s at 100 %, never three pumps; 30 min after the assist
-started: 2026-12-31T03:00:41
-model time: 468061.749 .. 470596.475 s (span 2534.7 s = 0.7 h, model day 5)
+started: 2027-01-01T20:29:37
+model time: 468065.996 .. 470619.531 s (span 2553.5 s = 0.71 h, model day 5)
 warp: 10, 0.5 model s per CPU s, x sim-speed 20
 
-     home: idle after 1.2 s, rested after 129 s (model), clock 468057.7 s (tod 36057.7 s), S1 level 1.082 m, inflow 38 l/s, S1 pumps 0/0/0, S2 0.6795 m, S3 0.7229 m, pumps not ready: , 
-     start P1 at 1.203..1.203 m (t 20.8..20.9 s)
-     add P2 at 1.500..1.500 m (t 719.7..719.7 s)
-PASS duty start at 1.20 +- 0.02 m: start P1 at 1.203..1.203 m (t 20.8..20.9 s)
-PASS assist start at 1.50 +- 0.02 m: add P2 at 1.500..1.500 m (t 719.7..719.7 s) (loop: done)
-PASS assist only after the duty P1 ran 60 s at 100 %: its FullSec 688.8516 s at the first two-pump sample
-PASS staggered: duty run 699.067 s - assist P2 run 0.2046 s = 698.9 s apart (>= 10 s; here the 60 s at 100 % rule makes it far more)
-PASS never three pumps: at most 2 running over 2534.7 s
+     home: idle after 0 s, rested after 107.1 s (model), clock 468061.9 s (tod 36062.9 s), S1 level 1.0821 m, inflow 38 l/s, S1 pumps 0/0/0, S2 1.0832 m, S3 0.6752 m, pumps not ready: , 
+     start P1 at 1.203..1.203 m (t 20.7..20.8 s)
+     add P2 at 1.500..1.500 m (t 732.5..732.5 s)
+PASS duty start at 1.20 +- 0.02 m: start P1 at 1.203..1.203 m (t 20.7..20.8 s)
+PASS assist start at 1.50 +- 0.02 m: add P2 at 1.500..1.500 m (t 732.5..732.5 s) (loop: done)
+PASS assist only after the duty P1 ran 60 s at 100 %: its FullSec 702.7487 s at the first two-pump sample
+PASS staggered: duty run 711.9525 s - assist P2 run 0.205 s = 711.7 s apart (>= 10 s; here the 60 s at 100 % rule makes it far more)
+PASS never three pumps: at most 2 running over 2552.5 s
 
 verdict: PASS (5 of 5 checks passed)

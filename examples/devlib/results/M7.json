@@ -1,11 +1,11 @@
 {
     "test":  "M7",
     "stimulus":  "motor faults 2 (feedback stays after the stop) and 4 (overload relay)",
-    "started":  "2026-12-30T21:52:33",
+    "started":  "2027-01-01T12:05:55",
     "samples":  [
                     {
-                        "t":  12.1,
-                        "label":  "M7a feedback stuck after the stop: FaultCode 2 (2) 5.063 s after the stop (FbTime 5 +-0.5, + 1 cycle), Out off",
+                        "t":  12.78,
+                        "label":  "M7a feedback stuck after the stop: FaultCode 2 (2) 5.166 s after the stop (FbTime 5 +-0.5, + 1 cycle), Out off",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  true,
                         "TstMotor.Fault":  true,
@@ -15,17 +15,17 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.086,
+                        "TstMotor.RunHrs":  0.107,
                         "TstMotor.Starts":  7,
                         "TstMotor.RunHrsSvc":  0.003,
                         "TstMotor.StartsSvc":  1,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6128.705,
-                        "TstMotorRig.dFltStop":  5.063,
-                        "TstMotorRig.dFltHook":  6.275
+                        "TstMotorRig.Clock":  7883.432,
+                        "TstMotorRig.dFltStop":  5.166,
+                        "TstMotorRig.dFltHook":  5.976
                     },
                     {
-                        "t":  14.47,
+                        "t":  14.83,
                         "label":  "M7b reset with the feedback still there: fault stays",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  true,
@@ -36,17 +36,17 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.086,
+                        "TstMotor.RunHrs":  0.107,
                         "TstMotor.Starts":  7,
                         "TstMotor.RunHrsSvc":  0.003,
                         "TstMotor.StartsSvc":  1,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6131.14,
-                        "TstMotorRig.dFltStop":  5.063,
-                        "TstMotorRig.dFltHook":  6.275
+                        "TstMotorRig.Clock":  7885.458,
+                        "TstMotorRig.dFltStop":  5.166,
+                        "TstMotorRig.dFltHook":  5.976
                     },
                     {
-                        "t":  17.91,
+                        "t":  17.87,
                         "label":  "M7c feedback gone, reset: cleared, off",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -57,18 +57,18 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.086,
+                        "TstMotor.RunHrs":  0.107,
                         "TstMotor.Starts":  7,
-                        "TstMotor.RunHrsSvc":  0.004,
+                        "TstMotor.RunHrsSvc":  0.003,
                         "TstMotor.StartsSvc":  1,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6134.604,
-                        "TstMotorRig.dFltStop":  5.063,
-                        "TstMotorRig.dFltHook":  6.275
+                        "TstMotorRig.Clock":  7888.594,
+                        "TstMotorRig.dFltStop":  5.166,
+                        "TstMotorRig.dFltHook":  5.976
                     },
                     {
-                        "t":  24.85,
-                        "label":  "M7d overload relay: FaultCode 4 (4) 0.103 s after it opened (at once: 1 cycle), Out off",
+                        "t":  23.86,
+                        "label":  "M7d overload relay: FaultCode 4 (4) 0.097 s after it opened (at once: 1 cycle), Out off",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
                         "TstMotor.Fault":  true,
@@ -78,17 +78,17 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.087,
+                        "TstMotor.RunHrs":  0.108,
                         "TstMotor.Starts":  8,
-                        "TstMotor.RunHrsSvc":  0.005,
+                        "TstMotor.RunHrsSvc":  0.004,
                         "TstMotor.StartsSvc":  2,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6141.509,
+                        "TstMotorRig.Clock":  7894.674,
                         "TstMotorRig.dFltStop":  0,
-                        "TstMotorRig.dFltHook":  0.103
+                        "TstMotorRig.dFltHook":  0.097
                     },
                     {
-                        "t":  27.94,
+                        "t":  26.59,
                         "label":  "M7e reset with the relay still open: fault stays",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -99,17 +99,17 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.087,
+                        "TstMotor.RunHrs":  0.108,
                         "TstMotor.Starts":  8,
-                        "TstMotor.RunHrsSvc":  0.005,
+                        "TstMotor.RunHrsSvc":  0.004,
                         "TstMotor.StartsSvc":  2,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6144.86,
+                        "TstMotorRig.Clock":  7897.623,
                         "TstMotorRig.dFltStop":  0,
-                        "TstMotorRig.dFltHook":  0.103
+                        "TstMotorRig.dFltHook":  0.097
                     },
                     {
-                        "t":  32.27,
+                        "t":  31.28,
                         "label":  "M7f relay closed, reset: cleared, Man: stays off",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -120,17 +120,17 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.087,
+                        "TstMotor.RunHrs":  0.108,
                         "TstMotor.Starts":  8,
-                        "TstMotor.RunHrsSvc":  0.005,
+                        "TstMotor.RunHrsSvc":  0.004,
                         "TstMotor.StartsSvc":  2,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6149.123,
+                        "TstMotorRig.Clock":  7902.293,
                         "TstMotorRig.dFltStop":  0,
-                        "TstMotorRig.dFltHook":  0.103
+                        "TstMotorRig.dFltHook":  0.097
                     },
                     {
-                        "t":  37.14,
+                        "t":  35.42,
                         "label":  "M7g new fault: Status bit 6 True, AckCtl 0 (0); AckIn bit 2 written: bit 6 cleared, AckIn 0 (0), AckCtl 65535 (65535), the fault stays",
                         "TstMotor.Out":  false,
                         "TstMotor.Running":  false,
@@ -141,49 +141,49 @@
                         "TstMotor.StartInh":  false,
                         "TstMotor.StartWait":  0,
                         "TstMotor.Mode":  1,
-                        "TstMotor.RunHrs":  0.087,
+                        "TstMotor.RunHrs":  0.108,
                         "TstMotor.Starts":  8,
-                        "TstMotor.RunHrsSvc":  0.005,
+                        "TstMotor.RunHrsSvc":  0.004,
                         "TstMotor.StartsSvc":  2,
                         "TstMotor.MaintDue":  false,
-                        "TstMotorRig.Clock":  6154.216,
-                        "TstMotorRig.dFltStop":  10.863,
-                        "TstMotorRig.dFltHook":  0.1
+                        "TstMotorRig.Clock":  7906.554,
+                        "TstMotorRig.dFltStop":  10.665,
+                        "TstMotorRig.dFltHook":  0.102
                     }
                 ],
     "checks":  [
                    {
-                       "t":  13.21,
-                       "check":  "M7a feedback stuck after the stop: FaultCode 2 (2) 5.063 s after the stop (FbTime 5 +-0.5, + 1 cycle), Out off",
+                       "t":  13.62,
+                       "check":  "M7a feedback stuck after the stop: FaultCode 2 (2) 5.166 s after the stop (FbTime 5 +-0.5, + 1 cycle), Out off",
                        "pass":  true
                    },
                    {
-                       "t":  15.66,
+                       "t":  15.59,
                        "check":  "M7b reset with the feedback still there: fault stays",
                        "pass":  true
                    },
                    {
-                       "t":  19.04,
+                       "t":  18.63,
                        "check":  "M7c feedback gone, reset: cleared, off",
                        "pass":  true
                    },
                    {
-                       "t":  25.8,
-                       "check":  "M7d overload relay: FaultCode 4 (4) 0.103 s after it opened (at once: 1 cycle), Out off",
+                       "t":  24.63,
+                       "check":  "M7d overload relay: FaultCode 4 (4) 0.097 s after it opened (at once: 1 cycle), Out off",
                        "pass":  true
                    },
                    {
-                       "t":  29,
+                       "t":  27.48,
                        "check":  "M7e reset with the relay still open: fault stays",
                        "pass":  true
                    },
                    {
-                       "t":  33.19,
+                       "t":  32.02,
                        "check":  "M7f relay closed, reset: cleared, Man: stays off",
                        "pass":  true
                    },
                    {
-                       "t":  38.22,
+                       "t":  36.26,
                        "check":  "M7g new fault: Status bit 6 True, AckCtl 0 (0); AckIn bit 2 written: bit 6 cleared, AckIn 0 (0), AckCtl 65535 (65535), the fault stays",
                        "pass":  true
                    }

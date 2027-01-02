@@ -5,7 +5,7 @@
  "pass": true,
  "checks": [
   {
-   "check": "stirring: 5080 writes, the program stopped at",
+   "check": "stirring: 5172 writes, the program stopped at",
    "expected": [],
    "got": [],
    "ok": true
@@ -16,5 +16,5 @@
   "FB_Plant:510: integer overflow, 1 x",
   "FB_Proc:471: integer overflow, 1 x"
  ],
- "wall_s": 3.3
+ "wall_s": 3.0
 }

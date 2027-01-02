@@ -1,10 +1,10 @@
 {
     "test":  "S3",
     "stimulus":  "ANALOG Sim: SimVal 85 with the raw signal at 3 mA",
-    "started":  "2026-12-30T21:54:15",
+    "started":  "2027-01-01T12:08:36",
     "samples":  [
                     {
-                        "t":  7.84,
+                        "t":  7.78,
                         "label":  "S3a Pv = SimVal 85, not Bad, Status bit 5",
                         "TstAnalog.Raw":  3,
                         "TstAnalog.Pv":  85,
@@ -17,12 +17,12 @@
                         "TstAnalog.AlmH":  true,
                         "TstAnalog.AlmBad":  false,
                         "TstAnalogRig.dThr":  0,
-                        "TstAnalogRig.dBad":  0.403,
-                        "TstAnalogRig.dH":  6.132,
-                        "TstAnalogRig.dHH":  2.128
+                        "TstAnalogRig.dBad":  0.504,
+                        "TstAnalogRig.dH":  6.036,
+                        "TstAnalogRig.dHH":  2.13
                     },
                     {
-                        "t":  8.42,
+                        "t":  8.5,
                         "label":  "S3b limits work on the simulated value: H 5.1 s after Sim on (5 +-0.2, + 1 cycle, scale 1)",
                         "TstAnalog.Raw":  3,
                         "TstAnalog.Pv":  85,
@@ -35,19 +35,19 @@
                         "TstAnalog.AlmH":  true,
                         "TstAnalog.AlmBad":  false,
                         "TstAnalogRig.dThr":  0,
-                        "TstAnalogRig.dBad":  0.403,
-                        "TstAnalogRig.dH":  6.132,
-                        "TstAnalogRig.dHH":  2.128
+                        "TstAnalogRig.dBad":  0.504,
+                        "TstAnalogRig.dH":  6.036,
+                        "TstAnalogRig.dHH":  2.13
                     }
                 ],
     "checks":  [
                    {
-                       "t":  8.4,
+                       "t":  8.48,
                        "check":  "S3a Pv = SimVal 85, not Bad, Status bit 5",
                        "pass":  true
                    },
                    {
-                       "t":  8.92,
+                       "t":  9.14,
                        "check":  "S3b limits work on the simulated value: H 5.1 s after Sim on (5 +-0.2, + 1 cycle, scale 1)",
                        "pass":  true
                    }

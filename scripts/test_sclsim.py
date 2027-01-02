@@ -191,6 +191,45 @@ class Runner(unittest.TestCase):
         self.assertEqual([s["S1.S_NO"], s["S1.Motor"]], [3, False])
         self.assertAlmostEqual(s.until(lambda: s["S1.S_NO"] == 1, 10), 1.8, delta=0.3)
 
+    def test_runtime_memory(self):
+        """RUNTIME as measured on the simulated CPU on 2027-01-01: the memory is a count (3.312E9 per s there) without sign, kept in the place of an LReal"""
+        import struct
+        rate = sclsim.RUNTIME_RATE
+        count = lambda s: struct.unpack("<Q", struct.pack("<d", s["T1.m"]))[0]
+        put = lambda s, n: s.__setitem__("T1.m", struct.unpack("<d", struct.pack("<Q", n % 2 ** 64))[0])
+        new = lambda: self.sim(fb("VAR\n m : LReal; r : LReal;\nEND_VAR", "#r := RUNTIME(#m);"))
+        s = new()
+        s.cycle(1)
+        self.assertEqual(s["T1.r"], 0.0, "the first call, memory 0")
+        for _ in range(50):
+            s.cycle(1)
+            self.assertEqual(s["T1.r"], 0.1, "an ordinary call")
+        for x in (0.05, 1.0, 5.0, 40.0, 1728000.0, 2592000.0):               # moved back: longer by just that, once
+            put(s, count(s) - round(x * rate))
+            s.cycle(1)
+            self.assertAlmostEqual(s["T1.r"], 0.1 + x, places=6)
+            s.cycle(1)
+            self.assertEqual(s["T1.r"], 0.1)
+        put(s, count(s) + round(0.05 * rate))                                # forward by less than the interval: shorter
+        s.cycle(1)
+        self.assertAlmostEqual(s["T1.r"], 0.05, places=6)
+        for x in (1.0, 40.0, 2592000.0):                                     # forward past now: 2**64 counts less that, never negative
+            put(s, count(s) + round(x * rate))
+            s.cycle(1)
+            self.assertAlmostEqual(s["T1.r"] / (2 ** 64 / rate - x + 0.1), 1.0, places=9)
+            s.cycle(1)
+            self.assertEqual(s["T1.r"], 0.1)
+        for v, want in ((0.0, 0.0), (1.0, 4.17867861e9), (-1.0, 1.39384442e9), (1e11, 4.12910749e9), (math.inf, 2.78626152e9), (1e-300, 5.53392009e9)):
+            s["T1.m"] = v
+            s.cycle(1)
+            self.assertAlmostEqual(s["T1.r"], want, delta=1e5)               # the CPU had run for less than a day: 1E5 s
+            s.cycle(1)
+            self.assertEqual(s["T1.r"], 0.1)
+        s["T1.m"] = math.nan                                                 # Python's NaN is the positive one, the CPU was given the negative one: 2**51 counts from 2**64
+        put(s, 0xFFF8000000000000)
+        s.cycle(1)
+        self.assertAlmostEqual(s["T1.r"], 2 ** 51 / rate, delta=1e5)
+
 
 if __name__ == "__main__":
     unittest.main()

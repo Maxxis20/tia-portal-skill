@@ -72,5 +72,5 @@
   "parameters a client can change for good: BadDly, DevDly, DevLim, DlyHHLL, DlyHL, MaintHrs, SafeOut, SimVal, SpExt, StartWin, SubstMode, SubstVal"
  ],
  "warnings": [],
- "wall_s": 6.8
+ "wall_s": 6.4
 }

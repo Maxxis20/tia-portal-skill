@@ -1,11 +1,11 @@
 test R1b start-limit-over-restart
 stimulus: one start an hour allowed; two pumps at the limit, CPU STOP -> RUN
-started: 2026-12-31T03:29:51
-model time: 2196063.124 .. 2196105.621 s (span 42.5 s = 0.01 h, model day 25)
+started: 2027-01-01T20:59:54
+model time: 2196060.901 .. 2196161.142 s (span 100.2 s = 0.03 h, model day 25)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 133.3 s (model), clock 2196059 s (tod 36060.1 s), S1 level 0.8305 m, inflow 15 l/s, S1 pumps 0/0/0, S2 0.6824 m, S3 0.7411 m, pumps not ready: , 
-PASS Pump01 and Pump02 at their start limit after 1 s
-PASS after the restart: at the limit True True, starts in the last hour 8 1
+     home: idle after 0 s, rested after 136.7 s (model), clock 2196057.9 s (tod 36058.9 s), S1 level 0.8325 m, inflow 15 l/s, S1 pumps 0/0/0, S2 0.6804 m, S3 0.6297 m, pumps not ready: , 
+PASS Pump01 and Pump02 at their start limit after 0 s
+PASS after the restart: at the limit True True, starts in the last hour 8 3
 
 verdict: PASS (2 of 2 checks passed)

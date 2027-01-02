@@ -1,0 +1,34 @@
+Largest step of the output in one call behind a fault, above that of a plain PI law, LibPid alone with right readings, calls of 0.1 to 40 s: 2.0.0 (the sources shipped here, fingerprint b88d2548 by scripts/srcid.py) and the same block without the missed P action (L1, fingerprint 32019786, a form that was not taken). 2027-01-02, OFFLINE (scripts/sclsim.py), not a CPU. The bench is not shipped. Below each command the output of its script, unchanged.
+Faults of 30 and 300 s, output held and SafeOut 30 %, load -15 and +15 % from the middle of the fault, two processes; Kp / Ti 4 / 60, 2 / 120, 1 / 300 in the first line of each pair, 4 / 5 in the second; Td 0.
+
+
+$ python3 l5_rows.py <2.0.0> --only-long
+SHOWN R7 calls of 0.1 s: largest step above the plain law's 3.6 %: safe value, Kp 4 Ti 60, integrating, load -15, fault 300 s: 3.6 against 0.0
+SHOWN R7 calls of 0.1 s: largest step above the plain law's 8.0 %: safe value, Kp 4 Ti 5, integrating, load -15, fault 300 s: 8.0 against 0.0
+SHOWN R7 calls of 1 s: largest step above the plain law's 34.0 %: safe value, Kp 4 Ti 60, integrating, load -15, fault 300 s: 34.0 against 0.0
+SHOWN R7 calls of 1 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 5, integrating, load -15, fault 300 s: 70.0 against 0.0
+SHOWN R7 calls of 2 s: largest step above the plain law's 63.4 %: safe value, Kp 4 Ti 60, integrating, load -15, fault 300 s: 63.4 against 0.0
+SHOWN R7 calls of 2 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 5, tank, load -15, fault 300 s: 70.0 against 0.0
+SHOWN R7 calls of 5 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 60, tank, load -15, fault 300 s: 70.0 against 0.0
+SHOWN R7 calls of 5 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 5, tank, load -15, fault 300 s: 70.0 against 0.0
+SHOWN R7 calls of 20 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 60, integrating, load -15, fault 300 s: 70.0 against 0.0
+SHOWN R7 calls of 20 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 5, tank, load -15, fault 300 s: 70.0 against 0.0
+SHOWN R7 calls of 40 s: largest step above the plain law's 47.0 %: held, Kp 2 Ti 120, tank, load +15, fault 300 s: 60.6 against 13.6
+SHOWN R7 calls of 40 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 5, integrating, load -15, fault 300 s: 70.0 against 0.0
+0 rows, 0 wrong
+
+
+$ python3 l5_rows.py <L1> --only-long
+SHOWN R7 calls of 0.1 s: largest step above the plain law's 0.3 %: safe value, Kp 4 Ti 60, integrating, load -15, fault 300 s: 0.3 against 0.0
+SHOWN R7 calls of 0.1 s: largest step above the plain law's 4.0 %: safe value, Kp 4 Ti 5, integrating, load -15, fault 300 s: 4.0 against 0.0
+SHOWN R7 calls of 1 s: largest step above the plain law's 3.3 %: safe value, Kp 4 Ti 60, integrating, load -15, fault 300 s: 3.3 against 0.0
+SHOWN R7 calls of 1 s: largest step above the plain law's 40.0 %: safe value, Kp 4 Ti 5, integrating, load -15, fault 300 s: 40.0 against 0.0
+SHOWN R7 calls of 2 s: largest step above the plain law's 6.7 %: safe value, Kp 4 Ti 60, integrating, load -15, fault 300 s: 6.7 against 0.0
+SHOWN R7 calls of 2 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 5, integrating, load -15, fault 300 s: 70.0 against 0.0
+SHOWN R7 calls of 5 s: largest step above the plain law's 16.7 %: safe value, Kp 4 Ti 60, integrating, load -15, fault 300 s: 16.7 against 0.0
+SHOWN R7 calls of 5 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 5, tank, load -15, fault 300 s: 70.0 against 0.0
+SHOWN R7 calls of 20 s: largest step above the plain law's 66.7 %: safe value, Kp 4 Ti 60, integrating, load -15, fault 300 s: 66.7 against 0.0
+SHOWN R7 calls of 20 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 5, tank, load -15, fault 300 s: 70.0 against 0.0
+SHOWN R7 calls of 40 s: largest step above the plain law's 18.5 %: safe value, Kp 4 Ti 60, tank, load -15, fault 300 s: 100.0 against 81.5
+SHOWN R7 calls of 40 s: largest step above the plain law's 70.0 %: safe value, Kp 4 Ti 5, integrating, load -15, fault 300 s: 70.0 against 0.0
+0 rows, 0 wrong

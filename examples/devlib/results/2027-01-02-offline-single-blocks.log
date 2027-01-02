@@ -1,0 +1,66 @@
+Single blocks, rows by letter: start filter (B), LibPid beside 1.3 and the plain law, a hang just under the edge of a pause (C), writes into the memory (D; D4p = before every SEVENTH statement of a call, not every one), ParLim in slow tasks (PL): version 1.3 (as published, fingerprint 6aef9431) and 2.0.0 (the sources shipped here, fingerprint b88d2548), by scripts/srcid.py. 2027-01-02, OFFLINE (scripts/sclsim.py), not a CPU. The bench is not shipped. Below each command the output of its script, unchanged.
+B3 is a limit that was missed and stays missed: a signal that is bad in every second call never gives Bad, in 1.3 neither.
+
+
+$ python3 other_rows.py <1.3>
+PASS B1   FiltT 2: mean distance from the truth after 5 calls 0.344 (1.3: 0.487), after FiltT 0.153 (1.3: 0.233) %
+PASS B1   FiltT 10: mean distance from the truth after 5 calls 0.344 (1.3: 0.512), after FiltT 0.061 (1.3: 0.195) %
+PASS B1   FiltT 60: mean distance from the truth after 5 calls 0.344 (1.3: 0.517), after FiltT 0.025 (1.3: 0.197) %
+PASS B2   FiltT 61: Pv 53.9246 as with 60 s (53.9246), ParLim True
+PASS B2   FiltT 120: Pv 53.9246 as with 60 s (53.9246), ParLim True
+PASS B2   FiltT 1e+09: Pv 53.9246 as with 60 s (53.9246), ParLim True
+FAIL B3   bad every second call, BadDly 0.5: Bad TRUE in 0 of 200 calls
+          1.3: Bad TRUE in 0 of 200 calls
+PASS B4   pause of 5 s, first reading behind it 30 % off, FiltT 0: Pv off by 0.0000
+PASS B4   pause of 5 s, first reading behind it 30 % off, FiltT 2: Pv off by 0.0000
+PASS C1   nothing wrong, task 0.1 s, Td 0: output beside 1.3 at most 0.000000 % apart
+PASS C1   nothing wrong, task 0.5 s, Td 0: output beside 1.3 at most 0.000000 % apart
+PASS C1   nothing wrong, task 0.9 s, Td 0: output beside 1.3 at most 0.000000 % apart
+PASS C1   nothing wrong, task 0.1 s, Td 10: output beside 1.3 at most 0.000000 % apart
+PASS C1   nothing wrong, task 0.5 s, Td 10: output beside 1.3 at most 0.000000 % apart
+PASS C1   nothing wrong, task 0.9 s, Td 10: output beside 1.3 at most 0.000000 % apart
+PASS C5   task 2 s, Td 0: beside the plain law at most 0.0000 % (1.3: 18.71)
+PASS C5   task 2 s, Td 10: beside the plain law at most 0.0000 % (1.3: 18.72)
+PASS C5   task 5 s, Td 0: beside the plain law at most 0.0000 % (1.3: 40.40)
+PASS C5   task 5 s, Td 10: beside the plain law at most 0.0000 % (1.3: 40.25)
+PASS C5   task 20 s, Td 0: beside the plain law at most 0.0000 % (1.3: 41.03)
+PASS C5   task 20 s, Td 10: beside the plain law at most 0.0000 % (1.3: 40.88)
+SHOWN C7  one reading 1 % wrong, Kp 1, Td 30, output moves: no hang 10.68, hang of 3.4 steps 9.98, 3.6 steps (a pause) 1.00 %; 1.3: 10.68, 9.98, 9.93
+PASS D1   task 0.1 s, memory of RUNTIME written: that call counts 0.000 to 1.000 s, the next 0.1
+PASS D1   task 1 s, memory of RUNTIME written: that call counts 0.000 to 2.000 s, the next 1
+PASS D1   task 10 s, memory of RUNTIME written: that call counts 0.000 to 15.000 s, the next 10
+PASS D2   0 into one of the step memories: a hang of 5 s counts [1.0, 1.0], 4 calls [0.4, 0.4] s
+PASS D2   0.001 into one of the step memories: a hang of 5 s counts [1.0, 1.0], 4 calls [0.4, 0.4] s
+PASS D2   30 into one of the step memories: a hang of 5 s counts [1.0, 1.0], 4 calls [0.4, 0.4] s
+PASS D2   1e+09 into one of the step memories: a hang of 5 s counts [1.0, 1.0], 4 calls [0.4, 0.4] s
+PASS D2   nan into one of the step memories: a hang of 5 s counts [1.0, 1.0], 4 calls [0.4, 0.4] s
+PASS D3   pvOld, Td 10: calls at a limit 0, most move 0.00 %; 1.3: 37 calls, 50.0 %
+PASS D3   dFilt, Td 10: calls at a limit 0, most move 0.00 %; 1.3: 21 calls, 50.0 %
+PASS D3   pvOld2, Td 10: calls at a limit 0, most move 0.00 %
+PASS D3   dFilt3, Td 10: calls at a limit 0, most move 0.00 %
+PASS D3   pvOld, Td 30: calls at a limit 0, most move 0.00 %; 1.3: 109 calls, 50.0 %
+PASS D3   dFilt, Td 30: calls at a limit 0, most move 0.00 %; 1.3: 63 calls, 50.0 %
+PASS D3   pvOld2, Td 30: calls at a limit 0, most move 0.00 %
+PASS D3   dFilt3, Td 30: calls at a limit 0, most move 0.00 %
+PASS D4   nDer: most move of the output 0.0000 %, left after 60 s 0.0000
+PASS D4   nDer2: most move of the output 0.0000 %, left after 60 s 0.0000
+PASS D4   gapOld: most move of the output 0.0000 %, left after 60 s 0.0000
+PASS D4   gapOld2: most move of the output 0.0000 %, left after 60 s 0.0000
+PASS D4   stepA: most move of the output 0.0000 %, left after 60 s 0.0000
+PASS D4   stepB: most move of the output 0.0000 %, left after 60 s 0.0000
+PASS D4   nGood: most move of the output 0.0000 %, left after 60 s 0.0000
+PASS D4   out1: most move of the output 0.0000 %, left after 60 s 0.0000
+PASS D4   pv1: most move of the output 0.0000 %, left after 60 s 0.0000
+PASS PL   LibMotor FbLoss 1 s: ParLim in tasks of 0.1, 0.5, 1, 2 s [0, 0, 0, 1]; 0.1 s with one hang of 5 s 0
+PASS PL   LibMotorVsd FbLoss 1 s: ParLim in tasks of 0.1, 0.5, 1, 2 s [0, 0, 0, 1]; 0.1 s with one hang of 5 s 0
+PASS PL   LibValve TravTime 1 s: ParLim in tasks of 0.1, 0.5, 1, 2 s [0, 0, 0, 1]; 0.1 s with one hang of 5 s 0
+PASS D4p  pvOld at every 7th place, Pv moving: output moves at most 0.000 %, left after 20 s 0.0000; 1.3: 60.990, 0.2005
+PASS D4p  dFilt at every 7th place, Pv moving: output moves at most 0.000 %, left after 20 s 0.0000; 1.3: 40.672, 0.0533
+PASS D4p  iAcc at every 7th place, Pv moving: output moves at most 0.000 %, left after 20 s 0.0000; 1.3: 0.000, 0.0000
+PASS D4p  outK at every 7th place, Pv moving: output moves at most 0.000 %, left after 20 s 0.0000; 1.3: 0.000, 0.0000
+PASS D4p  pv1 at every 7th place, Pv moving: output moves at most 0.000 %, left after 20 s 0.0000; 1.3: 0.000, 0.0000
+PASS D4p  out1 at every 7th place, Pv moving: output moves at most 0.000 %, left after 20 s 0.0000; 1.3: 0.000, 0.0000
+PASS D4p  stepA at every 7th place, Pv moving: output moves at most 0.000 %, left after 20 s 0.0000; 1.3: not there
+PASS D4p  nDer at every 7th place, Pv moving: output moves at most 0.426 %, left after 20 s 0.0000; 1.3: not there
+PASS D4p  nGood at every 7th place, Pv moving: output moves at most 0.000 %, left after 20 s 0.0000; 1.3: 0.000, 0.0000
+58 rows, 1 wrong

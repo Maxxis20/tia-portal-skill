@@ -1,10 +1,10 @@
 test R10b_8 dead-transmitter-and-low-float
 stimulus: inflow 8 l/s, transmitter dead, the low float never makes; one model day
-started: 2026-12-31T03:41:25
-model time: 4528865.135 .. 4615666.63 s (span 86801.5 s = 24.11 h, model day 52)
+started: 2027-01-01T21:11:57
+model time: 4528864.104 .. 4616224.681 s (span 87360.6 s = 24.27 h, model day 52)
 warp: 10 model s per CPU s, x sim-speed 20
 
-     home: idle after 0 s, rested after 125.7 s (model), clock 4528861.1 s (tod 36061.1 s), S1 level 0.8152 m, inflow 8 l/s, S1 pumps 0/0/0, S2 0.6792 m, S3 0.7449 m, pumps not ready: , 
+     home: idle after 0 s, rested after 134.1 s (model), clock 4528860 s (tod 36061 s), S1 level 0.8141 m, inflow 8 l/s, S1 pumps 0/0/0, S2 0.6084 m, S3 0.8663 m, pumps not ready: , 
 PASS overflow 0 m3 (0), pumps locked by dry-run faults: 0 (0)
 PASS dry stops 34 for 34 emptyings (one each is the design, never more)
 PASS low float alarm seen: True

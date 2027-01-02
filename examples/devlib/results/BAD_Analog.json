@@ -1,11 +1,11 @@
 {
     "test":  "BAD_Analog",
     "stimulus":  "no number, infinity, 3E38 into every Real pin and memory",
-    "started":  "2026-12-30T22:02:18",
+    "started":  "2027-01-01T12:18:28",
     "samples":  [
                     {
-                        "t":  579.44,
-                        "label":  "Analog, 184 of 184 writes: outputs kept, value repaired, nothing left (0 wrong)",
+                        "t":  683.63,
+                        "label":  "Analog, 196 of 196 writes: outputs kept, value repaired, nothing left (0 wrong)",
                         "TstAnalog.Pv":  50,
                         "TstAnalog.Bad":  false,
                         "TstAnalog.LL":  false,
@@ -14,7 +14,7 @@
                         "TstAnalog.L":  false
                     },
                     {
-                        "t":  586.37,
+                        "t":  689.36,
                         "label":  "A4c Raw = NaN in operation: Bad True, Pv held 50 (was 50)",
                         "TstAnalog.Pv":  50,
                         "TstAnalog.Bad":  true,
@@ -24,7 +24,7 @@
                         "TstAnalog.L":  false
                     },
                     {
-                        "t":  592.95,
+                        "t":  695.85,
                         "label":  "A4c Raw = Infinity in operation: Bad True, Pv held 50 (was 50)",
                         "TstAnalog.Pv":  50,
                         "TstAnalog.Bad":  true,
@@ -34,7 +34,7 @@
                         "TstAnalog.L":  false
                     },
                     {
-                        "t":  599.55,
+                        "t":  703.05,
                         "label":  "A4c Raw = 3E+38 in operation: Bad True, Pv held 50 (was 50)",
                         "TstAnalog.Pv":  50,
                         "TstAnalog.Bad":  true,
@@ -44,7 +44,7 @@
                         "TstAnalog.L":  false
                     },
                     {
-                        "t":  603.38,
+                        "t":  706.93,
                         "label":  "A4c Raw back at 12 mA: not Bad, Pv 50",
                         "TstAnalog.Pv":  50,
                         "TstAnalog.Bad":  false,
@@ -56,27 +56,27 @@
                 ],
     "checks":  [
                    {
-                       "t":  579.68,
-                       "check":  "Analog, 184 of 184 writes: outputs kept, value repaired, nothing left (0 wrong)",
+                       "t":  683.98,
+                       "check":  "Analog, 196 of 196 writes: outputs kept, value repaired, nothing left (0 wrong)",
                        "pass":  true
                    },
                    {
-                       "t":  586.61,
+                       "t":  689.67,
                        "check":  "A4c Raw = NaN in operation: Bad True, Pv held 50 (was 50)",
                        "pass":  true
                    },
                    {
-                       "t":  593.2,
+                       "t":  696.2,
                        "check":  "A4c Raw = Infinity in operation: Bad True, Pv held 50 (was 50)",
                        "pass":  true
                    },
                    {
-                       "t":  599.84,
+                       "t":  703.4,
                        "check":  "A4c Raw = 3E+38 in operation: Bad True, Pv held 50 (was 50)",
                        "pass":  true
                    },
                    {
-                       "t":  603.62,
+                       "t":  707.25,
                        "check":  "A4c Raw back at 12 mA: not Bad, Pv 50",
                        "pass":  true
                    }

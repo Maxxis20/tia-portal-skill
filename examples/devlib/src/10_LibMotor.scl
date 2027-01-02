@@ -1,14 +1,14 @@
-// Device library 1.3, MOTOR: direct-on-line, one direction (PROMPT.md, section 1).
+// Device library 2.0.0, MOTOR: direct-on-line, one direction (PROMPT.md, section 1).
 // Pin names are a contract: later versions add pins, never rename one.
 // Interlock, permissive and ...Ok inputs: 1 = healthy (a broken wire stops). Op... inputs are operator commands:
 // pulses, written TRUE by the HMI or a test and cleared here after one execution.
-// The block measures its own cycle (RUNTIME): call it every 100 ms (FB_Demo / FB_Bench do), at most every 1 s.
+// The block measures its own cycle (RUNTIME): call it every 100 ms (FB_Demo / FB_Bench do), at most every 30 s.
 // Numbers that are none (NaN, infinity, beyond 1E12): a set value goes back to its last good number, ParLim for 60 s;
 // memory starts again from its copy or from 0.
 // Not a safety function: SafIlk1..4 are the image of a hardwired or safety-controller trip.
 FUNCTION_BLOCK "LibMotor"
 { S7_Optimized_Access := 'TRUE' }
-VERSION : 1.3
+VERSION : 2.0
 VAR_INPUT
   AutoCmd : Bool := FALSE;     // program's run request
   RunFb : Bool;                // run feedback (contactor auxiliary contact)
@@ -92,6 +92,8 @@ VAR RETAIN
 END_VAR
 VAR
   mem : LReal;                 // RUNTIME memory
+  stepA : LReal;               // s, the last two steps (LibStep)
+  stepB : LReal;
   started : Bool;              // FALSE in the first cycle after a CPU start or a download
   locOld : Bool;               // LocStart of the last cycle (start on its rising edge)
   cmd : Bool;                  // commanded run state (Out without the Sim hold)
@@ -114,6 +116,9 @@ VAR
 END_VAR
 VAR_TEMP
   dtS : LReal;
+  gap : Bool;                  // calls are missing before this one
+  least : Real;
+  usual : LReal;               // s, the block's own step
   dtR : Real;
   fbx : Bool;
   ovlx : Bool;
@@ -182,7 +187,7 @@ BEGIN
   #xSt1 := #stT[1];
   // ---- cycle time ----
   #dtS := RUNTIME(#mem);
-  IF NOT (#dtS >= 0.0 AND #dtS <= 1.0) THEN #dtS := 0.0; END_IF;   // first call: nonsense from RUNTIME; a spoiled time memory
+  #gap := "LibStep"(Secs := #dtS, A := #stepA, B := #stepB, Usual => #usual);
   #dtR := LREAL_TO_REAL(#dtS);
   IF "LibFixL"(D := #xSt1, V := #xClk) THEN #fx := "LibFixL"(D := 0.0, V := #xClk); END_IF;    // from the last start: waits longer, never shorter
   #xClk := #xClk + #dtS;
@@ -233,7 +238,8 @@ BEGIN
   #fx := "LibFixL"(D := #xSvcK, V := #xSvcSec);
 
   #tFb := MAX(IN1 := #xFbTime, IN2 := 0.1);  #tLs := MAX(IN1 := #xFbLoss, IN2 := 0.1);  #win := LIMIT(MN := 0.1, IN := #xStartWin, MX := 1.0E6);
-  #ParLim := #xFbTime < 0.1 OR #xFbLoss < 0.1 OR #xStartWin < 0.1 OR #xStartWin > 1.0E6 OR #xMaintHrs < 0.0 OR #xMaintStarts < 0 OR #xMaxStarts > 32 OR #xMaxStarts < 0;      // below 0: taken as 0 (no limit)
+  #least := LREAL_TO_REAL(MAX(IN1 := 0.1, IN2 := 0.95 * #usual));            // a time below the block's own step cannot be kept
+  #ParLim := #xFbTime < #least OR #xFbLoss < #least OR #xStartWin < #least OR #xStartWin > 1.0E6 OR #xMaintHrs < 0.0 OR #xMaintStarts < 0 OR #xMaxStarts > 32 OR #xMaxStarts < 0;      // below 0: taken as 0 (no limit)
   IF #xTNum > 0.0 THEN #ParLim := TRUE; END_IF;
   #maxSt := LIMIT(MN := 0, IN := #xMaxStarts, MX := 32);
 
@@ -318,7 +324,7 @@ BEGIN
         #Fault := TRUE;  #FaultCode := 1;  #unack := TRUE;
       END_IF;
     ELSE
-      #xTLoss := #xTLoss + #dtS;
+      IF #xTLoss > 0.0 THEN #xTLoss := #xTLoss + #dtS; ELSE #xTLoss := 1.0E-9; END_IF;
       IF #xTLoss >= #tLs AND NOT #Fault THEN
         #Fault := TRUE;  #FaultCode := 3;  #unack := TRUE;
       END_IF;
@@ -326,7 +332,7 @@ BEGIN
   ELSE
     #fbOk := FALSE;  #xTStart := 0.0;  #xTLoss := 0.0;
     IF #fbx THEN
-      #xTStop := #xTStop + #dtS;
+      IF #xTStop > 0.0 THEN #xTStop := #xTStop + #dtS; ELSE #xTStop := 1.0E-9; END_IF;
       IF #xTStop >= #tFb AND NOT #Fault THEN
         #Fault := TRUE;  #FaultCode := 2;  #unack := TRUE;
       END_IF;

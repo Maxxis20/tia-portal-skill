@@ -480,7 +480,8 @@ class Program:
         return "static %s %s(%s)" % (self.ctype(p.ret) if p.ret else "void", p.c, ", ".join(args) or "void")
 
 
-PRE = r"""
+RUNTIME_RATE = 3.312e9                                                       # counts per s in the memory of RUNTIME, on the simulated CPU of 2027-01-01
+PRE = "#define RUNTIME_RATE %r\n" % RUNTIME_RATE + r"""
 #include <stdint.h>
 #include <string.h>
 #include <stddef.h>
@@ -512,7 +513,9 @@ static inline uint64_t d2b(double f) { uint64_t u; memcpy(&u, &f, 8); return u; 
 #define LIM(T, n) static inline T n(T a, T x, T c) { return x < a ? a : x > c ? c : x; }
 #define LIMN(T, n) static inline T n(T a, T x, T c) { return a != a ? a : c != c ? c : x < a ? a : x > c ? c : x; }
 LIMN(float, limf) LIMN(double, limd) LIM(int64_t, limi)
-static inline double runtime_(double *m) { double t = cpu0_ + now_, r = t - *m; *m = t; return r; }
+/* RUNTIME's memory is no time but a count without sign in the place of an LReal; 0 gives 0 s; a memory ahead of now gives a huge time, never a negative one.
+   Measured on the simulated CPU 1511-1 PN, 2027-01-01; the rate is that of the PC it ran on */
+static inline double runtime_(double *m) { uint64_t t = (uint64_t)((cpu0_ + now_) * RUNTIME_RATE + 0.5), o; memcpy(&o, m, 8); memcpy(m, &t, 8); return o ? (double)(t - o) / RUNTIME_RATE : 0.0; }
 static str_t str_(const char *c) { str_t s; memset(&s, 0, sizeof s); size_t n = strlen(c); if (n > 254) n = 254; s.max = 254; s.len = (uint8_t)n; memcpy(s.d, c, n); return s; }
 static str_t cat_(str_t a, str_t b) { int n = b.len; if (a.len + n > 254) n = 254 - a.len; memcpy(a.d + a.len, b.d, n); a.len = (uint8_t)(a.len + n); return a; }
 static uint8_t *sch_(str_t *s, int64_t i) { static uint8_t none; none = 0; return i >= 1 && i <= s->len ? (uint8_t *)s->d + i - 1 : &none; }

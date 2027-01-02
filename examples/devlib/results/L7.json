@@ -1,0 +1,70 @@
+{
+    "test":  "L7",
+    "stimulus":  "RelRig: LibAnalog, 50 % before a fault of 2 s and 80 % behind it; Sim on in it or before it, Bad or one copy of the wait written FALSE",
+    "started":  "2027-01-01T11:59:35",
+    "samples":  [
+                    {
+                        "t":  0.35,
+                        "label":  "L7 nothing else: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 65 on (signal back in step 60)",
+                        "RelRig.Done":  true
+                    },
+                    {
+                        "t":  0.51,
+                        "label":  "L7 Sim on in the fault, off in good call 2: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 67 on (signal back in step 60)",
+                        "RelRig.Done":  true
+                    },
+                    {
+                        "t":  0.7,
+                        "label":  "L7 Sim on before the fault, off in good call 4: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 63 on (signal back in step 60)",
+                        "RelRig.Done":  true
+                    },
+                    {
+                        "t":  0.89,
+                        "label":  "L7 Bad := FALSE in the fault and in good call 2: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 65 on (signal back in step 60)",
+                        "RelRig.Done":  true
+                    },
+                    {
+                        "t":  1.1,
+                        "label":  "L7 wait := FALSE in good call 2: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 65 on (signal back in step 60)",
+                        "RelRig.Done":  true
+                    },
+                    {
+                        "t":  1.29,
+                        "label":  "L7 wait2 := FALSE in the fault: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 65 on (signal back in step 60)",
+                        "RelRig.Done":  true
+                    }
+                ],
+    "checks":  [
+                   {
+                       "t":  0.41,
+                       "check":  "L7 nothing else: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 65 on (signal back in step 60)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  0.6,
+                       "check":  "L7 Sim on in the fault, off in good call 2: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 67 on (signal back in step 60)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  0.77,
+                       "check":  "L7 Sim on before the fault, off in good call 4: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 63 on (signal back in step 60)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  1,
+                       "check":  "L7 Bad := FALSE in the fault and in good call 2: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 65 on (signal back in step 60)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  1.18,
+                       "check":  "L7 wait := FALSE in good call 2: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 65 on (signal back in step 60)",
+                       "pass":  true
+                   },
+                   {
+                       "t":  1.35,
+                       "check":  "L7 wait2 := FALSE in the fault: a value from before the fault or of Sim shown as good in 0 calls (0), good from step 65 on (signal back in step 60)",
+                       "pass":  true
+                   }
+               ],
+    "verdict":  "PASS"
+}

@@ -1,10 +1,10 @@
 {
     "test":  "P9",
     "stimulus":  "BadAct 0: Auto, PV goes bad (output held), healed (bumpless)",
-    "started":  "2026-12-30T21:55:42",
+    "started":  "2027-01-01T12:10:30",
     "samples":  [
                     {
-                        "t":  30.23,
+                        "t":  29.88,
                         "label":  "P9a PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 60.473 -\u003e 60.464 -\u003e 60.464",
                         "TstPid.Pv":  55,
                         "TstPid.Sp":  50,
@@ -21,14 +21,14 @@
                         "TstPidRig.dLeave":  -1
                     },
                     {
-                        "t":  35.77,
+                        "t":  34.21,
                         "label":  "P9b healed: Auto again from the held output, largest step 0.009 % (\u003c 0.5)",
                         "TstPid.Pv":  55,
                         "TstPid.Sp":  50,
-                        "TstPid.Out":  60.811,
+                        "TstPid.Out":  60.785,
                         "TstPid.Mode":  2,
                         "TstPid.Err":  5,
-                        "TstPid.Integ":  50.819,
+                        "TstPid.Integ":  50.793,
                         "TstPid.AtLim":  false,
                         "TstPid.OpOut":  50,
                         "TstPid.OpSp":  50,
@@ -40,12 +40,12 @@
                 ],
     "checks":  [
                    {
-                       "t":  30.78,
+                       "t":  30.3,
                        "check":  "P9a PvBad with BadAct 0: Mode 2 (2), Forced, Status bit 2, Out held 60.473 -\u003e 60.464 -\u003e 60.464",
                        "pass":  true
                    },
                    {
-                       "t":  36.54,
+                       "t":  34.63,
                        "check":  "P9b healed: Auto again from the held output, largest step 0.009 % (\u003c 0.5)",
                        "pass":  true
                    }

@@ -1,0 +1,99 @@
+Test S6 eight times with each program on PLCSIM Advanced, CPU 1511-1 PN, scale 20, 2027-01-01, the pumps and the speed time read a second time behind the estimate; nothing else changed in the test.
+Programs: aeda95c6 (library 1.3, as published: lines '13'), 04c154a3 (library 2.0.0: lines '20'). mask = pumps that run, one bit each. The five largest errors of each run.
+
+13 run 1 S6X done True: steady 529, out of tolerance 0, largest 0.191; pump or speed changed between the reads: 1 samples; largest of the others 0.191
+13 run 1    0.191 l/s (7.95 vs 8.14), tod 81256, mask 4 then 4, speed time then 714.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 1    0.125 l/s (7.26 vs 7.14), tod 83673, mask 4 then 4, speed time then 770.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 1    0.122 l/s (8.32 vs 8.44), tod 80537, mask 2 then 2, speed time then 188.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 1    0.122 l/s (7.95 vs 7.83), tod 82017, mask 1 then 1, speed time then 129.0 s, 4.3 s from the clock to the last read, in tolerance True
+13 run 1    0.113 l/s (7.92 vs 7.81), tod 82061, mask 1 then 1, speed time then 172.0 s, 3.0 s from the clock to the last read, in tolerance True
+13 run 2 S6X done True: steady 543, out of tolerance 0, largest 0.161; pump or speed changed between the reads: 1 samples; largest of the others 0.161
+13 run 2    0.161 l/s (5.76 vs 5.60), tod 953, mask 1 then 1, speed time then 141.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 2    0.143 l/s (7.60 vs 7.46), tod 82901, mask 2 then 2, speed time then 175.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 2    0.104 l/s (6.13 vs 6.02), tod 86342, mask 4 then 4, speed time then 850.0 s, 0.3 s from the clock to the last read, in tolerance True
+13 run 2    0.096 l/s (8.05 vs 8.14), tod 81257, mask 4 then 4, speed time then 715.0 s, 3.0 s from the clock to the last read, in tolerance True
+13 run 2    0.087 l/s (7.22 vs 7.13), tod 83685, mask 4 then 4, speed time then 780.0 s, 3.0 s from the clock to the last read, in tolerance True
+13 run 3 S6X done True: steady 529, out of tolerance 0, largest 0.197; pump or speed changed between the reads: 1 samples; largest of the others 0.197
+13 run 3    0.197 l/s (7.95 vs 8.14), tod 81255, mask 4 then 4, speed time then 714.0 s, 4.0 s from the clock to the last read, in tolerance True
+13 run 3    0.143 l/s (5.03 vs 5.17), tod 1985, mask 2 then 2, speed time then 130.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 3    0.139 l/s (6.64 vs 6.78), tod 84530, mask 1 then 1, speed time then 131.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 3    0.128 l/s (6.16 vs 6.03), tod 86335, mask 4 then 4, speed time then 851.0 s, 0.3 s from the clock to the last read, in tolerance True
+13 run 3    0.121 l/s (6.52 vs 6.40), tod 85446, mask 2 then 2, speed time then 129.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 4 S6X done True: steady 529, out of tolerance 0, largest 0.209; pump or speed changed between the reads: 1 samples; largest of the others 0.209
+13 run 4    0.209 l/s (7.94 vs 8.15), tod 81232, mask 4 then 4, speed time then 690.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 4    0.116 l/s (8.57 vs 8.45), tod 80518, mask 2 then 2, speed time then 170.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 4    0.098 l/s (7.73 vs 7.83), tod 82019, mask 1 then 1, speed time then 130.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 4    0.090 l/s (8.53 vs 8.44), tod 80540, mask 2 then 2, speed time then 192.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 4    0.075 l/s (5.53 vs 5.61), tod 936, mask 1 then 1, speed time then 131.0 s, 4.0 s from the clock to the last read, in tolerance True
+13 run 5 S6X done True: steady 541, out of tolerance 0, largest 0.253; pump or speed changed between the reads: 2 samples; largest of the others 0.253
+13 run 5    0.253 l/s (3.33 vs 3.58), tod 6901, mask 4 then 4, speed time then 1335.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 5    0.174 l/s (7.64 vs 7.47), tod 82882, mask 2 then 2, speed time then 158.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 5    0.162 l/s (6.62 vs 6.78), tod 84525, mask 1 then 1, speed time then 128.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 5    0.131 l/s (5.04 vs 5.17), tod 1987, mask 2 then 2, speed time then 129.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 5    0.122 l/s (4.84 vs 4.72), tod 3067, mask 4 then 4, speed time then 1059.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 6 S6X done True: steady 550, out of tolerance 1, largest 0.721; pump or speed changed between the reads: 1 samples; largest of the others 0.165
+13 run 6    0.721 l/s (4.34 vs 3.62), tod 6777, mask 0 then 4, speed time then 1200.0 s, 4.0 s from the clock to the last read, in tolerance False
+13 run 6    0.165 l/s (5.45 vs 5.61), tod 934, mask 1 then 1, speed time then 125.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 6    0.124 l/s (4.85 vs 4.72), tod 3065, mask 4 then 4, speed time then 1050.0 s, 3.0 s from the clock to the last read, in tolerance True
+13 run 6    0.092 l/s (7.55 vs 7.46), tod 82895, mask 2 then 2, speed time then 165.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 6    0.087 l/s (8.53 vs 8.44), tod 80540, mask 2 then 2, speed time then 189.0 s, 3.0 s from the clock to the last read, in tolerance True
+13 run 7 S6X done True: steady 543, out of tolerance 0, largest 0.12; pump or speed changed between the reads: 0 samples; largest of the others 0.12
+13 run 7    0.120 l/s (8.34 vs 8.46), tod 80490, mask 2 then 2, speed time then 128.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 7    0.117 l/s (8.26 vs 8.14), tod 81256, mask 4 then 4, speed time then 701.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 7    0.098 l/s (8.54 vs 8.44), tod 80535, mask 2 then 2, speed time then 173.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 7    0.092 l/s (4.81 vs 4.71), tod 3086, mask 4 then 4, speed time then 1059.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 7    0.090 l/s (5.25 vs 5.16), tod 2026, mask 2 then 2, speed time then 148.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 8 S6X done True: steady 552, out of tolerance 0, largest 0.173; pump or speed changed between the reads: 2 samples; largest of the others 0.173
+13 run 8    0.173 l/s (7.31 vs 7.14), tod 83666, mask 4 then 4, speed time then 756.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 8    0.160 l/s (6.22 vs 6.38), tod 85485, mask 2 then 2, speed time then 158.0 s, 3.0 s from the clock to the last read, in tolerance True
+13 run 8    0.111 l/s (5.50 vs 5.61), tod 943, mask 1 then 1, speed time then 129.0 s, 3.1 s from the clock to the last read, in tolerance True
+13 run 8    0.104 l/s (8.55 vs 8.45), tod 80517, mask 2 then 2, speed time then 168.0 s, 4.1 s from the clock to the last read, in tolerance True
+13 run 8    0.092 l/s (7.04 vs 7.13), tod 83688, mask 4 then 4, speed time then 778.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 1 S6X done True: steady 574, out of tolerance 0, largest 0.117; pump or speed changed between the reads: 1 samples; largest of the others 0.117
+20 run 1    0.117 l/s (6.14 vs 6.03), tod 86339, mask 4 then 4, speed time then 849.0 s, 0.2 s from the clock to the last read, in tolerance True
+20 run 1    0.107 l/s (7.58 vs 7.47), tod 82870, mask 2 then 2, speed time then 141.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 1    0.081 l/s (8.52 vs 8.44), tod 80532, mask 2 then 2, speed time then 182.0 s, 3.0 s from the clock to the last read, in tolerance True
+20 run 1    0.078 l/s (6.09 vs 6.02), tod 86364, mask 4 then 4, speed time then 874.0 s, 0.3 s from the clock to the last read, in tolerance True
+20 run 1    0.078 l/s (6.09 vs 6.02), tod 86363, mask 4 then 4, speed time then 874.0 s, 0.2 s from the clock to the last read, in tolerance True
+20 run 2 S6X done True: steady 563, out of tolerance 0, largest 0.118; pump or speed changed between the reads: 1 samples; largest of the others 0.118
+20 run 2    0.118 l/s (7.60 vs 7.48), tod 82854, mask 2 then 2, speed time then 127.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 2    0.114 l/s (6.89 vs 6.78), tod 84532, mask 1 then 1, speed time then 134.0 s, 2.1 s from the clock to the last read, in tolerance True
+20 run 2    0.085 l/s (8.55 vs 8.46), tod 80488, mask 2 then 2, speed time then 144.0 s, 4.1 s from the clock to the last read, in tolerance True
+20 run 2    0.083 l/s (8.23 vs 8.15), tod 81246, mask 4 then 4, speed time then 706.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 2    0.069 l/s (8.23 vs 8.16), tod 81223, mask 4 then 4, speed time then 684.0 s, 2.1 s from the clock to the last read, in tolerance True
+20 run 3 S6X done True: steady 558, out of tolerance 0, largest 0.225; pump or speed changed between the reads: 1 samples; largest of the others 0.225
+20 run 3    0.225 l/s (7.00 vs 6.77), tod 84545, mask 1 then 1, speed time then 142.0 s, 2.0 s from the clock to the last read, in tolerance True
+20 run 3    0.204 l/s (6.23 vs 6.03), tod 86335, mask 4 then 4, speed time then 851.0 s, 0.2 s from the clock to the last read, in tolerance True
+20 run 3    0.148 l/s (6.91 vs 6.76), tod 84568, mask 1 then 1, speed time then 166.0 s, 2.0 s from the clock to the last read, in tolerance True
+20 run 3    0.140 l/s (8.29 vs 8.15), tod 81243, mask 4 then 4, speed time then 701.0 s, 2.0 s from the clock to the last read, in tolerance True
+20 run 3    0.136 l/s (7.27 vs 7.14), tod 83669, mask 4 then 4, speed time then 765.0 s, 2.0 s from the clock to the last read, in tolerance True
+20 run 4 S6X done True: steady 553, out of tolerance 0, largest 0.15; pump or speed changed between the reads: 0 samples; largest of the others 0.15
+20 run 4    0.150 l/s (4.87 vs 4.72), tod 3073, mask 4 then 4, speed time then 1062.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 4    0.124 l/s (3.70 vs 3.58), tod 6913, mask 4 then 4, speed time then 1333.0 s, 3.2 s from the clock to the last read, in tolerance True
+20 run 4    0.119 l/s (6.50 vs 6.39), tod 85475, mask 2 then 2, speed time then 156.0 s, 2.0 s from the clock to the last read, in tolerance True
+20 run 4    0.116 l/s (7.71 vs 7.83), tod 82017, mask 1 then 1, speed time then 135.0 s, 2.1 s from the clock to the last read, in tolerance True
+20 run 4    0.111 l/s (8.26 vs 8.15), tod 81235, mask 4 then 4, speed time then 698.0 s, 3.0 s from the clock to the last read, in tolerance True
+20 run 5 S6X done True: steady 569, out of tolerance 0, largest 0.151; pump or speed changed between the reads: 1 samples; largest of the others 0.151
+20 run 5    0.151 l/s (7.33 vs 7.48), tod 82851, mask 2 then 2, speed time then 129.0 s, 2.1 s from the clock to the last read, in tolerance True
+20 run 5    0.124 l/s (7.01 vs 7.13), tod 83678, mask 4 then 4, speed time then 777.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 5    0.114 l/s (7.57 vs 7.46), tod 82896, mask 2 then 2, speed time then 174.0 s, 2.0 s from the clock to the last read, in tolerance True
+20 run 5    0.097 l/s (6.68 vs 6.78), tod 84536, mask 1 then 1, speed time then 141.0 s, 2.1 s from the clock to the last read, in tolerance True
+20 run 5    0.096 l/s (6.12 vs 6.02), tod 86340, mask 4 then 4, speed time then 860.0 s, 0.3 s from the clock to the last read, in tolerance True
+20 run 6 S6X done True: steady 578, out of tolerance 0, largest 0.134; pump or speed changed between the reads: 1 samples; largest of the others 0.134
+20 run 6    0.134 l/s (7.59 vs 7.46), tod 82902, mask 2 then 2, speed time then 175.0 s, 3.0 s from the clock to the last read, in tolerance True
+20 run 6    0.119 l/s (4.84 vs 4.72), tod 3070, mask 4 then 4, speed time then 1056.0 s, 3.2 s from the clock to the last read, in tolerance True
+20 run 6    0.114 l/s (8.03 vs 8.15), tod 81248, mask 4 then 4, speed time then 703.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 6    0.110 l/s (7.02 vs 7.13), tod 83691, mask 4 then 0, speed time then 784.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 6    0.107 l/s (6.49 vs 6.38), tod 85482, mask 2 then 2, speed time then 158.0 s, 2.0 s from the clock to the last read, in tolerance True
+20 run 7 S6X done True: steady 560, out of tolerance 0, largest 0.152; pump or speed changed between the reads: 1 samples; largest of the others 0.152
+20 run 7    0.152 l/s (7.29 vs 7.14), tod 83662, mask 4 then 4, speed time then 757.0 s, 2.1 s from the clock to the last read, in tolerance True
+20 run 7    0.137 l/s (3.82 vs 3.95), tod 5561, mask 2 then 2, speed time then 125.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 7    0.135 l/s (6.16 vs 6.03), tod 86339, mask 4 then 4, speed time then 853.0 s, 0.3 s from the clock to the last read, in tolerance True
+20 run 7    0.134 l/s (6.16 vs 6.03), tod 86338, mask 4 then 4, speed time then 852.0 s, 0.3 s from the clock to the last read, in tolerance True
+20 run 7    0.129 l/s (8.28 vs 8.16), tod 81226, mask 4 then 4, speed time then 682.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 8 S6X done True: steady 566, out of tolerance 0, largest 0.47; pump or speed changed between the reads: 1 samples; largest of the others 0.168
+20 run 8    0.470 l/s (7.67 vs 8.14), tod 81256, mask 4 then 0, speed time then 716.0 s, 3.1 s from the clock to the last read, in tolerance True
+20 run 8    0.168 l/s (8.32 vs 8.15), tod 81234, mask 4 then 4, speed time then 694.0 s, 3.0 s from the clock to the last read, in tolerance True
+20 run 8    0.142 l/s (4.86 vs 4.72), tod 3071, mask 4 then 4, speed time then 1062.0 s, 2.1 s from the clock to the last read, in tolerance True
+20 run 8    0.112 l/s (6.89 vs 6.77), tod 84543, mask 1 then 1, speed time then 143.0 s, 2.0 s from the clock to the last read, in tolerance True
+20 run 8    0.106 l/s (4.42 vs 4.31), tod 4279, mask 1 then 1, speed time then 134.0 s, 3.1 s from the clock to the last read, in tolerance True

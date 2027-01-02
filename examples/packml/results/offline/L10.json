@@ -128,13 +128,13 @@
   }
  ],
  "notes": {
-  "statements in the cycle": 13280,
+  "statements in the cycle": 13698,
   "places where the write is lost": 0,
   "first and last": [],
   "in a cycle in which one is used up: statements, places lost": [
-   13294,
+   13712,
    1
   ]
  },
- "wall_s": 1.7
+ "wall_s": 2.3
 }

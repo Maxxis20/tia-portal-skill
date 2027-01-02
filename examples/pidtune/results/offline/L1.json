@@ -5,7 +5,7 @@
  "pass": true,
  "checks": [
   {
-   "check": "2400 writes into 50 values, at 12306 statements of the cycle: wrong",
+   "check": "2400 writes into 50 values, at 12732 statements of the cycle: wrong",
    "expected": [],
    "got": [],
    "ok": true
@@ -14,5 +14,5 @@
  "notes": {},
  "warnings": [],
  "data": {},
- "wall_s": 32.5
+ "wall_s": 68.5
 }

@@ -1,21 +1,21 @@
 {
     "test":  "BAD_Tot",
     "stimulus":  "no number, infinity, 3E38 into every Real pin and memory",
-    "started":  "2026-12-30T22:03:22",
+    "started":  "2027-01-01T12:19:55",
     "samples":  [
                     {
-                        "t":  156.76,
-                        "label":  "Tot, 64 of 64 writes: outputs kept, value repaired, nothing left (0 wrong)",
+                        "t":  183.4,
+                        "label":  "Tot, 72 of 72 writes: outputs kept, value repaired, nothing left (0 wrong)",
                         "TstTot.Pulses":  166,
-                        "TstTot.TotalDay":  40.076,
+                        "TstTot.TotalDay":  40.149,
                         "TstTot.FlowAct":  0,
-                        "TstTot.Total":  302.336
+                        "TstTot.Total":  302.465
                     }
                 ],
     "checks":  [
                    {
-                       "t":  156.96,
-                       "check":  "Tot, 64 of 64 writes: outputs kept, value repaired, nothing left (0 wrong)",
+                       "t":  183.61,
+                       "check":  "Tot, 72 of 72 writes: outputs kept, value repaired, nothing left (0 wrong)",
                        "pass":  true
                    }
                ],

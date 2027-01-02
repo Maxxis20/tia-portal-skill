@@ -1,0 +1,92 @@
+// RelRig: what LibPid and LibAnalog do when a bad signal ends (tests L6 and L7). Runs ONCE after a CPU start, one step every 0.1 s, 161 steps.
+// LibPid, 12 at a time: Kp 2, Ti 60 (fade 6 s; number 6: Ti 0, 5 s), set value 50, Man at 50 % up to step 9, then Auto. Pv 53 before the fault, bad in steps 40 to 59, 60 from
+// then on: the error was 3 when the fault came and is 10 behind it, so Kp x 7 = 14 % were missed.
+//   0 output held             1 safe value 30 %                2 Man in steps 45 to 50            3 tracking (40 %) in steps 45 to 50
+//   4 not called in 45 to 54  5 a second fault in 63 to 67     6 Ti 0                             7 e2 written with no number in step 50
+//   8 rest := 1E11 in step 65 9 e1 := -50 in step 50           10 Pv from another source from 50  11 bad from the first call on
+// LibAnalog, 6 at a time: FiltT 2 s, BadDly 0.5 s, 50 % before the fault, 80 % behind it.
+//   0 nothing else            1 Sim in 45 to 60                2 Sim in 30 to 62
+//   3 Bad := FALSE in 50, 61  4 wait := FALSE in step 61       5 wait2 := FALSE in step 50
+FUNCTION_BLOCK "RigRelease"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+VAR_INPUT
+  Run : Bool := FALSE;
+END_VAR
+VAR_OUTPUT
+  Done : Bool;
+  Tick : Int;
+  Before : Array[0..11] of Real;  // output in step 39, %
+  First : Array[0..11] of Real;   // in step 60, the release call
+  Mid : Array[0..11] of Real;     // in step 80
+  Last : Array[0..11] of Real;    // in step 160
+  Old : Array[0..5] of Int;       // calls from step 60 on with a value from before the fault or from Sim shown as good
+  Good : Array[0..5] of Int;      // first step behind the fault with Bad FALSE and Sim off
+END_VAR
+VAR
+  P : Array[0..11] of "LibPid";
+  A : Array[0..5] of "LibAnalog";
+  mem : LReal;
+  acc : LReal;
+END_VAR
+VAR_TEMP
+  i : Int;
+  bad : Bool;
+  sim : Bool;
+  trk : Bool;
+  pv : Real;
+  raw : Real;
+  no : LReal;
+END_VAR
+BEGIN
+  #acc := #acc + LIMIT(MN := 0.0, IN := RUNTIME(#mem), MX := 1.0);
+  IF NOT #Run OR #Done THEN #acc := 0.0;  RETURN; END_IF;
+  IF #acc < 0.0999 THEN RETURN; END_IF;
+  #acc := #acc - 0.1;
+
+  FOR #i := 0 TO 11 DO
+    IF #Tick = 0 THEN
+      #P[#i].Kp := 2.0;  #P[#i].Ti := 60.0;  #P[#i].SpRate := 0.0;  #P[#i].SafeOut := 30.0;  #P[#i].BadAct := 0;  #P[#i].OpSp := 50.0;  #P[#i].OpOut := 50.0;  #P[#i].OpMode := 1;
+      IF #i = 1 THEN #P[#i].BadAct := 1; END_IF;
+      IF #i = 6 THEN #P[#i].Ti := 0.0; END_IF;
+      IF #i = 11 THEN #P[#i].OpMode := 2; END_IF;
+    END_IF;
+    IF #Tick = 10 THEN #P[#i].OpMode := 2; END_IF;
+    IF #i = 2 AND #Tick = 45 THEN #P[#i].OpMode := 1; ELSIF #i = 2 AND #Tick = 51 THEN #P[#i].OpMode := 2; END_IF;
+    IF #i = 7 AND #Tick = 50 THEN #no := 1.0E300;  #no := #no * #no;  #P[#i].e2 := #no - #no; END_IF;       // infinity less infinity: no number
+    IF #i = 8 AND #Tick = 65 THEN #P[#i].rest := 1.0E11; END_IF;
+    IF #i = 9 AND #Tick = 50 THEN #P[#i].e1 := -50.0; END_IF;
+    #bad := (#Tick >= 40 AND #Tick < 60) OR (#i = 5 AND #Tick >= 63 AND #Tick <= 67) OR (#i = 11 AND #Tick < 60);
+    #trk := #i = 3 AND #Tick >= 45 AND #Tick <= 50;
+    IF #Tick < 40 THEN #pv := 53.0; ELSE #pv := 60.0; END_IF;
+    IF NOT (#i = 4 AND #Tick >= 45 AND #Tick <= 54) THEN
+      #P[#i](Pv := #pv, PvBad := #bad, PvAlt := #i = 10 AND #Tick >= 50, TrkOn := #trk, TrkVal := 40.0);
+    END_IF;
+    IF #Tick = 39 THEN #Before[#i] := #P[#i].Out; END_IF;
+    IF #Tick = 60 THEN #First[#i] := #P[#i].Out; END_IF;
+    IF #Tick = 80 THEN #Mid[#i] := #P[#i].Out; END_IF;
+    IF #Tick = 160 THEN #Last[#i] := #P[#i].Out; END_IF;
+  END_FOR;
+
+  IF #Tick < 40 THEN #raw := 12.0; ELSIF #Tick < 60 THEN #raw := 2.0; ELSE #raw := 16.8; END_IF;
+  FOR #i := 0 TO 5 DO
+    IF #Tick = 0 THEN #A[#i].FiltT := 2.0;  #A[#i].BadDly := 0.5;  #A[#i].SimVal := 33.0; END_IF;
+    #sim := (#i = 1 AND #Tick >= 45 AND #Tick <= 60) OR (#i = 2 AND #Tick >= 30 AND #Tick <= 62);
+    IF #i = 3 AND (#Tick = 50 OR #Tick = 61) THEN #A[#i].Bad := FALSE; END_IF;
+    IF #i = 4 AND #Tick = 61 THEN #A[#i].wait := FALSE; END_IF;
+    IF #i = 5 AND #Tick = 50 THEN #A[#i].wait2 := FALSE; END_IF;
+    #A[#i](Raw := #raw, Sim := #sim);
+    IF #Tick >= 60 AND NOT #sim AND NOT #A[#i].Bad THEN
+      IF #Good[#i] = 0 THEN #Good[#i] := #Tick; END_IF;
+      IF ABS(#A[#i].Pv - 80.0) > 0.01 THEN #Old[#i] := #Old[#i] + 1; END_IF;
+    END_IF;
+  END_FOR;
+  #Tick := #Tick + 1;
+  IF #Tick > 160 THEN #Done := TRUE;  #Run := FALSE; END_IF;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "RelRig"
+{ S7_Optimized_Access := 'TRUE' }
+"RigRelease"
+BEGIN
+END_DATA_BLOCK
